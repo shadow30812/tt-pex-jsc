@@ -259,6 +259,15 @@ module pex_engine #(
 
   wire [4:0] n16 = (opr[3:0] == 4'd0) ? 5'd16 : {1'b0, opr[3:0]};   // IN/OUT bit count
 
+  // min(16, cnt + n) for the shift counters; the sum needs 6 bits (16 + 16 = 32)
+  function [4:0] sat16(input [4:0] cnt, input [4:0] n);
+    reg [5:0] sum;
+    begin
+      sum   = {1'b0, cnt} + {1'b0, n};
+      sat16 = (sum > 6'd16) ? 5'd16 : sum[4:0];
+    end
+  endfunction
+
   // engine STATUS word for MOV (isa.md 5.8)
   wire [2:0] tx_sat = (tx_lvl > 7) ? 3'd7 : tx_lvl[2:0];
   wire [2:0] rx_sat = (rx_lvl > 7) ? 3'd7 : rx_lvl[2:0];
@@ -374,7 +383,7 @@ module pex_engine #(
           ins  = wide[15:0] | sval;
         end
         n_isr     = ins;
-        n_isr_cnt = (isr_cnt + n16 > 5'd16) ? 5'd16 : isr_cnt + n16;
+        n_isr_cnt = sat16(isr_cnt, n16);
         push_now  = autopush && (n_isr_cnt >= push_thr);
             if (push_now && (chain_out ? chain_full : rx_full)) blocked = 1'b1;
         if (opr[4] && (crc_room < n16)) blocked = 1'b1;
@@ -405,7 +414,7 @@ module pex_engine #(
           dval  = wide[31:16];
           n_osr = wide[15:0];
         end
-        n_osr_cnt = (cnt_eff + n16 > 5'd16) ? 5'd16 : cnt_eff + n16;
+        n_osr_cnt = sat16(cnt_eff, n16);
         case (opr[7:5])
           3'd0: n_out = winwrite(pin_out, dval, out_base, out_count);
           3'd1: n_x = dval;

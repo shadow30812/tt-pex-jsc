@@ -14,7 +14,8 @@ module tb ();
   reg clk;
   reg rst_n;
   reg ena;
-  reg [7:3] ui_hi;          // protocol inputs G8-G12
+  reg       g8;             // protocol input G8 (its own reg so a bus model can drive it)
+  reg [7:4] ui_hi;          // protocol inputs G9-G12
   reg [7:0] uio_in;
   wire [7:0] uo_out;
   wire [7:0] uio_out;
@@ -30,7 +31,7 @@ module tb ();
   wire g15 = uo_out[4];
   wire g16 = uo_out[5];
 
-  wire [7:0] ui_in = {ui_hi, mosi, cs_n, sck};
+  wire [7:0] ui_in = {ui_hi, g8, mosi, cs_n, sck};
 
   tt_um_shadow30812_pex user_project (
       .ui_in  (ui_in),

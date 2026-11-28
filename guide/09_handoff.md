@@ -8,27 +8,27 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 
 ## State right now
 
-*Last updated: after the first lockstep runs (phase 4 started).*
+*Last updated: lockstep clean after one RTL fix; SPI controller passes on the chip.*
 
 | Area | State | Evidence |
 |---|---|---|
 | Spec (`docs/isa.md`, `docs/regs.yaml`) | ISA v1 frozen, decisions D1–D15 | [03](03_engine.md) |
 | RTL (`src/`) | Complete for the core tier: 2 engines, host SPI, pins, CRC, IRQ, barrier, debug | lint clean, Yosys no latches |
 | Unit tests (`test/unit`) | 7/7 groups pass | [02](02_blocks.md#reproduce) |
-| Chip smoke test (`test/test.py`) | UART TX decoded by `cocotbext-uart` | [03](03_engine.md#reproduce) |
+| Chip tests (`test/test.py`) | UART TX (engine 0) decoded by `cocotbext-uart`; SPI controller (engine 1) against `cocotbext-spi`. An I2C test (`test_i2c_write`) is written but not yet run: it needs the open-drain bus in `tb.v` | [03](03_engine.md#reproduce), [05](05_verification.md) |
 | Golden model `sw/pexsim`, assembler `sw/pexasm`, 4 firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 328 model tests pass | `cd sw && ../pex/bin/python -m pytest -q tests` |
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
-| Random lockstep RTL vs model (`test/lockstep`) | Runs. Seeds 1–6 and 8 pass, 6000 cycles each. **Seed 7 fails**: at cycle 14629 the model retires on engine 1 and the RTL doesn't | being triaged |
+| Random lockstep RTL vs model (`test/lockstep`) | 30 fresh seeds + regressions clean on the fixed RTL (80 seeds run in total). Found 1 RTL bug (shift-count overflow, fixed) and 3 bench/spec issues; seeds 7 and 113 kept as regressions | [05](05_verification.md#what-lockstep-has-found-so-far) |
 | Hardening (GitHub Actions `gds`) | First run in progress | `gh run list --repo shadow30812/tt-pex-jsc` |
-| Formal, SRAM IMEM, SPI/I2C chip-level tests | Not started | — |
+| I2C chip test, formal, SRAM IMEM | Not started | — |
 
 ## What to do next (in order)
 
-1. [ ] Fix lockstep seed 7, then run 50+ seeds clean ([recipe A](#a-a-lockstep-mismatch)).
-2. [ ] Add lockstep to CI (`.github/workflows/pex.yaml`, `SEEDS=4`).
+1. [x] Lockstep clean (30 fresh seeds + regressions on the fixed RTL) ([recipe A](#a-a-lockstep-mismatch) for any new failure).
+2. [x] Lockstep and model tests in CI (`.github/workflows/pex.yaml`).
 3. [ ] Get the `gds` workflow green ([recipe D](#d-hardening-fails)), and note area and slack in [README](README.md).
-4. [ ] Chip-level SPI and I2C tests with `cocotbext-spi` / `cocotbext-i2c`, using
-   `sw/firmware/spi_ctrl_m0.pex` and `i2c_write.pex` ([recipe B](#b-add-a-protocol), steps 5–6).
+4. [ ] Chip-level I2C test with `cocotbext-i2c` using `sw/firmware/i2c_write.pex`
+   ([recipe B](#b-add-a-protocol), steps 5–6; copy `test_spi_controller`). SPI is done.
 5. [ ] Gate-level test green in CI (the `gds` workflow runs `test/test.py` on the netlist).
 6. [ ] Formal properties (page 07): at most one driver per pad, FIFOs never over/underflow.
 7. [ ] SRAM IMEM (page 08). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if
@@ -75,9 +75,8 @@ SEED=7 CYCLES=6000 python -m pytest -q -k one       # replay exactly
 5. Add a short directed test for the case to `sw/tests/` (model) and, if it was an RTL bug,
    note it in the guide's bug list.
 
-Bench bugs found so far (both in the bench, not the design): it compared the RTL's new PC
-with the model's *retired* PC (it must use `next_pc`), and it started the model one cycle
-off; the start is now set by the synchronized reset and checked every cycle through TSTAMP.
+Everything found so far, and how each was decided, is in [05](05_verification.md#what-lockstep-has-found-so-far).
+When a seed finds something, add it to `REGRESSION` in `test/lockstep/test_lockstep.py`.
 
 ### B. Add a protocol
 

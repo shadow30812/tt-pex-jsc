@@ -20,9 +20,9 @@ Carrying on without help? Read [09 Handoff](09_handoff.md) first.
 |---|---|---|
 | [01 Setup](01_setup.md) | Tools, the Python env, the repo layout, CI | done |
 | [02 Infrastructure blocks](02_blocks.md) | Reset synchronizer, FIFO, fractional divider, pin subsystem, host SPI bridge, generated registers: theory, design choices, tests | done |
-| [03 Engine](03_engine.md) | The engine and its ISA, CRC unit, IRQs and barrier, top level, first UART test | RTL done; directed tests next |
-| 04 Golden model and assembler | pexsim, pexasm, the timing checker (for now: `sw/README.md`) | model done, 328 tests pass; guide page to write |
-| 05 Verification | Directed, random lockstep, protocol models, concurrency, reset-reload | planned |
+| [03 Engine](03_engine.md) | The engine and its ISA, CRC unit, IRQs and barrier, top level, first UART test | done |
+| [04 Golden model and assembler](04_model.md) | pexsim, pexasm, the timing checker, why the model was written blind | done |
+| [05 Verification](05_verification.md) | Verification levels, random lockstep, bugs found, protocol tests | in progress |
 | 06 Hardening | LibreLane via CI, area, timing, gate-level test | planned |
 | 07 Formal | SymbiYosys properties | planned |
 | 08 SRAM | IHP SRAM macro behind the IMEM wrapper, flip-flop fallback | planned |
@@ -37,6 +37,9 @@ Every number here is produced by a command in the linked page.
 | Unit tests (L1) | 7/7 groups pass (FIFO at depth 2/4/8, divider, pins, host SPI ×6 cases, CSR), seeds 1–5 and random | [02](02_blocks.md#reproduce) |
 | Lint | Verilator `-Wall` clean on every file in `src/` (only `PINCONNECTEMPTY` waived); Yosys synthesis with no latches | [02](02_blocks.md#reproduce) |
 | Chip-level UART smoke test | `PEX!\x00\xff\x55` sent by engine 0 and decoded by `cocotbext-uart` at 1 Mbaud | [03](03_engine.md#reproduce) |
+| Chip-level SPI controller | engine 1, firmware from pexasm, against `cocotbext-spi` loopback target at 3.125 MHz | [05](05_verification.md#l4-spi-controller-against-an-independent-target) |
+| Golden model + assembler | 328 tests pass | [04](04_model.md#reproduce) |
+| Random lockstep RTL vs model | 80 seeds × 6000 host cycles: 1 RTL bug found and fixed (16-bit shift-count overflow); 30 fresh seeds + 2 regression seeds clean on the fixed RTL | [05](05_verification.md#reproduce) |
 | Generic synthesis size | 24,839 cells (core build, before IHP mapping) | [03](03_engine.md#size) |
 
 ## Where things are

@@ -91,6 +91,13 @@ class Mirror:
             rtl_ret = [e for e in range(N_ENG) if i(self.engine(e).retire)]
             mod_ret = sorted({r["engine"] for r in m.retired if r["cycle"] == self.cycle})
             if rtl_ret != mod_ret:
+                for e in range(N_ENG):
+                    me, re_ = m.engines[e], self.engine(e)
+                    self.log.error(
+                        f"  engine {e}: model pc={me.pc} delay={me.delay} attempted={me.attempted} "
+                        f"tmr cnt={me.t_count} run={me.t_running} exp={me.t_expired} | rtl pc={i(re_.pc)} "
+                        f"delay={i(re_.delay)} stalled={i(re_.stalled)} tick={i(re_.tick)} "
+                        f"tmr cnt={i(re_.tmr_cnt)} run={i(re_.tmr_run)} exp={i(re_.tmr_exp)}")
                 self.fail(f"cycle {self.cycle}: rtl retired engines {rtl_ret}, model {mod_ret}")
                 return
             self.pending = [(e, self.cycle) for e in rtl_ret]
@@ -119,7 +126,8 @@ async def pins(dut, rng):
     while True:
         await RisingEdge(dut.clk)
         if rng.random() < 0.05:
-            dut.ui_hi.value = rng.randrange(32)
+            v = rng.randrange(32)
+            dut.g8.value, dut.ui_hi.value = v & 1, v >> 1
         if rng.random() < 0.05:
             dut.uio_in.value = rng.randrange(256)
 
@@ -132,6 +140,7 @@ async def random_lockstep(dut):
     cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
     dut.ena.value = 1
     dut.ui_hi.value = 0
+    dut.g8.value = 0
     dut.uio_in.value = 0
     dut.sck.value = 0
     dut.cs_n.value = 1
@@ -150,6 +159,7 @@ async def random_lockstep(dut):
     for e in range(N_ENG):
         img = progs.program(rng)
         images.append(img)
+        img = img + [0x0000] * (64 - len(img))   # IMEM is undefined until written (isa.md 2)
         cfg = progs.engine_cfg(rng, len(img))
         dut._log.info(f"engine {e} cfg: " + " ".join(f"{k}={v:#x}" for k, v in cfg.items()))
         await pex.load(e, img)

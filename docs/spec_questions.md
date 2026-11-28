@@ -207,6 +207,7 @@ line in the spec?
 
 **Q34. IMEM contents at reset.**
 "undefined". *Model:* 0x0000 (= `jmp 0`, a harmless spin).
+*Resolved:* stays undefined; isa.md 2 now says the host must load every reachable word. The model's 0 is one allowed value; the lockstep bench loads all 64 words.
 
 ## Assembler
 

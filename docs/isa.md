@@ -39,7 +39,7 @@ Core build parameters: `N_ENGINES = 2`, `IMEM_DEPTH = 64`, `FIFO_DEPTH = 4`,
 | snap | 8 | 0 | Snapshot of the IN window, for the pin-change event |
 | timer | 16 + running + expired | 0, 0, 0 | Section 7 |
 | TX FIFO, RX FIFO | FIFO_DEPTH x 16 each | empty | TX: host to engine. RX: engine to host |
-| IMEM | IMEM_DEPTH x 16 | undefined | Written only by the host, only while halted |
+| IMEM | IMEM_DEPTH x 16 | undefined | Written only by the host, only while halted. Words never written stay undefined (X in simulation, random in silicon), so the host must load every word the PC can reach, or the whole IMEM |
 
 Global state: `IRQ_FLAGS[7:0]` (shared by all engines and the host), `TSTAMP` (free-running
 16-bit cycle counter), barrier arrival bits (section 8).
