@@ -1,0 +1,40 @@
+name: pex
+# Project checks that the template workflows don't cover:
+#   lint (Verilator -Wall + Yosys read), regs.yaml generated files up to date, unit tests.
+on: [push, workflow_dispatch]
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y iverilog verilator yosys
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt pyyaml
+
+      - name: Generated files up to date
+        run: python sw/regs/gen.py --check
+
+      - name: Lint
+        run: |
+          for f in src/pex_*.v; do
+            m=$(basename "$f" .v)
+            verilator --lint-only -Wall -Isrc "$f" --top-module "$m"
+          done
+          yosys -q -p "read_verilog -sv src/pex_*.v; hierarchy -check"
+
+      - name: Unit tests
+        run: cd test/unit && python -m pytest -q
+
+      - name: Upload unit-test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-results
+          path: test/unit/sim_build/*/results.xml

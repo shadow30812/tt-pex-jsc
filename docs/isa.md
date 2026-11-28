@@ -1,0 +1,448 @@
+# PEX instruction set and timing (ISA v1, draft)
+
+This file and `regs.yaml` are the only ground truth shared by the RTL (`src/`), the golden
+model (`sw/pexsim`) and the assembler (`sw/pexasm`). When they disagree, this file decides;
+if this file is ambiguous, fix it first, then the code.
+
+Status: **draft for review**. Every choice that differs from, or pins down, the plan
+(`PEX Practical Plan.html`, sections 4–9) is marked **[Dn]** and listed in section 12.
+
+Core build parameters: `N_ENGINES = 2`, `IMEM_DEPTH = 64`, `FIFO_DEPTH = 4`,
+`HAS_CODEC = 0`, `HAS_CRC = 1`. Everything marked *(codec)* traps when `HAS_CODEC = 0`.
+
+---
+
+## 1. Conventions
+
+- One clock, `clk`. "Cycle" means one `clk` period. "Tick" means a cycle on which an
+  engine's clock divider fires (section 3).
+- All registers are 16 bits unless stated. Arithmetic wraps modulo 2^16.
+- Pin indices G0–G23 wrap modulo 24 when a window runs past G23.
+- `n` fields encode 1–16 with 0 meaning 16.
+- Bit numbering: bit 0 is the least significant bit.
+- "Trap" means: the instruction does not execute, the engine halts with PC still pointing at
+  it, and `STATUS.trap[e]` is set (section 9).
+
+## 2. Architectural state (per engine)
+
+| State | Bits | Reset value | Notes |
+|---|---|---|---|
+| PC | log2(IMEM_DEPTH) | 0 | Index into the engine's private IMEM |
+| X, Y | 16 each | 0 | Scratch, loop counters, ALU operands |
+| ISR | 16 | 0 | Input shift register |
+| isr_cnt | 5 (0–16) | 0 | Bits shifted into ISR since it was last emptied |
+| OSR | 16 | 0 | Output shift register |
+| osr_cnt | 5 (0–16) | 16 | Bits shifted out of OSR since it was last filled (16 = empty) **[D1]** |
+| FLAG | 1 | 0 | Condition bit (section 5) |
+| delay | 4 | 0 | Remaining post-instruction delay ticks |
+| pin_out, pin_dir | 24 each | 0 | Engine's drive value and direction for every pin |
+| snap | 8 | 0 | Snapshot of the IN window, for the pin-change event |
+| timer | 16 + running + expired | 0, 0, 0 | Section 7 |
+| TX FIFO, RX FIFO | FIFO_DEPTH x 16 each | empty | TX: host to engine. RX: engine to host |
+| IMEM | IMEM_DEPTH x 16 | undefined | Written only by the host, only while halted |
+
+Global state: `IRQ_FLAGS[7:0]` (shared by all engines and the host), `TSTAMP` (free-running
+16-bit cycle counter), barrier arrival bits (section 8).
+
+## 3. Clock divider and ticks
+
+Each engine has a divider with `CLKDIV_INT` (16 bits, 0 is treated as 1) and `CLKDIV_FRAC`
+(8 bits). It holds a down-counter `cnt` and an 8-bit accumulator `acc`. Every cycle while
+the engine is enabled:
+
+```
+if cnt == 0:
+    tick = 1
+    {carry, acc} = acc + FRAC          # 9-bit sum
+    cnt = INT - 1 + carry
+else:
+    tick = 0
+    cnt = cnt - 1
+```
+
+`cnt` and `acc` reset to 0, and are cleared by engine restart and by `CTRL.div_restart`
+(which clears every engine's divider in the same cycle, aligning their phases). So the first
+tick comes on the first enabled cycle, INT = 1 / FRAC = 0 ticks every cycle, and in general
+every tick spacing is INT or INT + 1 cycles with mean INT + FRAC/256. **[D2]**
+
+## 4. Issue, blocking and delay (normative timing)
+
+The instruction register is `IR = IMEM[PC]` (the RTL may implement this with a registered
+memory read; architecturally IR always equals IMEM[PC]).
+
+On every tick of a running engine:
+
+1. If `delay > 0`: `delay = delay - 1`. Nothing else happens.
+2. Otherwise IR is *attempted*:
+   - On the first attempt of this instruction (not on retries after a block), its side-set
+     value (section 4.2) is written to `pin_out` / `pin_dir`.
+   - If its blocking condition (column "Blocks when" in section 5) holds, the attempt fails:
+     PC holds and the engine retries on the next tick.
+   - Otherwise the instruction *retires*: its effects happen, `delay = D` (its encoded delay),
+     and PC moves to the next PC (section 4.3).
+
+Consequences:
+- A non-blocking instruction with delay D occupies exactly 1 + D ticks.
+- A blocked instruction retires on the first tick on which its condition is false; its delay
+  starts after it retires.
+- Jumps and wraps take no extra ticks.
+
+Cycles that are not ticks change nothing in the engine (other than its divider), except that
+the FIFOs can be written or read by the host and other engines at any cycle.
+
+### 4.1 When effects become visible
+
+All effects of an attempt in cycle c (side-set, OUT/SET/MOV to pins or pindirs, register
+updates) are visible to the engine and to the pin subsystem from cycle c + 1. The pin
+subsystem has one output register, so a pin value written in cycle c reaches the pad in
+cycle c + 2 (section 10). Side-set and OUT/SET therefore have the **same** latency. **[D3]**
+
+If side-set and the instruction itself write the same pin in one attempt, side-set wins.
+
+### 4.2 Instruction format and side-set
+
+```
+ 15    12 11      8 7                 0
++--------+---------+-------------------+
+| opcode |  D / S  |      operand      |
++--------+---------+-------------------+
+```
+
+`EXECCTRL.ss_count` (0–4) is the number of D/S bits used for side-set, *including* the enable
+bit when `EXECCTRL.ss_opt` = 1 **[D4]**. The side-set field is the top `ss_count` bits of D/S;
+the delay D is the remaining low `4 - ss_count` bits (0 to 15 with no side-set).
+
+- With `ss_opt` = 1, bit 11 is the enable: side-set happens only if it is 1, and the value is
+  the next `ss_count - 1` bits. With `ss_opt` = 0 every instruction side-sets `ss_count` bits.
+- The value bits drive pins `SS_BASE + i`, bit i of the value onto pin i (LSB at SS_BASE).
+- With `EXECCTRL.ss_pindirs` = 1 side-set writes `pin_dir` instead of `pin_out`.
+
+### 4.3 Next PC
+
+In priority order: a taken jump (JMP, JMPF, `OUT pc`, `MOV pc`) sets PC to its target; else
+if `PC == WRAP.top` the next PC is `WRAP.bottom`; else PC + 1 modulo IMEM_DEPTH.
+
+## 5. Instructions
+
+### 5.1 Opcode table
+
+| Op | Mnemonic | Operand [7:0] | Blocks when |
+|---|---|---|---|
+| 0 | JMP | `cc[7:6] addr[5:0]` | never |
+| 1 | JMPF | `cc[7:6] addr[5:0]` | never |
+| 2 | WAIT | `pol[7] src[6:5] idx[4:0]` | condition != pol (and no timeout) |
+| 3 | IN | `src[7:5] crc[4] n[3:0]` | autopush needed and RX FIFO full; CRC queue full |
+| 4 | OUT | `dst[7:5] crc[4] n[3:0]` | autopull needed and TX FIFO empty; CRC queue full |
+| 5 | PUSH/PULL | `dir[7] ifc[6] blk[5] chain[4] 0000` | blk = 1 and FIFO full (push) / empty (pull) |
+| 6 | MOV | `dst[7:5] op[4:3] src[2:0]` | src = CRC and the CRC queue is not empty |
+| 7 | SET | `dst[7:5] data[4:0]` | never |
+| 8 | LDX | `imm8` | never |
+| 9 | LDY | `imm8` | never |
+| A | ALU | `op[7:5] r[4] arg[3:0]` | never |
+| B | CRC | `op[7:5] arg[4:0]` | see 5.12 |
+| C | IRQ | `mode[7:6] rel[5] 00 idx[2:0]` | see 5.13 |
+| D | TMR | `op[7:6] imm[5:0]` | never |
+| E | CODEC | *(codec)* | traps in the core build |
+| F | SYS | `op[7:5] arg[4:0]` | see 5.16 |
+
+Every encoding not defined below traps, including non-zero bits in fields marked 0.
+
+### 5.2 JMP (0)
+
+`cc`: 0 always; 1 if X == 0; 2 if X != 0, and X = X - 1 in every case; 3 if Y != 0, and
+Y = Y - 1 in every case. Target `addr` (bits above log2(IMEM_DEPTH) must be 0). The
+decrement uses the value *before* the instruction, as in RP2040 PIO **[D5]**: `set x, 7`
+followed by a `jmp x--` loop runs the body 8 times.
+
+### 5.3 JMPF (1)
+
+`cc`: 0 if Y == 0; 1 if X != Y; 2 if pin `EXECCTRL.jmp_pin` reads 1 (absolute index, input
+latency rules apply); 3 if FLAG = 1. Does not change FLAG.
+
+### 5.4 WAIT (2)
+
+Waits until the selected condition equals `pol`.
+
+| src | Condition | idx |
+|---|---|---|
+| 0 | absolute pin G[idx] | 0–23 (24–31 trap) |
+| 1 | IN-window pin G[IN_BASE + idx] | 0–23 |
+| 2 | IRQ_FLAGS[idx] | 0–7 (8–31 trap) |
+| 3 | event | 0 timer expired · 1 own TX FIFO empty · 2 IN window[7:0] != snap · 3–31: *(codec)* / trap |
+
+Timeout: if the timer *expires* (section 7) on a tick on which this WAIT attempt fails, the
+WAIT retires anyway with FLAG = 1. A WAIT that retires because its condition was met sets
+FLAG = 0. **[D6]**
+
+### 5.5 IN (3)
+
+Shifts `n` bits from a source into ISR.
+
+`src`: 0 pins (bit i = G[IN_BASE + i]); 1 X; 2 Y; 3 zeros; 4 *(codec)*; 5 TSTAMP; 6 ISR;
+7 OSR. The source bits are `s = src_value[n-1:0]`.
+
+- `SHIFTCTRL.in_right` = 0 (left): `ISR = (ISR << n) | s`.
+- `in_right` = 1 (right): `ISR = (ISR >> n) | (s << (16 - n))`.
+- `isr_cnt = min(16, isr_cnt + n)`.
+- Autopush (`SHIFTCTRL.autopush` = 1): if, after the shift, `isr_cnt >= push_thresh`, then ISR
+  is pushed to the RX FIFO (or the next engine's TX FIFO if `SHIFTCTRL.chain_out`), and
+  `ISR = 0`, `isr_cnt = 0`. If that FIFO is full, the IN blocks *before* shifting.
+- `crc` = 1: the n bits are also queued to the CRC unit, in line order: `s[0]` first when
+  shifting right, `s[n-1]` first when shifting left. Blocks if the CRC queue lacks room for n.
+
+### 5.6 OUT (4)
+
+Shifts `n` bits out of OSR into a destination.
+
+- Autopull (`SHIFTCTRL.autopull` = 1): if `osr_cnt >= pull_thresh` at the attempt, OSR is
+  first refilled from the TX FIFO (`OSR = pop`, `osr_cnt = 0`), then the shift below happens
+  in the same instruction. If the TX FIFO is empty, the OUT blocks. **[D7]**
+- `out_right` = 1: `d = OSR[n-1:0]`, `OSR = OSR >> n`. `out_right` = 0: `d = OSR[15:16-n]`,
+  `OSR = OSR << n`. In both cases `osr_cnt = min(16, osr_cnt + n)`. `d` is zero-extended.
+
+`dst`: 0 pins (for i < OUT_COUNT: `pin_out[OUT_BASE + i] = d[i]`); 1 X = d; 2 Y = d;
+3 discard; 4 *(codec)*; 5 pindirs (like pins, into `pin_dir`); 6 PC = d (a jump);
+7 ISR = d and `isr_cnt = n`.
+
+`crc` = 1: the n bits of d go to the CRC queue in line order (`d[0]` first when shifting
+right, `d[n-1]` first when shifting left).
+
+### 5.7 PUSH / PULL (5)
+
+- `dir` = 0, **PUSH**: if `ifc` = 1 and `isr_cnt < push_thresh`, do nothing. Otherwise push
+  ISR to the RX FIFO (or, if `chain` = 1, to the TX FIFO of engine (e + 1) mod N_ENGINES)
+  and set ISR = 0, isr_cnt = 0.
+- `dir` = 1, **PULL**: if `ifc` = 1 and `osr_cnt < pull_thresh`, do nothing. Otherwise
+  `OSR = pop TX FIFO`, `osr_cnt = 0`. `chain` must be 0.
+- If the FIFO is full (push) or empty (pull): with `blk` = 1 the instruction blocks; with
+  `blk` = 0 it retires with no data moved and sets FLAG = 1. A push or pull that moves data
+  sets FLAG = 0; one skipped by `ifc` leaves FLAG unchanged. **[D8]**
+
+### 5.8 MOV (6)
+
+`dst = op(src)`.
+
+`src`: 0 pins (16-bit IN window, bit i = G[IN_BASE + i]); 1 X; 2 Y; 3 zero; 4 STATUS (below);
+5 CRC result [15:0]; 6 ISR; 7 OSR.
+
+`op`: 0 copy; 1 bitwise invert; 2 bit-reverse (bit i to bit 15 - i); 3 byte-swap.
+
+`dst`: 0 pins (OUT window, like `OUT pins` with n = 16); 1 X; 2 Y; 3 FLAG = (value != 0);
+4 PC (a jump, low bits); 5 ISR (isr_cnt = 0); 6 OSR (osr_cnt = 0, i.e. full); 7 pindirs.
+
+Engine STATUS word: `[2:0]` TX level, `[5:3]` RX level, `[6]` TX empty, `[7]` RX full,
+`[8]` FLAG, `[9]` timer running, `[10]` timer expired, `[15:11]` 0. (FIFO levels saturate at 7.)
+
+### 5.9 SET (7)
+
+`dst`: 0 pins (for i < SET_COUNT: `pin_out[SET_BASE + i] = data[i]`); 1 X = data
+(zero-extended); 2 Y = data; 3 pindirs (SET window, into `pin_dir`); 4 FLAG = data[0];
+5–7 trap.
+
+### 5.10 LDX / LDY (8, 9)
+
+`X = {X[7:0], imm8}` (respectively Y). Two in a row load a 16-bit constant, high byte first.
+
+### 5.11 ALU (A)
+
+`r` = 0 operates on X (other = Y); `r` = 1 on Y (other = X). `R` is the selected register.
+
+| op | Effect |
+|---|---|
+| 0 | R = R + arg |
+| 1 | R = R - arg |
+| 2 | R = R + other |
+| 3 | R = R - other |
+| 4 | R = R ^ other |
+| 5 | R = R & other |
+| 6 | R = R << arg |
+| 7 | R = R >> arg (logical) |
+
+FLAG = (new R == 0). For ops 2–5, `arg` must be 0.
+
+### 5.12 CRC (B)
+
+| op | Effect | Blocks when |
+|---|---|---|
+| 0 init | CRC register = init value of the active configuration | queue not empty |
+| 1 feed | queue `X[k-1:0]`, `k = arg` (1–16; 0 or > 16 traps), X[k-1] first | queue lacks room for k |
+| 2 check | FLAG = (CRC register == CRC_RESID) | queue not empty |
+| 3 preset | load preset `arg[2:0]` (section 11) into the active configuration | queue not empty |
+| 4–7 | trap | |
+
+`feed` sends the MSB first so that a value built up in X goes out in the order it was
+written; feed LSB-first data with `in`/`out ... crc` instead. The plan's pause/resume ops are
+dropped from v1. **[D9]**
+
+### 5.13 IRQ (C)
+
+`idx' = rel ? ((idx + e) mod 4) | (idx & 4) : idx` (relative indexing within each group of
+four, like PIO).
+
+| mode | Effect | Blocks when |
+|---|---|---|
+| 0 set | IRQ_FLAGS[idx'] = 1 | never |
+| 1 clear | IRQ_FLAGS[idx'] = 0 | never |
+| 2 set-wait | first attempt sets the flag; retires once it reads 0 | flag = 1 |
+| 3 take | retires when the flag reads 1, and clears it in that cycle | flag = 0 |
+
+The host sees and clears all 8 flags (`IRQ_FLAGS`, write 1 to clear); `IRQ_EN` selects which
+ones drive the host IRQ pin. The assembler accepts `irq raise n` as an alias for `irq set n`.
+**[D10]** If an engine sets and something else clears the same flag in one cycle, set wins.
+
+### 5.14 TMR (D)
+
+| op | Effect |
+|---|---|
+| 0 | start from TMR_RELOAD0 |
+| 1 | start from TMR_RELOAD1 |
+| 2 | start from imm6 |
+| 3 | stop (running = 0; expired unchanged) |
+
+Start: `count = value`, `expired = 0`, `running = (value != 0)`; a start with 0 sets
+`expired = 1` immediately.
+
+### 5.15 CODEC (E)
+
+Traps in the core build. Reserved for the stretch codec (plan section 8).
+
+### 5.16 SYS (F)
+
+| op | Effect | Blocks when |
+|---|---|---|
+| 0 nop | nothing | never |
+| 1 halt | retires, then sets DBG.halt (engine stops) | never |
+| 2 bkpt | like halt, also sets STATUS.bkpt[e] | never |
+| 3 snap | snap = IN window [7:0] | never |
+| 4 sync | barrier with engine mask `arg[3:0]` (section 8) | until released |
+| 5–7 | trap | |
+
+`nop` is the assembler's name for `sys 0`; a `nop` with side-set and delay is how idle ticks
+are spent.
+
+## 6. Pins seen by an engine
+
+- Windows from PINCTRL: IN_BASE; OUT_BASE, OUT_COUNT (0–16); SET_BASE, SET_COUNT (0–5);
+  SS_BASE. All bases are absolute pin indices 0–23.
+- Every pin read (IN pins, MOV from pins, WAIT pin, JMPF pin, snap) returns the synchronized
+  value of section 10.2: the pad as it was **2 cycles earlier**, plus the filter length if the
+  pin's filter is on.
+
+## 7. Timer
+
+Each engine's timer decrements once every `TMR_PRESCALE + 1` cycles (cycles, not ticks, so
+timeouts are in real time) **[D11]** while `running`. When it decrements from 1 to 0:
+`running = 0`, `expired = 1`, and an *expire* pulse is raised for that cycle. The prescaler
+counter restarts at every TMR start.
+
+## 8. SYNC barrier
+
+An engine whose attempted instruction is `sync m` sets its arrival bit. When, in some cycle,
+every engine named in m has its arrival bit set, all of them are *released*: their arrival
+bits clear and each retires its `sync` on its first tick at or after the release cycle. With
+equal dividers they all retire in the same cycle. All engines in a barrier must use the same
+mask (pexasm warns otherwise); a mask that names a disabled engine never releases. **[D12]**
+
+## 9. Run control, debug and traps
+
+An engine runs when `CTRL.en[e] = 1` and `DBG.halt = 0`. `STATUS.halted[e]` = not running.
+
+- `DBG.halt` can be set by the host, by `sys halt` / `sys bkpt`, by a breakpoint and by a trap.
+  Halting freezes the engine at the end of the current cycle: a delay in progress is kept;
+  a blocked instruction is re-attempted from scratch (side-set again) on resume.
+- `DBG.step` (write 1): while halted, the engine runs until one instruction retires and its
+  delay has elapsed, then halts again.
+- Breakpoint: with `DBG.bp_en`, on the first attempt of the instruction at `DBG.bp_addr` the
+  engine halts *before* it executes and sets STATUS.bkpt[e]. Resuming (or stepping) executes
+  that instruction without stopping again at it.
+- Trap: the reserved or unsupported instruction does not execute, the engine halts with PC on
+  it, STATUS.trap[e] is set.
+- Restart (`CTRL.restart[e]`, write 1): ISR = 0, isr_cnt = 0, osr_cnt = 16, delay = 0, timer
+  stopped and not expired, divider phase cleared, barrier arrival cleared. PC, X, Y, OSR
+  contents, FLAG and the FIFOs are kept.
+- Host writes to PC, X, Y, ISR, OSR and IMEM take effect only while the engine is halted.
+
+## 10. Pin subsystem
+
+### 10.1 Pin map
+
+| Index | Pad | Kind |
+|---|---|---|
+| G0–G7 | uio[0..7] | bidirectional, open-drain capable |
+| G8–G12 | ui_in[3..7] | input only |
+| G13–G18 | uo_out[2..7] | output only |
+| G19–G23 | none | virtual |
+| — | ui_in[0] SCK, ui_in[1] CS_N, ui_in[2] MOSI, uo_out[0] MISO, uo_out[1] IRQ | host bridge, fixed |
+
+### 10.2 Inputs
+
+The value fed into a pin's two-flop synchronizer (its "raw" value) is:
+
+- G0–G7: `uio_in[i]`; with `CTRL.loopback`, the pin's own output instead (`out` if `oe`, else 1).
+- G8–G12: `ui_in[3+i]`; with loopback, uo_out[3+i] (G14–G18's pad values).
+- G13–G18 and G19–G23: the pin's own output-register value (reads back what is driven).
+
+Engines read `sync2(raw)`: the raw value from 2 cycles earlier. If `PIN_FILT` for the pin is
+nonzero (length L = 2, 3 or 7), the filtered value changes only after the synchronized value
+has been stable for L consecutive cycles, adding L cycles of latency.
+
+### 10.3 Outputs
+
+`PIN_OWNER[p]`: 0 nobody, 1 host GPIO (`GPIO_OUT` / `GPIO_OE`), 2 + e engine e, others nobody.
+With owner o, `val = owner_out[p] ^ PIN_INV[p]`, `dir = owner_dir[p]` (engine's pin_dir, or
+GPIO_OE). Then, registered once into the pad:
+
+- uio pins: `PIN_OD[p]` ? (`uio_out = 0`, `uio_oe = ~val`) : (`uio_out = val`, `uio_oe = dir`).
+- uo pins: `uo_out = val` (direction ignored).
+- Owner nobody: output 0 and `uio_oe = 0`.
+
+Reset: all owners nobody, so every uio pad is undriven until the host writes PIN_OWNER.
+
+## 11. CRC unit
+
+A serial unit of width W (1–32) with a 16-bit bit queue, consuming one queued bit per cycle:
+
+```
+fb  = R[W-1] ^ bit
+R   = (R << 1) & mask(W)
+if fb: R = R ^ POLY
+```
+
+Bits enter in line order. Result (for `mov ..., crc` and `CRC_RESULT`) is
+`(refout ? bitreverse_W(R) : R) ^ XOROUT`, low 16 bits. `crc check` compares the raw R
+with CRC_RESID.
+
+| Preset | W | POLY | INIT | refout | XOROUT | RESID |
+|---|---|---|---|---|---|---|
+| 0 CRC-5/USB | 5 | 0x05 | 0x1F | 1 | 0x1F | 0x0C |
+| 1 CRC-16/USB | 16 | 0x8005 | 0xFFFF | 1 | 0xFFFF | 0x800D |
+| 2 CRC-16/CCITT-FALSE | 16 | 0x1021 | 0xFFFF | 0 | 0x0000 | 0x0000 |
+| 3 CRC-15/CAN | 15 | 0x4599 | 0 | 0 | 0 | 0 |
+| 4 CRC-8/SMBus | 8 | 0x07 | 0 | 0 | 0 | 0 |
+| 5 parity | 1 | 1 | 0 | 0 | 0 | 0 |
+| 6, 7 custom | from CRC_CFG / CRC_POLY | | | | | |
+
+Checked by script: with data and CRC fed in line order, presets 0–4 reproduce the published
+check values for "123456789" (0x19, 0xB4C8, 0x29B1, 0x059E, 0xF4) and the RESID column.
+CRC-32 is out of the core: R is 32 bits wide in hardware but only presets up to 16 bits are
+tested, and results are read 16 bits at a time. **[D13]**
+
+## 12. Decisions to review
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | osr_cnt resets to 16 (OSR "empty") | First autopull OUT refills immediately, as in PIO |
+| D2 | Divider fires on the first enabled cycle; exact counter algorithm fixed | Model and RTL must agree cycle by cycle |
+| D3 | Side-set and OUT/SET reach the pad with the same latency (plan had side-set one cycle earlier) | Simpler to reason about and to model; PIO behaves this way |
+| D4 | ss_count includes the optional enable bit | PIO convention |
+| D5 | `x--` / `y--` decrement always and test the old value | PIO convention; matches the plan's UART example |
+| D6 | WAIT times out only on the expire pulse; FLAG = timeout | A stale expired timer can't make later WAITs fail instantly |
+| D7 | Autopull is on demand at OUT (no background refill) | Deterministic; no hidden FIFO reads |
+| D8 | Non-blocking push/pull report failure in FLAG | Firmware can detect dropped data without STATUS reads |
+| D9 | CRC pause/resume dropped; feed is MSB first | Smaller v1; nothing in core firmware needs them |
+| D10 | IRQ modes: set, clear, set-wait, take; "raise" is an alias of set | One flag file serves engines and host; take = PIO's wait-and-clear |
+| D11 | Timer counts cycles with a prescaler, not ticks | Protocol timeouts are in real time |
+| D12 | Barrier uses latched arrival and per-engine release | Works with unequal dividers without deadlock |
+| D13 | CRC presets fixed, results 16 bits, CRC-32 untested in core | Core scope; Ethernet is future work |
+| D14 | Host SPI max SCK = fclk/8 (plan: below fclk/4); MISO changes after the detected rising edge | 2-flop sync + edge detect + output register needs ~4 cycles inside one half period at fclk/4; see regs.yaml |
+| D15 | FIFO join and SHIFTCTRL/EXECCTRL fields not listed here are reserved in v1 | Core scope |

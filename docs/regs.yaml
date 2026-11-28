@@ -1,0 +1,168 @@
+# PEX register map (v1, draft). Source of truth for:
+#   src/pex_csr.v (generated), sw/regs/pex_regs.py (generated), docs/regs.md (generated)
+# Never hand-edit the generated files; edit this one and rerun sw/regs/gen.py.
+#
+# access: rw   read/write
+#         ro   read-only (writes ignored)
+#         w1s  write 1 to trigger; reads 0
+#         w1c  write 1 to clear
+#         rwh  read/write, takes effect only while the engine is halted (else ignored)
+#         wo   write-only
+# external: true  the state lives outside the generated CSR block (engine, IRQ unit...);
+#         the CSR block only decodes the access. ro/rwh/wo/w1c registers are always external.
+# fields: name: [msb, lsb]   (a single bit is [n, n])
+# Registers are 16 bits; unlisted bits read 0. Addresses are 8-bit word addresses.
+
+version: 1
+id: 0x5045            # "PE"
+
+host_spi:
+  mode: 0             # CPOL = 0, CPHA = 0, MSB first
+  max_sck: fclk/8     # isa.md D14
+  # Frame = CS_N low, command byte, then bytes as below, CS_N high. MISO byte 0 is always
+  # the status byte. A word takes effect only when all 16 of its bits have arrived; CS_N
+  # rising mid-word drops that word (and nothing else).
+  commands:
+    read:      {byte: "0x00", then: "addr, dummy, then 16-bit words out on MISO (addr auto-increments)"}
+    write:     {byte: "0x40", then: "addr, then 16-bit words (addr auto-increments)"}
+    prog_load: {byte: "0x80 | e<<4", then: "start addr, then 16-bit instructions; refused (err) unless engine e halted"}
+    fifo_tx:   {byte: "0xC0 | e<<4", then: "16-bit words into engine e's TX FIFO; a word arriving when full is dropped (err)"}
+    fifo_rx:   {byte: "0xC8 | e<<4", then: "MISO: RX level byte, then 16-bit words popped (empty -> 0x0000, err)"}
+    other:     "any other command byte: frame ignored, err"
+  status_byte:
+    irq: [0, 0]          # IRQ pin level
+    any_halted: [1, 1]
+    err: [2, 2]          # previous frame had an error; cleared by the next frame that has none
+    any_trap: [3, 3]
+    signature: [7, 4]    # constant 0b1010, to detect a stuck MISO line
+
+global:
+  - {name: ID,        addr: 0x00, access: ro,  reset: 0x5045}
+  - {name: VERSION,   addr: 0x01, access: ro,  reset: 0x0001}
+  - name: CTRL
+    addr: 0x02
+    access: rw
+    fields:
+      en:          {bits: [3, 0], access: rw}
+      restart:     {bits: [7, 4], access: w1s}
+      loopback:    {bits: [8, 8], access: rw}
+      div_restart: {bits: [10, 10], access: w1s}
+  - name: STATUS
+    addr: 0x03
+    access: ro
+    fields:
+      halted: {bits: [3, 0]}
+      bkpt:   {bits: [7, 4], access: w1c}
+      trap:   {bits: [11, 8], access: w1c}
+  - {name: IRQ_EN,    addr: 0x04, access: rw,  bits: [7, 0], reset: 0}
+  - {name: IRQ_FLAGS, addr: 0x05, access: w1c, bits: [7, 0], reset: 0}
+  - {name: TSTAMP,    addr: 0x06, access: ro}
+  - {name: GPIO_OUT_LO, addr: 0x08, access: rw, bits: [15, 0], doc: "G0-G15"}
+  - {name: GPIO_OUT_HI, addr: 0x09, access: rw, bits: [7, 0],  doc: "G16-G23"}
+  - {name: GPIO_OE_LO,  addr: 0x0A, access: rw, bits: [15, 0]}
+  - {name: GPIO_OE_HI,  addr: 0x0B, access: rw, bits: [7, 0]}
+  - {name: GPIO_IN_LO,  addr: 0x0C, access: ro, bits: [15, 0], doc: "synchronized pin values"}
+  - {name: GPIO_IN_HI,  addr: 0x0D, access: ro, bits: [7, 0]}
+  # PIN_OWNER: 3 bits per pin, 5 pins per register: reg 0x10+k holds G(5k)..G(5k+4) in
+  # bits [2:0], [5:3], ... [14:12]. Codes: 0 nobody, 1 host GPIO, 2+e engine e, else nobody.
+  - {name: PIN_OWNER0, addr: 0x10, access: rw, bits: [14, 0], reset: 0}
+  - {name: PIN_OWNER1, addr: 0x11, access: rw, bits: [14, 0], reset: 0}
+  - {name: PIN_OWNER2, addr: 0x12, access: rw, bits: [14, 0], reset: 0}
+  - {name: PIN_OWNER3, addr: 0x13, access: rw, bits: [14, 0], reset: 0}
+  - {name: PIN_OWNER4, addr: 0x14, access: rw, bits: [11, 0], reset: 0, doc: "G20-G23"}
+  - {name: PIN_OD,     addr: 0x18, access: rw, bits: [7, 0],  reset: 0, doc: "G0-G7 only"}
+  - {name: PIN_INV_LO, addr: 0x19, access: rw, bits: [15, 0], reset: 0}
+  - {name: PIN_INV_HI, addr: 0x1A, access: rw, bits: [7, 0],  reset: 0}
+  # PIN_FILT: 2 bits per pin, 8 pins per register: 0 off, 1 L=2, 2 L=3, 3 L=7
+  - {name: PIN_FILT0, addr: 0x1B, access: rw, bits: [15, 0], reset: 0, doc: "G0-G7"}
+  - {name: PIN_FILT1, addr: 0x1C, access: rw, bits: [15, 0], reset: 0, doc: "G8-G15"}
+  - {name: PIN_FILT2, addr: 0x1D, access: rw, bits: [15, 0], reset: 0, doc: "G16-G23"}
+
+engine:
+  base: 0x40
+  stride: 0x20
+  registers:
+    - {name: CLKDIV_INT,  offset: 0x00, access: rw, reset: 1}
+    - {name: CLKDIV_FRAC, offset: 0x01, access: rw, bits: [7, 0], reset: 0}
+    - name: WRAP
+      offset: 0x02
+      access: rw
+      fields:
+        top:    {bits: [5, 0],  reset: 63}
+        bottom: {bits: [11, 6], reset: 0}
+    - name: EXECCTRL
+      offset: 0x03
+      access: rw
+      fields:
+        ss_count:   {bits: [2, 0], reset: 0, doc: "0-4, includes the enable bit when ss_opt"}
+        ss_opt:     {bits: [3, 3], reset: 0}
+        ss_pindirs: {bits: [4, 4], reset: 0}
+        jmp_pin:    {bits: [9, 5], reset: 0}
+    - name: SHIFTCTRL
+      offset: 0x04
+      access: rw
+      fields:
+        push_thresh: {bits: [3, 0], reset: 0, doc: "0 = 16"}
+        pull_thresh: {bits: [7, 4], reset: 0, doc: "0 = 16"}
+        autopush:    {bits: [8, 8], reset: 0}
+        autopull:    {bits: [9, 9], reset: 0}
+        in_right:    {bits: [10, 10], reset: 0}
+        out_right:   {bits: [11, 11], reset: 0}
+        chain_out:   {bits: [14, 14], reset: 0, doc: "autopush goes to engine (e+1)'s TX FIFO"}
+    - name: PINCTRL0
+      offset: 0x05
+      access: rw
+      fields:
+        in_base:   {bits: [4, 0],  reset: 0}
+        out_base:  {bits: [9, 5],  reset: 0}
+        out_count: {bits: [14, 10], reset: 0, doc: "0-16"}
+    - name: PINCTRL1
+      offset: 0x06
+      access: rw
+      fields:
+        set_base:  {bits: [4, 0],  reset: 0}
+        set_count: {bits: [7, 5],  reset: 0, doc: "0-5"}
+        ss_base:   {bits: [12, 8], reset: 0}
+    - {name: PC,  offset: 0x07, access: rwh, bits: [5, 0], reset: 0}
+    - {name: X,   offset: 0x08, access: rwh, reset: 0}
+    - {name: Y,   offset: 0x09, access: rwh, reset: 0}
+    - {name: ISR, offset: 0x0A, access: rwh, reset: 0}
+    - {name: OSR, offset: 0x0B, access: rwh, reset: 0}
+    - name: DBG
+      offset: 0x0C
+      access: rw
+      external: true      # halt is also set by sys halt / bkpt / traps
+      fields:
+        halt:    {bits: [0, 0], reset: 1}
+        step:    {bits: [1, 1], access: w1s}
+        bp_en:   {bits: [2, 2], reset: 0}
+        bp_addr: {bits: [8, 3], reset: 0}
+    - {name: TMR_RELOAD0,  offset: 0x0D, access: rw, reset: 0}
+    - {name: TMR_RELOAD1,  offset: 0x0E, access: rw, reset: 0}
+    - {name: TMR_PRESCALE, offset: 0x0F, access: rw, reset: 0}
+    - {name: TXFIFO, offset: 0x10, access: wo, doc: "write pushes (dropped if full)"}
+    - {name: RXFIFO, offset: 0x11, access: ro, doc: "read pops (0 if empty)"}
+    - name: FIFO_STAT
+      offset: 0x12
+      access: ro
+      fields:
+        tx_level: {bits: [3, 0]}
+        rx_level: {bits: [7, 4]}
+        flag:     {bits: [8, 8]}
+        isr_cnt:  {bits: [13, 9]}
+    # 0x13-0x19: CODEC_* (stretch 2), read 0 in the core build
+    - name: CRC_CFG
+      offset: 0x1A
+      access: rw
+      external: true      # also written by the crc preset instruction
+      doc: "active configuration; crc preset overwrites it"
+      fields:
+        width_m1: {bits: [4, 0], reset: 15, doc: "W - 1"}
+        refout:   {bits: [5, 5], reset: 0}
+        init_ones: {bits: [6, 6], reset: 0, doc: "INIT = all ones, else 0"}
+        xor_ones:  {bits: [7, 7], reset: 0, doc: "XOROUT = all ones, else 0"}
+    - {name: CRC_POLY_LO, external: true,  offset: 0x1B, access: rw, reset: 0x1021}
+    - {name: CRC_POLY_HI, external: true,  offset: 0x1C, access: rw, reset: 0}
+    - {name: CRC_RESID_LO, external: true, offset: 0x1D, access: rw, reset: 0}
+    - {name: CRC_RESID_HI, external: true, offset: 0x1E, access: rw, reset: 0}
+    - {name: CRC_RESULT,   offset: 0x1F, access: ro, doc: "result [15:0] (refout, xorout applied)"}
