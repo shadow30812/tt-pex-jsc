@@ -19,7 +19,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 | Golden model `sw/pexsim`, assembler `sw/pexasm`, 4 firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 328 model tests pass | `cd sw && ../pex/bin/python -m pytest -q tests` |
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
 | Random lockstep RTL vs model (`test/lockstep`) | Clean on 20 fresh seeds + regressions, with host halt/reload/restart recovery. Found 1 RTL bug (shift-count overflow), 1 spec gap (w1s timing, RTL changed), 3 bench issues; regressions 7, 113, 201 | [05](05_verification.md#what-lockstep-has-found-so-far) |
-| Hardening (GitHub Actions `gds`) | First run in progress | `gh run list --repo shadow30812/tt-pex-jsc` |
+| Hardening (GitHub Actions `gds`) | First run (7c88d9c) still in Build GDS after 60+ min on 2026-11-28; the step prints no log until it ends, so expect 1–2 h | `gh run list --repo shadow30812/tt-pex-jsc` |
 | Formal (`formal/`) | FIFO, pins, divider proven by k-induction; in CI | [07](07_formal.md) |
 | SRAM IMEM | Not started | — |
 
