@@ -1,0 +1,48 @@
+"""pytest driver for the random lockstep bench.
+
+    cd test/lockstep && ../../pex/bin/python -m pytest -q             # 4 random seeds
+    SEEDS=10 CYCLES=20000 ../../pex/bin/python -m pytest -q          # longer
+    SEED=1234 ../../pex/bin/python -m pytest -q -k one               # replay one seed
+"""
+import os
+import pathlib
+import random
+
+import pytest
+from cocotb_tools.runner import get_runner
+
+HERE = pathlib.Path(__file__).resolve().parent
+SRC = HERE.parents[1] / "src"
+SOURCES = ["tt_um_shadow30812_pex.v", "pex_reset_sync.v", "pex_host_spi.v", "pex_csr.v",
+           "pex_engine.v", "pex_imem.v", "pex_fifo.v", "pex_clkdiv.v", "pex_crc.v", "pex_pins.v"]
+BUILD = HERE / "sim_build"
+
+
+def build():
+    runner = get_runner("icarus")
+    runner.build(sources=[SRC / s for s in SOURCES] + [HERE.parent / "tb.v"], hdl_toplevel="tb",
+                 build_dir=BUILD, timescale=("1ns", "1ps"), build_args=["-g2012"])
+    return runner
+
+
+def run_seed(seed):
+    runner = build()
+    xml = runner.test(hdl_toplevel="tb", test_module="lockstep", test_dir=HERE, build_dir=BUILD,
+                      results_xml=str(BUILD / f"results_{seed}.xml"),
+                      extra_env={"SEED": str(seed), "CYCLES": os.environ.get("CYCLES", "6000")})
+    from cocotb_tools.check_results import get_results
+    _, fails = get_results(xml)
+    assert fails == 0, f"lockstep mismatch, replay with SEED={seed}"
+
+
+SEEDS = [random.randrange(2**32) for _ in range(int(os.environ.get("SEEDS", "4")))]
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_random(seed):
+    run_seed(seed)
+
+
+@pytest.mark.skipif(not os.environ.get("SEED"), reason="set SEED to replay")
+def test_one():
+    run_seed(int(os.environ["SEED"]))

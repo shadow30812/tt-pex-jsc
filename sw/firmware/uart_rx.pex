@@ -1,0 +1,21 @@
+; UART receiver, 8N1, LSB first, 8 ticks per bit (sample in the middle of each bit).
+;
+; Register setup (engine e):
+;   PINCTRL0.in_base = RX, EXECCTRL.jmp_pin = RX    (the .config below uses RX = G8 = ui_in[3])
+;   CLKDIV = fclk / (8 * baud)
+;   Optional: PIN_FILT for RX (adds L cycles of latency, rejects glitches)
+;   Received bytes: autopush with in_shift=right leaves the byte in ISR[15:8], so the host
+;   reads RXFIFO and takes (word >> 8) & 0xFF.
+;   A missing stop bit raises IRQ flag 0 (framing error) and waits for the line to idle high.
+.program uart_rx
+.config in_base=8 jmp_pin=8 in_shift=right autopush=1 push_thresh=8
+        wait  1 pin 0                ; synchronizers read 0 after reset: wait for idle high
+.wrap_target
+start:  wait  0 pin 0                ; start bit (falling edge)
+        set   x, 7             [10]  ; 1 + 10 ticks: first sample 12 ticks = 1.5 bits after edge
+bit:    in    pins, 1                ; sample the middle of the bit
+        jmp   x--, bit         [6]   ; 1 + 1 + 6 = 8 ticks per bit
+        jmpf  pin, start             ; middle of the stop bit: high = good frame
+        irq   set 0                  ; framing error
+        wait  1 pin 0                ; wait for the line to return to idle
+.wrap

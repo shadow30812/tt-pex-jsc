@@ -1,0 +1,23 @@
+; SPI controller, mode 0 (CPOL 0, CPHA 0), MSB first, 8-bit frames, 4 ticks per SCK period.
+;
+; Register setup (engine e):
+;   PINCTRL1.ss_base  = SCK                   (side-set = SCK)
+;   PINCTRL0.out_base = MOSI, out_count = 1   (OUT pin = MOSI)
+;   PINCTRL0.in_base  = MISO                  (IN pin = MISO)
+;   PIN_OWNER[SCK], PIN_OWNER[MOSI] = 2 + e; outputs on uo pins, or uio pins with pin_dir set
+;   CLKDIV = fclk / (4 * f_sck)
+;   Host writes TX words as (byte << 8): out_shift=left sends OSR[15] first and autopull
+;   refills after 8 bits. Received bytes arrive in the low 8 bits of each RXFIFO word.
+;   Chip select is driven by the host (GPIO owner) around the transfer.
+;   MISO is sampled 1 tick after SCK rises in the program, but the pad sees SCK 2 cycles
+;   after the side-set and the engine sees MISO 2 cycles after the pad: keep
+;   4 cycles of round trip + the target's clock-to-out inside the SCK high phase.
+.program spi_ctrl_m0                ; side-set = SCK, OUT pin = MOSI, IN pin = MISO
+.side_set 1
+.config autopull=1 pull_thresh=8 autopush=1 push_thresh=8 out_shift=left in_shift=left
+.period 4
+.wrap_target
+        out   pins, 1    side 0 [1]
+        nop              side 1
+        in    pins, 1    side 1
+.wrap

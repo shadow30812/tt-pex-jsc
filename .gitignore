@@ -15,3 +15,6 @@ pex/
 test/unit/sim_build/
 __pycache__/
 *.pyc
+test/lockstep/sim_build/
+test/lockstep/*.xml
+sw/tests/_out/

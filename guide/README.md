@@ -13,17 +13,20 @@ disagree, `docs/` wins.
 
 ## Pages
 
+Carrying on without help? Read [09 Handoff](09_handoff.md) first.
+
+
 | Page | Covers | Status |
 |---|---|---|
 | [01 Setup](01_setup.md) | Tools, the Python env, the repo layout, CI | done |
 | [02 Infrastructure blocks](02_blocks.md) | Reset synchronizer, FIFO, fractional divider, pin subsystem, host SPI bridge, generated registers: theory, design choices, tests | done |
 | [03 Engine](03_engine.md) | The engine and its ISA, CRC unit, IRQs and barrier, top level, first UART test | RTL done; directed tests next |
-| 04 Golden model and assembler | pexsim, pexasm, the timing checker | in progress (separate agent) |
+| 04 Golden model and assembler | pexsim, pexasm, the timing checker (for now: `sw/README.md`) | model done, 328 tests pass; guide page to write |
 | 05 Verification | Directed, random lockstep, protocol models, concurrency, reset-reload | planned |
 | 06 Hardening | LibreLane via CI, area, timing, gate-level test | planned |
 | 07 Formal | SymbiYosys properties | planned |
 | 08 SRAM | IHP SRAM macro behind the IMEM wrapper, flip-flop fallback | planned |
-| 09 Adding a protocol | Handoff: datasheet to firmware to test | planned |
+| [09 Handoff](09_handoff.md) | **Start here if carrying on alone**: current state, next steps, recipes (lockstep mismatch, adding a protocol, changing the ISA by hand, hardening failures, SRAM fallback), submission checklist | kept current after every step |
 
 ## Results so far
 

@@ -1,0 +1,184 @@
+"""L3 random lockstep: RTL (through the real SPI bridge) against the golden model pexsim.
+
+The model runs in lockstep from reset. Every host access is made on the RTL through the
+SPI bridge; the bench watches the bridge's internal strobes (register write/read, program
+load, FIFO push/pop) and replays each one into the model on the cycle it takes effect.
+Every cycle the pads (uo_out[7:1], uio_out, uio_oe) are compared; every retired
+instruction's architectural state is compared the cycle after it retires.
+
+RTL-only (it reads internal signals), so it never runs at gate level."""
+import os
+import pathlib
+import random
+import sys
+
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))                         # spi_host, pexhost
+sys.path.insert(0, str(HERE.parents[1] / "sw"))              # pexsim
+sys.path.insert(0, str(HERE.parents[1] / "sw" / "regs"))     # pex_regs
+import pex_regs as R  # noqa: E402
+import pexsim  # noqa: E402
+from pexhost import Pex  # noqa: E402
+
+import progs  # noqa: E402
+
+N_ENG = 2
+CYCLES = int(os.environ.get("CYCLES", "6000"))
+STATE = ["pc", "x", "y", "isr", "osr", "isr_cnt", "osr_cnt", "flag"]
+
+
+def i(sig):
+    return int(sig.value)
+
+
+class Mirror:
+    """Replays the RTL's host-side strobes into the model and compares every cycle."""
+
+    def __init__(self, dut, model, log):
+        self.dut, self.m, self.log = dut, model, log
+        self.top = dut.user_project
+        self.cycle = 0
+        self.pending = []          # (engine, rtl cycle) retirements to check next cycle
+        self.retired = 0
+        self.mismatch = None
+
+    def engine(self, e):
+        return getattr(self.top, "g_eng")[e].u_eng
+
+    async def run(self):
+        top, m = self.top, self.m
+        # model cycle 0 = the first cycle in which the synchronized reset is low
+        while True:
+            await RisingEdge(self.dut.clk)
+            await ReadOnly()
+            if not i(top.rst):
+                break
+        while True:
+            if self.cycle:
+                await RisingEdge(self.dut.clk)
+                await ReadOnly()
+            if i(top.tstamp) != self.cycle & 0xFFFF:
+                self.fail(f"cycle {self.cycle}: TSTAMP {i(top.tstamp)}, bench out of step")
+                return
+            # 1. retirements of the previous cycle: RTL registers now hold their results
+            for e, cyc in self.pending:
+                rec = next((r for r in m.retired if r["engine"] == e and r["cycle"] == cyc), None)
+                eng = self.engine(e)
+                got = {k: i(getattr(eng, k)) for k in STATE}
+                if rec is None:
+                    self.fail(f"RTL engine {e} retired pc={got['pc']} at cycle {cyc}; model did not")
+                    return
+                exp = {k: rec[k] for k in STATE}
+                exp["pc"] = rec["next_pc"]          # rec["pc"] is the retired instruction's address
+                if got != exp:
+                    self.fail(f"engine {e} cycle {cyc} pc {rec['pc']} insn {rec['insn']:#06x}: rtl {got} model {exp}")
+                    return
+                self.retired += 1
+            m.retired = [r for r in m.retired if r["cycle"] >= self.cycle]
+            # 2. step the model through this cycle and compare pads
+            out = m.step(i(self.dut.ui_in), i(self.dut.uio_in))
+            exp = (out["uo_out"] >> 1, out["uio_out"], out["uio_oe"])
+            got = (i(self.dut.uo_out) >> 1, i(self.dut.uio_out), i(self.dut.uio_oe))
+            if exp != got:
+                self.fail(f"cycle {self.cycle} pads (uo[7:1], uio_out, uio_oe): rtl "
+                          f"{[hex(v) for v in got]} model {[hex(v) for v in exp]}")
+                return
+            # 3. model retirements this cycle must match RTL retire strobes
+            rtl_ret = [e for e in range(N_ENG) if i(self.engine(e).retire)]
+            mod_ret = sorted({r["engine"] for r in m.retired if r["cycle"] == self.cycle})
+            if rtl_ret != mod_ret:
+                self.fail(f"cycle {self.cycle}: rtl retired engines {rtl_ret}, model {mod_ret}")
+                return
+            self.pending = [(e, self.cycle) for e in rtl_ret]
+            # 4. host strobes that take effect at the end of this cycle
+            spi = top.u_spi
+            if i(spi.reg_we):
+                m.write_reg(i(spi.reg_addr), i(spi.reg_wdata))
+            if i(spi.reg_re):
+                m.read_reg(i(spi.reg_addr))            # side effects (RXFIFO pop)
+            sel = i(spi.sel_eng)
+            if i(spi.prog_we):
+                m.load(sel, [i(spi.prog_data)], start=i(spi.prog_addr))
+            if i(spi.ftx_we):
+                m.write_reg(R.eng(sel, R.E_TXFIFO), i(spi.ftx_data))
+            if i(spi.frx_re):
+                m.read_reg(R.eng(sel, R.E_RXFIFO))
+            self.cycle += 1
+
+    def fail(self, msg):
+        self.mismatch = msg
+        self.log.error(msg)
+
+
+async def pins(dut, rng):
+    """Random but slowly changing pad inputs (protocol inputs only, not the SPI pins)."""
+    while True:
+        await RisingEdge(dut.clk)
+        if rng.random() < 0.05:
+            dut.ui_hi.value = rng.randrange(32)
+        if rng.random() < 0.05:
+            dut.uio_in.value = rng.randrange(256)
+
+
+@cocotb.test()
+async def random_lockstep(dut):
+    seed = int(os.environ.get("SEED") or random.randrange(2**32))
+    rng = random.Random(seed)
+    dut._log.info(f"SEED={seed}")
+    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+    dut.ena.value = 1
+    dut.ui_hi.value = 0
+    dut.uio_in.value = 0
+    dut.sck.value = 0
+    dut.cs_n.value = 1
+    dut.mosi.value = 0
+    dut.rst_n.value = 0
+    model = pexsim.Chip(n_engines=N_ENG, imem_depth=64, fifo_depth=4)
+    mirror = Mirror(dut, model, dut._log)
+    await ClockCycles(dut.clk, 5)
+    cocotb.start_soon(mirror.run())           # waits for the synchronized reset to fall
+    dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 4)
+    cocotb.start_soon(pins(dut, rng))
+
+    pex = Pex(dut)
+    images = []
+    for e in range(N_ENG):
+        img = progs.program(rng)
+        images.append(img)
+        cfg = progs.engine_cfg(rng, len(img))
+        dut._log.info(f"engine {e} cfg: " + " ".join(f"{k}={v:#x}" for k, v in cfg.items()))
+        await pex.load(e, img)
+        await pex.configure(e, cfg)
+    # every pin owned by someone, so every engine output is visible at the pads
+    for k in range(5):
+        v = 0
+        for j in range(5):
+            v |= rng.choice([1, 2, 3, 2, 3]) << (3 * j)
+        await pex.write(R.PIN_OWNER0 + k, v & (0x7FFF if k < 4 else 0x0FFF))
+    await pex.write(R.PIN_OD, rng.randrange(256))
+    await pex.write(R.IRQ_EN, rng.randrange(256))
+    await pex.write(R.CTRL, (1 << N_ENG) - 1)
+    for e in range(N_ENG):
+        await pex.run(e)
+    dut._log.info("programs: " + " | ".join(" ".join(f"{w:04x}" for w in img) for img in images))
+
+    # host traffic: keep TX FIFOs fed, drain RX FIFOs, occasionally poke registers
+    start = mirror.cycle
+    while mirror.cycle - start < CYCLES and mirror.mismatch is None:
+        e = rng.randrange(N_ENG)
+        r = rng.random()
+        if r < 0.45:
+            await pex.push(e, [rng.randrange(1 << 16) for _ in range(rng.randrange(1, 3))])
+        elif r < 0.8:
+            await pex.pop(e, rng.randrange(1, 3))
+        elif r < 0.9:
+            await pex.write(R.IRQ_FLAGS, rng.randrange(256))
+        else:
+            await pex.read(R.eng(e, R.E_FIFO_STAT))
+    assert mirror.mismatch is None, f"SEED={seed}: {mirror.mismatch}"
+    dut._log.info(f"SEED={seed}: {mirror.retired} retirements compared over {mirror.cycle} cycles")

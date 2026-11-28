@@ -1,0 +1,22 @@
+; UART transmitter, 8N1, LSB first, 4 ticks per bit.
+;
+; Register setup (engine e):
+;   PINCTRL0.out_base = TX, out_count = 1     (OUT pins drives TX)
+;   PINCTRL1.ss_base  = TX                    (side-set drives TX too)
+;   PIN_OWNER[TX]     = 2 + e
+;   TX on a uo pin (G13-G18) needs no direction; on a uio pin also set pin_dir
+;   (e.g. "set pindirs, 1" with SET_BASE = TX before enabling, or use open-drain).
+;   CLKDIV = fclk / (4 * baud)   e.g. 50 MHz, 115200 baud -> 108.507 (INT 108, FRAC 130)
+;   Host writes one byte per TXFIFO word (low 8 bits).
+;   Note: the line is low until the first instruction runs (pin_out resets to 0);
+;   enable the engine before handing the pin to it.
+.program uart_tx
+.side_set 1 opt                   ; side-set pin = TX
+.config pull_thresh=8 out_shift=right
+.wrap_target
+        pull  block      side 1        ; line idles high until a byte arrives
+        set   x, 7       side 0 [3]    ; start bit: 4 ticks low
+bit:    out   pins, 1           [2]    ; data bit, LSB first: 3 ticks ...
+        jmp   x--, bit                 ; ... + 1 tick = 4 ticks per bit
+        nop              side 1 [3]    ; stop bit
+.wrap

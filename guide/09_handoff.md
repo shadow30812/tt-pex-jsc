@@ -1,0 +1,169 @@
+# 09 Handoff: carrying on alone
+
+This page is kept up to date after every step, so whenever AI help stops, this is where to
+pick up. Read **State right now** first, then do the first unchecked item in **What to do
+next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no AI.
+
+---
+
+## State right now
+
+*Last updated: after the first lockstep runs (phase 4 started).*
+
+| Area | State | Evidence |
+|---|---|---|
+| Spec (`docs/isa.md`, `docs/regs.yaml`) | ISA v1 frozen, decisions D1–D15 | [03](03_engine.md) |
+| RTL (`src/`) | Complete for the core tier: 2 engines, host SPI, pins, CRC, IRQ, barrier, debug | lint clean, Yosys no latches |
+| Unit tests (`test/unit`) | 7/7 groups pass | [02](02_blocks.md#reproduce) |
+| Chip smoke test (`test/test.py`) | UART TX decoded by `cocotbext-uart` | [03](03_engine.md#reproduce) |
+| Golden model `sw/pexsim`, assembler `sw/pexasm`, 4 firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 328 model tests pass | `cd sw && ../pex/bin/python -m pytest -q tests` |
+| Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
+| Random lockstep RTL vs model (`test/lockstep`) | Runs. Seeds 1–6 and 8 pass, 6000 cycles each. **Seed 7 fails**: at cycle 14629 the model retires on engine 1 and the RTL doesn't | being triaged |
+| Hardening (GitHub Actions `gds`) | First run in progress | `gh run list --repo shadow30812/tt-pex-jsc` |
+| Formal, SRAM IMEM, SPI/I2C chip-level tests | Not started | — |
+
+## What to do next (in order)
+
+1. [ ] Fix lockstep seed 7, then run 50+ seeds clean ([recipe A](#a-a-lockstep-mismatch)).
+2. [ ] Add lockstep to CI (`.github/workflows/pex.yaml`, `SEEDS=4`).
+3. [ ] Get the `gds` workflow green ([recipe D](#d-hardening-fails)), and note area and slack in [README](README.md).
+4. [ ] Chip-level SPI and I2C tests with `cocotbext-spi` / `cocotbext-i2c`, using
+   `sw/firmware/spi_ctrl_m0.pex` and `i2c_write.pex` ([recipe B](#b-add-a-protocol), steps 5–6).
+5. [ ] Gate-level test green in CI (the `gds` workflow runs `test/test.py` on the netlist).
+6. [ ] Formal properties (page 07): at most one driver per pad, FIFOs never over/underflow.
+7. [ ] SRAM IMEM (page 08). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if
+   the SRAM misbehaves, switch back with one parameter.
+8. [ ] Submit ([checklist](#submission-checklist)).
+9. Stretch 1 (only after 1–8): more firmware (SPI peripheral, I2C target, UART RX on the
+   chip), 4 engines if area allows.
+
+---
+
+## Who is right when things disagree
+
+```
+docs/isa.md + docs/regs.yaml   (the spec: always wins)
+        │
+        ├── sw/pexsim  (golden model, Python, readable)
+        └── src/*.v    (RTL)
+```
+
+When the RTL and the model disagree, neither is right by default. Read the relevant isa.md
+section. If the spec decides it, fix whichever one is wrong. If the spec does not decide it,
+choose, **write the choice into isa.md**, then make both match. Never change the model only
+so a test passes.
+
+## Recipes
+
+### A. A lockstep mismatch
+
+```bash
+. ./env.sh
+cd test/lockstep
+SEED=7 CYCLES=6000 python -m pytest -q -k one       # replay exactly
+```
+
+1. The error line says what differed: pads, which engines retired in a cycle, or the state
+   (`pc x y isr osr isr_cnt osr_cnt flag`) after a retirement, with the instruction word.
+   The log also prints both programs and both engine configs.
+2. Decode the instruction word with isa.md table 5.1 (`[15:12]` opcode, `[11:8]` D/S,
+   `[7:0]` operand), and look up what both sides say.
+3. To look closer, write a small pexsim script (`sw/README.md`, "pexsim API") that loads the
+   same program and config and prints state per cycle. For the RTL, add `waves=True` to the
+   runner in `test_lockstep.py` and open the result in GTKWave.
+4. Decide from the spec (above), fix, rerun **that** seed, then run 10 fresh seeds.
+5. Add a short directed test for the case to `sw/tests/` (model) and, if it was an RTL bug,
+   note it in the guide's bug list.
+
+Bench bugs found so far (both in the bench, not the design): it compared the RTL's new PC
+with the model's *retired* PC (it must use `next_pc`), and it started the model one cycle
+off; the start is now set by the synchronized reset and checked every cycle through TSTAMP.
+
+### B. Add a protocol
+
+A protocol is **firmware only**: no RTL change. If it seems to need one, it is an ISA change
+(recipe C) and belongs after submission.
+
+1. From the datasheet, draw one bit (or one byte) of the waveform: which pins, which edge
+   samples, minimum and maximum times.
+2. Choose the pins (G0–G7 if a line must be open drain or bidirectional; G8–G12 input only;
+   G13–G23 output only) and the tick length: CLKDIV = fclk / (ticks per bit × bit rate).
+3. Write `sw/firmware/<name>.pex`, starting from the closest existing program. The rules
+   are in `sw/README.md`, "Adding a protocol program". The latencies trip people up: pad
+   output is 2 cycles after the tick, input is 2 cycles (plus the filter length) late.
+4. Assemble with the timing checker until every path says `ok`:
+   `cd sw && ../pex/bin/python -m pexasm firmware/<name>.pex -o firmware/<name>.hex --timing --fclk 50e6`
+5. Test on the model first (`sw/tests/test_e2e.py` shows UART, SPI and I2C), with the
+   external device written in Python. This takes seconds per run.
+6. Test on the RTL: copy `test/test.py`'s UART test, load your `.hex`, configure it from
+   the `_config.py`, and check the pins with an independent model (`cocotbext-*`), not your
+   own decoder. `cd test && make` runs it. Push, and the `gds` workflow repeats it at gate
+   level.
+
+### C. Change the ISA by hand
+
+Only if a protocol is impossible without it. The order matters:
+
+1. `docs/isa.md`: write the new behaviour exactly (encoding, timing, flags, traps).
+2. `sw/pexsim/engine.py`: the opcode's `execute` branch (and `trap` decode). Add a
+   directed test in `sw/tests/test_opcodes.py` with the expected values worked out by hand
+   from isa.md, **not** by running the model.
+3. `sw/pexasm/asm.py`: the mnemonic and its encoding, plus a test in `test_pexasm.py`.
+4. `src/pex_engine.v`: the same case in the big `always @(*)` block (next-state values and
+   `blocked`), plus `illegal` if the encoding was a trap before. Side effects outside the
+   engine must be gated by `retire`.
+5. `test/lockstep/progs.py`: let the generator emit the new encoding.
+6. Run everything: `sw` tests, unit tests, `cd test && make`, lockstep.
+
+New registers: edit `docs/regs.yaml`, then run `/usr/bin/python3 sw/regs/gen.py`. It
+regenerates `src/pex_csr.v`, `sw/regs/pex_regs.py` and `docs/regs.md`. Never edit those three
+by hand (CI runs `gen.py --check`). pexsim has its own small copy in `sw/pexsim/regs.py`,
+which you do update by hand.
+
+### D. Hardening fails
+
+```bash
+gh run list --repo shadow30812/tt-pex-jsc --limit 5
+gh run view <run-id> --repo shadow30812/tt-pex-jsc --log-failed | less
+```
+
+Download the artifact (`gh run download <run-id> --repo shadow30812/tt-pex-jsc`) for the
+full reports.
+
+| Symptom | Usual fix |
+|---|---|
+| Setup violations (negative slack) | Read the worst path in the STA report. Usually it is the engine's decode → next PC → IMEM address path. Add a register stage there, or raise `CLOCK_PERIOD` in `src/config.json` (20 → 25 ns, i.e. 40 MHz; protocols only care about CLKDIV) |
+| Placement or routing fails, or utilisation is too high | Lower `IMEM_DEPTH` (64 → 32) or `FIFO_DEPTH` in the top-level parameters, or set `HAS_CRC=0` on one engine |
+| Precheck fails | The message names the rule (pins, `info.yaml` fields, file names); fix that file |
+| Gate-level test fails, RTL passes | Usually a missing reset (X at start) or a timing-dependent testbench. Look for X on the first divergent signal in the gate-level VCD |
+| `docs` workflow fails | `docs/info.md` or `info.yaml` incomplete |
+
+### E. SRAM misbehaves
+
+Set `IMEM_IMPL="FF"` in `src/tt_um_shadow30812_pex.v`, push, and you are back on the
+flip-flop build that already passed everything. Lower `IMEM_DEPTH` if it doesn't fit.
+
+---
+
+## Submission checklist
+
+- [ ] `gds`, `test`, `docs` and `pex` workflows green on the commit you submit
+- [ ] `info.yaml`: title, author, description, pinout, `tiles: 8x4`, `clock_hz`
+- [ ] `docs/info.md`: how it works, how to test, external hardware
+- [ ] Gate-level test passes
+- [ ] The guide's README results table is current
+- [ ] Submit on the Tiny Tapeout site and the competition's entry form (you do both; check
+      the competition page for its exact requirements before 2027-01-18)
+
+## Commands in one place
+
+Each line starts from the repo root.
+
+```bash
+. ./env.sh                                              # every new shell, from the repo root
+/usr/bin/python3 sw/regs/gen.py --check                 # registers in sync
+cd test/unit && python -m pytest -q                     # L1 unit benches
+cd test && make                                         # chip smoke test (UART)
+cd sw && ../pex/bin/python -m pytest -q tests           # model + assembler
+cd test/lockstep && SEEDS=8 CYCLES=6000 python -m pytest -q   # random lockstep
+```

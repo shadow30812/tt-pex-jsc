@@ -1,0 +1,204 @@
+# PEX software: golden model, assembler, firmware
+
+| Path | What |
+|---|---|
+| `pexsim/` | Cycle-accurate golden model of the chip (Python, stdlib only) |
+| `pexasm/` | Two-pass assembler with a static timing checker |
+| `firmware/` | Protocol programs (`.pex`), plus `.hex` and `_config.py` built from them |
+| `tests/` | pytest suite for both packages |
+
+Both packages were written from `docs/isa.md` and `docs/regs.yaml` alone, without reading the
+RTL, so the model is an independent check on it. Every place where the spec left a choice
+is listed in `docs/spec_questions.md`.
+
+## Running
+
+```sh
+cd sw
+../pex/bin/python -m pytest -q tests                       # whole suite, about 2 s
+../pex/bin/python -m pexasm firmware/uart_tx.pex -o firmware/uart_tx.hex --timing --fclk 50e6
+```
+
+Both packages import from `sw/` (run from there, or put `sw` on `PYTHONPATH`).
+
+## pexsim API
+
+```python
+import pexsim
+from pexsim import regs as R
+
+chip = pexsim.Chip(n_engines=2, imem_depth=64, fifo_depth=4)
+chip.load(0, words, start=0)          # IMEM write; returns False unless engine 0 is halted
+chip.write_reg(R.eng(0, "CLKDIV_INT"), 4)
+chip.write_reg(R.GLOBAL["CTRL"], 0x1) # en[0]
+chip.write_reg(R.eng(0, "DBG"), 0)    # DBG.halt resets to 1: clear it to run
+out = chip.step(ui_in, uio_in)        # one clock cycle
+# out = {"uo_out": ..., "uio_out": ..., "uio_oe": ...}
+```
+
+- `step(ui_in, uio_in)` runs one cycle. The pad inputs are the values during that cycle, and
+  the returned outputs are the pad outputs during that cycle (the output register before
+  this cycle's edge). `uo_out[1]` is the IRQ pin, `|(IRQ_FLAGS & IRQ_EN)`, registered like
+  the other outputs. `uo_out[0]` (MISO) is 0 because the SPI bridge is not modelled.
+- `write_reg(addr, value)` / `read_reg(addr)` access a register by its 8-bit word address. The
+  access happens at the edge at the end of the last `step()`: a write is visible from the
+  next step, and a read returns the post-edge value. Reading RXFIFO pops it (0 when empty);
+  writing TXFIFO pushes (dropped when full). The ro, w1s, w1c and rwh access types are
+  honoured.
+- `chip.cycle` is the number of cycles stepped so far. `chip.retired` is a list with one dict
+  per retired instruction: `engine, cycle, pc, insn, x, y, isr, osr, isr_cnt, osr_cnt, flag,
+  next_pc`, all values after the instruction.
+- `chip.engines[e]` exposes `pc, x, y, isr, isr_cnt, osr, osr_cnt, flag, delay, pin_out,
+  pin_dir, snap, halted, trapped, txfifo, rxfifo` (lists, head first) and `crc` (`.R`,
+  `.queue`, `.result()`).
+- `pexsim.regs` holds the address map and field builders: `R.GLOBAL[name]`,
+  `R.eng(e, name)`, `R.shiftctrl(...)`, `R.execctrl(...)`, `R.pinctrl0/1(...)`,
+  `R.wrap(top, bottom)`, `R.dbg(...)`. `chip.reg(name, e=None)` and
+  `chip.set(name, value, e=None)` are name-based shortcuts.
+
+Model structure: `chip.py` (cycle loop, host registers, barrier), `engine.py` (state,
+divider, timer, decode/traps, opcode semantics, debug), `pins.py` (synchronizers, filters,
+owners, output register), `crc.py` (serial CRC and presets).
+
+### Order of events in one cycle
+
+1. Pad outputs for this cycle = the output register.
+2. Compute the raw value of every pin (pad input, or loopback, or output read-back) and the
+   next output-register value from the engines' `pin_out`/`pin_dir` as they stand at the
+   start of the cycle.
+3. Snapshot the FIFO levels, CRC queue lengths and IRQ_FLAGS. Engines decide blocking from
+   these snapshots.
+4. Release SYNC barriers from the arrival bits.
+5. For each engine: the timer advances (which may raise this cycle's expire pulse), the divider
+   advances if `CTRL.en`, and if this is a tick and the engine is running, one tick of
+   isa.md section 4 runs.
+6. Edge: FIFO pushes land, each CRC unit consumes one queued bit, IRQ_FLAGS take
+   `(flags & ~clear) | set`, and the synchronizers, filters and output register clock.
+
+## pexasm
+
+```sh
+python -m pexasm file.pex -o out.hex [-p program] [--timing] [--fclk 50e6] [-D NAME=VALUE]
+```
+
+This writes `out.hex` (one 16-bit word per line, hex) and `out_config.py` (`CONFIG`,
+`LABELS`, `WORDS`, `PERIOD`). If the file holds several programs and no `-p` is given, each
+program gets `<stem>_<name>.hex`. Errors go to stderr with line numbers, and the exit code
+is 1.
+
+Python API:
+
+```python
+import pexasm
+p = pexasm.assemble(text)            # first program; assemble(text, "name") picks one
+p.words, p.config, p.timing_report, p.labels, p.period, p.warnings, p.hex()
+progs = pexasm.assemble_all(text)    # {name: Program}
+# raises pexasm.AsmError; .errors is a list of "line N: message"
+```
+
+`p.config` maps register names to values: always `WRAP`, `EXECCTRL` and `SHIFTCTRL`; also
+`PINCTRL0`, `PINCTRL1`, `CLKDIV_INT`/`CLKDIV_FRAC` and `TMR_*` when the source sets any of
+their fields. To install a program:
+
+```python
+chip.load(e, p.words)
+for name, v in p.config.items():
+    chip.write_reg(R.eng(e, name), v)
+```
+
+### Syntax
+
+One instruction per line: `[label:] mnemonic operands [side v] [[delay]]`. Comments start
+with `;`, `//` or `#`. Operands are separated by commas or spaces. Numbers can be decimal,
+`0x..` or `0b..`. Expressions (`+ - * // % << >> | & ^ ~`, `.define` names, labels) must
+not contain spaces. Mnemonics and keywords are case-insensitive; labels and defines are
+case-sensitive. Programs assemble for load address 0.
+
+| Instruction | Encoding (isa.md 5) |
+|---|---|
+| `jmp [cond,] target` | cond: none, `!x`, `x--`, `y--` (JMP); `!y`, `x!=y`, `pin`, `flag` give JMPF |
+| `jmpf cond, target` | cond: `!y`, `x!=y`, `pin`, `flag` |
+| `wait pol src idx` | src: `gpio` (absolute pin), `pin` (IN window), `irq`, `event` (`timer`, `txempty`, `change` or 0–2) |
+| `in src, n [, crc]` | src: `pins x y null tstamp isr osr`; n = 1–16 |
+| `out dst, n [, crc]` | dst: `pins x y null pindirs pc isr` |
+| `push [iffull] [block\|noblock] [chain]` | default `block` |
+| `pull [ifempty] [block\|noblock]` | default `block` |
+| `mov dst, [op]src` | dst: `pins x y flag pc isr osr pindirs`; src: `pins x y null status crc isr osr`; op prefix: `!`/`~` invert, `::` bit-reverse, `><` byte-swap |
+| `set dst, v` | dst: `pins x y pindirs flag`; v = 0–31 |
+| `ldx imm8`, `ldy imm8` | two in a row load a 16-bit constant, high byte first |
+| `add/sub r, imm4`, `shl/shr r, imm4` | r = `x` or `y` |
+| `add/sub/xor/and r, other` | e.g. `add x, y`, `and y, x` |
+| `crc init`, `crc feed k`, `crc check`, `crc preset p` | p = 0–7 or `usb5 usb16 ccitt can15 smbus parity custom6 custom7` |
+| `irq [set\|raise\|clear\|wait\|take] n [rel]` | `irq n` = `irq set n`; `wait` is set-wait |
+| `tmr reload0`, `tmr reload1`, `tmr start imm6`, `tmr stop` | |
+| `nop`, `halt`, `bkpt`, `snap`, `sync mask`, `sys op, arg` | |
+
+### Directives
+
+| Directive | Effect |
+|---|---|
+| `.program name` | starts a program (several per file are allowed) |
+| `.side_set n [opt] [pindirs]` | n value bits; `opt` adds the enable bit, so `EXECCTRL.ss_count` = n + opt (D4). The delay field gets the remaining 4 − ss_count bits. Without `opt`, every instruction needs `side`. |
+| `.wrap_target` / `.wrap` | WRAP.bottom = the next instruction / WRAP.top = the previous one. Defaults: bottom 0, top = the last instruction. |
+| `.define NAME expr` | constant; before the first `.program` it applies to every program |
+| `.config key=value ...` | register fields, see below |
+| `.period N` | turns the timing checker on for this program |
+| `.boundary` | marks the next instruction as a timing point |
+| `.word expr` | a raw 16-bit word, e.g. to test traps |
+
+`.config` keys: `push_thresh`, `pull_thresh` (1–16), `autopush`, `autopull`,
+`in_shift=left|right`, `out_shift=left|right`, `chain_out` (SHIFTCTRL); `jmp_pin`
+(EXECCTRL); `in_base`, `out_base`, `out_count` (PINCTRL0); `set_base`, `set_count`,
+`ss_base` (PINCTRL1); `clkdiv=<float>` or `clkdiv_int`/`clkdiv_frac` (CLKDIV);
+`tmr_reload0`, `tmr_reload1`, `tmr_prescale`.
+
+### Timing checker
+
+Each instruction takes 1 + D ticks (isa.md 4). With `.period N`:
+
+- Timing points are the instructions marked `.boundary`, plus every instruction that blocks
+  by construction: `wait`, `push`/`pull` without `noblock`, `irq wait`, `irq take` and
+  `sync`. If a program has none, the wrap target is the only timing point.
+- Every path from a timing point to the next one must take exactly N ticks. The end point's
+  own ticks are not counted, and conditional jumps follow both ways.
+- A loop that contains no timing point must take N ticks per iteration. Its first
+  instruction then becomes a timing point, which checks a bit loop and the paths into and out
+  of it separately.
+- `halt`/`bkpt` end a path. `out pc`, `mov pc` and `.word` cannot be followed, so they are
+  errors when a period is set.
+- `in`/`out` with autopush/autopull, and the CRC ops, are assumed not to stall.
+
+Errors name the first line of the path, its end, the tick count and the lines it went
+through. `--timing` prints the per-instruction ticks (`B` marks a timing point) and every
+checked path. With `--fclk`, it also prints the tick and period in ns and Hz for the
+program's clkdiv.
+
+## Firmware
+
+| Program | Pins and setup (details in the file header) |
+|---|---|
+| `uart_tx.pex` | TX = side-set + OUT pin. 4 ticks per bit, so CLKDIV = fclk / (4 · baud). One byte per TX word. |
+| `uart_rx.pex` | RX = IN pin + jmp_pin (G8 in `.config`). 8 ticks per bit, so CLKDIV = fclk / (8 · baud). Each RX word holds a byte in bits [15:8]. A framing error raises IRQ 0. |
+| `spi_ctrl_m0.pex` | SCK = side-set, MOSI = OUT, MISO = IN. Mode 0, MSB first, 4 ticks per SCK, `.period 4`. TX word = byte << 8; RX byte in bits [7:0]. |
+| `i2c_write.pex` | SDA = G0, SCL = G1, both open-drain. START, address, data, STOP; clock stretching via `wait 1 pin 1`; ACK check via `jmpf pin`. A NACK raises IRQ 0. TX words = byte << 8. |
+
+`tests/test_e2e.py` runs all four on the model: UART TX decoded from the pin waveform at the
+right baud (including a fractional divider), TX into RX through `CTRL.loopback`, SPI through
+loopback, and I2C against a bus-level target model, with ACK, NACK and clock stretching.
+
+## Adding a protocol program
+
+1. Write `firmware/<name>.pex`. In the header, give the pins it expects, the PIN_OWNER, PIN_OD
+   and PIN_FILT settings, the CLKDIV formula and the host data format. Put the
+   program-specific fields in `.config` so that `p.config` carries them.
+2. If the protocol has a fixed bit time, add `.period` (and `.boundary` where the program
+   legitimately waits) and assemble with `--timing` until every path reads `ok`.
+3. Remember the latencies. A pin write reaches the pad 2 cycles after its tick. A pad change
+   reaches the engine 2 cycles later (plus L with a filter). An engine therefore sees its own
+   output 4 cycles after writing it, which matters when it samples a line it just released
+   (I2C) or a loopback. Engine `pin_out` is 0 at reset, so release open-drain lines in the
+   first instruction and hand the pins over (PIN_OWNER) after enabling the engine.
+4. Add a test to `tests/test_e2e.py`: build the chip with `helpers.install(chip, e,
+   firmware(name), ...)`, drive the pads with `chip.step(ui_in, uio_in)` (model the external
+   device in Python if one is needed), and check the waveform or the FIFO data.
+5. Build the image: `python -m pexasm firmware/<name>.pex -o firmware/<name>.hex`.
