@@ -1,5 +1,7 @@
-# sby output directories (<sby file>_<task>/)
-fifo_*/
-pins_*/
-clkdiv_*/
+# sby output directories: <sby name>/ and <sby name>_<task>/
 fifo/
+fifo_*/
+pins/
+pins_*/
+clkdiv/
+clkdiv_*/

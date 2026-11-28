@@ -1,9 +1,0 @@
-# running in pins/src/
-read_verilog -formal -sv pex_pins.v
-read_verilog -formal -sv check_pins.sv
-prep -top check_pins
-
-hierarchy -smtcheck
-rename -witness
-write_jny -no-connections ../model/design.json
-write_rtlil ../model/design.il
