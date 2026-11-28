@@ -8,7 +8,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 
 ## State right now
 
-*Last updated: lockstep clean after one RTL fix; UART, SPI and I2C pass on the chip against third-party models.*
+*Last updated: formal proofs added; lockstep clean; UART, SPI and I2C pass on the chip.*
 
 | Area | State | Evidence |
 |---|---|---|
@@ -20,7 +20,8 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
 | Random lockstep RTL vs model (`test/lockstep`) | 30 fresh seeds + regressions clean on the fixed RTL (80 seeds run in total). Found 1 RTL bug (shift-count overflow, fixed) and 3 bench/spec issues; seeds 7 and 113 kept as regressions | [05](05_verification.md#what-lockstep-has-found-so-far) |
 | Hardening (GitHub Actions `gds`) | First run in progress | `gh run list --repo shadow30812/tt-pex-jsc` |
-| Formal, SRAM IMEM | Not started | — |
+| Formal (`formal/`) | FIFO, pins, divider proven by k-induction; in CI | [07](07_formal.md) |
+| SRAM IMEM | Not started | — |
 
 ## What to do next (in order)
 
@@ -29,7 +30,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 3. [ ] Get the `gds` workflow green ([recipe D](#d-hardening-fails)), and note area and slack in [README](README.md).
 4. [x] Chip-level UART, SPI and I2C tests against `cocotbext-*` models.
 5. [ ] Gate-level test green in CI (the `gds` workflow runs `test/test.py` on the netlist).
-6. [ ] Formal properties (page 07): at most one driver per pad, FIFOs never over/underflow.
+6. [x] Formal properties (page 07): one driver per pad, open drain, FIFOs, divider.
 7. [ ] SRAM IMEM (page 08). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if
    the SRAM misbehaves, switch back with one parameter.
 8. [ ] Submit ([checklist](#submission-checklist)).
@@ -164,4 +165,5 @@ cd test/unit && python -m pytest -q                     # L1 unit benches
 cd test && make                                         # chip smoke test (UART)
 cd sw && ../pex/bin/python -m pytest -q tests           # model + assembler
 cd test/lockstep && SEEDS=8 CYCLES=6000 python -m pytest -q   # random lockstep
+sh formal/run.sh                                        # formal proofs
 ```

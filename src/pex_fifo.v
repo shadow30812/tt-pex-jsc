@@ -43,7 +43,34 @@ module pex_fifo #(
   end
 
 `ifdef FORMAL
+  // Checked by formal/fifo.sby (guide/07). Not synthesized.
   // F-FIFO-1: level stays in [0, DEPTH]
   always @(*) if (!rst) assert (level <= DEPTH);
+
+  // F-FIFO-3: one word, chosen by the solver, is followed from push to pop and must come
+  // out unchanged and in order. `ahead` = words in front of it. The slot invariant
+  // (mem at rp + ahead holds the tag) is what lets k-induction close.
+  (* anyconst *) reg [W-1:0] f_tag;
+  (* anyseq *)   reg         f_choose;
+  reg         f_tracking = 1'b0;
+  reg [AW:0]  f_ahead;
+  wire [AW:0] f_slot = rp + f_ahead;
+  always @(posedge clk)
+    if (rst || flush) f_tracking <= 1'b0;
+    else if (!f_tracking) begin
+      if (do_push && din == f_tag && f_choose) begin
+        f_tracking <= 1'b1;
+        f_ahead    <= level - {{AW{1'b0}}, do_pop};
+      end
+    end else if (do_pop) begin
+      if (f_ahead == 0) f_tracking <= 1'b0;
+      else              f_ahead    <= f_ahead - 1'b1;
+    end
+  always @(*) if (!rst && f_tracking) begin
+    assert (f_ahead < level);
+    assert (mem[f_slot[AW-1:0]] == f_tag);
+    if (f_ahead == 0) assert (dout == f_tag);
+  end
+  always @(*) if (!rst) cover (f_tracking && f_ahead == DEPTH - 1);
 `endif
 endmodule

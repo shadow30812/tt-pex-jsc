@@ -1,0 +1,29 @@
+# F-FIFO-1..3 for depths 2, 4 and 8. Run from this directory: sby -f fifo.sby
+[tasks]
+d2 prv
+d4 prv
+d8 prv
+cover cvr
+
+[options]
+prv: mode prove
+prv: depth 12
+cvr: mode cover
+cvr: depth 16
+
+[engines]
+smtbmc yices
+
+[script]
+d2: read_verilog -formal -sv -DFORMAL pex_fifo.v
+d4: read_verilog -formal -sv -DFORMAL pex_fifo.v
+cover: read_verilog -formal -sv -DFORMAL pex_fifo.v
+d8: read_verilog -formal -sv -DFORMAL pex_fifo.v
+read_verilog -formal -sv check_fifo.sv
+d2: chparam -set DEPTH 2 check_fifo
+d8: chparam -set DEPTH 8 check_fifo
+prep -top check_fifo
+
+[files]
+../src/pex_fifo.v
+check_fifo.sv

@@ -1,0 +1,1435 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.68+182 (git sha1 0bf55a858-dirty, Release, Clang /usr/bin/clang++ 21.1.8)
+
+-- Executing script file `../model/design.ys' --
+
+1. Executing Verilog-2005 frontend: pex_pins.v
+Parsing formal SystemVerilog input from `pex_pins.v' to AST representation.
+Generating RTLIL representation for module `\pex_pins'.
+Warning: Replacing memory \fcnt with list of registers. See pex_pins.v:136
+Successfully finished Verilog frontend.
+
+2. Executing Verilog-2005 frontend: check_pins.sv
+Parsing formal SystemVerilog input from `check_pins.sv' to AST representation.
+Generating RTLIL representation for module `\check_pins'.
+Successfully finished Verilog frontend.
+
+3. Executing PREP pass.
+
+3.1. Executing HIERARCHY pass (managing design hierarchy).
+
+3.1.1. Analyzing design hierarchy..
+Top module:  \check_pins
+Used module:     \pex_pins
+Parameter \N_ENG = 2
+
+3.1.2. Executing AST frontend in derive mode using pre-parsed AST for module `\pex_pins'.
+Parameter \N_ENG = 2
+Generating RTLIL representation for module `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Warning: Replacing memory \fcnt with list of registers. See pex_pins.v:136
+
+3.1.3. Analyzing design hierarchy..
+Top module:  \check_pins
+Used module:     $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+
+3.1.4. Analyzing design hierarchy..
+Top module:  \check_pins
+Used module:     $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+Removing unused module `\pex_pins'.
+Removed 1 unused modules.
+Module check_pins directly or indirectly contains formal properties -> setting "keep" attribute.
+
+3.2. Executing PROC pass (convert processes to netlists).
+
+3.2.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Marked 1 switch rules as full_case in process $proc$check_pins.sv:75$876 in module check_pins.
+Marked 1 switch rules as full_case in process $proc$check_pins.sv:75$859 in module check_pins.
+Marked 1 switch rules as full_case in process $proc$check_pins.sv:75$842 in module check_pins.
+Marked 1 switch rules as full_case in process $proc$check_pins.sv:75$825 in module check_pins.
+Marked 1 switch rules as full_case in process $proc$check_pins.sv:75$808 in module check_pins.
+Marked 1 switch rules as full_case in process $proc$check_pins.sv:75$791 in module check_pins.
+Marked 2 switch rules as full_case in process $proc$check_pins.sv:55$766 in module check_pins.
+Marked 2 switch rules as full_case in process $proc$check_pins.sv:55$736 in module check_pins.
+Marked 2 switch rules as full_case in process $proc$check_pins.sv:55$706 in module check_pins.
+Marked 2 switch rules as full_case in process $proc$check_pins.sv:55$676 in module check_pins.
+Marked 2 switch rules as full_case in process $proc$check_pins.sv:55$646 in module check_pins.
+Marked 2 switch rules as full_case in process $proc$check_pins.sv:55$616 in module check_pins.
+Marked 2 switch rules as full_case in process $proc$check_pins.sv:55$586 in module check_pins.
+Marked 2 switch rules as full_case in process $proc$check_pins.sv:55$556 in module check_pins.
+Marked 96 switch rules as full_case in process $proc$pex_pins.v:132$1156 in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+Marked 1 switch rules as full_case in process $proc$pex_pins.v:106$1155 in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+Marked 17 switch rules as full_case in process $proc$pex_pins.v:68$1116 in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+Marked 96 switch rules as full_case in process $proc$pex_pins.v:45$1019 in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+Removed a total of 0 dead cases.
+
+3.2.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 29 redundant assignments.
+Promoted 157 assignments to connections.
+
+3.2.4. Executing PROC_INIT pass (extract init attributes).
+Found init rule in `\check_pins.$proc$check_pins.sv:29$994'.
+  Set init value: \f_past_valid = 1'0
+Found init rule in `\check_pins.$proc$check_pins.sv:27$993'.
+  Set init value: \f_ok = 2'00
+
+3.2.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.2.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~261 debug messages>
+
+3.2.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\check_pins.$proc$check_pins.sv:29$994'.
+Creating decoders for process `\check_pins.$proc$check_pins.sv:27$993'.
+Creating decoders for process `\check_pins.$proc$check_pins.sv:94$985'.
+     1/1: $assert$check_pins.sv:95$991_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:94$977'.
+     1/1: $assert$check_pins.sv:95$983_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:94$969'.
+     1/1: $assert$check_pins.sv:95$975_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:94$961'.
+     1/1: $assert$check_pins.sv:95$967_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:94$953'.
+     1/1: $assert$check_pins.sv:95$959_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:90$945'.
+     1/1: $assert$check_pins.sv:91$951_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:90$937'.
+     1/1: $assert$check_pins.sv:91$943_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:90$929'.
+     1/1: $assert$check_pins.sv:91$935_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:90$921'.
+     1/1: $assert$check_pins.sv:91$927_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:90$913'.
+     1/1: $assert$check_pins.sv:91$919_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:90$905'.
+     1/1: $assert$check_pins.sv:91$911_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:90$897'.
+     1/1: $assert$check_pins.sv:91$903_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:90$889'.
+     1/1: $assert$check_pins.sv:91$895_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:75$876'.
+     1/2: $assert$check_pins.sv:77$886_EN
+     2/2: $assert$check_pins.sv:76$884_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:75$859'.
+     1/2: $assert$check_pins.sv:77$869_EN
+     2/2: $assert$check_pins.sv:76$867_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:75$842'.
+     1/2: $assert$check_pins.sv:77$852_EN
+     2/2: $assert$check_pins.sv:76$850_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:75$825'.
+     1/2: $assert$check_pins.sv:77$835_EN
+     2/2: $assert$check_pins.sv:76$833_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:75$808'.
+     1/2: $assert$check_pins.sv:77$818_EN
+     2/2: $assert$check_pins.sv:76$816_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:75$791'.
+     1/2: $assert$check_pins.sv:77$801_EN
+     2/2: $assert$check_pins.sv:76$799_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:55$766'.
+     1/6: $assert$check_pins.sv:66$785_EN
+     2/6: $assert$check_pins.sv:65$783_EN
+     3/6: $assert$check_pins.sv:63$780_EN
+     4/6: $assert$check_pins.sv:62$778_EN
+     5/6: $assert$check_pins.sv:59$776_EN
+     6/6: $assert$check_pins.sv:58$774_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:55$736'.
+     1/6: $assert$check_pins.sv:66$755_EN
+     2/6: $assert$check_pins.sv:65$753_EN
+     3/6: $assert$check_pins.sv:63$750_EN
+     4/6: $assert$check_pins.sv:62$748_EN
+     5/6: $assert$check_pins.sv:59$746_EN
+     6/6: $assert$check_pins.sv:58$744_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:55$706'.
+     1/6: $assert$check_pins.sv:66$725_EN
+     2/6: $assert$check_pins.sv:65$723_EN
+     3/6: $assert$check_pins.sv:63$720_EN
+     4/6: $assert$check_pins.sv:62$718_EN
+     5/6: $assert$check_pins.sv:59$716_EN
+     6/6: $assert$check_pins.sv:58$714_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:55$676'.
+     1/6: $assert$check_pins.sv:66$695_EN
+     2/6: $assert$check_pins.sv:65$693_EN
+     3/6: $assert$check_pins.sv:63$690_EN
+     4/6: $assert$check_pins.sv:62$688_EN
+     5/6: $assert$check_pins.sv:59$686_EN
+     6/6: $assert$check_pins.sv:58$684_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:55$646'.
+     1/6: $assert$check_pins.sv:66$665_EN
+     2/6: $assert$check_pins.sv:65$663_EN
+     3/6: $assert$check_pins.sv:63$660_EN
+     4/6: $assert$check_pins.sv:62$658_EN
+     5/6: $assert$check_pins.sv:59$656_EN
+     6/6: $assert$check_pins.sv:58$654_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:55$616'.
+     1/6: $assert$check_pins.sv:66$635_EN
+     2/6: $assert$check_pins.sv:65$633_EN
+     3/6: $assert$check_pins.sv:63$630_EN
+     4/6: $assert$check_pins.sv:62$628_EN
+     5/6: $assert$check_pins.sv:59$626_EN
+     6/6: $assert$check_pins.sv:58$624_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:55$586'.
+     1/6: $assert$check_pins.sv:66$605_EN
+     2/6: $assert$check_pins.sv:65$603_EN
+     3/6: $assert$check_pins.sv:63$600_EN
+     4/6: $assert$check_pins.sv:62$598_EN
+     5/6: $assert$check_pins.sv:59$596_EN
+     6/6: $assert$check_pins.sv:58$594_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:55$556'.
+     1/6: $assert$check_pins.sv:66$575_EN
+     2/6: $assert$check_pins.sv:65$573_EN
+     3/6: $assert$check_pins.sv:63$570_EN
+     4/6: $assert$check_pins.sv:62$568_EN
+     5/6: $assert$check_pins.sv:59$566_EN
+     6/6: $assert$check_pins.sv:58$564_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:82$539'.
+     1/3: $assert$check_pins.sv:85$545_EN
+     2/3: $assert$check_pins.sv:84$543_EN
+     3/3: $assert$check_pins.sv:83$541_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:40$538'.
+Creating decoders for process `\check_pins.$proc$check_pins.sv:31$535'.
+     1/1: $assume$check_pins.sv:31$537_EN
+Creating decoders for process `\check_pins.$proc$check_pins.sv:30$534'.
+Creating decoders for process `\check_pins.$proc$check_pins.sv:28$529'.
+Creating decoders for process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+     1/168: $3\flen$func$pex_pins.v:140$1018.$result[2:0]$1465
+     2/168: $2\flen$func$pex_pins.v:140$1018.code[1:0]$1464
+     3/168: $2\flen$func$pex_pins.v:140$1018.$result[2:0]$1463
+     4/168: $0\fcnt[23][2:0]
+     5/168: $1\flen$func$pex_pins.v:140$1018.code[1:0]$1459
+     6/168: $1\flen$func$pex_pins.v:140$1018.$result[2:0]$1458
+     7/168: $3\flen$func$pex_pins.v:140$1017.$result[2:0]$1454
+     8/168: $2\flen$func$pex_pins.v:140$1017.code[1:0]$1453
+     9/168: $2\flen$func$pex_pins.v:140$1017.$result[2:0]$1452
+    10/168: $0\fcnt[22][2:0]
+    11/168: $0\fq[23:0] [23]
+    12/168: $0\fq[23:0] [22]
+    13/168: $1\flen$func$pex_pins.v:140$1017.$result[2:0]$1447
+    14/168: $3\flen$func$pex_pins.v:140$1016.$result[2:0]$1443
+    15/168: $2\flen$func$pex_pins.v:140$1016.code[1:0]$1442
+    16/168: $2\flen$func$pex_pins.v:140$1016.$result[2:0]$1441
+    17/168: $0\fcnt[21][2:0]
+    18/168: $1\flen$func$pex_pins.v:140$1017.code[1:0]$1448
+    19/168: $0\fq[23:0] [21]
+    20/168: $1\flen$func$pex_pins.v:140$1016.$result[2:0]$1436
+    21/168: $3\flen$func$pex_pins.v:140$1015.$result[2:0]$1432
+    22/168: $2\flen$func$pex_pins.v:140$1015.code[1:0]$1431
+    23/168: $2\flen$func$pex_pins.v:140$1015.$result[2:0]$1430
+    24/168: $0\fcnt[20][2:0]
+    25/168: $1\flen$func$pex_pins.v:140$1016.code[1:0]$1437
+    26/168: $0\fq[23:0] [20]
+    27/168: $1\flen$func$pex_pins.v:140$1015.$result[2:0]$1425
+    28/168: $3\flen$func$pex_pins.v:140$1014.$result[2:0]$1421
+    29/168: $2\flen$func$pex_pins.v:140$1014.code[1:0]$1420
+    30/168: $2\flen$func$pex_pins.v:140$1014.$result[2:0]$1419
+    31/168: $0\fcnt[19][2:0]
+    32/168: $1\flen$func$pex_pins.v:140$1015.code[1:0]$1426
+    33/168: $0\fq[23:0] [19]
+    34/168: $1\flen$func$pex_pins.v:140$1014.$result[2:0]$1414
+    35/168: $3\flen$func$pex_pins.v:140$1013.$result[2:0]$1410
+    36/168: $2\flen$func$pex_pins.v:140$1013.code[1:0]$1409
+    37/168: $2\flen$func$pex_pins.v:140$1013.$result[2:0]$1408
+    38/168: $0\fcnt[18][2:0]
+    39/168: $1\flen$func$pex_pins.v:140$1014.code[1:0]$1415
+    40/168: $0\fq[23:0] [18]
+    41/168: $1\flen$func$pex_pins.v:140$1013.$result[2:0]$1403
+    42/168: $3\flen$func$pex_pins.v:140$1012.$result[2:0]$1399
+    43/168: $2\flen$func$pex_pins.v:140$1012.code[1:0]$1398
+    44/168: $2\flen$func$pex_pins.v:140$1012.$result[2:0]$1397
+    45/168: $0\fcnt[17][2:0]
+    46/168: $1\flen$func$pex_pins.v:140$1013.code[1:0]$1404
+    47/168: $0\fq[23:0] [17]
+    48/168: $1\flen$func$pex_pins.v:140$1012.$result[2:0]$1392
+    49/168: $3\flen$func$pex_pins.v:140$1011.$result[2:0]$1388
+    50/168: $2\flen$func$pex_pins.v:140$1011.code[1:0]$1387
+    51/168: $2\flen$func$pex_pins.v:140$1011.$result[2:0]$1386
+    52/168: $0\fcnt[16][2:0]
+    53/168: $1\flen$func$pex_pins.v:140$1012.code[1:0]$1393
+    54/168: $0\fq[23:0] [16]
+    55/168: $1\flen$func$pex_pins.v:140$1011.$result[2:0]$1381
+    56/168: $3\flen$func$pex_pins.v:140$1010.$result[2:0]$1377
+    57/168: $2\flen$func$pex_pins.v:140$1010.code[1:0]$1376
+    58/168: $2\flen$func$pex_pins.v:140$1010.$result[2:0]$1375
+    59/168: $0\fcnt[15][2:0]
+    60/168: $1\flen$func$pex_pins.v:140$1011.code[1:0]$1382
+    61/168: $0\fq[23:0] [15]
+    62/168: $1\flen$func$pex_pins.v:140$1010.$result[2:0]$1370
+    63/168: $3\flen$func$pex_pins.v:140$1009.$result[2:0]$1366
+    64/168: $2\flen$func$pex_pins.v:140$1009.code[1:0]$1365
+    65/168: $2\flen$func$pex_pins.v:140$1009.$result[2:0]$1364
+    66/168: $0\fcnt[14][2:0]
+    67/168: $1\flen$func$pex_pins.v:140$1010.code[1:0]$1371
+    68/168: $0\fq[23:0] [14]
+    69/168: $1\flen$func$pex_pins.v:140$1009.$result[2:0]$1359
+    70/168: $3\flen$func$pex_pins.v:140$1008.$result[2:0]$1355
+    71/168: $2\flen$func$pex_pins.v:140$1008.code[1:0]$1354
+    72/168: $2\flen$func$pex_pins.v:140$1008.$result[2:0]$1353
+    73/168: $0\fcnt[13][2:0]
+    74/168: $1\flen$func$pex_pins.v:140$1009.code[1:0]$1360
+    75/168: $0\fq[23:0] [13]
+    76/168: $1\flen$func$pex_pins.v:140$1008.$result[2:0]$1348
+    77/168: $3\flen$func$pex_pins.v:140$1007.$result[2:0]$1344
+    78/168: $2\flen$func$pex_pins.v:140$1007.code[1:0]$1343
+    79/168: $2\flen$func$pex_pins.v:140$1007.$result[2:0]$1342
+    80/168: $0\fcnt[12][2:0]
+    81/168: $1\flen$func$pex_pins.v:140$1008.code[1:0]$1349
+    82/168: $0\fq[23:0] [12]
+    83/168: $1\flen$func$pex_pins.v:140$1007.$result[2:0]$1337
+    84/168: $3\flen$func$pex_pins.v:140$1006.$result[2:0]$1333
+    85/168: $2\flen$func$pex_pins.v:140$1006.code[1:0]$1332
+    86/168: $2\flen$func$pex_pins.v:140$1006.$result[2:0]$1331
+    87/168: $0\fcnt[11][2:0]
+    88/168: $1\flen$func$pex_pins.v:140$1007.code[1:0]$1338
+    89/168: $0\fq[23:0] [11]
+    90/168: $1\flen$func$pex_pins.v:140$1006.$result[2:0]$1326
+    91/168: $3\flen$func$pex_pins.v:140$1005.$result[2:0]$1322
+    92/168: $2\flen$func$pex_pins.v:140$1005.code[1:0]$1321
+    93/168: $2\flen$func$pex_pins.v:140$1005.$result[2:0]$1320
+    94/168: $0\fcnt[10][2:0]
+    95/168: $1\flen$func$pex_pins.v:140$1006.code[1:0]$1327
+    96/168: $0\fq[23:0] [10]
+    97/168: $1\flen$func$pex_pins.v:140$1005.$result[2:0]$1315
+    98/168: $3\flen$func$pex_pins.v:140$1004.$result[2:0]$1311
+    99/168: $2\flen$func$pex_pins.v:140$1004.code[1:0]$1310
+   100/168: $2\flen$func$pex_pins.v:140$1004.$result[2:0]$1309
+   101/168: $0\fcnt[9][2:0]
+   102/168: $1\flen$func$pex_pins.v:140$1005.code[1:0]$1316
+   103/168: $0\fq[23:0] [9]
+   104/168: $1\flen$func$pex_pins.v:140$1004.$result[2:0]$1304
+   105/168: $3\flen$func$pex_pins.v:140$1003.$result[2:0]$1300
+   106/168: $2\flen$func$pex_pins.v:140$1003.code[1:0]$1299
+   107/168: $2\flen$func$pex_pins.v:140$1003.$result[2:0]$1298
+   108/168: $0\fcnt[8][2:0]
+   109/168: $1\flen$func$pex_pins.v:140$1004.code[1:0]$1305
+   110/168: $0\fq[23:0] [8]
+   111/168: $1\flen$func$pex_pins.v:140$1003.$result[2:0]$1293
+   112/168: $3\flen$func$pex_pins.v:140$1002.$result[2:0]$1289
+   113/168: $2\flen$func$pex_pins.v:140$1002.code[1:0]$1288
+   114/168: $2\flen$func$pex_pins.v:140$1002.$result[2:0]$1287
+   115/168: $0\fcnt[7][2:0]
+   116/168: $1\flen$func$pex_pins.v:140$1003.code[1:0]$1294
+   117/168: $0\fq[23:0] [7]
+   118/168: $1\flen$func$pex_pins.v:140$1002.$result[2:0]$1282
+   119/168: $3\flen$func$pex_pins.v:140$1001.$result[2:0]$1278
+   120/168: $2\flen$func$pex_pins.v:140$1001.code[1:0]$1277
+   121/168: $2\flen$func$pex_pins.v:140$1001.$result[2:0]$1276
+   122/168: $0\fcnt[6][2:0]
+   123/168: $1\flen$func$pex_pins.v:140$1002.code[1:0]$1283
+   124/168: $0\fq[23:0] [6]
+   125/168: $1\flen$func$pex_pins.v:140$1001.$result[2:0]$1271
+   126/168: $3\flen$func$pex_pins.v:140$1000.$result[2:0]$1267
+   127/168: $2\flen$func$pex_pins.v:140$1000.code[1:0]$1266
+   128/168: $2\flen$func$pex_pins.v:140$1000.$result[2:0]$1265
+   129/168: $0\fcnt[5][2:0]
+   130/168: $1\flen$func$pex_pins.v:140$1001.code[1:0]$1272
+   131/168: $0\fq[23:0] [5]
+   132/168: $1\flen$func$pex_pins.v:140$1000.$result[2:0]$1260
+   133/168: $3\flen$func$pex_pins.v:140$999.$result[2:0]$1256
+   134/168: $2\flen$func$pex_pins.v:140$999.code[1:0]$1255
+   135/168: $2\flen$func$pex_pins.v:140$999.$result[2:0]$1254
+   136/168: $0\fcnt[4][2:0]
+   137/168: $1\flen$func$pex_pins.v:140$1000.code[1:0]$1261
+   138/168: $0\fq[23:0] [4]
+   139/168: $1\flen$func$pex_pins.v:140$999.$result[2:0]$1249
+   140/168: $3\flen$func$pex_pins.v:140$998.$result[2:0]$1245
+   141/168: $2\flen$func$pex_pins.v:140$998.code[1:0]$1244
+   142/168: $2\flen$func$pex_pins.v:140$998.$result[2:0]$1243
+   143/168: $0\fcnt[3][2:0]
+   144/168: $1\flen$func$pex_pins.v:140$999.code[1:0]$1250
+   145/168: $0\fq[23:0] [3]
+   146/168: $1\flen$func$pex_pins.v:140$998.$result[2:0]$1238
+   147/168: $3\flen$func$pex_pins.v:140$997.$result[2:0]$1234
+   148/168: $2\flen$func$pex_pins.v:140$997.code[1:0]$1233
+   149/168: $2\flen$func$pex_pins.v:140$997.$result[2:0]$1232
+   150/168: $0\fcnt[2][2:0]
+   151/168: $1\flen$func$pex_pins.v:140$998.code[1:0]$1239
+   152/168: $0\fq[23:0] [2]
+   153/168: $1\flen$func$pex_pins.v:140$997.$result[2:0]$1227
+   154/168: $3\flen$func$pex_pins.v:140$996.$result[2:0]$1223
+   155/168: $2\flen$func$pex_pins.v:140$996.code[1:0]$1222
+   156/168: $2\flen$func$pex_pins.v:140$996.$result[2:0]$1221
+   157/168: $0\fcnt[1][2:0]
+   158/168: $1\flen$func$pex_pins.v:140$997.code[1:0]$1228
+   159/168: $0\fq[23:0] [1]
+   160/168: $1\flen$func$pex_pins.v:140$996.$result[2:0]$1216
+   161/168: $3\flen$func$pex_pins.v:140$995.$result[2:0]$1212
+   162/168: $2\flen$func$pex_pins.v:140$995.code[1:0]$1211
+   163/168: $2\flen$func$pex_pins.v:140$995.$result[2:0]$1210
+   164/168: $0\fcnt[0][2:0]
+   165/168: $1\flen$func$pex_pins.v:140$996.code[1:0]$1217
+   166/168: $0\fq[23:0] [0]
+   167/168: $1\flen$func$pex_pins.v:140$995.$result[2:0]$1205
+   168/168: $1\flen$func$pex_pins.v:140$995.code[1:0]$1206
+Creating decoders for process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:106$1155'.
+     1/2: $0\s2[23:0]
+     2/2: $0\s1[23:0]
+Creating decoders for process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:97$1133'.
+Creating decoders for process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:68$1116'.
+     1/18: $0\uio_oe_q[7:0] [7]
+     2/18: $0\uio_oe_q[7:0] [6]
+     3/18: $0\uio_out_q[7:0] [6]
+     4/18: $0\uio_oe_q[7:0] [5]
+     5/18: $0\uio_out_q[7:0] [5]
+     6/18: $0\uio_oe_q[7:0] [4]
+     7/18: $0\uio_out_q[7:0] [4]
+     8/18: $0\uio_oe_q[7:0] [3]
+     9/18: $0\uio_out_q[7:0] [3]
+    10/18: $0\uio_oe_q[7:0] [2]
+    11/18: $0\uio_out_q[7:0] [2]
+    12/18: $0\uio_oe_q[7:0] [1]
+    13/18: $0\uio_out_q[7:0] [1]
+    14/18: $0\uio_oe_q[7:0] [0]
+    15/18: $0\uio_out_q[7:0] [0]
+    16/18: $0\uio_out_q[7:0] [7]
+    17/18: $0\val_q[23:0]
+    18/18: $1\i[31:0]
+Creating decoders for process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:45$1019'.
+     1/240: $96\val_c[23:23]
+     2/240: $72\owned_c[23:23]
+     3/240: $72\dir_c[23:23]
+     4/240: $95\val_c[23:23]
+     5/240: $71\owned_c[23:23]
+     6/240: $71\dir_c[23:23]
+     7/240: $94\val_c[23:23]
+     8/240: $70\owned_c[23:23]
+     9/240: $70\dir_c[23:23]
+    10/240: $93\val_c[23:23]
+    11/240: $92\val_c[22:22]
+    12/240: $69\owned_c[22:22]
+    13/240: $69\dir_c[22:22]
+    14/240: $91\val_c[22:22]
+    15/240: $68\owned_c[22:22]
+    16/240: $68\dir_c[22:22]
+    17/240: $90\val_c[22:22]
+    18/240: $67\owned_c[22:22]
+    19/240: $67\dir_c[22:22]
+    20/240: $89\val_c[22:22]
+    21/240: $88\val_c[21:21]
+    22/240: $66\owned_c[21:21]
+    23/240: $66\dir_c[21:21]
+    24/240: $87\val_c[21:21]
+    25/240: $65\owned_c[21:21]
+    26/240: $65\dir_c[21:21]
+    27/240: $86\val_c[21:21]
+    28/240: $64\owned_c[21:21]
+    29/240: $64\dir_c[21:21]
+    30/240: $85\val_c[21:21]
+    31/240: $84\val_c[20:20]
+    32/240: $63\owned_c[20:20]
+    33/240: $63\dir_c[20:20]
+    34/240: $83\val_c[20:20]
+    35/240: $62\owned_c[20:20]
+    36/240: $62\dir_c[20:20]
+    37/240: $82\val_c[20:20]
+    38/240: $61\owned_c[20:20]
+    39/240: $61\dir_c[20:20]
+    40/240: $81\val_c[20:20]
+    41/240: $80\val_c[19:19]
+    42/240: $60\owned_c[19:19]
+    43/240: $60\dir_c[19:19]
+    44/240: $79\val_c[19:19]
+    45/240: $59\owned_c[19:19]
+    46/240: $59\dir_c[19:19]
+    47/240: $78\val_c[19:19]
+    48/240: $58\owned_c[19:19]
+    49/240: $58\dir_c[19:19]
+    50/240: $77\val_c[19:19]
+    51/240: $76\val_c[18:18]
+    52/240: $57\owned_c[18:18]
+    53/240: $57\dir_c[18:18]
+    54/240: $75\val_c[18:18]
+    55/240: $56\owned_c[18:18]
+    56/240: $56\dir_c[18:18]
+    57/240: $74\val_c[18:18]
+    58/240: $55\owned_c[18:18]
+    59/240: $55\dir_c[18:18]
+    60/240: $73\val_c[18:18]
+    61/240: $72\val_c[17:17]
+    62/240: $54\owned_c[17:17]
+    63/240: $54\dir_c[17:17]
+    64/240: $71\val_c[17:17]
+    65/240: $53\owned_c[17:17]
+    66/240: $53\dir_c[17:17]
+    67/240: $70\val_c[17:17]
+    68/240: $52\owned_c[17:17]
+    69/240: $52\dir_c[17:17]
+    70/240: $69\val_c[17:17]
+    71/240: $68\val_c[16:16]
+    72/240: $51\owned_c[16:16]
+    73/240: $51\dir_c[16:16]
+    74/240: $67\val_c[16:16]
+    75/240: $50\owned_c[16:16]
+    76/240: $50\dir_c[16:16]
+    77/240: $66\val_c[16:16]
+    78/240: $49\owned_c[16:16]
+    79/240: $49\dir_c[16:16]
+    80/240: $65\val_c[16:16]
+    81/240: $64\val_c[15:15]
+    82/240: $48\owned_c[15:15]
+    83/240: $48\dir_c[15:15]
+    84/240: $63\val_c[15:15]
+    85/240: $47\owned_c[15:15]
+    86/240: $47\dir_c[15:15]
+    87/240: $62\val_c[15:15]
+    88/240: $46\owned_c[15:15]
+    89/240: $46\dir_c[15:15]
+    90/240: $61\val_c[15:15]
+    91/240: $60\val_c[14:14]
+    92/240: $45\owned_c[14:14]
+    93/240: $45\dir_c[14:14]
+    94/240: $59\val_c[14:14]
+    95/240: $44\owned_c[14:14]
+    96/240: $44\dir_c[14:14]
+    97/240: $58\val_c[14:14]
+    98/240: $43\owned_c[14:14]
+    99/240: $43\dir_c[14:14]
+   100/240: $57\val_c[14:14]
+   101/240: $56\val_c[13:13]
+   102/240: $42\owned_c[13:13]
+   103/240: $42\dir_c[13:13]
+   104/240: $55\val_c[13:13]
+   105/240: $41\owned_c[13:13]
+   106/240: $41\dir_c[13:13]
+   107/240: $54\val_c[13:13]
+   108/240: $40\owned_c[13:13]
+   109/240: $40\dir_c[13:13]
+   110/240: $53\val_c[13:13]
+   111/240: $52\val_c[12:12]
+   112/240: $39\owned_c[12:12]
+   113/240: $39\dir_c[12:12]
+   114/240: $51\val_c[12:12]
+   115/240: $38\owned_c[12:12]
+   116/240: $38\dir_c[12:12]
+   117/240: $50\val_c[12:12]
+   118/240: $37\owned_c[12:12]
+   119/240: $37\dir_c[12:12]
+   120/240: $49\val_c[12:12]
+   121/240: $48\val_c[11:11]
+   122/240: $36\owned_c[11:11]
+   123/240: $36\dir_c[11:11]
+   124/240: $47\val_c[11:11]
+   125/240: $35\owned_c[11:11]
+   126/240: $35\dir_c[11:11]
+   127/240: $46\val_c[11:11]
+   128/240: $34\owned_c[11:11]
+   129/240: $34\dir_c[11:11]
+   130/240: $45\val_c[11:11]
+   131/240: $44\val_c[10:10]
+   132/240: $33\owned_c[10:10]
+   133/240: $33\dir_c[10:10]
+   134/240: $43\val_c[10:10]
+   135/240: $32\owned_c[10:10]
+   136/240: $32\dir_c[10:10]
+   137/240: $42\val_c[10:10]
+   138/240: $31\owned_c[10:10]
+   139/240: $31\dir_c[10:10]
+   140/240: $41\val_c[10:10]
+   141/240: $40\val_c[9:9]
+   142/240: $30\owned_c[9:9]
+   143/240: $30\dir_c[9:9]
+   144/240: $39\val_c[9:9]
+   145/240: $29\owned_c[9:9]
+   146/240: $29\dir_c[9:9]
+   147/240: $38\val_c[9:9]
+   148/240: $28\owned_c[9:9]
+   149/240: $28\dir_c[9:9]
+   150/240: $37\val_c[9:9]
+   151/240: $36\val_c[8:8]
+   152/240: $27\owned_c[8:8]
+   153/240: $27\dir_c[8:8]
+   154/240: $35\val_c[8:8]
+   155/240: $26\owned_c[8:8]
+   156/240: $26\dir_c[8:8]
+   157/240: $34\val_c[8:8]
+   158/240: $25\owned_c[8:8]
+   159/240: $25\dir_c[8:8]
+   160/240: $33\val_c[8:8]
+   161/240: $32\val_c[7:7]
+   162/240: $24\owned_c[7:7]
+   163/240: $24\dir_c[7:7]
+   164/240: $31\val_c[7:7]
+   165/240: $23\owned_c[7:7]
+   166/240: $23\dir_c[7:7]
+   167/240: $30\val_c[7:7]
+   168/240: $22\owned_c[7:7]
+   169/240: $22\dir_c[7:7]
+   170/240: $29\val_c[7:7]
+   171/240: $28\val_c[6:6]
+   172/240: $21\owned_c[6:6]
+   173/240: $21\dir_c[6:6]
+   174/240: $27\val_c[6:6]
+   175/240: $20\owned_c[6:6]
+   176/240: $20\dir_c[6:6]
+   177/240: $26\val_c[6:6]
+   178/240: $19\owned_c[6:6]
+   179/240: $19\dir_c[6:6]
+   180/240: $25\val_c[6:6]
+   181/240: $24\val_c[5:5]
+   182/240: $18\owned_c[5:5]
+   183/240: $18\dir_c[5:5]
+   184/240: $23\val_c[5:5]
+   185/240: $17\owned_c[5:5]
+   186/240: $17\dir_c[5:5]
+   187/240: $22\val_c[5:5]
+   188/240: $16\owned_c[5:5]
+   189/240: $16\dir_c[5:5]
+   190/240: $21\val_c[5:5]
+   191/240: $20\val_c[4:4]
+   192/240: $15\owned_c[4:4]
+   193/240: $15\dir_c[4:4]
+   194/240: $19\val_c[4:4]
+   195/240: $14\owned_c[4:4]
+   196/240: $14\dir_c[4:4]
+   197/240: $18\val_c[4:4]
+   198/240: $13\owned_c[4:4]
+   199/240: $13\dir_c[4:4]
+   200/240: $17\val_c[4:4]
+   201/240: $16\val_c[3:3]
+   202/240: $12\owned_c[3:3]
+   203/240: $12\dir_c[3:3]
+   204/240: $15\val_c[3:3]
+   205/240: $11\owned_c[3:3]
+   206/240: $11\dir_c[3:3]
+   207/240: $14\val_c[3:3]
+   208/240: $10\owned_c[3:3]
+   209/240: $10\dir_c[3:3]
+   210/240: $13\val_c[3:3]
+   211/240: $12\val_c[2:2]
+   212/240: $9\owned_c[2:2]
+   213/240: $9\dir_c[2:2]
+   214/240: $11\val_c[2:2]
+   215/240: $8\owned_c[2:2]
+   216/240: $8\dir_c[2:2]
+   217/240: $10\val_c[2:2]
+   218/240: $7\owned_c[2:2]
+   219/240: $7\dir_c[2:2]
+   220/240: $9\val_c[2:2]
+   221/240: $8\val_c[1:1]
+   222/240: $6\owned_c[1:1]
+   223/240: $6\dir_c[1:1]
+   224/240: $7\val_c[1:1]
+   225/240: $5\owned_c[1:1]
+   226/240: $5\dir_c[1:1]
+   227/240: $6\val_c[1:1]
+   228/240: $4\owned_c[1:1]
+   229/240: $4\dir_c[1:1]
+   230/240: $5\val_c[1:1]
+   231/240: $4\val_c[0:0]
+   232/240: $3\owned_c[0:0]
+   233/240: $3\dir_c[0:0]
+   234/240: $3\val_c[0:0]
+   235/240: $2\owned_c[0:0]
+   236/240: $2\dir_c[0:0]
+   237/240: $2\val_c[0:0]
+   238/240: $1\owned_c[0:0]
+   239/240: $1\dir_c[0:0]
+   240/240: $1\val_c[0:0]
+
+3.2.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\raw' from process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:97$1133'.
+No latch inferred for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\q' from process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:97$1133'.
+No latch inferred for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\val_c' from process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:45$1019'.
+No latch inferred for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\dir_c' from process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:45$1019'.
+No latch inferred for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\owned_c' from process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:45$1019'.
+No latch inferred for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\p' from process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:45$1019'.
+No latch inferred for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\e' from process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:45$1019'.
+
+3.2.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `\check_pins.\q_owner' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3927' with positive edge clock.
+Creating register for signal `\check_pins.\q_eng_out' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3928' with positive edge clock.
+Creating register for signal `\check_pins.\q_eng_dir' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3929' with positive edge clock.
+Creating register for signal `\check_pins.\q_inv' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3930' with positive edge clock.
+Creating register for signal `\check_pins.\q_gpio_out' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3931' with positive edge clock.
+Creating register for signal `\check_pins.\q_gpio_oe' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3932' with positive edge clock.
+Creating register for signal `\check_pins.\q_od' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3933' with positive edge clock.
+Creating register for signal `\check_pins.\q_uio' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3934' with positive edge clock.
+Creating register for signal `\check_pins.\q2_uio' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3935' with positive edge clock.
+Creating register for signal `\check_pins.\q_ui' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3936' with positive edge clock.
+Creating register for signal `\check_pins.\q2_ui' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3937' with positive edge clock.
+Creating register for signal `\check_pins.\q_rst' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3938' with positive edge clock.
+Creating register for signal `\check_pins.\q_lb' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3939' with positive edge clock.
+Creating register for signal `\check_pins.\q2_lb' using process `\check_pins.$proc$check_pins.sv:40$538'.
+  created $dff cell `$procdff$3940' with positive edge clock.
+Creating register for signal `\check_pins.\f_past_valid' using process `\check_pins.$proc$check_pins.sv:30$534'.
+  created $dff cell `$procdff$3941' with positive edge clock.
+Creating register for signal `\check_pins.\f_ok' using process `\check_pins.$proc$check_pins.sv:28$529'.
+  created $dff cell `$procdff$3942' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fq' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3943' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\f' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3944' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[0]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3945' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[1]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3946' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[2]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3947' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[3]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3948' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[4]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3949' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[5]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3950' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[6]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3951' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[7]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3952' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[8]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3953' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[9]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3954' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[10]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3955' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[11]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3956' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[12]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3957' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[13]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3958' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[14]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3959' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[15]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3960' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[16]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3961' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[17]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3962' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[18]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3963' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[19]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3964' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[20]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3965' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[21]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3966' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[22]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3967' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\fcnt[23]' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3968' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$995.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3969' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$995.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3970' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$996.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3971' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$996.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3972' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$997.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3973' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$997.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3974' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$998.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3975' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$998.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3976' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$999.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3977' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$999.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3978' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1000.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3979' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1000.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3980' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1001.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3981' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1001.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3982' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1002.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3983' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1002.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3984' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1003.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3985' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1003.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3986' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1004.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3987' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1004.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3988' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1005.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3989' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1005.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3990' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1006.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3991' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1006.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3992' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1007.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3993' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1007.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3994' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1008.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3995' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1008.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3996' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1009.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3997' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1009.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3998' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1010.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$3999' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1010.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4000' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1011.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4001' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1011.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4002' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1012.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4003' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1012.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4004' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1013.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4005' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1013.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4006' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1014.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4007' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1014.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4008' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1015.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4009' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1015.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4010' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1016.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4011' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1016.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4012' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1017.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4013' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1017.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4014' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1018.$result' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4015' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\flen$func$pex_pins.v:140$1018.code' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+  created $dff cell `$procdff$4016' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\s1' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:106$1155'.
+  created $dff cell `$procdff$4017' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\s2' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:106$1155'.
+  created $dff cell `$procdff$4018' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\i' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:68$1116'.
+  created $dff cell `$procdff$4019' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\val_q' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:68$1116'.
+  created $dff cell `$procdff$4020' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\uio_out_q' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:68$1116'.
+  created $dff cell `$procdff$4021' with positive edge clock.
+Creating register for signal `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.\uio_oe_q' using process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:68$1116'.
+  created $dff cell `$procdff$4022' with positive edge clock.
+
+3.2.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.2.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Removing empty process `check_pins.$proc$check_pins.sv:29$994'.
+Removing empty process `check_pins.$proc$check_pins.sv:27$993'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:94$985'.
+Removing empty process `check_pins.$proc$check_pins.sv:94$985'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:94$977'.
+Removing empty process `check_pins.$proc$check_pins.sv:94$977'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:94$969'.
+Removing empty process `check_pins.$proc$check_pins.sv:94$969'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:94$961'.
+Removing empty process `check_pins.$proc$check_pins.sv:94$961'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:94$953'.
+Removing empty process `check_pins.$proc$check_pins.sv:94$953'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:90$945'.
+Removing empty process `check_pins.$proc$check_pins.sv:90$945'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:90$937'.
+Removing empty process `check_pins.$proc$check_pins.sv:90$937'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:90$929'.
+Removing empty process `check_pins.$proc$check_pins.sv:90$929'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:90$921'.
+Removing empty process `check_pins.$proc$check_pins.sv:90$921'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:90$913'.
+Removing empty process `check_pins.$proc$check_pins.sv:90$913'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:90$905'.
+Removing empty process `check_pins.$proc$check_pins.sv:90$905'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:90$897'.
+Removing empty process `check_pins.$proc$check_pins.sv:90$897'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:90$889'.
+Removing empty process `check_pins.$proc$check_pins.sv:90$889'.
+Found and cleaned up 2 empty switches in `\check_pins.$proc$check_pins.sv:75$876'.
+Removing empty process `check_pins.$proc$check_pins.sv:75$876'.
+Found and cleaned up 2 empty switches in `\check_pins.$proc$check_pins.sv:75$859'.
+Removing empty process `check_pins.$proc$check_pins.sv:75$859'.
+Found and cleaned up 2 empty switches in `\check_pins.$proc$check_pins.sv:75$842'.
+Removing empty process `check_pins.$proc$check_pins.sv:75$842'.
+Found and cleaned up 2 empty switches in `\check_pins.$proc$check_pins.sv:75$825'.
+Removing empty process `check_pins.$proc$check_pins.sv:75$825'.
+Found and cleaned up 2 empty switches in `\check_pins.$proc$check_pins.sv:75$808'.
+Removing empty process `check_pins.$proc$check_pins.sv:75$808'.
+Found and cleaned up 2 empty switches in `\check_pins.$proc$check_pins.sv:75$791'.
+Removing empty process `check_pins.$proc$check_pins.sv:75$791'.
+Found and cleaned up 3 empty switches in `\check_pins.$proc$check_pins.sv:55$766'.
+Removing empty process `check_pins.$proc$check_pins.sv:55$766'.
+Found and cleaned up 3 empty switches in `\check_pins.$proc$check_pins.sv:55$736'.
+Removing empty process `check_pins.$proc$check_pins.sv:55$736'.
+Found and cleaned up 3 empty switches in `\check_pins.$proc$check_pins.sv:55$706'.
+Removing empty process `check_pins.$proc$check_pins.sv:55$706'.
+Found and cleaned up 3 empty switches in `\check_pins.$proc$check_pins.sv:55$676'.
+Removing empty process `check_pins.$proc$check_pins.sv:55$676'.
+Found and cleaned up 3 empty switches in `\check_pins.$proc$check_pins.sv:55$646'.
+Removing empty process `check_pins.$proc$check_pins.sv:55$646'.
+Found and cleaned up 3 empty switches in `\check_pins.$proc$check_pins.sv:55$616'.
+Removing empty process `check_pins.$proc$check_pins.sv:55$616'.
+Found and cleaned up 3 empty switches in `\check_pins.$proc$check_pins.sv:55$586'.
+Removing empty process `check_pins.$proc$check_pins.sv:55$586'.
+Found and cleaned up 3 empty switches in `\check_pins.$proc$check_pins.sv:55$556'.
+Removing empty process `check_pins.$proc$check_pins.sv:55$556'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:82$539'.
+Removing empty process `check_pins.$proc$check_pins.sv:82$539'.
+Removing empty process `check_pins.$proc$check_pins.sv:40$538'.
+Found and cleaned up 1 empty switch in `\check_pins.$proc$check_pins.sv:31$535'.
+Removing empty process `check_pins.$proc$check_pins.sv:31$535'.
+Removing empty process `check_pins.$proc$check_pins.sv:30$534'.
+Removing empty process `check_pins.$proc$check_pins.sv:28$529'.
+Found and cleaned up 96 empty switches in `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+Removing empty process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:132$1156'.
+Found and cleaned up 1 empty switch in `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:106$1155'.
+Removing empty process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:106$1155'.
+Removing empty process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:97$1133'.
+Found and cleaned up 17 empty switches in `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:68$1116'.
+Removing empty process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:68$1116'.
+Found and cleaned up 96 empty switches in `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:45$1019'.
+Removing empty process `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$proc$pex_pins.v:45$1019'.
+Cleaned up 261 empty switches.
+
+3.2.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module check_pins.
+<suppressed ~48 debug messages>
+Optimizing module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+<suppressed ~64 debug messages>
+
+3.3. Executing FUTURE pass.
+
+3.4. Executing OPT_EXPR pass (perform const folding).
+Optimizing module check_pins.
+Optimizing module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+
+3.5. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \check_pins..
+Finding unused cells or wires in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010..
+Removed 252 unused cells and 1752 unused wires.
+<suppressed ~280 debug messages>
+
+3.6. Executing CHECK pass (checking for obvious problems).
+Checking module check_pins...
+Checking module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010...
+Found and reported 0 problems.
+
+3.7. Executing OPT pass (performing simple optimizations).
+
+3.7.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module check_pins.
+Optimizing module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+
+3.7.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\check_pins'.
+Computing hashes of 617 cells of `\check_pins'.
+Finding duplicate cells in `\check_pins'.
+Computing hashes of 529 cells of `\check_pins'.
+Finding duplicate cells in `\check_pins'.
+Computing hashes of 504 cells of `\check_pins'.
+Finding duplicate cells in `\check_pins'.
+Computing hashes of 479 cells of `\check_pins'.
+Finding duplicate cells in `\check_pins'.
+<suppressed ~414 debug messages>
+Finding identical cells in module `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Computing hashes of 854 cells of `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Finding duplicate cells in `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Computing hashes of 830 cells of `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Finding duplicate cells in `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+<suppressed ~72 debug messages>
+Removed a total of 162 cells.
+
+3.7.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \check_pins..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Running muxtree optimizer on module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~990 debug messages>
+
+3.7.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \check_pins.
+  Optimizing cells in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+Performed a total of 0 changes.
+
+3.7.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\check_pins'.
+Computing hashes of 479 cells of `\check_pins'.
+Finding duplicate cells in `\check_pins'.
+Computing hashes of 441 cells of `\check_pins'.
+Finding duplicate cells in `\check_pins'.
+Computing hashes of 417 cells of `\check_pins'.
+Finding duplicate cells in `\check_pins'.
+Computing hashes of 401 cells of `\check_pins'.
+Finding duplicate cells in `\check_pins'.
+<suppressed ~234 debug messages>
+Finding identical cells in module `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Computing hashes of 830 cells of `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Finding duplicate cells in `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Removed a total of 78 cells.
+
+3.7.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \check_pins..
+Finding unused cells or wires in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010..
+Removed 0 unused cells and 240 unused wires.
+<suppressed ~2 debug messages>
+
+3.7.7. Executing OPT_EXPR pass (perform const folding).
+Optimizing module check_pins.
+Optimizing module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+
+3.7.8. Rerunning OPT passes. (Maybe there is more to do..)
+
+3.7.9. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \check_pins..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Running muxtree optimizer on module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~874 debug messages>
+
+3.7.10. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \check_pins.
+  Optimizing cells in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+Performed a total of 0 changes.
+
+3.7.11. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\check_pins'.
+Computing hashes of 401 cells of `\check_pins'.
+Finding duplicate cells in `\check_pins'.
+Finding identical cells in module `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Computing hashes of 830 cells of `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Finding duplicate cells in `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Removed a total of 0 cells.
+
+3.7.12. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \check_pins..
+Finding unused cells or wires in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010..
+
+3.7.13. Executing OPT_EXPR pass (perform const folding).
+Optimizing module check_pins.
+Optimizing module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+
+3.7.14. Finished fast OPT passes. (There is nothing left to do.)
+
+3.8. Executing WREDUCE pass (reducing word size of cells).
+Removed top 1 bits (of 2) from port B of cell check_pins.$add$check_pins.sv:28$531 ($add).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:52$551 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:53$552 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:57$562 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:52$581 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:53$582 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:57$592 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:52$611 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:53$612 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:57$622 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:52$641 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:53$642 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:57$652 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:52$671 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:53$672 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:57$682 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:52$701 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:53$702 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:57$712 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:52$731 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:53$732 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:57$742 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:52$761 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:53$762 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:57$772 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:73$787 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:74$788 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:76$797 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:73$804 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:74$805 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:76$814 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:73$821 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:74$822 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:76$831 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:73$838 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:74$839 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:76$848 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:73$855 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:74$856 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:76$865 ($gt).
+Removed top 2 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:73$872 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$eq$check_pins.sv:74$873 ($eq).
+Removed top 1 bits (of 3) from port B of cell check_pins.$gt$check_pins.sv:76$882 ($gt).
+Removed top 15 bits (of 72) from FF cell check_pins.$procdff$3927 ($dff).
+Removed top 5 bits (of 48) from FF cell check_pins.$procdff$3928 ($dff).
+Removed top 16 bits (of 48) from FF cell check_pins.$procdff$3929 ($dff).
+Removed top 5 bits (of 24) from FF cell check_pins.$procdff$3930 ($dff).
+Removed top 5 bits (of 24) from FF cell check_pins.$procdff$3931 ($dff).
+Removed top 16 bits (of 24) from FF cell check_pins.$procdff$3932 ($dff).
+Removed top 16 bits (of 24) from wire check_pins.q_gpio_oe.
+Removed top 5 bits (of 24) from wire check_pins.q_gpio_out.
+Removed top 5 bits (of 24) from wire check_pins.q_inv.
+Removed top 16 bits (of 48) from wire check_pins.q_eng_dir.
+Removed top 5 bits (of 48) from wire check_pins.q_eng_out.
+Removed top 15 bits (of 72) from wire check_pins.q_owner.
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1020 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1021 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1022 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1024 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1025 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1026 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1028 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1029 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1030 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1032 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1033 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1034 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1036 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1037 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1038 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1040 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1041 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1042 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1044 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1045 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1046 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1048 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1049 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1050 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1052 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1053 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1054 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1056 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1057 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1058 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1060 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1061 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1062 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1064 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1065 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1066 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1068 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1069 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1070 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1072 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1073 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1074 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1076 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1077 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1078 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1080 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1081 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1082 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1084 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1085 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1086 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1088 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1089 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1090 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1092 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1093 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1094 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1096 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1097 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1098 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1100 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1101 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1102 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1104 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1105 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1106 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1108 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1109 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1110 ($eq).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:50$1112 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1113 ($eq).
+Removed top 1 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$eq$pex_pins.v:54$1114 ($eq).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1213 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1213 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1214 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1215 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1224 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1224 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1225 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1226 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1235 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1235 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1236 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1237 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1246 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1246 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1247 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1248 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1257 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1257 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1258 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1259 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1268 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1268 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1269 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1270 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1279 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1279 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1280 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1281 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1290 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1290 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1291 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1292 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1301 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1301 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1302 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1303 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1312 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1312 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1313 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1314 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1323 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1323 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1324 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1325 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1334 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1334 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1335 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1336 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1345 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1345 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1346 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1347 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1356 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1356 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1357 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1358 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1367 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1367 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1368 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1369 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1378 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1378 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1379 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1380 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1389 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1389 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1390 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1391 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1400 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1400 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1401 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1402 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1411 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1411 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1412 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1413 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1422 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1422 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1423 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1424 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1433 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1433 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1434 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1435 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1444 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1444 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1445 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1446 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1455 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1455 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1456 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1457 ($add).
+Removed top 1 bits (of 4) from port A of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1466 ($add).
+Removed top 3 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:140$1466 ($add).
+Removed top 1 bits (of 4) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$ge$pex_pins.v:140$1467 ($ge).
+Removed top 2 bits (of 3) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$add$pex_pins.v:144$1468 ($add).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$1950_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$1987_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2039_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2085_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2131_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2177_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2223_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2269_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2315_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2361_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2407_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2453_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2499_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2545_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2591_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2637_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2683_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2729_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2775_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2821_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2867_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2913_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$2959_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.$procmux$3005_CMP0 ($eq).
+Removed top 16 bits (of 24) from wire $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.dir_c.
+
+3.9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \check_pins..
+Finding unused cells or wires in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010..
+Removed 0 unused cells and 7 unused wires.
+<suppressed ~2 debug messages>
+
+3.10. Executing MEMORY_COLLECT pass (generating $mem cells).
+
+3.11. Executing OPT pass (performing simple optimizations).
+
+3.11.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module check_pins.
+Optimizing module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+
+3.11.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\check_pins'.
+Computing hashes of 401 cells of `\check_pins'.
+Finding duplicate cells in `\check_pins'.
+Finding identical cells in module `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Computing hashes of 830 cells of `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Finding duplicate cells in `$paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010'.
+Removed a total of 0 cells.
+
+3.11.3. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \check_pins..
+Finding unused cells or wires in module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010..
+
+3.11.4. Finished fast OPT passes.
+
+3.12. Executing SORT pass.
+
+3.13. Printing statistics.
+
+=== $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      725 wires
+     1926 wire bits
+       55 public wires
+      742 public wire bits
+       18 ports
+      382 port bits
+      830 cells
+       48   $add
+       30   $dff
+      144   $eq
+       24   $ge
+       24   $logic_not
+       24   $logic_or
+      480   $mux
+        8   $not
+       24   $pmux
+       24   $xor
+
+=== check_pins ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      355 wires
+      952 wire bits
+       78 public wires
+      672 public wire bits
+       13 ports
+      312 port bits
+      400 cells
+        1   $add
+       77   $check
+       16   $dff
+       72   $eq
+       14   $gt
+        5   $logic_and
+       20   $logic_not
+       14   $logic_or
+      137   $mux
+       30   $not
+       14   $xor
+        1 submodules
+        1   $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+     1230 check_pins
+      830 $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+
+        +----------Count including submodules.
+        | 
+     1080 wires
+     2878 wire bits
+      133 public wires
+     1414 public wire bits
+       31 ports
+      694 port bits
+        - memories
+        - memory bits
+        - processes
+     1230 cells
+       49   $add
+       77   $check
+       46   $dff
+      216   $eq
+       24   $ge
+       14   $gt
+        5   $logic_and
+       44   $logic_not
+       38   $logic_or
+      617   $mux
+       38   $not
+       24   $pmux
+       38   $xor
+        1 submodules
+        1   $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+
+3.14. Executing CHECK pass (checking for obvious problems).
+Checking module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010...
+Checking module check_pins...
+Found and reported 0 problems.
+
+4. Executing HIERARCHY pass (managing design hierarchy).
+Attribute `top' found on module `check_pins'. Setting top module to check_pins.
+
+4.1. Analyzing design hierarchy..
+Top module:  \check_pins
+Used module:     $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+
+4.2. Analyzing design hierarchy..
+Top module:  \check_pins
+Used module:     $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+Removed 0 unused modules.
+Module check_pins directly or indirectly contains formal properties -> setting "keep" attribute.
+
+5. Executing jny backend.
+
+6. Executing RTLIL backend.
+Output filename: ../model/design.il
+
+Warnings: 1 unique messages, 2 total
+End of script. Logfile hash: d4906f9a74, time: 0.36s, user: 0.32s, system: 0.02s, MEM: 26.36 MB peak
+Yosys 0.68+182 (git sha1 0bf55a858-dirty, Release, Clang /usr/bin/clang++ 21.1.8)
+Time spent: 31% 4x read_verilog (0 sec), 23% 2x hierarchy (0 sec), ...

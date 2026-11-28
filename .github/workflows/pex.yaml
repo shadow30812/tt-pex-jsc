@@ -1,7 +1,7 @@
 name: pex
 # Project checks that the template workflows don't cover:
 #   lint (Verilator -Wall + Yosys read), regs.yaml generated files up to date, unit tests,
-#   golden model + assembler tests, random lockstep RTL vs model.
+#   golden model + assembler tests, random lockstep RTL vs model, formal proofs.
 on: [push, workflow_dispatch]
 jobs:
   checks:
@@ -45,3 +45,11 @@ jobs:
         with:
           name: unit-results
           path: test/unit/sim_build/*/results.xml
+
+  formal:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+      - name: Formal proofs (SymbiYosys)
+        run: sh formal/run.sh

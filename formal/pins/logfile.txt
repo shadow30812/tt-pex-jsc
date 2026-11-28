@@ -1,0 +1,44 @@
+SBY 23:04:19 [pins] Removing directory '/mnt/Windows/Well/Comps/JSC/pex/formal/pins'.
+SBY 23:04:19 [pins] Copy '/mnt/Windows/Well/Comps/JSC/pex/formal/../src/pex_pins.v' to '/mnt/Windows/Well/Comps/JSC/pex/formal/pins/src/pex_pins.v'.
+SBY 23:04:19 [pins] Copy '/mnt/Windows/Well/Comps/JSC/pex/formal/check_pins.sv' to '/mnt/Windows/Well/Comps/JSC/pex/formal/pins/src/check_pins.sv'.
+SBY 23:04:19 [pins] engine_0: smtbmc yices
+SBY 23:04:19 [pins] base: starting process "cd pins/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY 23:04:19 [pins] base: Warning: Replacing memory \fcnt with list of registers. See pex_pins.v:136
+SBY 23:04:20 [pins] base: finished (returncode=0)
+SBY 23:04:20 [pins] prep: starting process "cd pins/model; yosys -ql design_prep.log design_prep.ys"
+SBY 23:04:20 [pins] prep: finished (returncode=0)
+SBY 23:04:20 [pins] smt2: starting process "cd pins/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY 23:04:20 [pins] smt2: finished (returncode=0)
+SBY 23:04:20 [pins] engine_0.basecase: starting process "cd pins; yosys-smtbmc -s yices --presat --unroll --noprogress -t 6  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2"
+SBY 23:04:20 [pins] engine_0.induction: starting process "cd pins; yosys-smtbmc -s yices --presat --unroll -i --noprogress -t 6  --append 0 --dump-vcd engine_0/trace_induct.vcd --dump-yw engine_0/trace_induct.yw --dump-vlogtb engine_0/trace_induct_tb.v --dump-smtc engine_0/trace_induct.smtc model/design_smt2.smt2"
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Solver: yices
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Solver: yices
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 0..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 0..
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Trying induction in step 6..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 1..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 1..
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Trying induction in step 5..
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Trying induction in step 4..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 2..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 2..
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Temporal induction successful.
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Status: passed
+SBY 23:04:20 [pins] engine_0.induction: finished (returncode=0)
+SBY 23:04:20 [pins] engine_0.induction: Status returned by engine for induction: pass
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 3..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 3..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 4..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 4..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 5..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 5..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Status: passed
+SBY 23:04:20 [pins] engine_0.basecase: finished (returncode=0)
+SBY 23:04:20 [pins] engine_0.basecase: Status returned by engine for basecase: pass
+SBY 23:04:21 [pins] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:01 (1)
+SBY 23:04:21 [pins] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:01 (1)
+SBY 23:04:21 [pins] summary: engine_0 (smtbmc yices) returned pass for basecase
+SBY 23:04:21 [pins] summary: engine_0 (smtbmc yices) returned pass for induction
+SBY 23:04:21 [pins] summary: engine_0 did not produce any traces
+SBY 23:04:21 [pins] summary: successful proof by k-induction.
+SBY 23:04:21 [pins] DONE (PASS, rc=0)

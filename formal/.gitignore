@@ -1,0 +1,5 @@
+# sby output directories (<sby file>_<task>/)
+fifo_*/
+pins_*/
+clkdiv_*/
+fifo/

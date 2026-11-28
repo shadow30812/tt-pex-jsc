@@ -1,0 +1,132 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.68+182 (git sha1 0bf55a858-dirty, Release, Clang /usr/bin/clang++ 21.1.8)
+
+-- Executing script file `design_smt2.ys' --
+
+1. Executing RTLIL frontend.
+Input filename: design_prep.il
+
+2. Executing HIERARCHY pass (managing design hierarchy).
+Attribute `top' found on module `check_pins'. Setting top module to check_pins.
+
+2.1. Analyzing design hierarchy..
+Top module:  \check_pins
+Used module:     $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+
+2.2. Analyzing design hierarchy..
+Top module:  \check_pins
+Used module:     $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+Removed 0 unused modules.
+Module check_pins directly or indirectly contains formal properties -> setting "keep" attribute.
+
+3. Executing FORMALFF pass.
+
+4. Executing DFFUNMAP pass (unmap clock enable and synchronous reset from FFs).
+
+5. Printing statistics.
+
+=== $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      774 wires
+     2071 wire bits
+      103 public wires
+      886 public wire bits
+       18 ports
+      382 port bits
+      880 cells
+       48   $add
+       30   $anyinit
+       48   $anyseq
+        1   $assume
+      144   $eq
+       24   $ge
+       24   $logic_not
+       24   $logic_or
+      480   $mux
+        9   $not
+       24   $pmux
+       24   $xor
+
+=== check_pins ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      356 wires
+      953 wire bits
+       78 public wires
+      672 public wire bits
+       13 ports
+      312 port bits
+      402 cells
+        1   $add
+       14   $anyinit
+       76   $assert
+        2   $assume
+       72   $eq
+        2   $ff
+       14   $gt
+        5   $logic_and
+       20   $logic_not
+       14   $logic_or
+      137   $mux
+       31   $not
+       14   $xor
+        1 submodules
+        1   $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+     1282 check_pins
+      880 $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+
+        +----------Count including submodules.
+        | 
+     1130 wires
+     3024 wire bits
+      181 public wires
+     1558 public wire bits
+       31 ports
+      694 port bits
+        - memories
+        - memory bits
+        - processes
+     1282 cells
+       49   $add
+       44   $anyinit
+       48   $anyseq
+       76   $assert
+        3   $assume
+      216   $eq
+        2   $ff
+       24   $ge
+       14   $gt
+        5   $logic_and
+       44   $logic_not
+       38   $logic_or
+      617   $mux
+       40   $not
+       24   $pmux
+       38   $xor
+        1 submodules
+        1   $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010
+
+6. Executing SMT2 backend.
+
+6.1. Executing BMUXMAP pass.
+
+6.2. Executing DEMUXMAP pass.
+Creating SMT-LIBv2 representation of module $paramod\pex_pins\N_ENG=s32'00000000000000000000000000000010.
+Creating SMT-LIBv2 representation of module check_pins.
+
+End of script. Logfile hash: 27ed8b9ca4, time: 0.04s, user: 0.03s, system: 0.01s, MEM: 18.70 MB peak
+Yosys 0.68+182 (git sha1 0bf55a858-dirty, Release, Clang /usr/bin/clang++ 21.1.8)
+Time spent: 64% 2x write_smt2 (0 sec), 24% 2x read_rtlil (0 sec), ...

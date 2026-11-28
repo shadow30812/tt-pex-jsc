@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+<testsuite timestamp="2026-11-28T23:04:21" hostname="localhost.localdomain" package="pins" id="0" name="default" tests="76" errors="0" failures="0" time="1" skipped="0">
+<properties>
+<property name="os" value="Linux"/>
+<property name="expect" value="PASS"/>
+<property name="status" value="PASS"/>
+</properties>
+<testcase classname="default" name="build execution" time="0">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:58.9-58.35" time="0" type="ASSERT" location="check_pins.sv:58.9-58.35" id="_witness_.check_assert_check_pins_sv_58_564">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:58.9-58.35" time="0" type="ASSERT" location="check_pins.sv:58.9-58.35" id="_witness_.check_assert_check_pins_sv_58_594">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:58.9-58.35" time="0" type="ASSERT" location="check_pins.sv:58.9-58.35" id="_witness_.check_assert_check_pins_sv_58_624">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:58.9-58.35" time="0" type="ASSERT" location="check_pins.sv:58.9-58.35" id="_witness_.check_assert_check_pins_sv_58_654">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:58.9-58.35" time="0" type="ASSERT" location="check_pins.sv:58.9-58.35" id="_witness_.check_assert_check_pins_sv_58_684">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:58.9-58.35" time="0" type="ASSERT" location="check_pins.sv:58.9-58.35" id="_witness_.check_assert_check_pins_sv_58_714">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:58.9-58.35" time="0" type="ASSERT" location="check_pins.sv:58.9-58.35" id="_witness_.check_assert_check_pins_sv_58_744">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:58.9-58.35" time="0" type="ASSERT" location="check_pins.sv:58.9-58.35" id="_witness_.check_assert_check_pins_sv_58_774">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:59.9-59.36" time="0" type="ASSERT" location="check_pins.sv:59.9-59.36" id="_witness_.check_assert_check_pins_sv_59_566">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:59.9-59.36" time="0" type="ASSERT" location="check_pins.sv:59.9-59.36" id="_witness_.check_assert_check_pins_sv_59_596">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:59.9-59.36" time="0" type="ASSERT" location="check_pins.sv:59.9-59.36" id="_witness_.check_assert_check_pins_sv_59_626">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:59.9-59.36" time="0" type="ASSERT" location="check_pins.sv:59.9-59.36" id="_witness_.check_assert_check_pins_sv_59_656">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:59.9-59.36" time="0" type="ASSERT" location="check_pins.sv:59.9-59.36" id="_witness_.check_assert_check_pins_sv_59_686">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:59.9-59.36" time="0" type="ASSERT" location="check_pins.sv:59.9-59.36" id="_witness_.check_assert_check_pins_sv_59_716">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:59.9-59.36" time="0" type="ASSERT" location="check_pins.sv:59.9-59.36" id="_witness_.check_assert_check_pins_sv_59_746">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:59.9-59.36" time="0" type="ASSERT" location="check_pins.sv:59.9-59.36" id="_witness_.check_assert_check_pins_sv_59_776">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:62.9-62.36" time="0" type="ASSERT" location="check_pins.sv:62.9-62.36" id="_witness_.check_assert_check_pins_sv_62_568">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:62.9-62.36" time="0" type="ASSERT" location="check_pins.sv:62.9-62.36" id="_witness_.check_assert_check_pins_sv_62_598">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:62.9-62.36" time="0" type="ASSERT" location="check_pins.sv:62.9-62.36" id="_witness_.check_assert_check_pins_sv_62_628">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:62.9-62.36" time="0" type="ASSERT" location="check_pins.sv:62.9-62.36" id="_witness_.check_assert_check_pins_sv_62_658">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:62.9-62.36" time="0" type="ASSERT" location="check_pins.sv:62.9-62.36" id="_witness_.check_assert_check_pins_sv_62_688">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:62.9-62.36" time="0" type="ASSERT" location="check_pins.sv:62.9-62.36" id="_witness_.check_assert_check_pins_sv_62_718">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:62.9-62.36" time="0" type="ASSERT" location="check_pins.sv:62.9-62.36" id="_witness_.check_assert_check_pins_sv_62_748">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:62.9-62.36" time="0" type="ASSERT" location="check_pins.sv:62.9-62.36" id="_witness_.check_assert_check_pins_sv_62_778">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:63.9-63.35" time="0" type="ASSERT" location="check_pins.sv:63.9-63.35" id="_witness_.check_assert_check_pins_sv_63_570">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:63.9-63.35" time="0" type="ASSERT" location="check_pins.sv:63.9-63.35" id="_witness_.check_assert_check_pins_sv_63_600">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:63.9-63.35" time="0" type="ASSERT" location="check_pins.sv:63.9-63.35" id="_witness_.check_assert_check_pins_sv_63_630">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:63.9-63.35" time="0" type="ASSERT" location="check_pins.sv:63.9-63.35" id="_witness_.check_assert_check_pins_sv_63_660">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:63.9-63.35" time="0" type="ASSERT" location="check_pins.sv:63.9-63.35" id="_witness_.check_assert_check_pins_sv_63_690">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:63.9-63.35" time="0" type="ASSERT" location="check_pins.sv:63.9-63.35" id="_witness_.check_assert_check_pins_sv_63_720">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:63.9-63.35" time="0" type="ASSERT" location="check_pins.sv:63.9-63.35" id="_witness_.check_assert_check_pins_sv_63_750">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:63.9-63.35" time="0" type="ASSERT" location="check_pins.sv:63.9-63.35" id="_witness_.check_assert_check_pins_sv_63_780">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:65.9-65.35" time="0" type="ASSERT" location="check_pins.sv:65.9-65.35" id="_witness_.check_assert_check_pins_sv_65_573">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:65.9-65.35" time="0" type="ASSERT" location="check_pins.sv:65.9-65.35" id="_witness_.check_assert_check_pins_sv_65_603">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:65.9-65.35" time="0" type="ASSERT" location="check_pins.sv:65.9-65.35" id="_witness_.check_assert_check_pins_sv_65_633">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:65.9-65.35" time="0" type="ASSERT" location="check_pins.sv:65.9-65.35" id="_witness_.check_assert_check_pins_sv_65_663">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:65.9-65.35" time="0" type="ASSERT" location="check_pins.sv:65.9-65.35" id="_witness_.check_assert_check_pins_sv_65_693">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:65.9-65.35" time="0" type="ASSERT" location="check_pins.sv:65.9-65.35" id="_witness_.check_assert_check_pins_sv_65_723">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:65.9-65.35" time="0" type="ASSERT" location="check_pins.sv:65.9-65.35" id="_witness_.check_assert_check_pins_sv_65_753">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:65.9-65.35" time="0" type="ASSERT" location="check_pins.sv:65.9-65.35" id="_witness_.check_assert_check_pins_sv_65_783">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:66.9-66.39" time="0" type="ASSERT" location="check_pins.sv:66.9-66.39" id="_witness_.check_assert_check_pins_sv_66_575">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:66.9-66.39" time="0" type="ASSERT" location="check_pins.sv:66.9-66.39" id="_witness_.check_assert_check_pins_sv_66_605">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:66.9-66.39" time="0" type="ASSERT" location="check_pins.sv:66.9-66.39" id="_witness_.check_assert_check_pins_sv_66_635">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:66.9-66.39" time="0" type="ASSERT" location="check_pins.sv:66.9-66.39" id="_witness_.check_assert_check_pins_sv_66_665">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:66.9-66.39" time="0" type="ASSERT" location="check_pins.sv:66.9-66.39" id="_witness_.check_assert_check_pins_sv_66_695">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:66.9-66.39" time="0" type="ASSERT" location="check_pins.sv:66.9-66.39" id="_witness_.check_assert_check_pins_sv_66_725">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:66.9-66.39" time="0" type="ASSERT" location="check_pins.sv:66.9-66.39" id="_witness_.check_assert_check_pins_sv_66_755">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:66.9-66.39" time="0" type="ASSERT" location="check_pins.sv:66.9-66.39" id="_witness_.check_assert_check_pins_sv_66_785">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:76.34-76.66" time="0" type="ASSERT" location="check_pins.sv:76.34-76.66" id="_witness_.check_assert_check_pins_sv_76_799">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:76.34-76.66" time="0" type="ASSERT" location="check_pins.sv:76.34-76.66" id="_witness_.check_assert_check_pins_sv_76_816">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:76.34-76.66" time="0" type="ASSERT" location="check_pins.sv:76.34-76.66" id="_witness_.check_assert_check_pins_sv_76_833">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:76.34-76.66" time="0" type="ASSERT" location="check_pins.sv:76.34-76.66" id="_witness_.check_assert_check_pins_sv_76_850">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:76.34-76.66" time="0" type="ASSERT" location="check_pins.sv:76.34-76.66" id="_witness_.check_assert_check_pins_sv_76_867">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:76.34-76.66" time="0" type="ASSERT" location="check_pins.sv:76.34-76.66" id="_witness_.check_assert_check_pins_sv_76_884">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:77.34-77.83" time="0" type="ASSERT" location="check_pins.sv:77.34-77.83" id="_witness_.check_assert_check_pins_sv_77_801">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:77.34-77.83" time="0" type="ASSERT" location="check_pins.sv:77.34-77.83" id="_witness_.check_assert_check_pins_sv_77_818">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:77.34-77.83" time="0" type="ASSERT" location="check_pins.sv:77.34-77.83" id="_witness_.check_assert_check_pins_sv_77_835">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:77.34-77.83" time="0" type="ASSERT" location="check_pins.sv:77.34-77.83" id="_witness_.check_assert_check_pins_sv_77_852">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:77.34-77.83" time="0" type="ASSERT" location="check_pins.sv:77.34-77.83" id="_witness_.check_assert_check_pins_sv_77_869">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:77.34-77.83" time="0" type="ASSERT" location="check_pins.sv:77.34-77.83" id="_witness_.check_assert_check_pins_sv_77_886">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:83.5-83.28" time="0" type="ASSERT" location="check_pins.sv:83.5-83.28" id="_witness_.check_assert_check_pins_sv_83_541">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:84.5-84.29" time="0" type="ASSERT" location="check_pins.sv:84.5-84.29" id="_witness_.check_assert_check_pins_sv_84_543">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:85.5-85.29" time="0" type="ASSERT" location="check_pins.sv:85.5-85.29" id="_witness_.check_assert_check_pins_sv_85_545">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:91.7-91.39" time="0" type="ASSERT" location="check_pins.sv:91.7-91.39" id="_witness_.check_assert_check_pins_sv_91_895">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:91.7-91.39" time="0" type="ASSERT" location="check_pins.sv:91.7-91.39" id="_witness_.check_assert_check_pins_sv_91_903">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:91.7-91.39" time="0" type="ASSERT" location="check_pins.sv:91.7-91.39" id="_witness_.check_assert_check_pins_sv_91_911">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:91.7-91.39" time="0" type="ASSERT" location="check_pins.sv:91.7-91.39" id="_witness_.check_assert_check_pins_sv_91_919">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:91.7-91.39" time="0" type="ASSERT" location="check_pins.sv:91.7-91.39" id="_witness_.check_assert_check_pins_sv_91_927">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:91.7-91.39" time="0" type="ASSERT" location="check_pins.sv:91.7-91.39" id="_witness_.check_assert_check_pins_sv_91_935">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:91.7-91.39" time="0" type="ASSERT" location="check_pins.sv:91.7-91.39" id="_witness_.check_assert_check_pins_sv_91_943">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:91.7-91.39" time="0" type="ASSERT" location="check_pins.sv:91.7-91.39" id="_witness_.check_assert_check_pins_sv_91_951">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:95.7-95.42" time="0" type="ASSERT" location="check_pins.sv:95.7-95.42" id="_witness_.check_assert_check_pins_sv_95_959">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:95.7-95.42" time="0" type="ASSERT" location="check_pins.sv:95.7-95.42" id="_witness_.check_assert_check_pins_sv_95_967">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:95.7-95.42" time="0" type="ASSERT" location="check_pins.sv:95.7-95.42" id="_witness_.check_assert_check_pins_sv_95_975">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:95.7-95.42" time="0" type="ASSERT" location="check_pins.sv:95.7-95.42" id="_witness_.check_assert_check_pins_sv_95_983">
+</testcase>
+<testcase classname="default" name="Property ASSERT in check_pins at check_pins.sv:95.7-95.42" time="0" type="ASSERT" location="check_pins.sv:95.7-95.42" id="_witness_.check_assert_check_pins_sv_95_991">
+</testcase>
+<system-out>SBY 23:04:19 [pins] Removing directory '/mnt/Windows/Well/Comps/JSC/pex/formal/pins'.
+SBY 23:04:19 [pins] Copy '/mnt/Windows/Well/Comps/JSC/pex/formal/../src/pex_pins.v' to '/mnt/Windows/Well/Comps/JSC/pex/formal/pins/src/pex_pins.v'.
+SBY 23:04:19 [pins] Copy '/mnt/Windows/Well/Comps/JSC/pex/formal/check_pins.sv' to '/mnt/Windows/Well/Comps/JSC/pex/formal/pins/src/check_pins.sv'.
+SBY 23:04:19 [pins] engine_0: smtbmc yices
+SBY 23:04:19 [pins] base: starting process &quot;cd pins/src; yosys -ql ../model/design.log ../model/design.ys&quot;
+SBY 23:04:19 [pins] base: Warning: Replacing memory \fcnt with list of registers. See pex_pins.v:136
+SBY 23:04:20 [pins] base: finished (returncode=0)
+SBY 23:04:20 [pins] prep: starting process &quot;cd pins/model; yosys -ql design_prep.log design_prep.ys&quot;
+SBY 23:04:20 [pins] prep: finished (returncode=0)
+SBY 23:04:20 [pins] smt2: starting process &quot;cd pins/model; yosys -ql design_smt2.log design_smt2.ys&quot;
+SBY 23:04:20 [pins] smt2: finished (returncode=0)
+SBY 23:04:20 [pins] engine_0.basecase: starting process &quot;cd pins; yosys-smtbmc -s yices --presat --unroll --noprogress -t 6  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2&quot;
+SBY 23:04:20 [pins] engine_0.induction: starting process &quot;cd pins; yosys-smtbmc -s yices --presat --unroll -i --noprogress -t 6  --append 0 --dump-vcd engine_0/trace_induct.vcd --dump-yw engine_0/trace_induct.yw --dump-vlogtb engine_0/trace_induct_tb.v --dump-smtc engine_0/trace_induct.smtc model/design_smt2.smt2&quot;
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Solver: yices
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Solver: yices
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 0..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 0..
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Trying induction in step 6..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 1..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 1..
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Trying induction in step 5..
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Trying induction in step 4..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 2..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 2..
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Temporal induction successful.
+SBY 23:04:20 [pins] engine_0.induction: ##   0:00:00  Status: passed
+SBY 23:04:20 [pins] engine_0.induction: finished (returncode=0)
+SBY 23:04:20 [pins] engine_0.induction: Status returned by engine for induction: pass
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 3..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 3..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 4..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 4..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assumptions in step 5..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Checking assertions in step 5..
+SBY 23:04:20 [pins] engine_0.basecase: ##   0:00:00  Status: passed
+SBY 23:04:20 [pins] engine_0.basecase: finished (returncode=0)
+SBY 23:04:20 [pins] engine_0.basecase: Status returned by engine for basecase: pass
+SBY 23:04:21 [pins] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:01 (1)
+SBY 23:04:21 [pins] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:01 (1)
+SBY 23:04:21 [pins] summary: engine_0 (smtbmc yices) returned pass for basecase
+SBY 23:04:21 [pins] summary: engine_0 (smtbmc yices) returned pass for induction
+SBY 23:04:21 [pins] summary: engine_0 did not produce any traces
+SBY 23:04:21 [pins] summary: successful proof by k-induction.
+SBY 23:04:21 [pins] DONE (PASS, rc=0)
+</system-out>
+<system-err>
+</system-err>
+</testsuite>
+</testsuites>
