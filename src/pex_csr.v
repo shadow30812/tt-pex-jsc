@@ -256,9 +256,8 @@ module pex_csr #(
         end
         default: ;
       endcase
-      if (wr_in_eng)
-        for (e = 0; e < N_ENG; e = e + 1)
-          if (wr_eng == e[7:0])
+      for (e = 0; e < N_ENG; e = e + 1)
+        if (wr_in_eng && wr_eng == e[7:0])
             case (wr_off)
               8'h00: begin
                 e_CLKDIV_INT[16*e +: 16] <= wr_data & 16'hFFFF;
@@ -295,6 +294,7 @@ module pex_csr #(
     end
   end
 
+  integer er;                  // separate loop variable: e belongs to the clocked block
   always @(*) begin
     rd_data = 16'h0000;
     case (rd_addr)
@@ -324,35 +324,34 @@ module pex_csr #(
       8'h1D: rd_data = r_PIN_FILT2;
       default: ;
     endcase
-    if (rd_in_eng)
-      for (e = 0; e < N_ENG; e = e + 1)
-        if (rd_eng == e[7:0])
+    for (er = 0; er < N_ENG; er = er + 1)
+      if (rd_in_eng && rd_eng == er[7:0])
           case (rd_off)
-            8'h00: rd_data = e_CLKDIV_INT[16*e +: 16];
-            8'h01: rd_data = e_CLKDIV_FRAC[16*e +: 16];
-            8'h02: rd_data = e_WRAP[16*e +: 16];
-            8'h03: rd_data = e_EXECCTRL[16*e +: 16];
-            8'h04: rd_data = e_SHIFTCTRL[16*e +: 16];
-            8'h05: rd_data = e_PINCTRL0[16*e +: 16];
-            8'h06: rd_data = e_PINCTRL1[16*e +: 16];
-            8'h07: rd_data = ex_PC_rd[16*e +: 16];
-            8'h08: rd_data = ex_X_rd[16*e +: 16];
-            8'h09: rd_data = ex_Y_rd[16*e +: 16];
-            8'h0A: rd_data = ex_ISR_rd[16*e +: 16];
-            8'h0B: rd_data = ex_OSR_rd[16*e +: 16];
-            8'h0C: rd_data = ex_DBG_rd[16*e +: 16];
-            8'h0D: rd_data = e_TMR_RELOAD0[16*e +: 16];
-            8'h0E: rd_data = e_TMR_RELOAD1[16*e +: 16];
-            8'h0F: rd_data = e_TMR_PRESCALE[16*e +: 16];
-            8'h10: rd_data = ex_TXFIFO_rd[16*e +: 16];
-            8'h11: rd_data = ex_RXFIFO_rd[16*e +: 16];
-            8'h12: rd_data = ex_FIFO_STAT_rd[16*e +: 16];
-            8'h1A: rd_data = ex_CRC_CFG_rd[16*e +: 16];
-            8'h1B: rd_data = ex_CRC_POLY_LO_rd[16*e +: 16];
-            8'h1C: rd_data = ex_CRC_POLY_HI_rd[16*e +: 16];
-            8'h1D: rd_data = ex_CRC_RESID_LO_rd[16*e +: 16];
-            8'h1E: rd_data = ex_CRC_RESID_HI_rd[16*e +: 16];
-            8'h1F: rd_data = ex_CRC_RESULT_rd[16*e +: 16];
+            8'h00: rd_data = e_CLKDIV_INT[16*er +: 16];
+            8'h01: rd_data = e_CLKDIV_FRAC[16*er +: 16];
+            8'h02: rd_data = e_WRAP[16*er +: 16];
+            8'h03: rd_data = e_EXECCTRL[16*er +: 16];
+            8'h04: rd_data = e_SHIFTCTRL[16*er +: 16];
+            8'h05: rd_data = e_PINCTRL0[16*er +: 16];
+            8'h06: rd_data = e_PINCTRL1[16*er +: 16];
+            8'h07: rd_data = ex_PC_rd[16*er +: 16];
+            8'h08: rd_data = ex_X_rd[16*er +: 16];
+            8'h09: rd_data = ex_Y_rd[16*er +: 16];
+            8'h0A: rd_data = ex_ISR_rd[16*er +: 16];
+            8'h0B: rd_data = ex_OSR_rd[16*er +: 16];
+            8'h0C: rd_data = ex_DBG_rd[16*er +: 16];
+            8'h0D: rd_data = e_TMR_RELOAD0[16*er +: 16];
+            8'h0E: rd_data = e_TMR_RELOAD1[16*er +: 16];
+            8'h0F: rd_data = e_TMR_PRESCALE[16*er +: 16];
+            8'h10: rd_data = ex_TXFIFO_rd[16*er +: 16];
+            8'h11: rd_data = ex_RXFIFO_rd[16*er +: 16];
+            8'h12: rd_data = ex_FIFO_STAT_rd[16*er +: 16];
+            8'h1A: rd_data = ex_CRC_CFG_rd[16*er +: 16];
+            8'h1B: rd_data = ex_CRC_POLY_LO_rd[16*er +: 16];
+            8'h1C: rd_data = ex_CRC_POLY_HI_rd[16*er +: 16];
+            8'h1D: rd_data = ex_CRC_RESID_LO_rd[16*er +: 16];
+            8'h1E: rd_data = ex_CRC_RESID_HI_rd[16*er +: 16];
+            8'h1F: rd_data = ex_CRC_RESULT_rd[16*er +: 16];
             default: ;
           endcase
   end

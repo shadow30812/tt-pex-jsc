@@ -167,8 +167,8 @@ compare is now "count + 1 ≥ L" in both the RTL and the reference.
 
 ```bash
 . ./env.sh
-python3 sw/regs/gen.py --check                     # generated files up to date
-for f in src/pex_*.v; do verilator --lint-only -Wall -Isrc $f --top-module $(basename $f .v); done
+/usr/bin/python3 sw/regs/gen.py --check            # generated files up to date (system Python has PyYAML)
+for f in src/*.v; do verilator --lint-only -Wall -Wno-PINCONNECTEMPTY -Isrc $f --top-module $(basename $f .v); done
 yosys -q -p "read_verilog -sv src/pex_*.v; hierarchy -check"
 cd test/unit && python -m pytest -q                # 7 passed, about 10 s
 SEED=3 python -m pytest -q -k host_spi             # one block with a fixed seed

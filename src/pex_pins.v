@@ -47,19 +47,15 @@ module pex_pins #(
       val_c[p]   = 1'b0;
       dir_c[p]   = 1'b0;
       owned_c[p] = 1'b0;
-      case (owner[3*p +: 3])
-        3'd1: begin
-          val_c[p] = gpio_out[p]; dir_c[p] = gpio_oe[p]; owned_c[p] = 1'b1;
+      if (owner[3*p +: 3] == 3'd1) begin
+        val_c[p] = gpio_out[p];  dir_c[p] = gpio_oe[p];  owned_c[p] = 1'b1;
+      end
+      for (e = 0; e < N_ENG; e = e + 1)
+        if (owner[3*p +: 3] == 3'd2 + e[2:0]) begin
+          val_c[p]   = eng_out[24*e + p];
+          dir_c[p]   = eng_dir[24*e + p];
+          owned_c[p] = 1'b1;
         end
-        default: begin
-          for (e = 0; e < N_ENG; e = e + 1)
-            if (owner[3*p +: 3] == 3'd2 + e[2:0]) begin
-              val_c[p]   = eng_out[24*e + p];
-              dir_c[p]   = eng_dir[24*e + p];
-              owned_c[p] = 1'b1;
-            end
-        end
-      endcase
       if (owned_c[p]) val_c[p] = val_c[p] ^ inv[p];
     end
   end
@@ -97,11 +93,12 @@ module pex_pins #(
 
   // ------------------------------------------------------------------- inputs
   reg [23:0] raw;
+  integer q;
   always @(*) begin
-    for (p = 0; p < 8; p = p + 1)
-      raw[p] = loopback ? (uio_oe_q[p] ? uio_out_q[p] : 1'b1) : uio_in[p];
-    for (p = 0; p < 5; p = p + 1)
-      raw[8 + p] = loopback ? val_q[14 + p] : ui_pins[p];
+    for (q = 0; q < 8; q = q + 1)
+      raw[q] = loopback ? (uio_oe_q[q] ? uio_out_q[q] : 1'b1) : uio_in[q];
+    for (q = 0; q < 5; q = q + 1)
+      raw[8 + q] = loopback ? val_q[14 + q] : ui_pins[q];
     raw[23:13] = val_q[23:13];             // outputs and virtual pins read back
   end
 
@@ -131,19 +128,20 @@ module pex_pins #(
 
   reg [23:0] fq;
   reg [2:0]  fcnt [0:23];
+  integer f;
   always @(posedge clk) begin
-    for (p = 0; p < 24; p = p + 1) begin
+    for (f = 0; f < 24; f = f + 1) begin
       if (rst) begin
-        fq[p]   <= 1'b0;
-        fcnt[p] <= 3'd0;
-      end else if (filt[2*p +: 2] == 2'd0 || s2[p] == fq[p]) begin
-        fq[p]   <= s2[p];
-        fcnt[p] <= 3'd0;
-      end else if ({1'b0, fcnt[p]} + 4'd1 >= {1'b0, flen(filt[2*p +: 2])}) begin
-        fq[p]   <= s2[p];
-        fcnt[p] <= 3'd0;
+        fq[f]   <= 1'b0;
+        fcnt[f] <= 3'd0;
+      end else if (filt[2*f +: 2] == 2'd0 || s2[f] == fq[f]) begin
+        fq[f]   <= s2[f];
+        fcnt[f] <= 3'd0;
+      end else if ({1'b0, fcnt[f]} + 4'd1 >= {1'b0, flen(filt[2*f +: 2])}) begin
+        fq[f]   <= s2[f];
+        fcnt[f] <= 3'd0;
       end else begin
-        fcnt[p] <= fcnt[p] + 3'd1;
+        fcnt[f] <= fcnt[f] + 3'd1;
       end
     end
   end

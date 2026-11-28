@@ -2,8 +2,12 @@
 import cocotb
 from cocotb.triggers import RisingEdge, ReadOnly
 
-from common import rng_for, start
-from spi_host import SpiHost
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))   # test/ (spi_host)
+from common import rng_for, start  # noqa: E402
+from spi_host import SpiHost  # noqa: E402
 
 
 def errbit(status):

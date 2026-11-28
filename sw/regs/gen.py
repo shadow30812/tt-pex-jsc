@@ -169,9 +169,8 @@ def gen_verilog(d):
             w("        end")
     w("        default: ;")
     w("      endcase")
-    w("      if (wr_in_eng)")
-    w("        for (e = 0; e < N_ENG; e = e + 1)")
-    w("          if (wr_eng == e[7:0])")
+    w("      for (e = 0; e < N_ENG; e = e + 1)")
+    w("        if (wr_in_eng && wr_eng == e[7:0])")
     w("            case (wr_off)")
     for r in eng["registers"]:
         if is_storage(r):
@@ -188,6 +187,7 @@ def gen_verilog(d):
     w("  end")
     w("")
     # read mux
+    w("  integer er;                  // separate loop variable: e belongs to the clocked block")
     w("  always @(*) begin")
     w("    rd_data = 16'h0000;")
     w("    case (rd_addr)")
@@ -197,13 +197,12 @@ def gen_verilog(d):
         w(f"      8'h{a:02X}: rd_data = {src};")
     w("      default: ;")
     w("    endcase")
-    w("    if (rd_in_eng)")
-    w("      for (e = 0; e < N_ENG; e = e + 1)")
-    w("        if (rd_eng == e[7:0])")
+    w("    for (er = 0; er < N_ENG; er = er + 1)")
+    w("      if (rd_in_eng && rd_eng == er[7:0])")
     w("          case (rd_off)")
     for r in eng["registers"]:
         n, o = r["name"], int(r["offset"])
-        src = f"e_{n}[16*e +: 16]" if is_storage(r) else f"ex_{n}_rd[16*e +: 16]"
+        src = f"e_{n}[16*er +: 16]" if is_storage(r) else f"ex_{n}_rd[16*er +: 16]"
         w(f"            8'h{o:02X}: rd_data = {src};")
     w("            default: ;")
     w("          endcase")

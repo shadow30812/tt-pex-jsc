@@ -17,7 +17,7 @@ disagree, `docs/` wins.
 |---|---|---|
 | [01 Setup](01_setup.md) | Tools, the Python env, the repo layout, CI | done |
 | [02 Infrastructure blocks](02_blocks.md) | Reset synchronizer, FIFO, fractional divider, pin subsystem, host SPI bridge, generated registers: theory, design choices, tests | done |
-| 03 Engine | The engine and its ISA, CRC unit, IRQs and barrier | next |
+| [03 Engine](03_engine.md) | The engine and its ISA, CRC unit, IRQs and barrier, top level, first UART test | RTL done; directed tests next |
 | 04 Golden model and assembler | pexsim, pexasm, the timing checker | in progress (separate agent) |
 | 05 Verification | Directed, random lockstep, protocol models, concurrency, reset-reload | planned |
 | 06 Hardening | LibreLane via CI, area, timing, gate-level test | planned |
@@ -32,16 +32,18 @@ Every number here is produced by a command in the linked page.
 | Result | Value | Reproduce |
 |---|---|---|
 | Unit tests (L1) | 7/7 groups pass (FIFO at depth 2/4/8, divider, pins, host SPI ×6 cases, CSR), seeds 1–5 and random | [02](02_blocks.md#reproduce) |
-| Lint | Verilator `-Wall` clean on every `src/pex_*.v`; Yosys reads all sources | [02](02_blocks.md#reproduce) |
+| Lint | Verilator `-Wall` clean on every file in `src/` (only `PINCONNECTEMPTY` waived); Yosys synthesis with no latches | [02](02_blocks.md#reproduce) |
+| Chip-level UART smoke test | `PEX!\x00\xff\x55` sent by engine 0 and decoded by `cocotbext-uart` at 1 Mbaud | [03](03_engine.md#reproduce) |
+| Generic synthesis size | 24,839 cells (core build, before IHP mapping) | [03](03_engine.md#size) |
 
 ## Where things are
 
 ```
 docs/      isa.md (ISA + timing, normative)  regs.yaml (register map, normative)  regs.md (generated)
 src/       synthesizable RTL; pex_csr.v is generated, never edit it
-sw/regs/   gen.py (regs.yaml -> pex_csr.v, pex_regs.py, regs.md)
+sw/regs/   gen.py (regs.yaml -> pex_csr.v, pex_regs.py, regs.md); run it with /usr/bin/python3 (needs PyYAML)
 sw/pexsim  golden model, sw/pexasm assembler, sw/firmware protocol programs (phase 4)
-test/      test.py = template smoke test (also run at gate level); unit/ = L1 benches
+test/      test.py = chip smoke test (also run at gate level); pexhost.py host driver; spi_host.py SPI model; unit/ = L1 benches
 guide/     this guide
 env.sh     . ./env.sh  sets up PATH and the Python env
 ```

@@ -1,56 +1,65 @@
 # Tiny Tapeout project information
 project:
-  title:        ""      # Project title
-  author:       ""      # Your name
+  title:        "PEX: programmable protocol emulator"      # Project title
+  author:       "Swastik Kumar Rout"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  ""      # One line description of what your project does
+  description:  "Firmware-defined I/O engines that bit-bang UART, SPI, I2C and new protocols after fabrication"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     0       # Clock frequency in Hz (or 0 if not applicable)
+  clock_hz:     50000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 202x155 uM.
-  tiles: "1x1"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2, 3x4, 4x4, 5x4, 6x4 or 8x4
+  tiles: "8x4"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2, 3x4, 4x4, 5x4, 6x4 or 8x4
 
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
-  top_module:  "tt_um_example"
+  top_module:  "tt_um_shadow30812_pex"
 
   # List your project's source files here.
   # Source files must be in ./src and you must list each source file separately, one per line.
   # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
   source_files:
-    - "project.v"
+    - "tt_um_shadow30812_pex.v"
+    - "pex_reset_sync.v"
+    - "pex_host_spi.v"
+    - "pex_csr.v"
+    - "pex_engine.v"
+    - "pex_imem.v"
+    - "pex_fifo.v"
+    - "pex_clkdiv.v"
+    - "pex_crc.v"
+    - "pex_pins.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: ""
-  ui[1]: ""
-  ui[2]: ""
-  ui[3]: ""
-  ui[4]: ""
-  ui[5]: ""
-  ui[6]: ""
-  ui[7]: ""
+  ui[0]: "SCK (host SPI)"
+  ui[1]: "CS_N (host SPI)"
+  ui[2]: "MOSI (host SPI)"
+  ui[3]: "G8"
+  ui[4]: "G9"
+  ui[5]: "G10"
+  ui[6]: "G11"
+  ui[7]: "G12"
 
   # Outputs
-  uo[0]: ""
-  uo[1]: ""
-  uo[2]: ""
-  uo[3]: ""
-  uo[4]: ""
-  uo[5]: ""
-  uo[6]: ""
-  uo[7]: ""
+  uo[0]: "MISO (host SPI)"
+  uo[1]: "IRQ"
+  uo[2]: "G13"
+  uo[3]: "G14"
+  uo[4]: "G15"
+  uo[5]: "G16"
+  uo[6]: "G17"
+  uo[7]: "G18"
 
   # Bidirectional pins
-  uio[0]: ""
-  uio[1]: ""
-  uio[2]: ""
-  uio[3]: ""
-  uio[4]: ""
-  uio[5]: ""
-  uio[6]: ""
-  uio[7]: ""
+  uio[0]: "G0"
+  uio[1]: "G1"
+  uio[2]: "G2"
+  uio[3]: "G3"
+  uio[4]: "G4"
+  uio[5]: "G5"
+  uio[6]: "G6"
+  uio[7]: "G7"
 
 # Do not change!
 yaml_version: 6
