@@ -12,8 +12,10 @@ Outputs (never edit them by hand):
 Register kinds:
     storage   access rw, not external: the flops live in pex_csr. Output r_<NAME>
               (global) or e_<NAME> (engine, N_ENG*16 bits). Fields with access w1s
-              are not stored; a write of 1 gives a one-cycle pulse p_<NAME>_<field>
-              (global) or ep_<NAME>_<field> (engine, one bit per engine).
+              are not stored; a write of 1 gives a pulse p_<NAME>_<field> (global) or
+              ep_<NAME>_<field> (engine, one bit per engine) in the cycle of the write
+              (combinational from wr_en), so its effect lands at the same edge as the
+              write itself, like every other host write.
     external  everything else (ro, wo, w1c, rwh, external: true): the state lives in
               another module. Input x_<NAME>_rd / ex_<NAME>_rd supplies the read value;
               outputs x_<NAME>_we / ex_<NAME>_we and _re pulse on a write / read, with
@@ -94,7 +96,7 @@ def gen_verilog(d):
             ports.append(f"    output reg  [15:0] r_{n}")
             for f, msb, lsb, acc, _ in reg_fields(r):
                 if acc == "w1s":
-                    ports.append(f"    output reg  [{msb - lsb}:0] p_{n}_{f}")
+                    ports.append(f"    output wire [{msb - lsb}:0] p_{n}_{f}")
         else:
             ports += [f"    input  wire [15:0] x_{n}_rd", f"    output wire x_{n}_we", f"    output wire x_{n}_re"]
     for r in eng["registers"]:
@@ -103,7 +105,7 @@ def gen_verilog(d):
             ports.append(f"    output reg  [N_ENG*16-1:0] e_{n}")
             for f, msb, lsb, acc, _ in reg_fields(r):
                 if acc == "w1s":
-                    ports.append(f"    output reg  [N_ENG-1:0] ep_{n}_{f}")
+                    ports.append(f"    output wire [N_ENG-1:0] ep_{n}_{f}")
         else:
             ports += [f"    input  wire [N_ENG*16-1:0] ex_{n}_rd", f"    output wire [N_ENG-1:0] ex_{n}_we",
                       f"    output wire [N_ENG-1:0] ex_{n}_re"]
@@ -127,6 +129,11 @@ def gen_verilog(d):
             n, a = r["name"], int(r["addr"])
             w(f"  assign x_{n}_we = wr_en && (wr_addr == 8'h{a:02X});")
             w(f"  assign x_{n}_re = rd_en && (rd_addr == 8'h{a:02X});")
+        else:
+            n, a = r["name"], int(r["addr"])
+            for f, msb, lsb, acc, _ in reg_fields(r):
+                if acc == "w1s":
+                    w(f"  assign p_{n}_{f} = (wr_en && (wr_addr == 8'h{a:02X})) ? wr_data[{msb}:{lsb}] : {msb - lsb + 1}'d0;")
     w("  genvar ge;")
     w("  generate for (ge = 0; ge < N_ENG; ge = ge + 1) begin : g_ext")
     for r in eng["registers"]:
@@ -134,21 +141,16 @@ def gen_verilog(d):
             n, o = r["name"], int(r["offset"])
             w(f"    assign ex_{n}_we[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h{o:02X});")
             w(f"    assign ex_{n}_re[ge] = rd_en && rd_in_eng && (rd_eng == ge) && (rd_off == 8'h{o:02X});")
+        else:
+            n, o = r["name"], int(r["offset"])
+            for f, msb, lsb, acc, _ in reg_fields(r):
+                if acc == "w1s":
+                    w(f"    assign ep_{n}_{f}[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h{o:02X}) && |wr_data[{msb}:{lsb}];")
     w("  end endgenerate")
     w("")
     # storage
     w("  integer e;")
     w("  always @(posedge clk) begin")
-    for r in glob:
-        if is_storage(r):
-            for f, msb, lsb, acc, _ in reg_fields(r):
-                if acc == "w1s":
-                    w(f"    p_{r['name']}_{f} <= 0;")
-    for r in eng["registers"]:
-        if is_storage(r):
-            for f, msb, lsb, acc, _ in reg_fields(r):
-                if acc == "w1s":
-                    w(f"    ep_{r['name']}_{f} <= 0;")
     w("    if (rst) begin")
     for r in glob:
         if is_storage(r):
@@ -163,9 +165,6 @@ def gen_verilog(d):
             n, a = r["name"], int(r["addr"])
             w(f"        8'h{a:02X}: begin")
             w(f"          r_{n} <= wr_data & 16'h{stored_mask(r):04X};")
-            for f, msb, lsb, acc, _ in reg_fields(r):
-                if acc == "w1s":
-                    w(f"          p_{n}_{f} <= wr_data[{msb}:{lsb}];")
             w("        end")
     w("        default: ;")
     w("      endcase")
@@ -177,9 +176,6 @@ def gen_verilog(d):
             n, o = r["name"], int(r["offset"])
             w(f"              8'h{o:02X}: begin")
             w(f"                e_{n}[16*e +: 16] <= wr_data & 16'h{stored_mask(r):04X};")
-            for f, msb, lsb, acc, _ in reg_fields(r):
-                if acc == "w1s":
-                    w(f"                ep_{n}_{f}[e] <= |wr_data[{msb}:{lsb}];")
             w("              end")
     w("              default: ;")
     w("            endcase")

@@ -45,6 +45,9 @@ class Mirror:
         self.pending = []          # (engine, rtl cycle) retirements to check next cycle
         self.retired = 0
         self.mismatch = None
+        self.ops = [0] * 16          # retirements per opcode (coverage)
+        self.last_ret = [0] * N_ENG  # cycle of each engine's last retirement
+        self.recoveries = 0
 
     def engine(self, e):
         return getattr(self.top, "g_eng")[e].u_eng
@@ -78,6 +81,7 @@ class Mirror:
                     self.fail(f"engine {e} cycle {cyc} pc {rec['pc']} insn {rec['insn']:#06x}: rtl {got} model {exp}")
                     return
                 self.retired += 1
+                self.ops[rec["insn"] >> 12] += 1
             m.retired = [r for r in m.retired if r["cycle"] >= self.cycle]
             # 2. step the model through this cycle and compare pads
             out = m.step(i(self.dut.ui_in), i(self.dut.uio_in))
@@ -98,9 +102,14 @@ class Mirror:
                         f"tmr cnt={me.t_count} run={me.t_running} exp={me.t_expired} | rtl pc={i(re_.pc)} "
                         f"delay={i(re_.delay)} stalled={i(re_.stalled)} tick={i(re_.tick)} "
                         f"tmr cnt={i(re_.tmr_cnt)} run={i(re_.tmr_run)} exp={i(re_.tmr_exp)}")
+                    self.log.error(
+                        f"    model halt={me.dbg_halt} div cnt={me.div_cnt} acc={me.div_acc} | rtl halt={i(re_.halt)} "
+                        f"div cnt={i(re_.u_div.cnt)} acc={i(re_.u_div.acc)}")
                 self.fail(f"cycle {self.cycle}: rtl retired engines {rtl_ret}, model {mod_ret}")
                 return
             self.pending = [(e, self.cycle) for e in rtl_ret]
+            for e in rtl_ret:
+                self.last_ret[e] = self.cycle
             # 4. host strobes that take effect at the end of this cycle
             spi = top.u_spi
             if i(spi.reg_we):
@@ -179,9 +188,32 @@ async def random_lockstep(dut):
         await pex.run(e)
     dut._log.info("programs: " + " | ".join(" ".join(f"{w:04x}" for w in img) for img in images))
 
+    async def recover(e):
+        """An engine that stopped retiring (blocked for good, halted, trapped): halt it,
+        sometimes load a new program and config (reset-reload), PC = 0, restart, run."""
+        await pex.ewrite(e, "DBG", 1)
+        if rng.random() < 0.5:
+            img = progs.program(rng)
+            cfg = progs.engine_cfg(rng, len(img))
+            await pex.load(e, img + [0x0000] * (64 - len(img)))
+            await pex.configure(e, cfg)
+            dut._log.info(f"engine {e} reload: " + " ".join(f"{w:04x}" for w in img))
+        await pex.ewrite(e, "PC", 0)
+        if rng.random() < 0.3:
+            await pex.ewrite(e, "X", rng.randrange(1 << 16))
+        await pex.write(R.CTRL, ((1 << N_ENG) - 1) | (1 << (4 + e)))     # restart[e] (w1s)
+        await pex.write(R.STATUS, 0xFFFF)                               # clear bkpt/trap (w1c)
+        await pex.run(e)
+        mirror.recoveries += 1
+        dut._log.info(f"engine {e} recovered at cycle {mirror.cycle}")
+        mirror.last_ret[e] = mirror.cycle
+
     # host traffic: keep TX FIFOs fed, drain RX FIFOs, occasionally poke registers
     start = mirror.cycle
     while mirror.cycle - start < CYCLES and mirror.mismatch is None:
+        for k in range(N_ENG):
+            if mirror.cycle - mirror.last_ret[k] > 1500:
+                await recover(k)
         e = rng.randrange(N_ENG)
         r = rng.random()
         if r < 0.45:
@@ -193,4 +225,7 @@ async def random_lockstep(dut):
         else:
             await pex.read(R.eng(e, R.E_FIFO_STAT))
     assert mirror.mismatch is None, f"SEED={seed}: {mirror.mismatch}"
-    dut._log.info(f"SEED={seed}: {mirror.retired} retirements compared over {mirror.cycle} cycles")
+    dut._log.info(f"SEED={seed}: {mirror.retired} retirements compared over {mirror.cycle} cycles, "
+                  f"{mirror.recoveries} halt/reload/restart recoveries")
+    names = "JMP JMPF WAIT IN OUT PUSHPULL MOV SET LDX LDY ALU CRC IRQ TMR CODEC SYS".split()
+    dut._log.info("COVERAGE " + " ".join(f"{n}={c}" for n, c in zip(names, mirror.ops)))

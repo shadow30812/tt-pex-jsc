@@ -41,7 +41,7 @@ Every number here is produced by a command in the linked page.
 | Chip-level I2C write | engine 0, open-drain bus, `cocotbext-i2c` target: ACKed write recorded, NACK raises IRQ 0 | [05](05_verification.md#l4-i2c-write-against-an-independent-target) |
 | Golden model + assembler | 328 tests pass | [04](04_model.md#reproduce) |
 | Formal proofs (k-induction, unbounded) | FIFO (depths 2/4/8), pin ownership and open drain, 2-cycle input latency, divider spacing: all hold | [07](07_formal.md#reproduce) |
-| Random lockstep RTL vs model | 80 seeds × 6000 host cycles: 1 RTL bug found and fixed (16-bit shift-count overflow); 30 fresh seeds + 2 regression seeds clean on the fixed RTL | [05](05_verification.md#reproduce) |
+| Random lockstep RTL vs model | ~100 seeds run; 1 RTL bug (16-bit shift-count overflow) and 1 spec gap (w1s timing) fixed; with host halt/reload/restart recovery, 20 fresh seeds + regressions clean, every opcode class retiring | [05](05_verification.md#reproduce) |
 | Generic synthesis size | 24,839 cells (core build, before IHP mapping) | [03](03_engine.md#size) |
 
 ## Where things are

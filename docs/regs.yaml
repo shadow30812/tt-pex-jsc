@@ -4,7 +4,7 @@
 #
 # access: rw   read/write
 #         ro   read-only (writes ignored)
-#         w1s  write 1 to trigger; reads 0
+#         w1s  write 1 to trigger (the action happens at the same edge as the write); reads 0
 #         w1c  write 1 to clear
 #         rwh  read/write, takes effect only while the engine is halted (else ignored)
 #         wo   write-only

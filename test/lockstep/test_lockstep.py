@@ -37,7 +37,7 @@ def run_seed(seed):
 
 SEEDS = [random.randrange(2**32) for _ in range(int(os.environ.get("SEEDS", "4")))]
 # seeds that once found a problem, run every time (guide/05 "What lockstep has found")
-REGRESSION = [7, 113]
+REGRESSION = [7, 113, 201]
 
 
 @pytest.mark.parametrize("seed", REGRESSION)

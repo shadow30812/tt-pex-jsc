@@ -361,6 +361,8 @@ An engine runs when `CTRL.en[e] = 1` and `DBG.halt = 0`. `STATUS.halted[e]` = no
   stopped and not expired, divider phase cleared, barrier arrival cleared. PC, X, Y, OSR
   contents, FLAG and the FIFOs are kept.
 - Host writes to PC, X, Y, ISR, OSR and IMEM take effect only while the engine is halted.
+- Every effect of a host register write, including w1s triggers such as `CTRL.restart`, happens
+  at the clock edge that performs the write; nothing is delayed by an extra cycle.
 
 ## 10. Pin subsystem
 

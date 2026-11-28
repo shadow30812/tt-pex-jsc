@@ -19,8 +19,8 @@ module pex_csr #(
     output wire x_VERSION_we,
     output wire x_VERSION_re,
     output reg  [15:0] r_CTRL,
-    output reg  [3:0] p_CTRL_restart,
-    output reg  [0:0] p_CTRL_div_restart,
+    output wire [3:0] p_CTRL_restart,
+    output wire [0:0] p_CTRL_div_restart,
     input  wire [15:0] x_STATUS_rd,
     output wire x_STATUS_we,
     output wire x_STATUS_re,
@@ -123,6 +123,8 @@ module pex_csr #(
   assign x_ID_re = rd_en && (rd_addr == 8'h00);
   assign x_VERSION_we = wr_en && (wr_addr == 8'h01);
   assign x_VERSION_re = rd_en && (rd_addr == 8'h01);
+  assign p_CTRL_restart = (wr_en && (wr_addr == 8'h02)) ? wr_data[7:4] : 4'd0;
+  assign p_CTRL_div_restart = (wr_en && (wr_addr == 8'h02)) ? wr_data[10:10] : 1'd0;
   assign x_STATUS_we = wr_en && (wr_addr == 8'h03);
   assign x_STATUS_re = rd_en && (rd_addr == 8'h03);
   assign x_IRQ_FLAGS_we = wr_en && (wr_addr == 8'h05);
@@ -169,8 +171,6 @@ module pex_csr #(
 
   integer e;
   always @(posedge clk) begin
-    p_CTRL_restart <= 0;
-    p_CTRL_div_restart <= 0;
     if (rst) begin
       r_CTRL <= 16'h0000;
       r_IRQ_EN <= 16'h0000;
@@ -203,8 +203,6 @@ module pex_csr #(
       case (wr_addr)
         8'h02: begin
           r_CTRL <= wr_data & 16'h010F;
-          p_CTRL_restart <= wr_data[7:4];
-          p_CTRL_div_restart <= wr_data[10:10];
         end
         8'h04: begin
           r_IRQ_EN <= wr_data & 16'h00FF;

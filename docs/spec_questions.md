@@ -27,6 +27,9 @@ the value the register holds during the next cycle (so an engine push in cycle c
 right after `step()` for cycle c). A write takes effect from the next cycle. An `IRQ_FLAGS`
 w1c that hits the same edge as an engine `irq set` of the same flag loses ("set wins", §5.13).
 *Otherwise:* if reads sample the pre-edge state, every host read is one cycle earlier.
+*Resolved:* writes as the model has them, w1s included (isa.md 9 now says so). The RTL
+had made w1s triggers one cycle late; the generator was changed. Found by lockstep with
+host restarts.
 
 **Q4. What does `DBG.step` do in the corner cases?**
 §9: "while halted, the engine runs until one instruction retires and its delay has elapsed".

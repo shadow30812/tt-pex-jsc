@@ -37,7 +37,15 @@ How `test/lockstep/lockstep.py` does it:
    state (`pc x y isr osr isr_cnt osr_cnt flag`).
 4. Programs (`progs.py`) contain only legal encodings, 4–32 words, padded to the full IMEM
    with `jmp 0`. Configs, pin owners, open-drain, IRQ enables, dividers and pad inputs are
-   random. Deadlocks are allowed: if both sides deadlock on the same cycle, that is a match.
+   random.
+5. Random programs often block for good (a `wait` on a flag nobody sets, a `sync` whose
+   partner never arrives, `halt`). When an engine has not retired for 1500 cycles, the host
+   **recovers** it: halt, sometimes load a new program and config, PC = 0, maybe X, restart,
+   clear STATUS, run. This keeps engines busy and puts halt, register writes while halted,
+   restart and program reload (the plan's reset-reload test) under lockstep too.
+6. At the end it logs `COVERAGE`: retirements per opcode. Without recovery, some seeds retired
+   only 7 instructions; with it, 2,500–6,000 per seed, and every opcode class except CODEC
+   (which always traps in this build) retires across a handful of seeds.
 
 Because the bench reads RTL internals, it only runs on RTL, never at gate level.
 
@@ -57,6 +65,8 @@ Because the bench reads RTL internals, it only runs on RTL, never at gate level.
 | 2 | ISR after `in tstamp` off by one | bench bug: model started one cycle late | start from the synchronized reset; check TSTAMP every cycle |
 | 3 | Model retired at PC 28, RTL did not | spec: IMEM is undefined until loaded (X in the RTL, 0 in the model) | isa.md 2 now says the host must load every reachable word; the bench loads all 64 |
 | 4 | Seed 113: after `out pindirs, 16` with an empty OSR, RTL `osr_cnt` = 0, model 16 | **RTL bug** | `min(16, cnt + n)` was computed in 5 bits, so 16 + 16 wrapped to 0 and an empty OSR looked full. The same bug was in IN's `isr_cnt`. Fixed with a 6-bit sum (`sat16` in `pex_engine.v`) |
+
+| 5 | Seeds 201–204 (after adding host recovery): RTL divider one tick ahead of the model after a `CTRL.restart` | **spec gap, RTL changed** | The generated register block made w1s triggers (restart, div_restart) registered pulses, so they acted one edge after the write; every other host write acts at its own edge. isa.md 9 now says all effects of a host write land at the write's edge, and `gen.py` emits w1s pulses combinationally |
 
 Bug 4 is the kind lockstep exists for. Lint was clean (every operand really was 5 bits), the
 UART test never shifts 16 bits into an empty OSR, and nobody would have written a directed test

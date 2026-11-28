@@ -18,7 +18,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 | Chip tests (`test/test.py`) | UART TX (engine 0) decoded by `cocotbext-uart`; SPI controller (engine 1) against `cocotbext-spi`; I2C write (engine 0, open-drain bus in `tb.v`) against `cocotbext-i2c`, ACK and NACK | [03](03_engine.md#reproduce), [05](05_verification.md) |
 | Golden model `sw/pexsim`, assembler `sw/pexasm`, 4 firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 328 model tests pass | `cd sw && ../pex/bin/python -m pytest -q tests` |
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
-| Random lockstep RTL vs model (`test/lockstep`) | 30 fresh seeds + regressions clean on the fixed RTL (80 seeds run in total). Found 1 RTL bug (shift-count overflow, fixed) and 3 bench/spec issues; seeds 7 and 113 kept as regressions | [05](05_verification.md#what-lockstep-has-found-so-far) |
+| Random lockstep RTL vs model (`test/lockstep`) | Clean on 20 fresh seeds + regressions, with host halt/reload/restart recovery. Found 1 RTL bug (shift-count overflow), 1 spec gap (w1s timing, RTL changed), 3 bench issues; regressions 7, 113, 201 | [05](05_verification.md#what-lockstep-has-found-so-far) |
 | Hardening (GitHub Actions `gds`) | First run in progress | `gh run list --repo shadow30812/tt-pex-jsc` |
 | Formal (`formal/`) | FIFO, pins, divider proven by k-induction; in CI | [07](07_formal.md) |
 | SRAM IMEM | Not started | — |

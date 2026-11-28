@@ -77,12 +77,8 @@ async def csr_random(dut):
             assert got == v, (n, name, e, hex(got), hex(v))
         if do_w and (wname, we) in model:
             model[(wname, we)] = wdata & R.STORED_MASK[wname]
-        # w1s pulses appear the cycle after the write
+        # w1s pulses: combinational, in the cycle of the write (same edge as the write)
         pend = (wname, we, wdata) if do_w else None
-        await cycle(dut)
-        dut.wr_en.value = 0
-        dut.rd_en.value = 0
-        await settle()
         for (reg, fld), (lsb, width) in R.W1S.items():
             if reg not in R.GLOBAL:
                 sig = getattr(dut, f"ep_{reg}_{fld}")
@@ -94,3 +90,7 @@ async def csr_random(dut):
                 sig = getattr(dut, f"p_{reg}_{fld}")
                 expv = ((pend[2] >> lsb) & ((1 << width) - 1)) if pend and pend[0] == reg else 0
                 assert int(sig.value) == expv, (n, reg, fld)
+        await cycle(dut)
+        dut.wr_en.value = 0
+        dut.rd_en.value = 0
+        await settle()
