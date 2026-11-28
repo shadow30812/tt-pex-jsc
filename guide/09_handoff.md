@@ -137,6 +137,35 @@ full reports.
 | Gate-level test fails, RTL passes | Usually a missing reset (X at start) or a timing-dependent testbench. Look for X on the first divergent signal in the gate-level VCD |
 | `docs` workflow fails | `docs/info.md` or `info.yaml` incomplete |
 
+### F. SRAM IMEM: how to do it (phase 8)
+
+Facts checked so far:
+
+- IHP has no open SRAM compiler, only fixed macros. The open PDK has
+  `RM_IHPSG13_1P_64x16_c2` (64 words x 16 bits, single port): exactly one engine's IMEM.
+  The list is in `ihp-sg13g2/libs.ref/sg13g2_sram/lef/` of
+  [IHP-Open-PDK](https://github.com/IHP-GmbH/IHP-Open-PDK).
+- SG13CMOS5L (our process) uses the same SRAM library: `ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram`
+  is a symlink to the sg13g2 one.
+- A Tiny Tapeout IHP project has already used a macro:
+  [urish/ttihp-sram-test](https://github.com/urish/ttihp-sram-test). Copy its pattern:
+  macro GDS, LEF and lib files in `macro/<name>/`, a `MACROS` block in `src/config.json`
+  with a fixed `location` and `orientation` per instance, its `src/pdn_cfg.tcl` for the
+  macro power straps, and the macro's Verilog model in `src/` for simulation.
+
+Macro ports (from its Verilog model): `A_CLK`, `A_MEN` (enable), `A_WEN`, `A_REN`,
+`A_ADDR[5:0]`, `A_DIN[15:0]`, `A_DOUT[15:0]` (synchronous, registered read, like ours),
+`A_DLY` (tie to 1, as the TT example does). It is **single port**, but the host only writes
+an IMEM while its engine is halted, so the wrapper can share the address:
+`A_ADDR = we ? waddr : raddr`, `A_WEN = we`, `A_REN = ~we`, `A_MEN = 1`. While a word is
+being written the read output is stale, which doesn't matter because the engine is halted
+and re-reads IMEM[PC] on the next cycle.
+
+Steps: add the `IMPL == "SRAM"` branch in `src/pex_imem.v` (one macro per engine; same
+registered-read timing, check the macro's read latency in its Verilog model), set
+`IMEM_IMPL="SRAM"` in the top level, add both instances to `MACROS`, harden, and run the
+**same** tests (unit, lockstep, chip tests, gate level). If anything fails, recipe E.
+
 ### E. SRAM misbehaves
 
 Set `IMEM_IMPL="FF"` in `src/tt_um_shadow30812_pex.v`, push, and you are back on the
