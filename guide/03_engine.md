@@ -141,6 +141,7 @@ area and timing come from the hardening run (page 06).
 |---|---|
 | `test/test.py::test_project` (chip level, also run at gate level) | Over the real SPI bridge: ID register, status byte, no pad driven before PIN_OWNER is written; loads the plan's UART TX program into engine 0, configures it, sends `PEX!\x00\xff\x55` through the TX FIFO with flow control; an independent UART receiver (`cocotbext-uart`) decodes exactly those bytes at 1 Mbaud |
 | `test/test.py::test_spi_controller` | Engine 1 runs the SPI controller firmware against `cocotbext-spi`'s loopback target ([05](05_verification.md#l4-spi-controller-against-an-independent-target)) |
+| `test/test.py::test_i2c_write` | Engine 0 runs the I2C write firmware on an open-drain bus against `cocotbext-i2c`: ACK and NACK ([05](05_verification.md#l4-i2c-write-against-an-independent-target)) |
 
 The UART program, hand-assembled (isa.md 5):
 
@@ -165,7 +166,7 @@ flow-controlled `send()`.
 
 ```bash
 . ./env.sh
-cd test && make            # TESTS=2 PASS=2, "UART received b'PEX!\x00\xffU'", "SPI sent ..."
+cd test && make            # TESTS=3 PASS=3, "UART received b'PEX!\x00\xffU'", "SPI sent ..."
 ```
 
 ## Next

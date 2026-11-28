@@ -38,6 +38,7 @@ Every number here is produced by a command in the linked page.
 | Lint | Verilator `-Wall` clean on every file in `src/` (only `PINCONNECTEMPTY` waived); Yosys synthesis with no latches | [02](02_blocks.md#reproduce) |
 | Chip-level UART smoke test | `PEX!\x00\xff\x55` sent by engine 0 and decoded by `cocotbext-uart` at 1 Mbaud | [03](03_engine.md#reproduce) |
 | Chip-level SPI controller | engine 1, firmware from pexasm, against `cocotbext-spi` loopback target at 3.125 MHz | [05](05_verification.md#l4-spi-controller-against-an-independent-target) |
+| Chip-level I2C write | engine 0, open-drain bus, `cocotbext-i2c` target: ACKed write recorded, NACK raises IRQ 0 | [05](05_verification.md#l4-i2c-write-against-an-independent-target) |
 | Golden model + assembler | 328 tests pass | [04](04_model.md#reproduce) |
 | Random lockstep RTL vs model | 80 seeds × 6000 host cycles: 1 RTL bug found and fixed (16-bit shift-count overflow); 30 fresh seeds + 2 regression seeds clean on the fixed RTL | [05](05_verification.md#reproduce) |
 | Generic synthesis size | 24,839 cells (core build, before IHP mapping) | [03](03_engine.md#size) |

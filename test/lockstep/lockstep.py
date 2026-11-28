@@ -129,7 +129,7 @@ async def pins(dut, rng):
             v = rng.randrange(32)
             dut.g8.value, dut.ui_hi.value = v & 1, v >> 1
         if rng.random() < 0.05:
-            dut.uio_in.value = rng.randrange(256)
+            dut.uio_drv.value = rng.randrange(256)
 
 
 @cocotb.test()
@@ -141,7 +141,9 @@ async def random_lockstep(dut):
     dut.ena.value = 1
     dut.ui_hi.value = 0
     dut.g8.value = 0
-    dut.uio_in.value = 0
+    dut.uio_drv.value = 0
+    dut.sda_dev.value = 1
+    dut.scl_dev.value = 1
     dut.sck.value = 0
     dut.cs_n.value = 1
     dut.mosi.value = 0

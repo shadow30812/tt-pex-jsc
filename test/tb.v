@@ -16,10 +16,16 @@ module tb ();
   reg ena;
   reg       g8;             // protocol input G8 (its own reg so a bus model can drive it)
   reg [7:4] ui_hi;          // protocol inputs G9-G12
-  reg [7:0] uio_in;
+  reg [7:0] uio_drv;        // what the bench drives onto uio (1 = released / high)
   wire [7:0] uo_out;
   wire [7:0] uio_out;
   wire [7:0] uio_oe;
+  // I2C bus on G0 (SDA, uio[0]) and G1 (SCL, uio[1]): open drain with pull-ups, so each line
+  // is the AND of the chip's drive, the target model's drive and the bench's drive
+  reg  sda_dev, scl_dev;     // I2C target model (cocotbext-i2c), 1 = released
+  wire sda = uio_drv[0] & sda_dev & ~(uio_oe[0] & ~uio_out[0]);
+  wire scl = uio_drv[1] & scl_dev & ~(uio_oe[1] & ~uio_out[1]);
+  wire [7:0] uio_in = {uio_drv[7:2], scl, sda};
 
   // host SPI on ui_in[2:0] / uo_out[1:0]
   reg  sck, cs_n, mosi;

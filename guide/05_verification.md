@@ -7,7 +7,7 @@ Levels (plan section 9):
 | L1 | Each infrastructure block against a small Python reference | `test/unit` ([02](02_blocks.md)) | done |
 | L2 | Model directed tests: every opcode, timing rule and corner case | `sw/tests` ([04](04_model.md)) | done (model side) |
 | L3 | Random lockstep: RTL against the model, random programs | `test/lockstep` | running clean |
-| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py` | UART and SPI controller pass; I2C next |
+| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py` | UART TX, SPI controller, I2C write (ACK and NACK) pass |
 | L5 | Gate level: L4 smoke test on the hardened netlist | `gds` workflow | with hardening (06) |
 | F | Formal properties | page 07 | planned |
 
@@ -77,7 +77,8 @@ SEED=7 CYCLES=6000 python -m pytest -q -s -k one        # replay one seed; -s sh
 
 - Coverage: count which opcodes and blocking cases actually retired across seeds, and bias
   the generator towards those that rarely do (deadlock-prone programs retire little).
-- L4: I2C chip-level test with `cocotbext-i2c` (SPI done, below).
+- L4 more firmware on the chip: UART RX (needs a UART source model driving G8), SPI and I2C
+  reads.
 
 ## L4: SPI controller against an independent target
 
@@ -90,3 +91,24 @@ engine's RX FIFO gets the echo). It passed on the first run at 3.125 MHz SCK.
 
 The bench needed G8 as its own 1-bit reg so a bus model can drive it: `tb.v` now has `g8` and
 `ui_hi[7:4]`.
+
+## L4: I2C write against an independent target
+
+`test_i2c_write` runs `sw/firmware/i2c_write` on engine 0 with SDA on G0 and SCL on G1, both
+open drain (`PIN_OD`). The target is `cocotbext-i2c`'s `I2cDevice` at address 0x50, which
+records the bytes written to it.
+
+I2C needs a real open-drain bus, so `tb.v` models one. Each line is the AND of the pull-up,
+the chip (driving low only when `uio_oe` = 1 and `uio_out` = 0), the target model
+(`sda_dev`, `scl_dev`) and the bench (`uio_drv`). The chip's `uio_in` reads the bus. So the
+chip sees the target's ACK and clock stretching, and the target sees the chip's START,
+data and STOP, exactly as on a board with pull-ups.
+
+The test checks both outcomes:
+
+1. Address 0x50 then 0x5A: the target ACKs both and records `[0x5A]`, IRQ flag 0 stays clear,
+   the engine returns to `pull block` and both lines are released.
+2. Address 0x51: nobody ACKs, the firmware raises IRQ flag 0, sends STOP, discards the data
+   byte, and the target records nothing new.
+
+The bench-driven inputs on `uio` are now called `uio_drv` (lockstep randomizes them).

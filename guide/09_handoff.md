@@ -8,27 +8,26 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 
 ## State right now
 
-*Last updated: lockstep clean after one RTL fix; SPI controller passes on the chip.*
+*Last updated: lockstep clean after one RTL fix; UART, SPI and I2C pass on the chip against third-party models.*
 
 | Area | State | Evidence |
 |---|---|---|
 | Spec (`docs/isa.md`, `docs/regs.yaml`) | ISA v1 frozen, decisions D1–D15 | [03](03_engine.md) |
 | RTL (`src/`) | Complete for the core tier: 2 engines, host SPI, pins, CRC, IRQ, barrier, debug | lint clean, Yosys no latches |
 | Unit tests (`test/unit`) | 7/7 groups pass | [02](02_blocks.md#reproduce) |
-| Chip tests (`test/test.py`) | UART TX (engine 0) decoded by `cocotbext-uart`; SPI controller (engine 1) against `cocotbext-spi`. An I2C test (`test_i2c_write`) is written but not yet run: it needs the open-drain bus in `tb.v` | [03](03_engine.md#reproduce), [05](05_verification.md) |
+| Chip tests (`test/test.py`) | UART TX (engine 0) decoded by `cocotbext-uart`; SPI controller (engine 1) against `cocotbext-spi`; I2C write (engine 0, open-drain bus in `tb.v`) against `cocotbext-i2c`, ACK and NACK | [03](03_engine.md#reproduce), [05](05_verification.md) |
 | Golden model `sw/pexsim`, assembler `sw/pexasm`, 4 firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 328 model tests pass | `cd sw && ../pex/bin/python -m pytest -q tests` |
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
 | Random lockstep RTL vs model (`test/lockstep`) | 30 fresh seeds + regressions clean on the fixed RTL (80 seeds run in total). Found 1 RTL bug (shift-count overflow, fixed) and 3 bench/spec issues; seeds 7 and 113 kept as regressions | [05](05_verification.md#what-lockstep-has-found-so-far) |
 | Hardening (GitHub Actions `gds`) | First run in progress | `gh run list --repo shadow30812/tt-pex-jsc` |
-| I2C chip test, formal, SRAM IMEM | Not started | — |
+| Formal, SRAM IMEM | Not started | — |
 
 ## What to do next (in order)
 
 1. [x] Lockstep clean (30 fresh seeds + regressions on the fixed RTL) ([recipe A](#a-a-lockstep-mismatch) for any new failure).
 2. [x] Lockstep and model tests in CI (`.github/workflows/pex.yaml`).
 3. [ ] Get the `gds` workflow green ([recipe D](#d-hardening-fails)), and note area and slack in [README](README.md).
-4. [ ] Chip-level I2C test with `cocotbext-i2c` using `sw/firmware/i2c_write.pex`
-   ([recipe B](#b-add-a-protocol), steps 5–6; copy `test_spi_controller`). SPI is done.
+4. [x] Chip-level UART, SPI and I2C tests against `cocotbext-*` models.
 5. [ ] Gate-level test green in CI (the `gds` workflow runs `test/test.py` on the netlist).
 6. [ ] Formal properties (page 07): at most one driver per pad, FIFOs never over/underflow.
 7. [ ] SRAM IMEM (page 08). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if

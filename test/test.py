@@ -1,12 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Chip-level smoke test, run on RTL and on the hardened netlist (GATES=yes).
+"""Chip-level protocol tests, run on RTL and on the hardened netlist (GATES=yes).
 
-Loads the UART transmitter of plan section 7.5 into engine 0 over the host SPI bridge,
-sends bytes through the TX FIFO, and checks them with an independent UART receiver
-(cocotbext-uart). Uses only the pins, so it works at gate level."""
+test_project: loads the UART transmitter of plan section 7.5 into engine 0 over the host
+SPI bridge, sends bytes through the TX FIFO, and checks them with an independent UART
+receiver (cocotbext-uart).
+test_spi_controller: runs sw/firmware/spi_ctrl_m0 on engine 1 against an independent SPI
+target (cocotbext-spi), with chip select from the host GPIO.
+test_i2c_write: runs sw/firmware/i2c_write on engine 0 against an independent I2C target
+(cocotbext-i2c) on an open-drain bus modelled in tb.v; checks ACK and NACK.
+Both use only the pins, so they work at gate level."""
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, with_timeout
+from cocotbext.i2c import I2cDevice
+from cocotbext.spi import SpiBus, SpiConfig
+from cocotbext.spi.devices.generic import SpiSlaveLoopback
 from cocotbext.uart import UartSink
 
 from pexhost import Pex
@@ -42,7 +50,10 @@ async def reset(dut):
     cocotb.start_soon(Clock(dut.clk, CLK_NS, unit="ns").start())
     dut.ena.value = 1
     dut.ui_hi.value = 0
-    dut.uio_in.value = 0
+    dut.g8.value = 0
+    dut.uio_drv.value = 0xFF
+    dut.sda_dev.value = 1
+    dut.scl_dev.value = 1
     dut.sck.value = 0
     dut.cs_n.value = 1
     dut.mosi.value = 0
@@ -77,3 +88,114 @@ async def test_project(dut):
         got += await with_timeout(sink.read(1), 50, "us")
     dut._log.info(f"UART received {bytes(got)!r}")
     assert bytes(got) == msg
+
+
+# spi_ctrl_m0 (sw/firmware/spi_ctrl_m0.pex, built by pexasm), engine 1:
+# SCK = G14 (side-set), MOSI = G15 (OUT), MISO = G8 (IN), CS_N = G16 (host GPIO)
+SPI_CTRL_M0 = [0x4101, 0xF800, 0x3801]
+SCK_PIN, MOSI_PIN, MISO_PIN, CS_PIN = 14, 15, 8, 16
+SPI_DIV = 4                      # 4 ticks per SCK: f_sck = 50 MHz / 16 = 3.125 MHz
+
+
+@cocotb.test()
+async def test_spi_controller(dut):
+    await reset(dut)
+    pex = Pex(dut)
+    target = SpiSlaveLoopback(
+        SpiBus(dut, sclk_name="g14", mosi_name="g15", miso_name="g8", cs_name="g16"),
+        SpiConfig(word_width=8, sclk_freq=None, cpol=False, cpha=False, msb_first=True))
+
+    e = 1
+    await pex.load(e, SPI_CTRL_M0)
+    await pex.configure(e, {
+        "CLKDIV_INT": SPI_DIV,
+        "WRAP": 2,                                    # wrap 2 -> 0
+        "EXECCTRL": 0x0001,                           # 1 side-set bit, no enable
+        "SHIFTCTRL": 0x0388,                          # autopull/autopush at 8, shift left
+        "PINCTRL0": (1 << 10) | (MOSI_PIN << 5) | MISO_PIN,
+        "PINCTRL1": SCK_PIN << 8,
+    })
+    await pex.write(0x09, 1 << (CS_PIN - 16))         # GPIO_OUT_HI: CS_N high
+    await pex.write(0x0B, 1 << (CS_PIN - 16))         # GPIO_OE_HI
+    await pex.enable(1 << e)
+    await pex.run(e)
+    await pex.set_owner(SCK_PIN, 2 + e)
+    await pex.set_owner(MOSI_PIN, 2 + e)
+    await pex.set_owner(CS_PIN, 1)
+
+    msg = [0xA5, 0x3C, 0x00, 0xFF, 0x81]
+    got = []
+    for b in msg:                                     # one byte per chip-select frame
+        await pex.write(0x09, 0)                      # CS_N low
+        await pex.push(e, [b << 8])
+        for _ in range(100):                          # wait for FIFO_STAT.rx_level
+            if (await pex.eread(e, "FIFO_STAT")) >> 4 & 0xF:
+                break
+        else:
+            assert False, "no RX word"
+        level, words = await pex.pop(e, 1)
+        await pex.write(0x09, 1 << (CS_PIN - 16))     # CS_N high
+        got.append(words[0] & 0xFF)
+    # the loopback target returns the previous frame's MOSI byte (0 first)
+    dut._log.info(f"SPI sent {[hex(b) for b in msg]}, received {[hex(b) for b in got]}")
+    assert got == [0] + msg[:-1]
+    assert await target.get_contents() == msg[-1]
+
+
+# i2c_write (sw/firmware/i2c_write.pex, built by pexasm), engine 0:
+# SDA = G0 = uio[0], SCL = G1 = uio[1], both open drain; TX words: address byte, data byte
+I2C_WRITE = [0x7C01, 0x5CA0, 0x7F00, 0x7B41, 0x7827, 0x4B01, 0xFC00, 0x20A1, 0xF300, 0x0885,
+             0x7B01, 0xFC00, 0x20A1, 0x1392, 0x08D0, 0x0815, 0x58A0, 0x0804, 0xC800, 0x1815,
+             0x5880, 0x7B00, 0xFF00, 0x7F01]
+I2C_CFG = {"WRAP": 0x0057, "EXECCTRL": 0x000A, "SHIFTCTRL": 0x0080,
+           "PINCTRL0": 0x0400, "PINCTRL1": 0x0120}
+I2C_DIV = 11                     # ~11 ticks per bit: about 400 kHz at 50 MHz
+TARGET = 0x50
+
+
+class I2cRecorder(I2cDevice):
+    """cocotbext-i2c target at one address that records the bytes written to it."""
+
+    def __init__(self, *args, addr, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.addr = addr
+        self.written = []
+
+    async def handle_write(self, data):
+        self.written.append(data)
+
+
+async def i2c_setup(pex):
+    await pex.load(0, I2C_WRITE)
+    await pex.configure(0, {"CLKDIV_INT": I2C_DIV, **I2C_CFG})
+    await pex.write(0x18, 0b11)                       # PIN_OD: G0, G1 open drain
+    await pex.enable(0b0001)
+    await pex.run(0)                                  # first instruction releases both lines
+    await pex.set_owner(0, 2)
+    await pex.set_owner(1, 2)
+
+
+async def i2c_transfer(dut, pex, addr_byte, data_byte):
+    await pex.push(0, [addr_byte << 8, data_byte << 8])
+    await ClockCycles(dut.clk, 2 * 9 * 12 * I2C_DIV + 2000)
+    # back at "pull block" (PC 1) with nothing left to send, bus idle
+    assert await pex.eread(0, "PC") == 1
+    assert (await pex.eread(0, "FIFO_STAT")) & 0xF == 0
+    assert int(dut.sda.value) == 1 and int(dut.scl.value) == 1, "bus not released"
+
+
+@cocotb.test()
+async def test_i2c_write(dut):
+    await reset(dut)
+    pex = Pex(dut)
+    target = I2cRecorder(sda=dut.sda, sda_o=dut.sda_dev, scl=dut.scl, scl_o=dut.scl_dev, addr=TARGET)
+    await i2c_setup(pex)
+
+    await i2c_transfer(dut, pex, TARGET << 1, 0x5A)   # ACKed address and data
+    dut._log.info(f"I2C target received {[hex(b) for b in target.written]}")
+    assert target.written == [0x5A]
+    assert (await pex.read(0x05)) & 1 == 0, "no NACK expected"
+
+    await i2c_transfer(dut, pex, (TARGET + 1) << 1, 0x77)   # nobody at this address
+    assert target.written == [0x5A], "nothing written to a different address"
+    assert (await pex.read(0x05)) & 1 == 1, "NACK raises IRQ flag 0"
