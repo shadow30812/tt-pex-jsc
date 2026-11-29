@@ -133,6 +133,8 @@ full reports.
 |---|---|
 | Setup violations (negative slack) | Done once (2026-11-29): 20 → 25 ns. If 25 ns still fails, the next steps are 30 ns, or `IMEM_DEPTH` 32 (fewer flops, less congestion, shorter wires). Read the worst path in the STA report. Usually it is the engine's decode → next PC → IMEM address path. Add a register stage there, or raise `CLOCK_PERIOD` in `src/config.json` (20 → 25 ns, i.e. 40 MHz; protocols only care about CLKDIV) |
 | Placement or routing fails, or utilisation is too high | Lower `IMEM_DEPTH` (64 → 32) or `FIFO_DEPTH` in the top-level parameters, or set `HAS_CRC=0` on one engine |
+| Every workflow fails in 0 s with `startup_failure` ("workflow file issue") | Check `gh api repos/shadow30812/tt-pex-jsc/actions/permissions`. On 2026-11-29 it had become `allowed_actions: local_only`, which blocks `actions/checkout` and the TT actions; set back with `gh api -X PUT repos/shadow30812/tt-pex-jsc/actions/permissions -F enabled=true -f allowed_actions=all`. Startup failures can't be re-run: `gh workflow run <name>.yaml --ref main` |
+| Formal job: `API rate limit exceeded` in setup-oss-cad-suite | The action needs `github-token` (now set in `pex.yaml`) |
 | Precheck fails | The message names the rule (pins, `info.yaml` fields, file names); fix that file |
 | Gate-level test fails, RTL passes | Usually a missing reset (X at start) or a timing-dependent testbench. Look for X on the first divergent signal in the gate-level VCD |
 | `docs` workflow fails | `docs/info.md` or `info.yaml` incomplete |
