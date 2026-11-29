@@ -22,7 +22,7 @@ Full specification: `docs/isa.md` and `docs/regs.md` in the repository.
 
 ## How to test
 
-1. Clock at 50 MHz (or any frequency the protocol needs; see the ISA timing rules), reset.
+1. Clock at 40 MHz or slower (or any frequency the protocol needs; see the ISA timing rules), reset.
 2. Over SPI (SCK at most fclk/8): read register 0x00, which returns 0x5045.
 3. Load the UART transmitter example into engine 0, configure it, set G13's owner to engine 0
    and write bytes to engine 0's TX FIFO: they appear as 8N1 serial data on `uo[2]`.

@@ -19,7 +19,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 | Golden model `sw/pexsim`, assembler `sw/pexasm`, 4 firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 328 model tests pass | `cd sw && ../pex/bin/python -m pytest -q tests` |
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
 | Random lockstep RTL vs model (`test/lockstep`) | Clean on 20 fresh seeds + regressions, with host halt/reload/restart recovery. Found 1 RTL bug (shift-count overflow), 1 spec gap (w1s timing, RTL changed), 3 bench issues; regressions 7, 113, 201 | [05](05_verification.md#what-lockstep-has-found-so-far) |
-| Hardening (GitHub Actions `gds`) | First run (7c88d9c) still in Build GDS after 60+ min on 2026-11-28; the step prints no log until it ends, so expect 1–2 h | `gh run list --repo shadow30812/tt-pex-jsc` |
+| Hardening (GitHub Actions `gds`) | Runs 46168466552 and 46172624364 (2026-11-28, 20 ns clock) routed with DRC, LVS and antenna clean, but failed on setup in the slow corner only (1.08 V, 125 °C): WNS −1.40 ns, 25 paths. Worst: engine 1 `ir` → decode → PC; also engine 0 TX FIFO `rp` → engine 1 RX FIFO. Slews up to 3.4 ns on long wires (die 1724 × 711 µm, 3812 clocked cells). Typ and fast corners pass. Now at 25 ns (40 MHz). A run takes about 4.5 h: detailed routing 189 min, Magic DRC 46 min, global routing 21 min | `gh run list --repo shadow30812/tt-pex-jsc` |
 | Formal (`formal/`) | FIFO, pins, divider proven by k-induction; in CI | [07](07_formal.md) |
 | SRAM IMEM | Not started | — |
 
@@ -131,7 +131,7 @@ full reports.
 
 | Symptom | Usual fix |
 |---|---|
-| Setup violations (negative slack) | Read the worst path in the STA report. Usually it is the engine's decode → next PC → IMEM address path. Add a register stage there, or raise `CLOCK_PERIOD` in `src/config.json` (20 → 25 ns, i.e. 40 MHz; protocols only care about CLKDIV) |
+| Setup violations (negative slack) | Done once (2026-11-29): 20 → 25 ns. If 25 ns still fails, the next steps are 30 ns, or `IMEM_DEPTH` 32 (fewer flops, less congestion, shorter wires). Read the worst path in the STA report. Usually it is the engine's decode → next PC → IMEM address path. Add a register stage there, or raise `CLOCK_PERIOD` in `src/config.json` (20 → 25 ns, i.e. 40 MHz; protocols only care about CLKDIV) |
 | Placement or routing fails, or utilisation is too high | Lower `IMEM_DEPTH` (64 → 32) or `FIFO_DEPTH` in the top-level parameters, or set `HAS_CRC=0` on one engine |
 | Precheck fails | The message names the rule (pins, `info.yaml` fields, file names); fix that file |
 | Gate-level test fails, RTL passes | Usually a missing reset (X at start) or a timing-dependent testbench. Look for X on the first divergent signal in the gate-level VCD |

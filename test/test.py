@@ -19,7 +19,7 @@ from cocotbext.uart import UartSink
 
 from pexhost import Pex
 
-CLK_NS = 20                      # 50 MHz
+CLK_NS = 25                      # 40 MHz (src/config.json CLOCK_PERIOD)
 BAUD = 1_000_000                 # fast, to keep gate-level runs short
 
 # uart_tx, hand-assembled (isa.md 5): .side_set 1 opt, 4 ticks per bit, TX on G13
@@ -33,7 +33,7 @@ UART_TX = [
 TX_PIN = 13
 
 
-def uart_cfg(baud, f_clk=50_000_000):
+def uart_cfg(baud, f_clk=40_000_000):
     div = f_clk / (4 * baud)
     return {
         "CLKDIV_INT": int(div),
@@ -94,7 +94,7 @@ async def test_project(dut):
 # SCK = G14 (side-set), MOSI = G15 (OUT), MISO = G8 (IN), CS_N = G16 (host GPIO)
 SPI_CTRL_M0 = [0x4101, 0xF800, 0x3801]
 SCK_PIN, MOSI_PIN, MISO_PIN, CS_PIN = 14, 15, 8, 16
-SPI_DIV = 4                      # 4 ticks per SCK: f_sck = 50 MHz / 16 = 3.125 MHz
+SPI_DIV = 4                      # 4 ticks per SCK: f_sck = 40 MHz / 16 = 2.5 MHz
 
 
 @cocotb.test()
@@ -149,7 +149,7 @@ I2C_WRITE = [0x7C01, 0x5CA0, 0x7F00, 0x7B41, 0x7827, 0x4B01, 0xFC00, 0x20A1, 0xF
              0x5880, 0x7B00, 0xFF00, 0x7F01]
 I2C_CFG = {"WRAP": 0x0057, "EXECCTRL": 0x000A, "SHIFTCTRL": 0x0080,
            "PINCTRL0": 0x0400, "PINCTRL1": 0x0120}
-I2C_DIV = 11                     # ~11 ticks per bit: about 400 kHz at 50 MHz
+I2C_DIV = 11                     # ~11 ticks per bit: about 300 kHz at 40 MHz
 TARGET = 0x50
 
 
