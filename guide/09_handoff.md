@@ -29,6 +29,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 2. [x] Lockstep and model tests in CI (`.github/workflows/pex.yaml`).
 3. [ ] Get the `gds` workflow green ([recipe D](#d-hardening-fails)), and note area and slack in [README](README.md).
 4. [x] Chip-level UART, SPI and I2C tests against `cocotbext-*` models.
+4c. [x] Reset-and-reload (plan 14.7): `test/test_reset.py`, reset at random moments mid-transfer, no pad driven until PIN_OWNER, reload works ([05](05_verification.md#l4-reset-in-the-middle-of-a-transfer-then-reload-plan-147)).
 4b. [x] Pairwise concurrency (plan 14.7): `test/test_pairs.py`, 4 pairs with random host traffic, FF and SRAM ([05](05_verification.md#l4-two-protocols-at-once-pairwise-concurrency-plan-147)).
 5. [ ] Gate-level test green in CI (the `gds` workflow runs `test/test.py` on the netlist).
 6. [x] Formal properties (page 07): one driver per pad, open drain, FIFOs, divider.

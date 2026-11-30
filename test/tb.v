@@ -36,6 +36,8 @@ module tb ();
   wire g14 = uo_out[3];
   wire g15 = uo_out[4];
   wire g16 = uo_out[5];
+  // G2 (uio[2]) seen as an open-drain line with a pull-up, for test_reset.py
+  wire g2 = uio_drv[2] & ~(uio_oe[2] & ~uio_out[2]);
 
   wire [7:0] ui_in = {ui_hi, g8, mosi, cs_n, sck};
 
