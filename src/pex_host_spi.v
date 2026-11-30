@@ -52,6 +52,10 @@ module pex_host_spi #(
     input  wire [15:0] frx_data,
     input  wire        frx_empty,
     input  wire [7:0]  frx_level
+`ifdef FORMAL
+    // internal state for the invariants of formal/check_spi.sv (guide/07); formal only
+  , output wire [49:0] f_state
+`endif
 );
   // ------------------------------------------------------------ synchronizers
   reg [2:0] sck_q;                 // [0],[1] synchronizer, [2] previous for edge detect
@@ -234,4 +238,8 @@ module pex_host_spi #(
     if (!rst && reg_we)  addr      <= addr + 8'd1;
     if (!rst && prog_we) prog_addr <= prog_addr + 8'd1;
   end
+
+`ifdef FORMAL
+  assign f_state = {sck_q, cs_q, mosi_q, st, kind, bitcnt, in_sr, addr, hi_byte, eng_q, prog_addr};
+`endif
 endmodule

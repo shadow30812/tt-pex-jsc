@@ -5,3 +5,9 @@ pins/
 pins_*/
 clkdiv/
 clkdiv_*/
+crc/
+crc_*/
+rst/
+rst_*/
+spi/
+spi_*/

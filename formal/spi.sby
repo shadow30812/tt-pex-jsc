@@ -1,0 +1,22 @@
+# F-SPI-1..4 for pex_host_spi (check_spi.sv). Run from this directory: sby -f spi.sby
+[tasks]
+prv
+cvr
+
+[options]
+prv: mode prove
+prv: depth 12
+cvr: mode cover
+cvr: depth 120
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -sv pex_host_spi.v
+read_verilog -formal -sv check_spi.sv
+prep -top check_spi
+
+[files]
+../src/pex_host_spi.v
+check_spi.sv

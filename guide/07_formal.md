@@ -5,7 +5,10 @@
 | `formal/fifo.sby`, `check_fifo.sv`, and the `ifdef FORMAL` block in `src/pex_fifo.v` | F-FIFO-1..3 at depths 2, 4, 8 |
 | `formal/pins.sby`, `check_pins.sv` | F-PIN-1..4 (2 engines) |
 | `formal/clkdiv.sby`, `check_clkdiv.sv`, and the `ifdef FORMAL` block in `src/pex_clkdiv.v` | F-DIV-1..2 |
-| `formal/run.sh` | Runs all three; CI job `formal` runs it on every push |
+| `formal/rst.sby`, `check_rst.sv` | F-RST-1: the real register file driving the real pin block |
+| `formal/spi.sby`, `check_spi.sv`, and the `ifdef FORMAL` state port of `src/pex_host_spi.v` | F-SPI-1..4: the host bridge acts only on complete words of well-formed frames |
+| `formal/crc.sby`, `check_crc.sv` | F-CRC-1: the CRC unit against a long-division spec, every preset and a free 32-bit configuration |
+| `formal/run.sh` | Runs fifo, pins, clkdiv, rst, spi; CI job `formal` runs it on every push (crc is run by hand, below) |
 
 ---
 
@@ -75,8 +78,38 @@ Because the solver may choose any word at any time, this covers every word.
 | F-PIN-4 | without loopback, every uio and ui input reaches `gpio_in` exactly 2 cycles late | prove | holds |
 | F-DIV-1 | the first tick comes on the first enabled cycle after reset or restart | prove | holds |
 | F-DIV-2 | with INT and FRAC unchanged, every tick spacing is INT or INT + 1 enabled cycles, exactly INT when FRAC = 0, for all 16-bit INT | prove | holds |
+| F-RST-1 | from reset until the host writes a PIN_OWNER register, every owner is "nobody", no uio pad is enabled or driven, and every protocol output is 0, whatever else the host writes (GPIO_OE, PIN_OD, PIN_INV, loopback) and whatever the engines output | prove | holds |
+| F-SPI-1 | a register write happens exactly one cycle after the last bit of each data word of a `0x40` frame, with that word and address = start + word index | prove | holds |
+| F-SPI-2 | the same for program loads (`0x80`\|e<<4, e < 2), and only while the engine is halted; a refused word sets err and does not advance the load address | prove | holds |
+| F-SPI-3 | the same for TX FIFO pushes (`0xC0`\|e<<4), and only when the FIFO has room | prove | holds |
+| F-SPI-4 | RX FIFO pops (`0xC8`\|e<<4) exactly after the level byte and after each word, and only when the FIFO is not empty | prove | holds |
 
 Each runs in about a second.
+
+### Host frames: predicting every strobe from the bits
+
+`check_spi.sv` gives the bridge completely free pads: SCK, CS_N and MOSI can change on any
+cycle, frames can stop after any bit, commands can be garbage. The harness has its own copy
+of the spec's sampling rule (two-flop synchronizer, a bit on each detected SCK rise while CS_N
+is low) and rebuilds the frame: bit count, command byte, address byte, the last 16 bits, words
+done. From that alone it predicts, for the next cycle, whether there must be a register write,
+program load, TX push or RX pop, and with which address and data. The assertions say the
+bridge does *exactly* that, so nothing happens on a cut frame or a bad command.
+
+k-induction needs to know that the bridge's internal state (byte counter, frame state, address)
+agrees with the harness's view. Those internals are not ports, so `pex_host_spi.v` has a
+`f_state` output that exists only under `ifdef FORMAL`; the invariants compare it with the
+harness. Synthesis and simulation never see it.
+
+The proof found one point the spec does not settle: when a program-load word is refused
+(engine running), the load address does not advance, so later words land one address
+lower than "start + word index". This is harmless (the frame already reports err) and the
+property states the RTL's behaviour.
+
+**Mutation check.** A bridge that strobes a register write when CS_N rises mid-word fails
+induction, and BMC from reset finds the real trace (an aborted `0x40` frame) at depth 60.
+The same check on F-RST-1: removing the reset of one PIN_OWNER register fails the base case
+at once.
 
 ## Design choices
 
@@ -91,7 +124,7 @@ Each runs in about a second.
 
 ```bash
 . ./env.sh
-sh formal/run.sh                     # fifo: PASS  pins: PASS  clkdiv: PASS
+sh formal/run.sh                     # fifo, pins, clkdiv, rst, spi: PASS (about 1 min)
 cd formal && sby -f pins.sby         # one proof with the full log; output in formal/pins/
 ```
 
@@ -104,5 +137,5 @@ are named `check_*.sv` for this reason.
 
 ## Next
 
-Possible additions after submission: the host SPI bridge never writes a register from an
-aborted frame; a bounded check of one engine with a small IMEM (side effects only on retire).
+Possible additions after submission: a bounded check of one engine with a small IMEM (side
+effects only on retire).
