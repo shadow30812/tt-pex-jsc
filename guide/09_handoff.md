@@ -8,7 +8,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 
 ## State right now
 
-*Last updated 2026-12-01 ~00:10 local: volume chunk 3 (17.4 M retirements total) found a CRC model/spec gap, fixed (#9). SRAM run 3 failed on Metal3 congestion (timing clean); three density variants running (item 7). Earlier: SRAM run 3 failed on Metal3 congestion (timing clean); three density variants running (item 7). Earlier: lockstep volume chunk 2 found an RTL bug (host TX FIFO write lost when it coincided with a chained push), fixed with a two-port `pex_fifo` (formal, unit, chip suites FF/SRAM/codec, lockstep regressions all pass); stretch-2 line codec RTL done behind `HAS_CODEC`; SRAM run 3 (46428739001) building; after it, merge `main` into `sram-gds` (carries this fix).*
+*Last updated 2026-11-30 ~23:00 local: volume chunk 3 (17.4 M retirements total) found a CRC model/spec gap, fixed (#9). SRAM run 3 failed on Metal3 congestion (timing clean); three density variants running (item 7). Earlier: lockstep volume chunk 2 found an RTL bug (host TX FIFO write lost when it coincided with a chained push), fixed with a two-port `pex_fifo` (formal, unit, chip suites FF/SRAM/codec, lockstep regressions all pass); stretch-2 line codec RTL done behind `HAS_CODEC`; SRAM run 3 (46428739001) building; after it, merge `main` into `sram-gds` (carries this fix).*
 
 | Area | State | Evidence |
 |---|---|---|
