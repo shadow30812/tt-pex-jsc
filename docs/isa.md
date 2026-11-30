@@ -347,11 +347,14 @@ counter restarts at every TMR start.
 
 ## 8. SYNC barrier
 
-An engine whose attempted instruction is `sync m` sets its arrival bit. When, in some cycle,
-every engine named in m has its arrival bit set, all of them are *released*: their arrival
-bits clear and each retires its `sync` on its first tick at or after the release cycle. With
-equal dividers they all retire in the same cycle. All engines in a barrier must use the same
-mask (pexasm warns otherwise); a mask that names a disabled engine never releases. **[D12]**
+An engine whose attempted instruction is `sync m` sets its arrival bit. An engine is
+*released* in the first cycle in which it has arrived and every engine named in **its own**
+m has its arrival bit set: its arrival bit clears and it retires its `sync` on its first tick
+at or after the release cycle. So when `sync m` retires, every engine in m has arrived. When
+all engines of a barrier use the same mask (pexasm warns otherwise) they are released in the
+same cycle, and with equal dividers they all retire in the same cycle. Being named in another
+engine's mask releases nobody: with different masks, each engine waits for its own. A mask
+that names a disabled engine, or one that does not exist, never releases. **[D12]**
 
 ## 9. Run control, debug and traps
 

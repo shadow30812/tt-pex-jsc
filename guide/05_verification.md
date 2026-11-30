@@ -69,6 +69,8 @@ Because the bench reads RTL internals, it only runs on RTL, never at gate level.
 | 4 | Seed 113: after `out pindirs, 16` with an empty OSR, RTL `osr_cnt` = 0, model 16 | **RTL bug** | `min(16, cnt + n)` was computed in 5 bits, so 16 + 16 wrapped to 0 and an empty OSR looked full. The same bug was in IN's `isr_cnt`. Fixed with a 6-bit sum (`sat16` in `pex_engine.v`) |
 
 | 5 | Seeds 201–204 (after adding host recovery): RTL divider one tick ahead of the model after a `CTRL.restart` | **spec gap, RTL changed** | The generated register block made w1s triggers (restart, div_restart) registered pulses, so they acted one edge after the write; every other host write acts at its own edge. isa.md 9 now says all effects of a host write land at the write's edge, and `gen.py` emits w1s pulses combinationally |
+| 6 | Volume run, seed 700996577 (cycle 25224 of 20000-cycle seeds): engine 0 `sync 0b0011`, engine 1 `sync 0b0101` (names engine 2, which does not exist). The model released both, the RTL only engine 0 | **spec gap, model changed** | isa.md 8 said "all of them are released" without saying whose mask counts. Decided: an engine is released only when every engine in its own mask has arrived, so a retired `sync m` guarantees all of m arrived; the RTL already did this. Model test `test_sync_named_by_another_mask_waits_for_its_own` (fails on the old model); the seed is now a regression (20000 cycles) |
+| 7 | Codec lockstep (`PEX_CODEC=1`): a blocked `out codec` ORed undefined data into the codec's TX buffer | **RTL bug** | Page [10](10_codec.md#tests) |
 
 
 ### Found by the concurrency tests

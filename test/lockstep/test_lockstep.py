@@ -34,11 +34,11 @@ def build():
     return runner
 
 
-def run_seed(seed):
+def run_seed(seed, cycles=None):
     runner = build()
     xml = runner.test(hdl_toplevel="tb", test_module="lockstep", test_dir=HERE, build_dir=BUILD,
                       results_xml=str(BUILD / f"results_{seed}.xml"),
-                      extra_env={"SEED": str(seed), "CYCLES": os.environ.get("CYCLES", "6000"),
+                      extra_env={"SEED": str(seed), "CYCLES": str(cycles or os.environ.get("CYCLES", "6000")),
                                  "PEX_CODEC": "1" if CODEC else ""})
     from cocotb_tools.check_results import get_results
     _, fails = get_results(xml)
@@ -47,12 +47,13 @@ def run_seed(seed):
 
 SEEDS = [random.randrange(2**32) for _ in range(int(os.environ.get("SEEDS", "4")))]
 # seeds that once found a problem, run every time (guide/05 "What lockstep has found")
-REGRESSION = [7, 113, 201]
+# (seed, cycles): 700996577 needs 20000 cycles to reach its barrier (lockstep volume run)
+REGRESSION = [(7, None), (113, None), (201, None), (700996577, 20000)]
 
 
-@pytest.mark.parametrize("seed", REGRESSION)
-def test_regression(seed):
-    run_seed(seed)
+@pytest.mark.parametrize("seed,cycles", REGRESSION)
+def test_regression(seed, cycles):
+    run_seed(seed, cycles)
 
 
 @pytest.mark.parametrize("seed", SEEDS)

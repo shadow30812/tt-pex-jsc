@@ -73,14 +73,14 @@ class Chip:
         return out
 
     def _barrier(self):
-        """isa.md section 8: release every barrier whose named engines have all arrived."""
+        """isa.md section 8: an arrived engine is released when every engine named in its own
+        mask has arrived (engines that do not exist never arrive)."""
         released = set()
         for e in self.engines:
             if not e.arrival:
                 continue
             members = [j for j in range(4) if (e.sync_mask >> j) & 1]
             if all(j < self.n_engines and self.engines[j].arrival for j in members):
-                released.update(members)
                 released.add(e.idx)
         for j in released:
             self.engines[j].arrival = False
