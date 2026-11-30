@@ -8,7 +8,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 
 ## State right now
 
-*Last updated: formal proofs added; lockstep clean; UART, SPI and I2C pass on the chip.*
+*Last updated 2026-11-30 ~11:00 UTC: first green GDS (exp-imem32); SRAM build fixed and re-running; reset-and-reload test added.*
 
 | Area | State | Evidence |
 |---|---|---|
@@ -19,9 +19,9 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 | Golden model `sw/pexsim`, assembler `sw/pexasm`, 4 firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 328 model tests pass | `cd sw && ../pex/bin/python -m pytest -q tests` |
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
 | Random lockstep RTL vs model (`test/lockstep`) | Clean on 20 fresh seeds + regressions, with host halt/reload/restart recovery. Found 1 RTL bug (shift-count overflow), 1 spec gap (w1s timing, RTL changed), 3 bench issues; regressions 7, 113, 201 | [05](05_verification.md#what-lockstep-has-found-so-far) |
-| Hardening (GitHub Actions `gds`) | 20 ns (runs 46168466552, 46172624364): DRC/LVS/antenna clean, setup failed in the slow corner only, WNS −1.40 ns, 25 paths (engine 1 `ir` → decode → PC). 25 ns / 40 MHz on main (run 46300243517, 2026-11-29): **setup clean in all corners**, but detailed routing took 273 min and the job hit GitHub's 6 h limit during Magic DRC (about 10 min short). Running in parallel (2026-11-30 05:13 UTC): branch `exp-density` (`PL_TARGET_DENSITY_PCT` 50) run 46358142621, and branch `exp-imem32` (`IMEM_DEPTH` 32, chip tests pass) run 46358146502. Merge whichever finishes under 6 h; prefer `exp-density` (keeps 64 words) | `gh run list --repo shadow30812/tt-pex-jsc --workflow gds` |
+| Hardening (GitHub Actions `gds`) | 20 ns: setup fails slow corner (WNS −1.40 ns). 25 ns, FF IMEM 64 words: timing clean but routing pushes the job past GitHub's 6 h limit. Experiments, 2026-11-30: **`exp-imem32` (FF, `IMEM_DEPTH` 32) is GREEN** (run 46358146502, 3 h 53 min: gds, precheck, gl_test pass; only `viewer` failed because GitHub Pages is not enabled). Not merged: 32 words changes the spec (jmp targets reach 63) and lockstep assumes 64, so its `pex` CI fails; all 4 firmware programs fit (largest 24 words). Keep it as the emergency fallback. `exp-density` (`PL_TARGET_DENSITY_PCT` 50) failed on fast-corner hold after 3 h 47 min | `gh run list --repo shadow30812/tt-pex-jsc --workflow gds` |
 | Formal (`formal/`) | FIFO, pins, divider proven by k-induction; in CI | [07](07_formal.md) |
-| SRAM IMEM | RTL on `main` (FF default). **Hardening on branch `sram-gds`** (run 46371347055, started 2026-11-30 07:07 UTC): two `RM_IHPSG13_1P_64x16_c2` at (452.96, 3.78) and (992.48, 3.78), FS; power via the `Project.ExtendPowerStripes` plugin from TinyTapeout/ttihp-cmos5l-sram-example (CMOS5L tiles have only Metal4 stripes; TopMetal1 is the chip grid); Magic DRC off as in that example. Synthesis check: ~1730 flops instead of 3812. `sram-gds` also has a `pex_imem` fix (separate generate ifs, so the instance is exactly `g_eng[e].u_eng.u_imem.g_sram.u_sram`; else-if had added `genblk1`) | [08](08_sram.md) |
+| SRAM IMEM | RTL on `main` (FF default), tested in CI with the IHP model. **Hardening on branch `sram-gds`**: two `RM_IHPSG13_1P_64x16_c2` at (452.96, 3.78) and (992.48, 3.78), FS, power by the `Project.ExtendPowerStripes` plugin (TinyTapeout/ttihp-cmos5l-sram-example). First run 46371347055 finished in **2 h 45 min** (vs 4.5–6 h for FF): LVS and antenna pass, IR drop 0.01 %, all power shapes connected; failed on (a) 4 Metal4 shorts, signal wires in the narrow gaps beside the macro's VDD!/VSS! columns (the macro blocks Metal3 fully, Metal4 only partly), and (b) setup −0.64 ns in the slow corner only, 40 paths from the engine-0 SRAM read (clk→DOUT 5.29 ns) through decode. Fix (commit e1031b0): `ROUTING_OBSTRUCTIONS` Metal4 over both macros, `CLOCK_PERIOD` 27 (37 MHz, `clock_hz` 37000000). **Re-run 46399120782 started ~10:58 UTC.** `sram-gds` has `main` merged in (pair and reset tests) | [08](08_sram.md) |
 
 ## What to do next (in order)
 
@@ -33,7 +33,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 4b. [x] Pairwise concurrency (plan 14.7): `test/test_pairs.py`, 4 pairs with random host traffic, FF and SRAM ([05](05_verification.md#l4-two-protocols-at-once-pairwise-concurrency-plan-147)).
 5. [ ] Gate-level test green in CI (the `gds` workflow runs `test/test.py` on the netlist).
 6. [x] Formal properties (page 07): one driver per pad, open drain, FIFOs, divider.
-7. [ ] SRAM IMEM (page 08). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if
+7. [ ] SRAM IMEM (page 08). Watch run 46399120782; if green (gds, precheck, gl_test), merge `sram-gds` into `main` (that makes the SRAM the hardened build; FF stays selectable by leaving out `PEX_SRAM`). If it fails, read `GDS_logs` (`runs/wokwi/45-openroad-detailedrouting/*.drc`, `56-openroad-stapostpnr/summary.rpt`, `*/max.rpt`). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if
    the SRAM misbehaves, switch back with one parameter.
 8. [ ] Submit ([checklist](#submission-checklist)).
 9. Stretch 1 (only after 1–8): more firmware (SPI peripheral, I2C target, UART RX on the
