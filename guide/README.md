@@ -25,7 +25,7 @@ Carrying on without help? Read [09 Handoff](09_handoff.md) first.
 | [05 Verification](05_verification.md) | Verification levels, random lockstep, bugs found, protocol tests | in progress |
 | 06 Hardening | LibreLane via CI, area, timing, gate-level test | planned |
 | [07 Formal](07_formal.md) | BMC vs k-induction, invariants, cover and mutation checks; FIFO, pins and divider proofs | done (blocks) |
-| 08 SRAM | IHP SRAM macro behind the IMEM wrapper, flip-flop fallback | planned |
+| [08 SRAM](08_sram.md) | IHP SRAM macro behind the IMEM wrapper, flip-flop fallback | RTL + simulation done; hardening next |
 | [09 Handoff](09_handoff.md) | **Start here if carrying on alone**: current state, next steps, recipes (lockstep mismatch, adding a protocol, changing the ISA by hand, hardening failures, SRAM fallback), submission checklist | kept current after every step |
 
 ## Results so far

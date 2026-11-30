@@ -21,7 +21,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 | Random lockstep RTL vs model (`test/lockstep`) | Clean on 20 fresh seeds + regressions, with host halt/reload/restart recovery. Found 1 RTL bug (shift-count overflow), 1 spec gap (w1s timing, RTL changed), 3 bench issues; regressions 7, 113, 201 | [05](05_verification.md#what-lockstep-has-found-so-far) |
 | Hardening (GitHub Actions `gds`) | 20 ns (runs 46168466552, 46172624364): DRC/LVS/antenna clean, setup failed in the slow corner only, WNS −1.40 ns, 25 paths (engine 1 `ir` → decode → PC). 25 ns / 40 MHz on main (run 46300243517, 2026-11-29): **setup clean in all corners**, but detailed routing took 273 min and the job hit GitHub's 6 h limit during Magic DRC (about 10 min short). Running in parallel (2026-11-30 05:13 UTC): branch `exp-density` (`PL_TARGET_DENSITY_PCT` 50) run 46358142621, and branch `exp-imem32` (`IMEM_DEPTH` 32, chip tests pass) run 46358146502. Merge whichever finishes under 6 h; prefer `exp-density` (keeps 64 words) | `gh run list --repo shadow30812/tt-pex-jsc --workflow gds` |
 | Formal (`formal/`) | FIFO, pins, divider proven by k-induction; in CI | [07](07_formal.md) |
-| SRAM IMEM | Not started | — |
+| SRAM IMEM | RTL done on branch `sram-imem` (2026-11-30): `IMPL="SRAM"` in `pex_imem`, selected with define `PEX_SRAM`; IHP models in `test/ip/ihp_sram/`; unit (FF+SRAM), chip 3/3 and lockstep 9 seeds pass with SRAM; CI runs both builds. Not hardened yet (needs the macro files in `macro/`) | [08](08_sram.md) |
 
 ## What to do next (in order)
 
@@ -164,7 +164,7 @@ an IMEM while its engine is halted, so the wrapper can share the address:
 being written the read output is stale, which doesn't matter because the engine is halted
 and re-reads IMEM[PC] on the next cycle.
 
-Steps: add the `IMPL == "SRAM"` branch in `src/pex_imem.v` (one macro per engine; same
+Done (2026-11-30, branch `sram-imem`): the RTL, models and tests, see [08](08_sram.md). Remaining: the hardening steps in 08 "Next". Original plan: add the `IMPL == "SRAM"` branch in `src/pex_imem.v` (one macro per engine; same
 registered-read timing, check the macro's read latency in its Verilog model), set
 `IMEM_IMPL="SRAM"` in the top level, add both instances to `MACROS`, harden, and run the
 **same** tests (unit, lockstep, chip tests, gate level). If anything fails, recipe E.
