@@ -8,7 +8,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 
 ## State right now
 
-*Last updated 2026-11-30 ~22:15 local: lockstep volume chunk 2 found an RTL bug (host TX FIFO write lost when it coincided with a chained push), fixed with a two-port `pex_fifo` (formal, unit, chip suites FF/SRAM/codec, lockstep regressions all pass); stretch-2 line codec RTL done behind `HAS_CODEC`; SRAM run 3 (46428739001) building; after it, merge `main` into `sram-gds` (carries this fix).*
+*Last updated 2026-11-30 ~23:30 local: SRAM run 3 failed on Metal3 congestion (timing clean); three density variants running (item 7). Earlier: lockstep volume chunk 2 found an RTL bug (host TX FIFO write lost when it coincided with a chained push), fixed with a two-port `pex_fifo` (formal, unit, chip suites FF/SRAM/codec, lockstep regressions all pass); stretch-2 line codec RTL done behind `HAS_CODEC`; SRAM run 3 (46428739001) building; after it, merge `main` into `sram-gds` (carries this fix).*
 
 | Area | State | Evidence |
 |---|---|---|
@@ -33,7 +33,11 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 4b. [x] Pairwise concurrency (plan 14.7): `test/test_pairs.py`, 4 pairs with random host traffic, FF and SRAM ([05](05_verification.md#l4-two-protocols-at-once-pairwise-concurrency-plan-147)).
 5. [ ] Gate-level test green in CI (the `gds` workflow runs `test/test.py` on the netlist).
 6. [x] Formal properties (page 07): one driver per pad, open drain, FIFOs, divider; reset (F-RST-1), host frames (F-SPI-1..4), issue timing (F-ISS-1..2), CRC equivalence (F-CRC-1).
-7. [ ] SRAM IMEM (page 08). Watch run 46428739001; if green (gds, precheck, gl_test), merge `sram-gds` into `main` (that makes the SRAM the hardened build; FF stays selectable by leaving out `PEX_SRAM`). If it fails, read `GDS_logs` (`runs/wokwi/45-openroad-detailedrouting/*.drc`, `56-openroad-stapostpnr/summary.rpt`, `*/max.rpt`). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if
+7. [ ] SRAM IMEM (page 08). Run 3 (46428739001) met timing but failed on 55 routing shorts from
+   Metal3 congestion ([08](08_sram.md#third-run-46428739001-congestion-not-the-strip)). Run 4 = three
+   placement densities in parallel: `sram-gds` 40 (46472982886), `sram-gds-d35` 35 (46472990409),
+   `sram-gds-d50` 50 (46472998442), all with `main` merged in (FIFO fix). Keep a green one; if
+   green (gds, precheck, gl_test), merge `sram-gds` into `main` (that makes the SRAM the hardened build; FF stays selectable by leaving out `PEX_SRAM`). If it fails, read `GDS_logs` (`runs/wokwi/45-openroad-detailedrouting/*.drc`, `56-openroad-stapostpnr/summary.rpt`, `*/max.rpt`). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if
    the SRAM misbehaves, switch back with one parameter.
 8. [ ] Submit ([checklist](#submission-checklist)).
 9. Stretch 1: more firmware, 4 engines if area allows. Firmware does not change the chip, so
