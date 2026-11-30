@@ -10,7 +10,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
 
 ## State right now
 
-*Last updated 2026-12-01 ~01:30 local: volume chunk 4 (25.2 M retirements total) found a barrier spec gap (halted engine at `sync`), fixed in RTL and model (#10); all suites pass. SRAM run 4 (three placement densities) still routing (item 7). Earlier: volume chunk 3 found a CRC model/spec gap, fixed (#9); chunk 2 found an RTL bug (host TX FIFO write lost when it coincided with a chained push), fixed with a two-port `pex_fifo`; stretch-2 line codec RTL done behind `HAS_CODEC`.*
+*Last updated 2026-12-01 ~01:30 local: SRAM run 4 d35 failed on one long net through macro 0; run 5 = three variants with the final RTL (item 7). Volume chunk 4 (25.2 M retirements total) found a barrier spec gap (halted engine at `sync`), fixed in RTL and model (#10); all suites pass. Earlier: volume chunk 3 found a CRC model/spec gap, fixed (#9); chunk 2 found an RTL bug (host TX FIFO write lost when it coincided with a chained push), fixed with a two-port `pex_fifo`; stretch-2 line codec RTL done behind `HAS_CODEC`.*
 
 | Area | State | Evidence |
 |---|---|---|
@@ -38,8 +38,15 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
 7. [ ] SRAM IMEM (page 08). Run 3 (46428739001) met timing but failed on 55 routing shorts from
    Metal3 congestion ([08](08_sram.md#third-run-46428739001-congestion-not-the-strip)). Run 4 = three
    placement densities in parallel: `sram-gds` 40 (46472982886), `sram-gds-d35` 35 (46472990409),
-   `sram-gds-d50` 50 (46472998442), all with `main` merged in (FIFO fix). Keep a green one; if
-   green (gds, precheck, gl_test), merge `sram-gds` into `main` (that makes the SRAM the hardened build; FF stays selectable by leaving out `PEX_SRAM`). If it fails, read `GDS_logs` (`runs/wokwi/45-openroad-detailedrouting/*.drc`, `56-openroad-stapostpnr/summary.rpt`, `*/max.rpt`). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if
+   `sram-gds-d50` 50 (46472998442). **d35 failed** (2 h 10 min): GRT Metal3 overflow 1063 (5920 at
+   density 60) and 20 shorts, all on one net (`_06133_`, a `buf_1` at x 31 um driving NOR gates at
+   x 1110 um) that the detailed router pushed through macro 0. All I/O pins sit on the top edge at
+   x 30-191 um, so pin signals cross the whole 1724 um die on Metal3, the only horizontal layer.
+   Run 5 (2026-12-01 ~01:30 local), each = d35 config + `main` merged (final RTL with the barrier
+   fix, so a green one is submittable): `sram-gds-left` macros at x 3.36 / 273.12 near the I/O
+   (46500846567), `sram-gds-corner` x 3.36 / 1442.08 (46500853554), `sram-gds-d30` density 30
+   (46500860635). Keep a green one (snapshot first, recipe G rule 0); then merge it into `main`
+   (that makes the SRAM the hardened build; FF stays selectable by leaving out `PEX_SRAM`). If it fails, read `GDS_logs` (`runs/wokwi/45-openroad-detailedrouting/*.drc`, `56-openroad-stapostpnr/summary.rpt`, `*/max.rpt`). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if
    the SRAM misbehaves, switch back with one parameter.
 8. [ ] Submit ([checklist](#submission-checklist)).
 9. Stretch 1: more firmware, 4 engines if area allows. Firmware does not change the chip, so
