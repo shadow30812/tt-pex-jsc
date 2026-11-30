@@ -3,6 +3,8 @@
 This page is kept up to date after every step, so whenever AI help stops, this is where to
 pick up. Read **State right now** first, then do the first unchecked item in **What to do
 next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no AI.
+Working with another AI assistant (e.g. Gemini)? Start it with the prompt and file bundles in
+[11](11_ai_assistant.md).
 
 ---
 
