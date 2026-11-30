@@ -228,3 +228,115 @@ def _run_lengths(wave):
             cur, n = v, 1
     out.append((cur, n))
     return out
+
+
+# ---------------------------------------------------------------- SPI peripheral, external controller
+MOSI, SCK, CS, MISO = 8, 9, 10, 13          # as in firmware/spi_periph_m0.pex
+
+
+class SpiController:
+    """Mode 0 controller driving the chip's pads cycle by cycle: MOSI changes while SCK is
+    low, MISO is sampled in the cycle SCK rises (pad values), as a real controller would."""
+
+    def __init__(self, chip, half, lead=None, e=0):
+        self.c, self.half, self.lead, self.e = chip, half, half if lead is None else lead, e
+        self.rx = []                              # RXFIFO words, in order
+
+    def _step(self, sck, cs, mosi):
+        ui = 1 << 1 | mosi << (MOSI - 5) | sck << (SCK - 5) | cs << (CS - 5)   # host CS_N idle
+        o = self.c.step(ui, 0)
+        while self.c.engines[self.e].rx.q:
+            self.rx.append(self.c.read_reg(R.eng(self.e, "RXFIFO")))
+        return o["uo_out"] >> (MISO - 11) & 1
+
+    def idle(self, n):
+        for _ in range(n):
+            self._step(0, 1, 0)
+
+    def frame(self, data, cut_after_bits=None):
+        got = []
+        for _ in range(self.lead):
+            self._step(0, 0, 0)
+        bits = 0
+        for b in data:
+            v = 0
+            for i in range(7, -1, -1):
+                m = b >> i & 1
+                for _ in range(self.half):
+                    self._step(0, 0, m)
+                v = v << 1 | self._step(1, 0, m)
+                for _ in range(self.half - 1):
+                    self._step(1, 0, m)
+                bits += 1
+                if bits == cut_after_bits:
+                    return got
+            got.append(v)
+        for _ in range(self.half):
+            self._step(0, 0, 0)
+        return got
+
+
+def spi_periph_chip(replies=()):
+    prog = firmware("spi_periph_m0")
+    c = Chip()
+    install(c, 0, prog)
+    owner(c, MISO, 2)
+    for r in replies:
+        c.write_reg(R.eng(0, "TXFIFO"), r << 8)
+    return c
+
+
+@pytest.mark.parametrize("half", [8, 13, 40])
+def test_spi_periph_both_directions(half):
+    # f_sck = fclk / (2 * half); half = 8 is the limit (fclk / 16)
+    c = spi_periph_chip([0xA5, 0x3C, 0x0F, 0xF0])
+    m = SpiController(c, half)
+    m.idle(20)
+    got = m.frame([0x12, 0x80, 0x01, 0xFE])
+    assert got == [0xA5, 0x3C, 0x0F, 0xF0]
+    assert [w & 0xFF for w in m.rx] == [0x12, 0x80, 0x01, 0xFE]
+
+
+def test_spi_periph_frames_and_late_replies():
+    # replies queued between frames are picked up; an empty FIFO sends 0x00 and still receives
+    c = spi_periph_chip([0x11])
+    m = SpiController(c, 8)
+    m.idle(10)
+    assert m.frame([0xAA]) == [0x11]
+    m.idle(10)
+    c.write_reg(R.eng(0, "TXFIFO"), 0x22 << 8)
+    m.idle(10)
+    assert m.frame([0xBB, 0xCC]) == [0x22, 0x00]
+    m.idle(10)
+    assert [w & 0xFF for w in m.rx] == [0xAA, 0xBB, 0xCC]
+
+
+def test_spi_periph_random_frames():
+    # random frame lengths, CS_N gaps (down to 1 cycle), CS_N-to-SCK leads and speeds from
+    # the limit (half = 8) up; each frame's replies are queued just before it
+    import random
+    rng = random.Random(5)
+    for half in (8, 9, 12, 20):
+        c = spi_periph_chip()
+        m = SpiController(c, half, lead=rng.randrange(1, 20))
+        m.idle(rng.randrange(1, 30))
+        sent = []
+        for _ in range(8):
+            data = [rng.randrange(256) for _ in range(rng.randrange(1, 4))]
+            replies = [rng.randrange(256) for _ in data]
+            for r in replies:                      # the FIFO holds 4: queue them as we go
+                c.write_reg(R.eng(0, "TXFIFO"), r << 8)
+            assert m.frame(data) == replies
+            sent += data
+            m.idle(rng.randrange(1, 30))
+        assert [w & 0xFF for w in m.rx] == sent
+
+
+def test_spi_periph_too_fast_fails():
+    # half = 6 (fclk / 12) is beyond the limit: the checks above are not vacuous
+    c = spi_periph_chip([0xA5, 0x3C])
+    m = SpiController(c, 6)
+    m.idle(10)
+    got = m.frame([0x12, 0x34])
+    m.idle(10)
+    assert got != [0xA5, 0x3C] or [w & 0xFF for w in m.rx] != [0x12, 0x34]

@@ -180,6 +180,7 @@ program's clkdiv.
 | `uart_tx.pex` | TX = side-set + OUT pin. 4 ticks per bit, so CLKDIV = fclk / (4 · baud). One byte per TX word. |
 | `uart_rx.pex` | RX = IN pin + jmp_pin (G8 in `.config`). 8 ticks per bit, so CLKDIV = fclk / (8 · baud). Each RX word holds a byte in bits [15:8]. A framing error raises IRQ 0. |
 | `spi_ctrl_m0.pex` | SCK = side-set, MOSI = OUT, MISO = IN. Mode 0, MSB first, 4 ticks per SCK, `.period 4`. TX word = byte << 8; RX byte in bits [7:0]. |
+| `spi_periph_m0.pex` | SPI peripheral, mode 0: MOSI = G8, SCK = G9, CS_N = G10 (inputs), MISO = G13. CLKDIV 1; f_sck <= fclk / 16. RX byte in bits [7:0]; reply words = byte << 8, queued before their byte (else 0x00). Any number of bytes per frame. |
 | `i2c_write.pex` | SDA = G0, SCL = G1, both open-drain. START, address, data, STOP; clock stretching via `wait 1 pin 1`; ACK check via `jmpf pin`. A NACK raises IRQ 0. TX words = byte << 8. |
 
 `tests/test_e2e.py` runs all four on the model: UART TX decoded from the pin waveform at the

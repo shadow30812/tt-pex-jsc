@@ -6,6 +6,8 @@ SPI bridge, sends bytes through the TX FIFO, and checks them with an independent
 receiver (cocotbext-uart).
 test_spi_controller: runs sw/firmware/spi_ctrl_m0 on engine 1 against an independent SPI
 target (cocotbext-spi), with chip select from the host GPIO.
+test_spi_peripheral: runs sw/firmware/spi_periph_m0 on engine 0 as an SPI peripheral, clocked
+by an independent SPI controller (cocotbext-spi SpiMaster), both directions, 3 frames.
 test_i2c_write: runs sw/firmware/i2c_write on engine 0 against an independent I2C target
 (cocotbext-i2c) on an open-drain bus modelled in tb.v; checks ACK and NACK.
 Both use only the pins, so they work at gate level."""
@@ -50,6 +52,8 @@ async def reset(dut):
     cocotb.start_soon(Clock(dut.clk, CLK_NS, unit="ns").start())
     dut.ena.value = 1
     dut.ui_hi.value = 0
+    dut.g9.value = 0
+    dut.g10.value = 0
     dut.g8.value = 0
     dut.uio_drv.value = 0xFF
     dut.sda_dev.value = 1
@@ -140,6 +144,46 @@ async def test_spi_controller(dut):
     dut._log.info(f"SPI sent {[hex(b) for b in msg]}, received {[hex(b) for b in got]}")
     assert got == [0] + msg[:-1]
     assert await target.get_contents() == msg[-1]
+
+
+# spi_periph_m0 (sw/firmware/spi_periph_m0.pex, built by pexasm), engine 0, as an SPI
+# peripheral: MOSI = G8, SCK = G9, CS_N = G10 driven by an external controller, MISO = G13
+SPI_PERIPH_M0 = [0x7027, 0x208A, 0x50C0, 0x6017, 0x1082, 0xD088, 0x2089, 0x10C2, 0x3001,
+                 0xD0C0, 0x4061, 0x0090, 0x50C0, 0x7027, 0x2009, 0x6017, 0x2009, 0x6017,
+                 0x2089, 0x0008]
+SPI_PERIPH_CFG = {"WRAP": 0x014F, "EXECCTRL": 0x0140, "SHIFTCTRL": 0x0188, "PINCTRL0": 0x05A8,
+                  "CLKDIV_INT": 1}
+SPI_PERIPH_SCK = 2_000_000       # f_clk / 20; the firmware's limit is f_clk / 16
+
+
+@cocotb.test()
+async def test_spi_peripheral(dut):
+    from cocotbext.spi import SpiMaster
+    await reset(dut)
+    pex = Pex(dut)
+    dut.g10.value = 1                                 # CS_N idle high before the engine runs
+    ctrl = SpiMaster(SpiBus(dut, sclk_name="g9", mosi_name="g8", miso_name="g13", cs_name="g10"),
+                     SpiConfig(word_width=8, sclk_freq=SPI_PERIPH_SCK, cpol=False, cpha=False,
+                               msb_first=True, cs_active_low=True))
+    e = 0
+    await pex.load(e, SPI_PERIPH_M0)
+    await pex.configure(e, SPI_PERIPH_CFG)
+    await pex.enable(1 << e)
+    await pex.run(e)
+    await pex.set_owner(TX_PIN, 2 + e)                # MISO = G13
+
+    frames = [[0x12, 0x34, 0x56], [0xA5], [0x00, 0xFF, 0x81, 0x7E]]
+    replies = [[0xC3, 0x3C, 0x99], [0x5A], [0xFF, 0x00, 0x18, 0xE7]]
+    for data, reply in zip(frames, replies):
+        await pex.push(e, [b << 8 for b in reply])    # the reply, queued before the frame
+        await ctrl.write(data, burst=True)            # one chip-select frame
+        got = list(await ctrl.read(len(data)))
+        _, words = await pex.pop(e, len(data))
+        received = [w & 0xFF for w in words]
+        dut._log.info(f"SPI peripheral: controller sent {[hex(b) for b in data]}, engine "
+                      f"received {[hex(b) for b in received]}, controller got {[hex(b) for b in got]}")
+        assert received == data, "MOSI bytes at the engine"
+        assert got == reply, "MISO bytes at the controller"
 
 
 # i2c_write (sw/firmware/i2c_write.pex, built by pexasm), engine 0:

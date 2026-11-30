@@ -36,8 +36,13 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 7. [ ] SRAM IMEM (page 08). Watch run 46399120782; if green (gds, precheck, gl_test), merge `sram-gds` into `main` (that makes the SRAM the hardened build; FF stays selectable by leaving out `PEX_SRAM`). If it fails, read `GDS_logs` (`runs/wokwi/45-openroad-detailedrouting/*.drc`, `56-openroad-stapostpnr/summary.rpt`, `*/max.rpt`). **Keep `IMEM_IMPL="FF"` building and tested at all times**; if
    the SRAM misbehaves, switch back with one parameter.
 8. [ ] Submit ([checklist](#submission-checklist)).
-9. Stretch 1 (only after 1–8): more firmware (SPI peripheral, I2C target, UART RX on the
-   chip), 4 engines if area allows.
+9. Stretch 1: more firmware, 4 engines if area allows. Firmware does not change the chip, so
+   it runs alongside 3–8.
+   - [x] SPI peripheral (`sw/firmware/spi_periph_m0.pex`): model tests and chip test
+     `test_spi_peripheral` pass, FF and SRAM ([05](05_verification.md#l4-spi-peripheral-clocked-by-an-independent-controller-stretch-1)).
+   - [x] UART RX on the chip: runs in `test_pairs.uart_full`.
+   - [ ] I2C target (next).
+   - [ ] 4 engines: wait for the SRAM build's area numbers.
 
 ---
 

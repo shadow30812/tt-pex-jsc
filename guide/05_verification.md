@@ -102,6 +102,39 @@ engine's RX FIFO gets the echo). It passed on the first run at 3.125 MHz SCK.
 The bench needed G8 as its own 1-bit reg so a bus model can drive it: `tb.v` now has `g8` and
 `ui_hi[7:4]`.
 
+## L4: SPI peripheral, clocked by an independent controller (stretch 1)
+
+`sw/firmware/spi_periph_m0.pex` makes an engine an SPI **peripheral** (target): mode 0, MSB
+first, 8-bit bytes, any number of bytes per chip-select frame. The external controller drives
+SCK (G9), CS_N (G10) and MOSI (G8); the engine drives MISO (G13). Received bytes go to the RX
+FIFO; the host queues reply bytes in the TX FIFO ahead of time, and an empty FIFO sends 0x00.
+
+How it works, and the three problems the model tests found while writing it:
+
+- **MISO without losing the byte.** The engine shows the next bit with `mov pins, ::osr`
+  (OSR bit-reversed, so OSR[15] lands on the single OUT pin) and only shifts OSR after the
+  rising edge (`out null, 1`). So the next reply byte can be loaded and shown before the
+  controller has decided whether another byte follows, and kept for the next frame if not.
+- **Frame end between bytes.** An engine `wait` sees one pin, but between bytes it must
+  notice either SCK rising or CS_N rising. It waits for SCK with a timer timeout (WAIT with
+  the timer running retires with FLAG = 1 when the timer expires, isa.md 5.4) and checks CS_N
+  on each timeout. The first version checked CS_N once, right after the last falling edge,
+  and missed a CS_N that rose a few cycles later: every later reply moved one byte.
+- **The timer must stop.** Left running, the timeout fired inside a later bit's `wait` at
+  slow SCK. `tmr stop` after the edge fixed it.
+
+Speed limit, measured on the model by sweeping SCK half period, CS_N-to-SCK lead and the gap
+between frames (290 combinations each): SCK high and low each need at least 8 cycles
+(f_sck <= f_clk / 16, 2.5 MHz at 40 MHz). 7 cycles fails for some phases, 6 always.
+`test_spi_periph_too_fast_fails` keeps that check honest.
+
+Tests: `sw/tests/test_e2e.py -k spi_periph` (model: three speeds, random frames with 1-cycle
+gaps, late replies, the too-fast case) and `test_spi_peripheral` in `test/test.py` (chip, FF
+and SRAM builds: `cocotbext-spi`'s `SpiMaster` at 2 MHz sends 3 frames of 1 to 4 bytes; the
+engine's RX FIFO must hold the MOSI bytes and the controller must read the queued replies).
+It passed on the chip on the first run. `tb.v` gained 1-bit regs `g9` and `g10` (ORed into
+`ui_in`) so a bus model can drive them.
+
 ## L4: I2C write against an independent target
 
 `test_i2c_write` runs `sw/firmware/i2c_write` on engine 0 with SDA on G0 and SCL on G1, both
