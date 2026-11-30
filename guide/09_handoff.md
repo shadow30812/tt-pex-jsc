@@ -8,7 +8,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 
 ## State right now
 
-*Last updated 2026-11-30 ~20:30 local: host-bridge fifo_rx bug fixed (2c1806d); SRAM run 2 met timing, one trapped net fixed, run 3 (46428739001) building; lockstep volume running from a frozen worktree; stretch-2 line codec specified, modelled and tested (07ef3a2), RTL next.*
+*Last updated 2026-11-30 ~21:30 local: stretch-2 line codec RTL done behind `HAS_CODEC` (default 0, core build unchanged): USB low-speed TX + RX pass on the chip against reference USB code, codec lockstep clean; F-CRC w32 reached step 12 without a counterexample; SRAM run 3 (46428739001) building; lockstep volume running from a frozen worktree.*
 
 | Area | State | Evidence |
 |---|---|---|
@@ -16,11 +16,11 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 | RTL (`src/`) | Complete for the core tier: 2 engines, host SPI, pins, CRC, IRQ, barrier, debug | lint clean, Yosys no latches |
 | Unit tests (`test/unit`) | 7/7 groups pass | [02](02_blocks.md#reproduce) |
 | Chip tests (`test/test.py`) | UART TX (engine 0) decoded by `cocotbext-uart`; SPI controller (engine 1) against `cocotbext-spi`; I2C write (engine 0, open-drain bus in `tb.v`) against `cocotbext-i2c`, ACK and NACK; **SPI peripheral** (engine 0) clocked by `cocotbext-spi` SpiMaster; **I2C target** (engine 1) driven by `cocotbext-i2c` I2cMaster, incl. repeated START and clock stretching | [03](03_engine.md#reproduce), [05](05_verification.md) |
-| Golden model `sw/pexsim`, assembler `sw/pexasm`, 4 firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 328 model tests pass | `cd sw && ../pex/bin/python -m pytest -q tests` |
+| Golden model `sw/pexsim`, assembler `sw/pexasm`, firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 362 model tests pass (incl. 19 codec) | `cd sw && ../pex/bin/python -m pytest -q tests` |
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
 | Random lockstep RTL vs model (`test/lockstep`) | Clean on 20 fresh seeds + regressions, with host halt/reload/restart recovery. Found 1 RTL bug (shift-count overflow), 1 spec gap (w1s timing, RTL changed), 3 bench issues; regressions 7, 113, 201 | [05](05_verification.md#what-lockstep-has-found-so-far) |
 | Hardening (GitHub Actions `gds`) | 20 ns: setup fails slow corner (WNS −1.40 ns). 25 ns, FF IMEM 64 words: timing clean but routing pushes the job past GitHub's 6 h limit. Experiments, 2026-11-30: **`exp-imem32` (FF, `IMEM_DEPTH` 32) is GREEN** (run 46358146502, 3 h 53 min: gds, precheck, gl_test pass; only `viewer` failed because GitHub Pages was not enabled; Pages enabled 2026-11-30, source "GitHub Actions", site https://shadow30812.github.io/tt-pex-jsc/). Not merged: 32 words changes the spec (jmp targets reach 63) and lockstep assumes 64, so its `pex` CI fails; all 4 firmware programs fit (largest 24 words). Keep it as the emergency fallback. `exp-density` (`PL_TARGET_DENSITY_PCT` 50) failed on fast-corner hold after 3 h 47 min | `gh run list --repo shadow30812/tt-pex-jsc --workflow gds` |
-| Formal (`formal/`) | Proven by k-induction, in CI (`formal/run.sh`, ~1 min): FIFO, pins, divider, **F-RST-1** (no pad driven until PIN_OWNER, real csr + pins), **F-SPI-1..4** (host bridge acts only on complete words of well-formed frames, with right address/data), **F-ISS-1..2** (issue timing of a real engine, all inputs free). Each mutation-tested. **F-CRC-1** (CRC vs long-division spec, presets 0–5 + free 32-bit config, messages ≤ 24 bits, BMC depth 30) runs by hand (`sby -f crc.sby`, ~20 min per task) | [07](07_formal.md) |
+| Formal (`formal/`) | Proven by k-induction, in CI (`formal/run.sh`, ~1 min): FIFO, pins, divider, **F-RST-1** (no pad driven until PIN_OWNER, real csr + pins), **F-SPI-1..4** (host bridge acts only on complete words of well-formed frames, with right address/data), **F-ISS-1..2** (issue timing of a real engine, all inputs free). Each mutation-tested. **F-CRC-1** (CRC vs long-division spec, BMC, by hand: `sby -f crc.sby`): presets 0, 1, 2, 4, 5 messages ≤ 24 bits (depth 30), preset 3 ≤ 16 bits, free 32-bit config ≤ 10 bits no counterexample through step 12 (solver did not finish in 1 h) | [07](07_formal.md) |
 | SRAM IMEM | RTL on `main` (FF default), tested in CI with the IHP model. **Hardening on branch `sram-gds`**: two `RM_IHPSG13_1P_64x16_c2` at (452.96, 3.78) and (992.48, 3.78), FS, power by the `Project.ExtendPowerStripes` plugin (TinyTapeout/ttihp-cmos5l-sram-example). First run 46371347055 finished in **2 h 45 min** (vs 4.5–6 h for FF): LVS and antenna pass, IR drop 0.01 %, all power shapes connected; failed on (a) 4 Metal4 shorts, signal wires in the narrow gaps beside the macro's VDD!/VSS! columns (the macro blocks Metal3 fully, Metal4 only partly), and (b) setup −0.64 ns in the slow corner only, 40 paths from the engine-0 SRAM read (clk→DOUT 5.29 ns) through decode. Fix (commit e1031b0): `ROUTING_OBSTRUCTIONS` Metal4 over both macros, `CLOCK_PERIOD` 27 (37 MHz, `clock_hz` 37000000). Run 2 (46399120782): timing met at 37 MHz (+0.70 ns slow corner), 4 Metal3 shorts from one net trapped in the unused cell row under macro 0 (guide 08). Fix (8caaa6e): obstruct Metal1–4 from y = 0 under both macros. **Run 3 46428739001 started ~19:00 local.** `sram-gds` has `main` merged in (pair and reset tests) | [08](08_sram.md) |
 
 ## What to do next (in order)
@@ -54,11 +54,16 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
      (`in/out codec`, `codec hunt|rxoff|eop|line`, events `txidle`..`rxbyte`), model tests
      `sw/tests/test_codec.py` against USB low-speed, Manchester and CAN-style references
      (mutation-checked).
-   - [ ] RTL `src/pex_codec.v` behind `HAS_CODEC`, chip test with a USB low-speed reference.
+   - [x] RTL `src/pex_codec.v` behind `HAS_CODEC` (`make CODEC=yes`, `PEX_CODEC=1` for
+     lockstep), chip test `test_usb_ls` (TX decoded by the reference USB decoder, RX from a
+     reference waveform), codec lockstep comparing 27 codec registers every cycle; in CI.
+     Found 1 RTL bug on the way (a blocked `out codec` corrupted the TX buffer) ([10](10_codec.md)).
+   - [ ] Decide whether the codec goes on the chip: +~2,460 generic cells per engine; needs
+     the SRAM build's area. If yes, add `pex_codec.v` to `info.yaml` and define `PEX_CODEC`.
    - [ ] USB low-speed device firmware (packet layer; the SPI host does enumeration logic,
      the engine NAKs until data is loaded).
-   - Not built: 10BASE-T (10 Mb/s Manchester needs ≥ 2 samples per half bit, i.e. ≥ 40 MHz
-     with no margin, plus analog link pulses and a transformer); written up in guide 03.
+   - Not built: 10BASE-T and USB full speed (sampling, host-link throughput, analog; reasons in
+     [10](10_codec.md#ethernet-and-usb-what-is-in-reach)).
 
 ---
 

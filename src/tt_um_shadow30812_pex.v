@@ -16,12 +16,19 @@
 `else
   `define PEX_IMEM_IMPL "FF"
 `endif
+// Line codec (isa.md 13): not built by default; define PEX_CODEC to add pex_codec to every engine.
+`ifdef PEX_CODEC
+  `define PEX_HAS_CODEC 1
+`else
+  `define PEX_HAS_CODEC 0
+`endif
 
 module tt_um_shadow30812_pex #(
     parameter N_ENG      = 2,
     parameter IMEM_DEPTH = 64,
     parameter IMEM_IMPL  = `PEX_IMEM_IMPL,
-    parameter FIFO_DEPTH = 4
+    parameter FIFO_DEPTH = 4,
+    parameter HAS_CODEC  = `PEX_HAS_CODEC
 ) (
     input  wire [7:0] ui_in,
     output wire [7:0] uo_out,
@@ -86,6 +93,9 @@ module tt_um_shadow30812_pex #(
   wire [N_ENG*16-1:0] ex_PC_rd, ex_X_rd, ex_Y_rd, ex_ISR_rd, ex_OSR_rd, ex_DBG_rd;
   wire [N_ENG*16-1:0] ex_FIFO_STAT_rd, ex_CRC_CFG_rd, ex_CRC_POLY_LO_rd, ex_CRC_POLY_HI_rd;
   wire [N_ENG*16-1:0] ex_CRC_RESID_LO_rd, ex_CRC_RESID_HI_rd, ex_CRC_RESULT_rd;
+  wire [N_ENG-1:0] ex_CDC_CTRL_we, ex_CDC_BITP_we, ex_CDC_PINS_we, ex_CDC_SYNC_we, ex_CDC_SMASK_we;
+  wire [N_ENG*16-1:0] ex_CDC_CTRL_rd, ex_CDC_BITP_rd, ex_CDC_PINS_rd, ex_CDC_SYNC_rd;
+  wire [N_ENG*16-1:0] ex_CDC_SMASK_rd, ex_CDC_STAT_rd;
 
   pex_csr #(.N_ENG(N_ENG)) u_csr (
       .clk(clk), .rst(rst),
@@ -119,13 +129,13 @@ module tt_um_shadow30812_pex #(
       .ex_TXFIFO_rd({N_ENG{16'd0}}), .ex_TXFIFO_we(ex_TXFIFO_we), .ex_TXFIFO_re(),
       .ex_RXFIFO_rd(rxfifo_rd), .ex_RXFIFO_we(), .ex_RXFIFO_re(ex_RXFIFO_re),
       .ex_FIFO_STAT_rd(ex_FIFO_STAT_rd), .ex_FIFO_STAT_we(), .ex_FIFO_STAT_re(),
-      // line codec registers (isa.md 13.1): not built (HAS_CODEC = 0), read 0
-      .ex_CDC_CTRL_rd({N_ENG{16'd0}}), .ex_CDC_CTRL_we(), .ex_CDC_CTRL_re(),
-      .ex_CDC_BITP_rd({N_ENG{16'd0}}), .ex_CDC_BITP_we(), .ex_CDC_BITP_re(),
-      .ex_CDC_PINS_rd({N_ENG{16'd0}}), .ex_CDC_PINS_we(), .ex_CDC_PINS_re(),
-      .ex_CDC_SYNC_rd({N_ENG{16'd0}}), .ex_CDC_SYNC_we(), .ex_CDC_SYNC_re(),
-      .ex_CDC_SMASK_rd({N_ENG{16'd0}}), .ex_CDC_SMASK_we(), .ex_CDC_SMASK_re(),
-      .ex_CDC_STAT_rd({N_ENG{16'd0}}), .ex_CDC_STAT_we(), .ex_CDC_STAT_re(),
+      // line codec registers (isa.md 13.1): storage in pex_codec, read 0 when not built
+      .ex_CDC_CTRL_rd(ex_CDC_CTRL_rd), .ex_CDC_CTRL_we(ex_CDC_CTRL_we), .ex_CDC_CTRL_re(),
+      .ex_CDC_BITP_rd(ex_CDC_BITP_rd), .ex_CDC_BITP_we(ex_CDC_BITP_we), .ex_CDC_BITP_re(),
+      .ex_CDC_PINS_rd(ex_CDC_PINS_rd), .ex_CDC_PINS_we(ex_CDC_PINS_we), .ex_CDC_PINS_re(),
+      .ex_CDC_SYNC_rd(ex_CDC_SYNC_rd), .ex_CDC_SYNC_we(ex_CDC_SYNC_we), .ex_CDC_SYNC_re(),
+      .ex_CDC_SMASK_rd(ex_CDC_SMASK_rd), .ex_CDC_SMASK_we(ex_CDC_SMASK_we), .ex_CDC_SMASK_re(),
+      .ex_CDC_STAT_rd(ex_CDC_STAT_rd), .ex_CDC_STAT_we(), .ex_CDC_STAT_re(),
       .ex_CRC_CFG_rd(ex_CRC_CFG_rd), .ex_CRC_CFG_we(ex_CRC_CFG_we), .ex_CRC_CFG_re(),
       .ex_CRC_POLY_LO_rd(ex_CRC_POLY_LO_rd), .ex_CRC_POLY_LO_we(ex_CRC_POLY_LO_we), .ex_CRC_POLY_LO_re(),
       .ex_CRC_POLY_HI_rd(ex_CRC_POLY_HI_rd), .ex_CRC_POLY_HI_we(ex_CRC_POLY_HI_we), .ex_CRC_POLY_HI_re(),
@@ -182,7 +192,7 @@ module tt_um_shadow30812_pex #(
     localparam integer NX = (e + 1) % N_ENG;              // chain target
     localparam integer PV = (e + N_ENG - 1) % N_ENG;      // chain source
     pex_engine #(.ENG(e), .IMEM_DEPTH(IMEM_DEPTH), .IMEM_IMPL(IMEM_IMPL),
-                 .FIFO_DEPTH(FIFO_DEPTH), .HAS_CRC(1)) u_eng (
+                 .FIFO_DEPTH(FIFO_DEPTH), .HAS_CRC(1), .HAS_CODEC(HAS_CODEC)) u_eng (
         .clk(clk), .rst(rst),
         .en(en_v[e]), .restart(p_CTRL_restart[e]), .div_restart(p_CTRL_div_restart),
         .cfg_clkdiv_int(e_CLKDIV_INT[16*e +: 16]), .cfg_clkdiv_frac(e_CLKDIV_FRAC[16*e +: 16]),
@@ -199,6 +209,12 @@ module tt_um_shadow30812_pex #(
         .h_crc_cfg_we(ex_CRC_CFG_we[e]), .h_crc_poly_lo_we(ex_CRC_POLY_LO_we[e]),
         .h_crc_poly_hi_we(ex_CRC_POLY_HI_we[e]), .h_crc_resid_lo_we(ex_CRC_RESID_LO_we[e]),
         .h_crc_resid_hi_we(ex_CRC_RESID_HI_we[e]),
+        .h_cdc_ctrl_we(ex_CDC_CTRL_we[e]), .h_cdc_bitp_we(ex_CDC_BITP_we[e]),
+        .h_cdc_pins_we(ex_CDC_PINS_we[e]), .h_cdc_sync_we(ex_CDC_SYNC_we[e]),
+        .h_cdc_smask_we(ex_CDC_SMASK_we[e]),
+        .h_cdc_ctrl_rd(ex_CDC_CTRL_rd[16*e +: 16]), .h_cdc_bitp_rd(ex_CDC_BITP_rd[16*e +: 16]),
+        .h_cdc_pins_rd(ex_CDC_PINS_rd[16*e +: 16]), .h_cdc_sync_rd(ex_CDC_SYNC_rd[16*e +: 16]),
+        .h_cdc_smask_rd(ex_CDC_SMASK_rd[16*e +: 16]), .h_cdc_stat_rd(ex_CDC_STAT_rd[16*e +: 16]),
         .h_clr_bkpt(x_STATUS_we & reg_wdata[4 + e]), .h_clr_trap(x_STATUS_we & reg_wdata[8 + e]),
         .h_pc_rd(ex_PC_rd[16*e +: 16]), .h_x_rd(ex_X_rd[16*e +: 16]), .h_y_rd(ex_Y_rd[16*e +: 16]),
         .h_isr_rd(ex_ISR_rd[16*e +: 16]), .h_osr_rd(ex_OSR_rd[16*e +: 16]),

@@ -26,6 +26,7 @@ Carrying on without help? Read [09 Handoff](09_handoff.md) first.
 | [06 Hardening](06_hardening.md) | LibreLane via CI, run history, area and timing, gate-level test | FF 32-word build green; SRAM 64-word build in progress |
 | [07 Formal](07_formal.md) | BMC vs k-induction, invariants, cover and mutation checks; FIFO, pins and divider proofs | done (blocks) |
 | [08 SRAM](08_sram.md) | IHP SRAM macro behind the IMEM wrapper, flip-flop fallback | RTL + simulation done; hardening next |
+| [10 Line codec](10_codec.md) | Stretch 2: line codes, clock recovery, bit stuffing, USB low speed on the chip; why 10BASE-T and USB full speed are out of reach; which protocols PEX can run | RTL + tests done, not in the hardened build (`HAS_CODEC = 0`) |
 | [09 Handoff](09_handoff.md) | **Start here if carrying on alone**: current state, next steps, recipes (lockstep mismatch, adding a protocol, changing the ISA by hand, hardening failures, SRAM fallback), submission checklist | kept current after every step |
 
 ## Results so far
@@ -44,6 +45,7 @@ Every number here is produced by a command in the linked page.
 | Random lockstep RTL vs model | ~100 seeds run; 1 RTL bug (16-bit shift-count overflow) and 1 spec gap (w1s timing) fixed; with host halt/reload/restart recovery, 20 fresh seeds + regressions clean, every opcode class retiring | [05](05_verification.md#reproduce) |
 | First green hardening (FF IMEM, 32 words, 25 ns) | std-cell area 510 487 µm² (42.3 % of 8x4), setup WNS +3.15 ns slow corner, hold +0.11 ns, 8.3 mW, DRC/antenna 0, LVS pass, gate-level test pass | [06](06_hardening.md#the-green-build-in-numbers-exp-imem32-finalmetricsjson) |
 | Generic synthesis size | 24,839 cells (core build, before IHP mapping) | [03](03_engine.md#size) |
+| Line codec (stretch 2, `PEX_CODEC` build) | USB low-speed packet sent on the chip and decoded by a reference USB decoder, and received from a reference waveform; codec lockstep against the model on 27 codec state registers every cycle; +2,460 cells per engine | [10](10_codec.md#tests) |
 
 ## Where things are
 
@@ -62,5 +64,6 @@ env.sh     . ./env.sh  sets up PATH and the Python env
 The plan is `PEX Practical Plan.html` (one folder up from the repo). Phases, in order, with the
 rule that nothing in a later tier starts before the earlier one is verified and hardened:
 core (2 engines, UART/SPI/I2C, tests, green GDS) → SRAM swap → stretch 1 (4 engines, SPI
-peripheral and I2C target firmware) → stretch 2 (line codec, USB) as documented future work.
+peripheral and I2C target firmware) → stretch 2 (line codec, USB; RTL and tests done behind
+`HAS_CODEC`, page 10).
 Each page ends with a "Next" section saying exactly what comes after it.

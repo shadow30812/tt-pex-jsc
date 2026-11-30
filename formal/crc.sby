@@ -3,6 +3,7 @@
 # check is not vacuous. Run from this directory: sby -f crc.sby
 # Bounds: messages up to 24 bits, depth 30, except p3 (CRC-15) and w32, which do not finish
 # that in an hour on a laptop: p3 messages up to 16 bits, depth 22; w32 up to 10 bits, depth 14.
+# w32 reached step 12 (no counterexample) before the hour ran out (2026-11-30).
 [tasks]
 p0 prv deep
 p1 prv deep

@@ -395,3 +395,78 @@ async def test_i2c_write(dut):
     await i2c_transfer(dut, pex, (TARGET + 1) << 1, 0x77)   # nobody at this address
     assert target.written == [0x5A], "nothing written to a different address"
     assert (await pex.read(0x05)) & 1 == 1, "NACK raises IRQ flag 0"
+
+
+@cocotb.test()
+async def test_usb_ls(dut):
+    """Line codec build only (make CODEC=yes; skipped when the codec is not built).
+
+    USB low speed at 40 MHz (26.6875 cycles per bit, CDC_BITP 0x01AB): engine 0 runs
+    TX_PROG on G0/G1 (D+/D-) and the wire is decoded by the reference USB decoder; engine 1
+    runs RX_ONCE on G2/G3 against a reference waveform the bench drives. References and
+    programs are those of sw/tests/test_codec.py (written from USB 2.0 section 7.1)."""
+    import sys
+    from cocotb.triggers import ReadOnly, RisingEdge
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in ("../sw", "../sw/tests"):
+        sys.path.insert(0, os.path.join(here, p))
+    import test_codec as U
+
+    await reset(dut)
+    pex = Pex(dut)
+    await pex.ewrite(0, "CDC_CTRL", 1)
+    built = await pex.eread(0, "CDC_CTRL")
+    await pex.ewrite(0, "CDC_CTRL", 0)
+    if not built:
+        dut._log.info("line codec not built (HAS_CODEC = 0): skipped")
+        return
+
+    period = 0x01AB / 16
+    pkt = bytes([U.SYNC, 0xC3, 0xFF, 0x7E])            # SYNC, DATA0 PID, a stuffed run of ones
+    for e, prog, pin in ((0, U.TX_PROG, 0), (1, U.RX_ONCE, 2)):
+        await pex.load(e, prog)
+        await pex.configure(e, {"SHIFTCTRL": U.SHIFT_R, "CDC_CTRL": U.USB_CTRL, "CDC_BITP": 0x01AB,
+                                "CDC_PINS": pin, "CDC_SYNC": 0x8000, "CDC_SMASK": 0xFF00})
+    await pex.set_owner(0, 2)                          # D+ and D- of the transmitter: engine 0
+    await pex.set_owner(1, 2)
+    await pex.push(0, list(pkt))                       # the whole packet fits the TX FIFO
+    await pex.enable(0b0011)
+    await pex.run(1)
+
+    # receiver: the reference waveform on G2 (D+) / G3 (D-); idle J = D- high
+    wave_in = U.usb_wave(U.usb_symbols(pkt), period)
+
+    async def drive():
+        for dp, dm in wave_in + [U.LS["J"]] * 8:
+            await RisingEdge(dut.clk)
+            dut.uio_drv.value = 0xF3 | dp << 2 | dm << 3
+    dut.uio_drv.value = 0xF3 | 1 << 3
+    await ClockCycles(dut.clk, 20)
+    cocotb.start_soon(drive())
+
+    # transmitter: sample the pads every cycle
+    wave = []
+
+    async def capture():
+        while True:
+            await RisingEdge(dut.clk)
+            await ReadOnly()
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            wave.append((out & 1 if oe & 1 else 0, (out >> 1) & 1 if (oe >> 1) & 1 else 1))
+    cocotb.start_soon(capture())
+    await pex.run(0)
+
+    for _ in range(200):
+        if (await pex.read(R.IRQ_FLAGS)) & 3 == 3:
+            break
+    else:
+        raise AssertionError("no end-of-packet IRQs")
+    data, eop = U.usb_decode(wave, period)
+    dut._log.info(f"USB TX on the wire: {data.hex() if data else data}, EOP {eop}")
+    assert data == pkt and eop
+    _, _, words = await pex.spi.fifo_rx(1, 3)
+    got = bytes(w >> 8 for w in words)
+    dut._log.info(f"USB RX into the FIFO: {got.hex()}")
+    assert got == pkt[1:]
+    stat = await pex.eread(1, "CDC_STAT")
+    assert stat >> 13 & 7 == 0, f"receiver error bits, CDC_STAT {stat:#06x}"

@@ -45,7 +45,9 @@ How `test/lockstep/lockstep.py` does it:
    restart and program reload (the plan's reset-reload test) under lockstep too.
 6. At the end it logs `COVERAGE`: retirements per opcode. Without recovery, some seeds retired
    only 7 instructions; with it, 2,500–6,000 per seed, and every opcode class except CODEC
-   (which always traps in this build) retires across a handful of seeds.
+   (which traps unless the codec is built) retires across a handful of seeds. With
+   `PEX_CODEC=1` the bench builds the codec, adds codec instructions and links, and also
+   compares the codec's state every cycle (page [10](10_codec.md#tests)).
 
 Because the bench reads RTL internals, it only runs on RTL, never at gate level.
 

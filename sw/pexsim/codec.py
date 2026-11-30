@@ -126,9 +126,9 @@ class Codec:
     # ------------------------------------------------------------------ one cycle
     def count(self, bit, run, last):
         if self.stuff_equal:
-            run = run + 1 if (run != 0 and bit == last) else 1
+            run = min(run + 1, 15) if (run != 0 and bit == last) else 1
         else:
-            run = run + 1 if bit else 0
+            run = min(run + 1, 15) if bit else 0
         return run, bit
 
     def clock(self, pins):

@@ -558,7 +558,8 @@ if mid and Manchester and eop == 0: output level md   # second half of a bit
 
 `count(bit)` updates the stuffing run: with `stuff_equal` = 0, `run = bit ? run + 1 : 0`;
 with `stuff_equal` = 1, `run = (run != 0 and bit == last) ? run + 1 : 1`. Then
-`last = bit`. N = stuff_n − 1 + 1. A stuff bit counts as a data bit in this sense, so it
+`last = bit`. `run + 1` saturates at 15 (a 4-bit counter; after a stuff error the received
+run can pass N). N = stuff_n − 1 + 1. A stuff bit counts as a data bit in this sense, so it
 restarts the run (`run` becomes 0, or 1 for `stuff_equal`).
 
 `send(bit)` encodes `d = bit ^ inv` and sets the output: NRZ, level d; NRZI, `lvl = d ? lvl
