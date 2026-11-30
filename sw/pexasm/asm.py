@@ -65,9 +65,11 @@ def evaluate(text, names):
 JMP_COND = {"": (0, 0), "!x": (0, 1), "x--": (0, 2), "y--": (0, 3),
             "!y": (1, 0), "x!=y": (1, 1), "pin": (1, 2), "flag": (1, 3)}
 WAIT_SRC = {"gpio": 0, "pin": 1, "irq": 2, "event": 3}
-WAIT_EVENT = {"timer": 0, "txempty": 1, "change": 2}
-IN_SRC = {"pins": 0, "x": 1, "y": 2, "null": 3, "tstamp": 5, "isr": 6, "osr": 7}
-OUT_DST = {"pins": 0, "x": 1, "y": 2, "null": 3, "pindirs": 5, "pc": 6, "isr": 7}
+WAIT_EVENT = {"timer": 0, "txempty": 1, "change": 2,
+              # codec (isa.md 13.6); they trap on a chip built without it
+              "txidle": 3, "rxactive": 4, "rxend": 5, "rxerr": 6, "se0": 7, "rxbyte": 8}
+IN_SRC = {"pins": 0, "x": 1, "y": 2, "null": 3, "codec": 4, "tstamp": 5, "isr": 6, "osr": 7}
+OUT_DST = {"pins": 0, "x": 1, "y": 2, "null": 3, "codec": 4, "pindirs": 5, "pc": 6, "isr": 7}
 MOV_DST = {"pins": 0, "x": 1, "y": 2, "flag": 3, "pc": 4, "isr": 5, "osr": 6, "pindirs": 7}
 MOV_SRC = {"pins": 0, "x": 1, "y": 2, "null": 3, "status": 4, "crc": 5, "isr": 6, "osr": 7}
 SET_DST = {"pins": 0, "x": 1, "y": 2, "pindirs": 3, "flag": 4}
@@ -78,6 +80,8 @@ CRC_PRESET = {"usb5": 0, "crc5_usb": 0, "usb16": 1, "crc16_usb": 1, "ccitt": 2,
               "custom6": 6, "custom7": 7}
 IRQ_MODE = {"set": 0, "raise": 0, "clear": 1, "wait": 2, "take": 3}
 SYS_OP = {"nop": 0, "halt": 1, "bkpt": 2, "snap": 3}
+CODEC_OP = {"hunt": 0, "rxoff": 1, "eop": 2, "line": 3}
+CODEC_SYM = {"release": 0, "j": 1, "k": 2, "se0": 3}
 
 SHIFT_KEYS = {"push_thresh", "pull_thresh", "autopush", "autopull", "in_shift", "out_shift",
               "chain_out"}
@@ -85,7 +89,8 @@ PIN0_KEYS = {"in_base", "out_base", "out_count"}
 PIN1_KEYS = {"set_base", "set_count", "ss_base"}
 OTHER_KEYS = {"jmp_pin", "clkdiv", "clkdiv_int", "clkdiv_frac", "tmr_reload0", "tmr_reload1",
               "tmr_prescale"}
-CONFIG_KEYS = SHIFT_KEYS | PIN0_KEYS | PIN1_KEYS | OTHER_KEYS
+CODEC_KEYS = {"cdc_ctrl", "cdc_bitp", "cdc_pins", "cdc_sync", "cdc_smask"}   # raw, isa.md 13.1
+CONFIG_KEYS = SHIFT_KEYS | PIN0_KEYS | PIN1_KEYS | OTHER_KEYS | CODEC_KEYS
 
 # Instructions whose blocking is explicit in the source: implicit timing boundaries.
 def is_blocking(mn, toks):
@@ -296,7 +301,7 @@ def _encode(p, ins):
         if src not in WAIT_SRC:
             raise ValueError(f"unknown wait source '{t[1]}'")
         if src == "event":
-            idx = WAIT_EVENT[t[2].lower()] if t[2].lower() in WAIT_EVENT else val(t[2], 0, 2, "event")
+            idx = WAIT_EVENT[t[2].lower()] if t[2].lower() in WAIT_EVENT else val(t[2], 0, 8, "event")
         else:
             idx = val(t[2], 0, 7 if src == "irq" else 23, "wait index")
         return 2, pol << 7 | WAIT_SRC[src] << 5 | idx, None
@@ -405,6 +410,18 @@ def _encode(p, ins):
             nargs(2)
             return 0xD, 2 << 6 | val(t[1], 0, 63, "timer immediate"), None
         raise ValueError(f"unknown tmr operation '{sub}'")
+    if mn == "codec":
+        if not t or t[0].lower() not in CODEC_OP:
+            raise ValueError("codec expects hunt, rxoff, eop or line <symbol>")
+        cop = CODEC_OP[t[0].lower()]
+        if cop != 3:
+            nargs(1)
+            return 0xE, cop << 5, None
+        nargs(2)
+        sym = CODEC_SYM.get(t[1].lower())
+        if sym is None:
+            sym = val(t[1], 0, 3, "line symbol")
+        return 0xE, 3 << 5 | sym, None
     if mn in SYS_OP:
         nargs(0)
         end = ("end",) if mn in ("halt", "bkpt") else None
@@ -502,7 +519,7 @@ def _config(p, errors):
     if "clkdiv_frac" in p.cfg:
         cfg["CLKDIV_FRAC"] = get("clkdiv_frac", 0, 255)
         cfg.setdefault("CLKDIV_INT", 1)
-    for k in ("tmr_reload0", "tmr_reload1", "tmr_prescale"):
+    for k in ("tmr_reload0", "tmr_reload1", "tmr_prescale") + tuple(sorted(CODEC_KEYS)):
         if k in p.cfg:
             cfg[k.upper()] = get(k, 0, 0xFFFF)
     return cfg

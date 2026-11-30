@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = tt_um_shadow30812_pex.v pex_reset_sync.v pex_host_spi.v pex_csr.v pex_engine.v pex_imem.v pex_fifo.v pex_clkdiv.v pex_crc.v pex_pins.v sram_bb.v
+PROJECT_SOURCES = tt_um_shadow30812_pex.v pex_reset_sync.v pex_host_spi.v pex_csr.v pex_engine.v pex_imem.v pex_fifo.v pex_clkdiv.v pex_crc.v pex_pins.v pex_codec.v sram_bb.v
 
 ifneq ($(GATES),yes)
 
@@ -50,6 +50,12 @@ endif
 ifeq ($(GATES),yes)
 COMPILE_ARGS    += -DSIM
 VERILOG_SOURCES += $(SRAM_MODEL)
+endif
+
+# CODEC=yes: build the line codec into every engine (isa.md 13)
+ifeq ($(CODEC),yes)
+SIM_BUILD       := $(SIM_BUILD)_codec
+COMPILE_ARGS    += -DPEX_CODEC
 endif
 
 COMPILE_ARGS 		+= -I$(SRC_DIR)

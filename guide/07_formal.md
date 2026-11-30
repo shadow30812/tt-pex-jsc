@@ -71,8 +71,8 @@ Because the solver may choose any word at any time, this covers every word.
 | ID | Property | Mode | Result |
 |---|---|---|---|
 | F-FIFO-1 | level ≤ DEPTH | prove | holds, depths 2/4/8 |
-| F-FIFO-2 | level, full, empty match a shadow counter of accepted pushes and pops | prove | holds |
-| F-FIFO-3 | a tracked word comes out unchanged and in order (with the slot invariant) | prove | holds |
+| F-FIFO-2 | level, full, empty match a shadow counter of accepted pushes (both ports: `push`, then `push2` if there is room after the edge's pop and push) and pops | prove | holds; cover reaches a pop and both pushes in one edge |
+| F-FIFO-3 | a tracked word, from either port, comes out unchanged and in order (with the slot invariant) | prove | holds |
 | F-PIN-1 | a uio pad is driven only if its pin has an owner, and then only with the owner's value and direction (after inversion), one cycle later | prove | holds |
 | F-PIN-2 | an open-drain pad never drives high, and pulls low exactly when its owner wrote 0 | prove | holds |
 | F-PIN-3 | all outputs are 0 in and right after reset | prove | holds |
@@ -86,7 +86,7 @@ Because the solver may choose any word at any time, this covers every word.
 | F-ISS-1 | after an instruction retires with delay D, the engine attempts its successor on exactly the (D+1)-th tick on which it is running, and on none before (a halt pauses the count) | prove | holds |
 | F-ISS-2 | after a blocked attempt, the same instruction is attempted again on the very next running tick, so it completes on the first tick its condition holds | prove | holds |
 | F-SPI-4 | RX FIFO (`0xC8`\|e<<4): a frame that reads n words pops exactly n. Each word is popped when the host clocks its first bit, and only if the FIFO was not empty when that word was put on MISO | prove | holds (rewritten 2026-11-30: the first version followed the RTL, which popped n + 1, and passed; see 05 bug 6) |
-| F-CRC-1 | the CRC unit's result and residue check equal a long-division CRC spec, for every message fed in any split into 1–16-bit pieces, with init, preset and config changes at any time | BMC | holds: presets 0, 1, 2, 4, 5 for messages up to 24 bits (depth 30); preset 3 (CRC-15) up to 16 bits (depth 22); free 32-bit config: see the F-CRC section |
+| F-CRC-1 | the CRC unit's result and residue check equal a long-division CRC spec, for every message fed in any split into 1–16-bit pieces, with init, preset and config changes at any time | BMC | holds: presets 0, 1, 2, 4, 5 for messages up to 24 bits (depth 30); preset 3 (CRC-15) up to 16 bits (depth 22); free 32-bit config (messages up to 10 bits): no counterexample through step 12, the solver did not finish step 13 within the hour (2026-11-30) |
 
 Each runs in about a second.
 
@@ -146,7 +146,14 @@ loaded the table's W, POLY and flags), and a 32-bit custom configuration with PO
 init and XOROUT free. This is BMC, not a proof for all message lengths: the bounds are the
 longest messages that finish on a laptop in about 20 minutes per task. CRC-15 and the 32-bit
 case are slower (more state bits), so their messages are shorter. Covers show a full message
-is consumed (`p1_cvr` at step 27).
+is consumed (`p1_cvr` at step 27, `w32_cvr` at step 13).
+
+The free 32-bit case is the hardest: with POLY, refout, init and XOROUT all free the solver
+has 32-bit polynomial arithmetic in every step. With messages up to 10 bits and depth 14 it
+checked steps 0–12 without a counterexample, then ran out of the hour (2026-11-30). That is a
+weaker result than the presets: every 32-bit configuration is correct for all inputs the
+harness can produce in 12 cycles. There is no CRC-32 preset (isa.md 11), so for a 32-bit
+CRC this bound, plus the published check values in the model tests, is the evidence.
 
 The table's published check values ("123456789" → 0x29B1 for CCITT and so on) are checked
 separately by script and by the model tests; this proof adds every other message up to the

@@ -5,6 +5,7 @@
 | `src/pex_engine.v` | One engine: decode, issue/stall/delay, ALU, shift registers, timer, IRQ, barrier, debug; contains its IMEM, FIFOs and CRC unit |
 | `src/pex_imem.v` | Instruction memory wrapper, registered read (`IMPL = "FF"` now, SRAM in phase 8) |
 | `src/pex_crc.v` | Serial programmable CRC unit |
+| `src/pex_codec.v` | Line codec, built only with `HAS_CODEC = 1` (page [10](10_codec.md)) |
 | `src/tt_um_shadow30812_pex.v` | Top level: SPI bridge, registers, engines, IRQ flags, barrier, timestamp, pins |
 
 Spec: `docs/isa.md` sections 2–9 and 11.
@@ -86,7 +87,7 @@ values and residues were confirmed by script against the published catalogue val
 
 ### Traps and debug
 
-Reserved encodings (and codec instructions in this build) *trap*: the engine halts with its
+Reserved encodings (and codec instructions when the codec is not built, `HAS_CODEC = 0`) *trap*: the engine halts with its
 PC on the bad instruction and sets a STATUS bit, rather than doing something undefined.
 Halt, single-step and a PC breakpoint are in the DBG register. After fabrication these are
 the only way to see what an engine is doing.

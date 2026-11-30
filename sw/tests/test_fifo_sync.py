@@ -105,6 +105,15 @@ def test_sync_mask_names_disabled_engine_never_releases():
     assert not retires(c) and c.engines[0].arrival
 
 
+def test_sync_named_by_another_mask_waits_for_its_own():
+    # 8 (D12, decided after lockstep seed 700996577): e0 `sync 0b0011` names e1, but e1's own
+    # mask 0b0101 names engine 2, which does not exist; e0 is released, e1 never is
+    c = two([SYS(4, 3), HALT], [SYS(4, 5), HALT])
+    run(c, 30)
+    assert [r["pc"] for r in retires(c, 0)][:2] == [0, 1]
+    assert not retires(c, 1) and c.engines[1].arrival
+
+
 def test_sync_repeated_barriers_stay_in_lockstep():
     c = two([SYS(4, 3), NOP(ds=2)], [SYS(4, 3), NOP()], 1, 1)
     for e in (0, 1):

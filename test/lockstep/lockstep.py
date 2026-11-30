@@ -29,6 +29,11 @@ import progs  # noqa: E402
 N_ENG = 2
 CYCLES = int(os.environ.get("CYCLES", "6000"))
 STATE = ["pc", "x", "y", "isr", "osr", "isr_cnt", "osr_cnt", "flag"]
+CODEC = progs.CODEC
+# codec state compared every cycle when the codec is built (pex_codec.v / pexsim/codec.py)
+CDC_STATE = ["txb", "txn", "busy", "tacc", "lvl", "trun", "tlast", "stuff", "eop_req", "eop", "md",
+             "underrun", "sym", "tv", "tse0", "rstate", "seen", "racc", "pl", "rrun", "rlast",
+             "hist", "rxb", "rxn", "stuff_err", "overrun", "lq"]
 
 
 def i(sig):
@@ -48,6 +53,8 @@ class Mirror:
         self.ops = [0] * 16          # retirements per opcode (coverage)
         self.last_ret = [0] * N_ENG  # cycle of each engine's last retirement
         self.recoveries = 0
+        self.cdc_cov = dict(tx_busy=0, rx_active=0, rx_ended=0, rx_bits=0, stuff_err=0, overrun=0,
+                            underrun=0, eop=0)
 
     def engine(self, e):
         return getattr(self.top, "g_eng")[e].u_eng
@@ -82,7 +89,39 @@ class Mirror:
                     return
                 self.retired += 1
                 self.ops[rec["insn"] >> 12] += 1
+                if os.environ.get("LSDEBUG") and self.retired < 60:
+                    self.log.info(f"ret e{e} c{cyc} pc{rec['pc']} {rec['insn']:04x}")
             m.retired = [r for r in m.retired if r["cycle"] >= self.cycle]
+            # 1b. codec state at the start of this cycle
+            if CODEC:
+                for e in range(N_ENG):
+                    cdc = self.engine(e).g_codec.u_codec
+                    raw = {k: getattr(cdc, k).value for k in CDC_STATE}
+                    if not all(v.is_resolvable for v in raw.values()):
+                        self.fail(f"cycle {self.cycle} engine {e} codec X/Z: "
+                                  + str({k: str(v) for k, v in raw.items() if not v.is_resolvable}))
+                        return
+                    got = {k: int(v) for k, v in raw.items()}
+                    exp = {k: int(getattr(m.engines[e].codec, k)) for k in CDC_STATE}
+                    if got != exp:
+                        diff = {k: (got[k], exp[k]) for k in CDC_STATE if got[k] != exp[k]}
+                        self.fail(f"cycle {self.cycle} engine {e} codec (rtl, model): {diff}")
+                        return
+                    c = self.cdc_cov
+                    c["tx_busy"] += got["busy"]
+                    c["rx_active"] += got["rstate"] == 2
+                    c["rx_ended"] += got["rstate"] == 3
+                    c["rx_bits"] += got["rxn"] > 0
+                    c["stuff_err"] += got["stuff_err"]
+                    c["overrun"] += got["overrun"]
+                    c["underrun"] += got["underrun"]
+                    c["eop"] += got["eop"] != 0
+            if os.environ.get("LSDEBUG") and self.cycle % 2000 == 0:
+                for e in range(N_ENG):
+                    me = m.engines[e]
+                    self.log.info(f"dbg c{self.cycle} e{e} pc={me.pc} halt={me.dbg_halt} run={me.running} "
+                                  f"tx={len(me.tx.q) if hasattr(me.tx, 'q') else me.tx} osr_cnt={me.osr_cnt} "
+                                  f"cdc={me.codec.stat() if me.codec else None:#x}")
             # 2. step the model through this cycle and compare pads
             out = m.step(i(self.dut.ui_in), i(self.dut.uio_in))
             exp = (out["uo_out"] >> 1, out["uio_out"], out["uio_oe"])
@@ -113,6 +152,8 @@ class Mirror:
             # 4. host strobes that take effect at the end of this cycle
             spi = top.u_spi
             if i(spi.reg_we):
+                if os.environ.get("LSDEBUG"):
+                    self.log.info(f"wr c{self.cycle} {i(spi.reg_addr):#x} = {i(spi.reg_wdata):#x}")
                 m.write_reg(i(spi.reg_addr), i(spi.reg_wdata))
             if i(spi.reg_re):
                 m.read_reg(i(spi.reg_addr))            # side effects (RXFIFO pop)
@@ -159,7 +200,7 @@ async def random_lockstep(dut):
     dut.cs_n.value = 1
     dut.mosi.value = 0
     dut.rst_n.value = 0
-    model = pexsim.Chip(n_engines=N_ENG, imem_depth=64, fifo_depth=4)
+    model = pexsim.Chip(n_engines=N_ENG, imem_depth=64, fifo_depth=4, has_codec=CODEC)
     mirror = Mirror(dut, model, dut._log)
     await ClockCycles(dut.clk, 5)
     cocotb.start_soon(mirror.run())           # waits for the synchronized reset to fall
@@ -169,11 +210,16 @@ async def random_lockstep(dut):
 
     pex = Pex(dut)
     images = []
+    link = None
+    if CODEC and rng.random() < 0.7:                  # engine 0 -> engine 1 codec link
+        pair, pair_cfg, link_pin, link_n = progs.codec_pair(rng)
+        link = (link_pin, link_n)
+        dut._log.info(f"codec link on pin {link_pin} ({link_n} pins)")
     for e in range(N_ENG):
-        img = progs.program(rng)
+        img = pair[e] if link else progs.program(rng)
         images.append(img)
         img = img + [0x0000] * (64 - len(img))   # IMEM is undefined until written (isa.md 2)
-        cfg = progs.engine_cfg(rng, len(img))
+        cfg = pair_cfg[e] if link else progs.engine_cfg(rng, len(img))
         dut._log.info(f"engine {e} cfg: " + " ".join(f"{k}={v:#x}" for k, v in cfg.items()))
         await pex.load(e, img)
         await pex.configure(e, cfg)
@@ -182,6 +228,10 @@ async def random_lockstep(dut):
         v = 0
         for j in range(5):
             v |= rng.choice([1, 2, 3, 2, 3]) << (3 * j)
+        if link:                                      # link pins belong to engine 0
+            for j in range(5):
+                if link[0] <= 5 * k + j < link[0] + link[1]:
+                    v = (v & ~(7 << (3 * j))) | (2 << (3 * j))
         await pex.write(R.PIN_OWNER0 + k, v & (0x7FFF if k < 4 else 0x0FFF))
     await pex.write(R.PIN_OD, rng.randrange(256))
     await pex.write(R.IRQ_EN, rng.randrange(256))
@@ -212,12 +262,16 @@ async def random_lockstep(dut):
 
     # host traffic: keep TX FIFOs fed, drain RX FIFOs, occasionally poke registers
     start = mirror.cycle
+    if link:                    # count stalls from here, not from reset (config takes ~28k cycles)
+        mirror.last_ret = [mirror.cycle] * N_ENG
     while mirror.cycle - start < CYCLES and mirror.mismatch is None:
         for k in range(N_ENG):
-            if mirror.cycle - mirror.last_ret[k] > 1500:
+            if mirror.cycle - mirror.last_ret[k] > (12000 if link else 1500):
                 await recover(k)
         e = rng.randrange(N_ENG)
         r = rng.random()
+        if link:                                      # feed the transmitter, drain the receiver
+            e = 0 if r < 0.45 else 1
         if r < 0.45:
             await pex.push(e, [rng.randrange(1 << 16) for _ in range(rng.randrange(1, 3))])
         elif r < 0.8:
@@ -231,3 +285,6 @@ async def random_lockstep(dut):
                   f"{mirror.recoveries} halt/reload/restart recoveries")
     names = "JMP JMPF WAIT IN OUT PUSHPULL MOV SET LDX LDY ALU CRC IRQ TMR CODEC SYS".split()
     dut._log.info("COVERAGE " + " ".join(f"{n}={c}" for n, c in zip(names, mirror.ops)))
+    if CODEC:
+        dut._log.info("CODEC COVERAGE (engine-cycles) "
+                      + " ".join(f"{k}={v}" for k, v in mirror.cdc_cov.items()))

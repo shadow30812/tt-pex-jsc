@@ -45,7 +45,9 @@ How `test/lockstep/lockstep.py` does it:
    restart and program reload (the plan's reset-reload test) under lockstep too.
 6. At the end it logs `COVERAGE`: retirements per opcode. Without recovery, some seeds retired
    only 7 instructions; with it, 2,500–6,000 per seed, and every opcode class except CODEC
-   (which always traps in this build) retires across a handful of seeds.
+   (which traps unless the codec is built) retires across a handful of seeds. With
+   `PEX_CODEC=1` the bench builds the codec, adds codec instructions and links, and also
+   compares the codec's state every cycle (page [10](10_codec.md#tests)).
 
 Because the bench reads RTL internals, it only runs on RTL, never at gate level.
 
@@ -67,6 +69,9 @@ Because the bench reads RTL internals, it only runs on RTL, never at gate level.
 | 4 | Seed 113: after `out pindirs, 16` with an empty OSR, RTL `osr_cnt` = 0, model 16 | **RTL bug** | `min(16, cnt + n)` was computed in 5 bits, so 16 + 16 wrapped to 0 and an empty OSR looked full. The same bug was in IN's `isr_cnt`. Fixed with a 6-bit sum (`sat16` in `pex_engine.v`) |
 
 | 5 | Seeds 201–204 (after adding host recovery): RTL divider one tick ahead of the model after a `CTRL.restart` | **spec gap, RTL changed** | The generated register block made w1s triggers (restart, div_restart) registered pulses, so they acted one edge after the write; every other host write acts at its own edge. isa.md 9 now says all effects of a host write land at the write's edge, and `gen.py` emits w1s pulses combinationally |
+| 6 | Volume run, seed 700996577 (cycle 25224 of 20000-cycle seeds): engine 0 `sync 0b0011`, engine 1 `sync 0b0101` (names engine 2, which does not exist). The model released both, the RTL only engine 0 | **spec gap, model changed** | isa.md 8 said "all of them are released" without saying whose mask counts. Decided: an engine is released only when every engine in its own mask has arrived, so a retired `sync m` guarantees all of m arrived; the RTL already did this. Model test `test_sync_named_by_another_mask_waits_for_its_own` (fails on the old model); the seed is now a regression (20000 cycles) |
+| 7 | Codec lockstep (`PEX_CODEC=1`): a blocked `out codec` ORed undefined data into the codec's TX buffer | **RTL bug** | Page [10](10_codec.md#tests) |
+| 8 | Volume run 2, seeds 2974239515 (`mov y, status`: RTL TX level 1, model 2) and 1115662597 (engine 1's `pull` stalled in the RTL only) | **RTL bug** | A TX FIFO has two writers: the host and the previous engine's `push` with chain. The RTL FIFO had one push port (`chain_in_push \| h_txfifo_we`, chained data chosen), so a host word written in the same cycle as a chained push was lost. `pex_fifo` now has a second port `push2` (the host): the chained word goes in first, then the host's if there is room once that edge's pop and push are counted, as the model and spec_questions Q22 already said. Formal F-FIFO-1..3 extended to both ports; unit bench drives both; both seeds are regressions |
 
 
 ### Found by the concurrency tests

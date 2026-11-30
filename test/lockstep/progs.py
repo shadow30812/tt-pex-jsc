@@ -3,7 +3,11 @@
 Only legal encodings are generated (traps have their own directed test). Blocking
 instructions are allowed: the environment toggles pins, the host keeps the FIFOs moving,
 and a deadlock is not a failure as long as RTL and model agree on it."""
+import os
 import random
+
+# PEX_CODEC=1: the line codec is built (isa.md 13); programs use it and engines configure it
+CODEC = os.environ.get("PEX_CODEC") == "1"
 
 
 def ds(rng):
@@ -13,7 +17,7 @@ def ds(rng):
 def insn(rng, n, op=None):
     """One legal instruction for a program of length n."""
     if op is None:
-        op = rng.choices(range(16), weights=[6, 4, 4, 8, 8, 6, 6, 6, 3, 3, 6, 3, 4, 3, 0, 4])[0]
+        op = rng.choices(range(16), weights=[6, 4, 4, 8, 8, 6, 6, 6, 3, 3, 6, 3, 4, 3, 5 if CODEC else 0, 4])[0]
     d = ds(rng) << 8
     a = rng.randrange(n)
     if op == 0x0:
@@ -22,13 +26,15 @@ def insn(rng, n, op=None):
         return 0x1000 | d | (rng.randrange(4) << 6) | a
     if op == 0x2:
         src = rng.randrange(4)
-        idx = {0: rng.randrange(24), 1: rng.randrange(24), 2: rng.randrange(8), 3: rng.randrange(3)}[src]
+        idx = {0: rng.randrange(24), 1: rng.randrange(24), 2: rng.randrange(8),
+               3: rng.randrange(9 if CODEC else 3)}[src]
         return 0x2000 | d | (rng.randrange(2) << 7) | (src << 5) | idx
     if op == 0x3:
-        src = rng.choice([0, 1, 2, 3, 5, 6, 7])
+        src = rng.choice([0, 1, 2, 3, 5, 6, 7] + [4, 4, 4] * CODEC)
         return 0x3000 | d | (src << 5) | (int(rng.random() < 0.2) << 4) | rng.randrange(16)
     if op == 0x4:
-        dst = rng.choice([0, 1, 2, 3, 5, 6, 7] if rng.random() < 0.1 else [0, 1, 2, 3, 5, 7])
+        dst = rng.choice(([0, 1, 2, 3, 5, 6, 7] if rng.random() < 0.1 else [0, 1, 2, 3, 5, 7])
+                         + [4, 4, 4] * CODEC)
         return 0x4000 | d | (dst << 5) | (int(rng.random() < 0.2) << 4) | rng.randrange(16)
     if op == 0x5:
         pull = rng.randrange(2)
@@ -53,6 +59,9 @@ def insn(rng, n, op=None):
         return 0xC000 | d | (rng.randrange(4) << 6) | (rng.randrange(2) << 5) | rng.randrange(8)
     if op == 0xD:
         return 0xD000 | d | (rng.randrange(4) << 6) | rng.randrange(64)
+    if op == 0xE:                                   # CODEC: hunt, rxoff, eop, line
+        c = rng.choices([0, 1, 2, 3], weights=[3, 1, 3, 2])[0]
+        return 0xE000 | d | (c << 5) | (rng.randrange(4) if c == 3 else 0)
     # SYS: mostly nop / snap / sync, rarely halt or breakpoint
     c = rng.choices([0, 1, 2, 3, 4], weights=[10, 1, 1, 4, 3])[0]
     arg = rng.randrange(16) if c == 4 else 0
@@ -80,4 +89,54 @@ def engine_cfg(rng, n):
         "TMR_RELOAD0": rng.randrange(1, 40),
         "TMR_RELOAD1": rng.randrange(0, 200),
         "TMR_PRESCALE": rng.choice([0, 0, 1, 3]),
+        **(codec_cfg(rng) if CODEC else {}),
     }
+
+
+def codec_cfg(rng):
+    """Random codec setup (regs.yaml CDC_*): short bit periods so frames finish quickly."""
+    sync = rng.randrange(1 << 16)
+    return {
+        "CDC_CTRL": rng.randrange(1 << 12) | int(rng.random() < 0.9),
+        "CDC_BITP": rng.choice([16, 24, 32, 40, 48, 64, rng.randrange(16, 160)]),
+        "CDC_PINS": rng.randrange(1 << 10),
+        "CDC_SYNC": sync,
+        "CDC_SMASK": rng.choice([0, 0x8000, 0xC000, 0xFF00, rng.randrange(1 << 16)]),
+    }
+
+
+def codec_pair(rng):
+    """A codec link over a virtual pin (isa.md 10: pins 19-23 read back their own output):
+    engine 0 transmits frames from its TX FIFO, engine 1 hunts, receives and pushes. Same
+    line setup on both sides, a few percent of bit-period mismatch. Returns
+    (programs, configs, tx pin, pin count)."""
+    p = rng.randrange(19, 23)
+    ctrl = rng.randrange(1 << 12) | 1
+    diff = (ctrl >> 3) & 1
+    bitp = rng.randrange(24, 400)                         # 1.5 to 25 cycles per bit
+    smask = rng.choice([0, 0, 0x8000, 0xC000])
+    sync = rng.randrange(1 << 16)
+    reps = rng.randrange(4)
+    tx = [0x4080 | rng.randrange(16),                     # 0: out codec, n
+          0x0080 | 0,                                     # 1: jmp x-- 0
+          0xE040,                                         # 2: codec eop
+          0x20E3,                                         # 3: wait 1 txidle
+          0x7020 | reps,                                  # 4: set x, reps
+          0x0000]                                         # 5: jmp 0
+    rx = [0xE000,                                         # 0: codec hunt
+          0x3080 | rng.randrange(16),                     # 1: in codec, n
+          0x10C0,                                         # 2: jmpf flag 0 (frame over)
+          0x0001]                                         # 3: jmp 1
+    cfgs = []
+    for e, img in enumerate((tx, rx)):
+        c = engine_cfg(rng, len(img))
+        c["CLKDIV_INT"], c["CLKDIV_FRAC"] = 1, 0
+        c["WRAP"] = len(img) - 1
+        c["EXECCTRL"] &= ~7                               # no side-set
+        c["SHIFTCTRL"] = (c["SHIFTCTRL"] & ~(3 << 8) & ~(1 << 14)) | (1 << 9 if e == 0 else 1 << 8)
+        c["CDC_CTRL"] = ctrl if e == 0 else ctrl & ~(1 << 9)     # receiver never idles driven
+        c["CDC_BITP"] = bitp if e == 0 else max(16, bitp + rng.randrange(-bitp // 32, bitp // 32 + 1))
+        c["CDC_PINS"] = (p << 5) | p
+        c["CDC_SYNC"], c["CDC_SMASK"] = sync, smask
+        cfgs.append(c)
+    return [tx, rx], cfgs, p, 1 + diff

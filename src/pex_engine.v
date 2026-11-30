@@ -17,7 +17,8 @@ module pex_engine #(
     parameter IMEM_DEPTH = 64,
     parameter IMEM_IMPL  = "FF",
     parameter FIFO_DEPTH = 4,
-    parameter HAS_CRC    = 1
+    parameter HAS_CRC    = 1,
+    parameter [0:0] HAS_CODEC = 1'b0   // line codec (isa.md 13, pex_codec)
 ) (
     input  wire        clk,
     input  wire        rst,
@@ -45,6 +46,9 @@ module pex_engine #(
     input  wire        h_crc_cfg_we, h_crc_poly_lo_we, h_crc_poly_hi_we,
     input  wire        h_crc_resid_lo_we, h_crc_resid_hi_we,
     input  wire        h_clr_bkpt, h_clr_trap,
+    input  wire        h_cdc_ctrl_we, h_cdc_bitp_we, h_cdc_pins_we, h_cdc_sync_we, h_cdc_smask_we,
+    output wire [15:0] h_cdc_ctrl_rd, h_cdc_bitp_rd, h_cdc_pins_rd, h_cdc_sync_rd,
+    output wire [15:0] h_cdc_smask_rd, h_cdc_stat_rd,
     output wire [15:0] h_pc_rd, h_x_rd, h_y_rd, h_isr_rd, h_osr_rd, h_dbg_rd,
     output wire [15:0] h_rxfifo_rd, h_fifo_stat_rd,
     output wire [15:0] h_crc_cfg_rd, h_crc_poly_lo_rd, h_crc_poly_hi_rd,
@@ -62,8 +66,8 @@ module pex_engine #(
     output reg         st_trap,
     // pins
     input  wire [23:0] pin_in,
-    output reg  [23:0] pin_out,
-    output reg  [23:0] pin_dir,
+    output wire [23:0] pin_out,        // po / pd with the codec override (isa.md 13.2)
+    output wire [23:0] pin_dir,
     // shared state
     input  wire [15:0] tstamp,
     input  wire [7:0]  irq_flags,
@@ -105,6 +109,8 @@ module pex_engine #(
   reg          stepping;           // DBG.step in progress
   reg          step_done;          // the stepped instruction has retired
   reg          sync_go;            // barrier released, sync may retire
+
+  reg [23:0]   po, pd;             // the engine's own pin registers
 
   wire [15:0] ir;
 
@@ -192,13 +198,13 @@ module pex_engine #(
 
   pex_fifo #(.W(16), .DEPTH(FIFO_DEPTH)) u_tx (
       .clk(clk), .rst(rst), .flush(1'b0),
-      .push(chain_in_push | h_txfifo_we),
-      .din(chain_in_push ? chain_in_data : h_txfifo_data),
+      .push(chain_in_push), .din(chain_in_data),       // chained word first,
+      .push2(h_txfifo_we), .din2(h_txfifo_data),       // then the host's (Q22)
       .pop(tx_pop), .dout(tx_dout), .level(tx_lvl), .full(tx_full), .empty(tx_empty));
 
   pex_fifo #(.W(16), .DEPTH(FIFO_DEPTH)) u_rx (
       .clk(clk), .rst(rst), .flush(1'b0),
-      .push(rx_push), .din(rx_din),
+      .push(rx_push), .din(rx_din), .push2(1'b0), .din2(16'd0),
       .pop(h_rxfifo_re), .dout(rx_dout), .level(rx_lvl), .full(rx_full), .empty(rx_empty));
 
   assign rx_level = {{(8-LW){1'b0}}, rx_lvl};
@@ -277,8 +283,52 @@ module pex_engine #(
   wire [2:0] rx_sat = (rx_lvl > 7) ? 3'd7 : rx_lvl[2:0];
   wire [15:0] status_word = {5'd0, tmr_exp, tmr_run, flag, rx_full, tx_empty, rx_sat, tx_sat};
 
+  wire [4:0] ev_cdc = opr[4:0] - 5'd3;                  // WAIT codec event 3..8 -> 0..5
+
   // relative IRQ index
   wire [2:0] irq_idx = opr[5] ? {opr[2], opr[1:0] + ENG2} : opr[2:0];
+
+  // ------------------------------------------------------------------ line codec
+  wire [4:0]  cdc_txn, cdc_rxn;
+  wire [15:0] cdc_rxb;
+  wire [1:0]  cdc_rstate;
+  wire        cdc_eop_req;
+  wire [5:0]  cdc_events;
+  reg  [4:0]  c_cdc_put_n, c_cdc_take_n;
+  reg  [15:0] c_cdc_put_bits;
+  reg         c_cdc_cmd;
+  wire        cdc_put, cdc_take, cdc_cmd;
+
+  generate if (HAS_CODEC) begin : g_codec
+    wire       k_en, k_diff, k_drv, k_vp, k_vn;
+    wire [4:0] k_p;
+    pex_codec u_codec (
+        .clk(clk), .rst(rst), .h_wdata(h_wdata),
+        .h_ctrl_we(h_cdc_ctrl_we), .h_bitp_we(h_cdc_bitp_we), .h_pins_we(h_cdc_pins_we),
+        .h_sync_we(h_cdc_sync_we), .h_smask_we(h_cdc_smask_we),
+        .h_ctrl_rd(h_cdc_ctrl_rd), .h_bitp_rd(h_cdc_bitp_rd), .h_pins_rd(h_cdc_pins_rd),
+        .h_sync_rd(h_cdc_sync_rd), .h_smask_rd(h_cdc_smask_rd), .h_stat_rd(h_cdc_stat_rd),
+        .pin_in(pin_in), .en(k_en), .p(k_p), .diff(k_diff), .drv(k_drv), .vp(k_vp), .vn(k_vn),
+        .txn(cdc_txn), .rxn(cdc_rxn), .rxb(cdc_rxb), .rstate(cdc_rstate),
+        .eop_req(cdc_eop_req), .events(cdc_events),
+        .put_n(cdc_put ? c_cdc_put_n : 5'd0), .put_bits(c_cdc_put_bits),
+        .take_n(cdc_take ? c_cdc_take_n : 5'd0),
+        .cmd_v(cdc_cmd), .cmd_op(opr[7:5]), .cmd_arg(opr[1:0]));
+    // override pin p (and p+1 when differential) while the codec is enabled
+    wire [23:0] m = k_en ? ((24'd1 << k_p) | (k_diff ? rotl24(24'd2, k_p) : 24'd0)) : 24'd0;
+    wire [23:0] v = (k_vp ? (24'd1 << k_p) : 24'd0) | (k_vn ? rotl24(24'd2, k_p) : 24'd0);
+    assign pin_out = (po & ~m) | (v & m);
+    assign pin_dir = (pd & ~m) | ({24{k_drv}} & m);
+  end else begin : g_nocodec
+    assign cdc_txn = 5'd0;  assign cdc_rxn = 5'd0;  assign cdc_rxb = 16'd0;
+    assign cdc_rstate = 2'd0;  assign cdc_eop_req = 1'b0;  assign cdc_events = 6'd0;
+    assign h_cdc_ctrl_rd = 16'd0;  assign h_cdc_bitp_rd = 16'd0;  assign h_cdc_pins_rd = 16'd0;
+    assign h_cdc_sync_rd = 16'd0;  assign h_cdc_smask_rd = 16'd0;  assign h_cdc_stat_rd = 16'd0;
+    assign pin_out = po;  assign pin_dir = pd;
+    wire _unused_cdc = &{1'b0, h_cdc_ctrl_we, h_cdc_bitp_we, h_cdc_pins_we, h_cdc_sync_we,
+                         h_cdc_smask_we, cdc_put, cdc_take, cdc_cmd, c_cdc_put_n, c_cdc_take_n,
+                         c_cdc_put_bits};
+  end endgenerate
 
   // ------------------------------------------------------------------ attempt logic
   wire attempt  = tick & running & (delay == 4'd0);
@@ -308,12 +358,13 @@ module pex_engine #(
   always @(*) begin
     illegal = 1'b0;  blocked = 1'b0;  jump = 1'b0;  jtarget = opr[AW-1:0];
     n_x = x;  n_y = y;  n_isr = isr;  n_osr = osr;  n_isr_cnt = isr_cnt;  n_osr_cnt = osr_cnt;
-    n_flag = flag;  n_out = pin_out;  n_dir = pin_dir;  n_snap = snap;
+    n_flag = flag;  n_out = po;  n_dir = pd;  n_snap = snap;
     tmr_start = 1'b0;  tmr_stop = 1'b0;  tmr_value = 16'd0;
     do_halt = 1'b0;  do_bkpt = 1'b0;  is_sync = 1'b0;  irq_set_first = 1'b0;
     c_tx_pop = 1'b0;  c_rx_push = 1'b0;  rx_din = isr;  c_chain_push = 1'b0;  c_chain_data = isr;
     c_crc_feed = 1'b0;  crc_bits = 16'd0;  crc_n = 5'd0;  c_crc_init = 1'b0;  c_crc_preset = 1'b0;
     c_irq_set = 8'd0;  c_irq_clr = 8'd0;
+    c_cdc_put_n = 5'd0;  c_cdc_put_bits = 16'd0;  c_cdc_take_n = 5'd0;  c_cdc_cmd = 1'b0;
     src = 16'd0;  sval = 16'd0;  ins = 16'd0;  dval = 16'd0;  osr_eff = osr;  mres = 16'd0;
     cnt_eff = osr_cnt;  pull_now = 1'b0;  push_now = 1'b0;  cond = 1'b0;  wcond = 1'b0;
     wide = 32'd0;  alu_o = 16'd0;
@@ -358,6 +409,10 @@ module pex_engine #(
               5'd0: wcond = tmr_exp;
               5'd1: wcond = tx_empty;
               5'd2: wcond = (inwin[7:0] != snap);
+              5'd3, 5'd4, 5'd5, 5'd6, 5'd7, 5'd8: begin                // codec (13.6)
+                if (!HAS_CODEC) illegal = 1'b1;
+                wcond = cdc_events[ev_cdc[2:0]];
+              end
               default: illegal = 1'b1;
             endcase
           end
@@ -375,7 +430,11 @@ module pex_engine #(
           3'd5: src = tstamp;
           3'd6: src = isr;
           3'd7: src = osr;
-          default: illegal = 1'b1;                            // codec
+          default: begin                                      // codec (13.5): oldest bit first
+            if (!HAS_CODEC) illegal = 1'b1;
+            src = in_right ? cdc_rxb : (rev16(cdc_rxb) >> (5'd16 - n16));
+            c_cdc_take_n = n16;
+          end
         endcase
         if (opr[4] && !HAS_CRC) illegal = 1'b1;
         sval = src & lowmask(n16);
@@ -400,9 +459,17 @@ module pex_engine #(
           else           begin c_rx_push = 1'b1;    rx_din = ins;     end
           n_isr = 16'd0;  n_isr_cnt = 5'd0;
         end
+        if (opr[7:5] == 3'd4) begin
+          n_flag = 1'b0;
+          if (cdc_rxn < n16) begin                            // not enough bits
+            blocked = (cdc_rstate == 2'd1) || (cdc_rstate == 2'd2);
+            n_flag = 1'b1;  n_isr = isr;  n_isr_cnt = isr_cnt;  c_cdc_take_n = 5'd0;
+            c_rx_push = 1'b0;  c_chain_push = 1'b0;  c_crc_feed = 1'b0;
+          end
+        end
       end
       4'h4: begin                                             // OUT
-        if (opr[7:5] == 3'd4) illegal = 1'b1;                 // codec
+        if (opr[7:5] == 3'd4 && !HAS_CODEC) illegal = 1'b1;   // codec
         if (opr[4] && !HAS_CRC) illegal = 1'b1;
         pull_now = autopull && (osr_cnt >= pull_thr);
         if (pull_now) begin
@@ -420,12 +487,17 @@ module pex_engine #(
         end
         n_osr_cnt = sat16(cnt_eff, n16);
         case (opr[7:5])
-          3'd0: n_out = winwrite(pin_out, dval, out_base, out_count);
+          3'd0: n_out = winwrite(po, dval, out_base, out_count);
           3'd1: n_x = dval;
           3'd2: n_y = dval;
-          3'd5: n_dir = winwrite(pin_dir, dval, out_base, out_count);
+          3'd5: n_dir = winwrite(pd, dval, out_base, out_count);
           3'd6: begin jump = 1'b1; jtarget = dval[AW-1:0]; end
           3'd7: begin n_isr = dval; n_isr_cnt = n16; end
+          3'd4: begin                                         // codec, in line order
+            if (5'd16 - cdc_txn < n16) blocked = 1'b1;
+            c_cdc_put_n = n16;
+            c_cdc_put_bits = out_right ? dval : (rev16(dval) >> (5'd16 - n16));
+          end
           default: ;                                          // discard
         endcase
         if (opr[4] && (crc_room < n16)) blocked = 1'b1;
@@ -477,22 +549,22 @@ module pex_engine #(
           default: mres = {src[7:0], src[15:8]};
         endcase
         case (opr[7:5])
-          3'd0: n_out = winwrite(pin_out, mres, out_base, out_count);
+          3'd0: n_out = winwrite(po, mres, out_base, out_count);
           3'd1: n_x = mres;
           3'd2: n_y = mres;
           3'd3: n_flag = (mres != 16'd0);
           3'd4: begin jump = 1'b1; jtarget = mres[AW-1:0]; end
           3'd5: begin n_isr = mres; n_isr_cnt = 5'd0; end
           3'd6: begin n_osr = mres; n_osr_cnt = 5'd0; end
-          default: n_dir = winwrite(pin_dir, mres, out_base, out_count);
+          default: n_dir = winwrite(pd, mres, out_base, out_count);
         endcase
       end
       4'h7: begin                                             // SET
         case (opr[7:5])
-          3'd0: n_out = winwrite(pin_out, {11'd0, opr[4:0]}, set_base, set_count);
+          3'd0: n_out = winwrite(po, {11'd0, opr[4:0]}, set_base, set_count);
           3'd1: n_x = {11'd0, opr[4:0]};
           3'd2: n_y = {11'd0, opr[4:0]};
-          3'd3: n_dir = winwrite(pin_dir, {11'd0, opr[4:0]}, set_base, set_count);
+          3'd3: n_dir = winwrite(pd, {11'd0, opr[4:0]}, set_base, set_count);
           3'd4: n_flag = opr[0];
           default: illegal = 1'b1;
         endcase
@@ -552,7 +624,12 @@ module pex_engine #(
           default: tmr_stop = 1'b1;
         endcase
       end
-      4'hE: illegal = 1'b1;                                   // CODEC (not built)
+      4'hE: begin                                             // CODEC (5.15)
+        if (!HAS_CODEC || opr[7] || (opr[7:5] != 3'd3 && opr[4:0] != 5'd0)
+            || (opr[7:5] == 3'd3 && opr[4:2] != 3'd0)) illegal = 1'b1;
+        if (opr[7:5] == 3'd2 && cdc_eop_req) blocked = 1'b1;
+        c_cdc_cmd = 1'b1;
+      end
       default: begin                                          // SYS
         case (opr[7:5])
           3'd0: ;
@@ -576,8 +653,8 @@ module pex_engine #(
   wire [23:0] ss_mask = rotl24({20'd0, (4'd1 << ss_n) - 4'd1}, mod24({1'b0, ss_base}));
   wire [23:0] ss_data = rotl24({20'd0, ss_val}, mod24({1'b0, ss_base}));
   wire        do_ss   = first & ss_enable;
-  wire [23:0] out_i   = retire ? n_out : pin_out;
-  wire [23:0] dir_i   = retire ? n_dir : pin_dir;
+  wire [23:0] out_i   = retire ? n_out : po;
+  wire [23:0] dir_i   = retire ? n_dir : pd;
   wire [23:0] out_fin = (do_ss && !ss_pindirs) ? ((out_i & ~ss_mask) | (ss_data & ss_mask)) : out_i;
   wire [23:0] dir_fin = (do_ss &&  ss_pindirs) ? ((dir_i & ~ss_mask) | (ss_data & ss_mask)) : dir_i;
 
@@ -592,6 +669,9 @@ module pex_engine #(
   assign crc_preset = retire & c_crc_preset;
   assign irq_set    = (retire ? c_irq_set : 8'd0) | ((first & irq_set_first) ? (8'd1 << irq_idx) : 8'd0);
   assign irq_clr    = retire ? c_irq_clr : 8'd0;
+  assign cdc_put    = retire & (c_cdc_put_n != 5'd0);
+  assign cdc_take   = retire & (c_cdc_take_n != 5'd0);
+  assign cdc_cmd    = retire & c_cdc_cmd;
 
   always @(*) begin
     if (!running)
@@ -610,7 +690,7 @@ module pex_engine #(
     if (rst) begin
       pc <= {AW{1'b0}};  x <= 16'd0;  y <= 16'd0;  isr <= 16'd0;  osr <= 16'd0;
       isr_cnt <= 5'd0;  osr_cnt <= 5'd16;  flag <= 1'b0;  delay <= 4'd0;  snap <= 8'd0;
-      pin_out <= 24'd0;  pin_dir <= 24'd0;
+      po <= 24'd0;  pd <= 24'd0;
       tmr_cnt <= 16'd0;  tmr_pre <= 16'd0;  tmr_run <= 1'b0;  tmr_exp <= 1'b0;
       stalled <= 1'b0;  halt <= 1'b1;  bp_en <= 1'b0;  bp_addr <= 6'd0;  bp_skip <= 1'b0;
       stepping <= 1'b0;  step_done <= 1'b0;  sync_go <= 1'b0;  sync_arrived <= 1'b0;
@@ -644,8 +724,8 @@ module pex_engine #(
         halt <= 1'b1;  st_trap <= 1'b1;  stepping <= 1'b0;  step_done <= 1'b0;
       end
 
-      pin_out <= out_fin;
-      pin_dir <= dir_fin;
+      po <= out_fin;
+      pd <= dir_fin;
 
       if (exec && blocked) begin
         stalled <= 1'b1;
@@ -728,5 +808,5 @@ module pex_engine #(
 
   wire _unused = &{1'b0, cfg_clkdiv_frac[15:8], cfg_wrap[15:12], cfg_execctrl[15:10],
                    cfg_shiftctrl[15], cfg_shiftctrl[13:12], cfg_pinctrl0[15], cfg_pinctrl1[15:13],
-                   prog_addr[7:AW], in_dbl[47:16], tx_l8[7:4]};
+                   prog_addr[7:AW], in_dbl[47:16], tx_l8[7:4], ev_cdc[4:3]};
 endmodule
