@@ -109,3 +109,20 @@ def test_custom_crc8_maxim_like_width_and_xor():
     bits = [b for byte in DATA for b in line_bits(byte, 8, False)]
     c = crc_engine(6, bits, cfg={"CRC_CFG": 7 | 1 << 6 | 1 << 7, "CRC_POLY_LO": 0x31})
     assert c.read_reg(R.eng(0, "CRC_RESULT")) == ref(DATA)
+
+
+def test_width_change_without_init_hides_upper_bits():
+    # Lockstep seed 530883849: CCITT (W 16) left R = 0x1021, then the parity preset (W 1)
+    # without `crc init`. R keeps its upper bits; result and check see only R[W-1:0], and
+    # they come back if the width grows again before a step (isa.md 11; the RTL masks reads).
+    from pexsim.crc import CrcUnit
+    u = CrcUnit()
+    u.preset(2)
+    u.R = 0x1021
+    u.preset(5)
+    assert u.result() == 0x1021 & 1
+    assert u.check() is False           # RESID 0, R[0] = 1
+    u.R = 0x1020
+    assert u.check() is True
+    u.preset(2)
+    assert u.result() == 0x1020

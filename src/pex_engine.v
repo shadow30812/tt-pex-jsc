@@ -73,7 +73,7 @@ module pex_engine #(
     input  wire [7:0]  irq_flags,
     output wire [7:0]  irq_set,
     output wire [7:0]  irq_clr,
-    output reg         sync_arrived,
+    output wire        sync_arrived,
     output wire [3:0]  sync_mask,
     input  wire        sync_release,
     // FIFO chaining: our PUSH with chain goes to engine (e+1)'s TX FIFO
@@ -109,6 +109,7 @@ module pex_engine #(
   reg          stepping;           // DBG.step in progress
   reg          step_done;          // the stepped instruction has retired
   reg          sync_go;            // barrier released, sync may retire
+  reg          sync_arr;           // arrival bit (isa.md 8); counts only while running (Q23)
 
   reg [23:0]   po, pd;             // the engine's own pin registers
 
@@ -693,7 +694,7 @@ module pex_engine #(
       po <= 24'd0;  pd <= 24'd0;
       tmr_cnt <= 16'd0;  tmr_pre <= 16'd0;  tmr_run <= 1'b0;  tmr_exp <= 1'b0;
       stalled <= 1'b0;  halt <= 1'b1;  bp_en <= 1'b0;  bp_addr <= 6'd0;  bp_skip <= 1'b0;
-      stepping <= 1'b0;  step_done <= 1'b0;  sync_go <= 1'b0;  sync_arrived <= 1'b0;
+      stepping <= 1'b0;  step_done <= 1'b0;  sync_go <= 1'b0;  sync_arr <= 1'b0;
       st_bkpt <= 1'b0;  st_trap <= 1'b0;
     end else begin
       // timer runs every cycle (isa.md 7)
@@ -708,7 +709,7 @@ module pex_engine #(
       end
 
       // barrier
-      if (sync_release) begin sync_arrived <= 1'b0; sync_go <= 1'b1; end
+      if (sync_release) begin sync_arr <= 1'b0; sync_go <= 1'b1; end
 
       if (tick && running && delay != 4'd0) begin
         delay <= delay - 4'd1;
@@ -729,7 +730,7 @@ module pex_engine #(
 
       if (exec && blocked) begin
         stalled <= 1'b1;
-        if (is_sync && !sync_release && !sync_go) sync_arrived <= 1'b1;
+        if (is_sync && !sync_release && !sync_go) sync_arr <= 1'b1;
       end
 
       if (retire) begin
@@ -743,7 +744,7 @@ module pex_engine #(
           tmr_run <= (tmr_value != 16'd0);  tmr_exp <= (tmr_value == 16'd0);
         end
         if (tmr_stop) tmr_run <= 1'b0;
-        if (is_sync) begin sync_go <= 1'b0; sync_arrived <= 1'b0; end
+        if (is_sync) begin sync_go <= 1'b0; sync_arr <= 1'b0; end
         if (do_halt) halt <= 1'b1;
         if (do_bkpt) st_bkpt <= 1'b1;
         if (stepping) begin
@@ -752,7 +753,7 @@ module pex_engine #(
         end
       end
 
-      if (!running) stalled <= 1'b0;
+      if (!running) begin stalled <= 1'b0; sync_arr <= 1'b0; end   // halted: not at the barrier
 
       // host writes (registers only while halted, isa.md 9)
       if (halted) begin
@@ -776,7 +777,7 @@ module pex_engine #(
       if (restart) begin
         isr <= 16'd0;  isr_cnt <= 5'd0;  osr_cnt <= 5'd16;  delay <= 4'd0;
         tmr_run <= 1'b0;  tmr_exp <= 1'b0;  tmr_pre <= 16'd0;
-        stalled <= 1'b0;  sync_go <= 1'b0;  sync_arrived <= 1'b0;
+        stalled <= 1'b0;  sync_go <= 1'b0;  sync_arr <= 1'b0;
       end
     end
   end
@@ -800,6 +801,7 @@ module pex_engine #(
   assign h_crc_resid_hi_rd = crc_resid_rd[31:16];
   assign h_crc_result_rd   = crc_result;
   assign sync_mask = opr[3:0];
+  assign sync_arrived = sync_arr & running;
 
 `ifdef FORMAL
   wire [5:0] f_pc6 = {{(6-AW){1'b0}}, pc};
