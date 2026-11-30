@@ -36,6 +36,13 @@ VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
 endif
 
 # Allow sharing configuration between design and testbench via `include`:
+# SRAM=yes: IMEM in the IHP SRAM macro (behavioural model) instead of flip-flops
+ifeq ($(SRAM),yes)
+SIM_BUILD       := $(SIM_BUILD)_sram
+COMPILE_ARGS    += -DPEX_SRAM -DFUNCTIONAL
+VERILOG_SOURCES += $(PWD)/ip/ihp_sram/RM_IHPSG13_1P_64x16_c2.v $(PWD)/ip/ihp_sram/RM_IHPSG13_1P_core_behavioral.v
+endif
+
 COMPILE_ARGS 		+= -I$(SRC_DIR)
 
 # Include the testbench sources:

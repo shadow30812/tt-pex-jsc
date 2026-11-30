@@ -10,10 +10,17 @@
 // -> pads. See docs/isa.md and docs/regs.yaml.
 `default_nettype none
 
+// IMEM implementation: flip-flops by default; define PEX_SRAM for the IHP SRAM macro.
+`ifdef PEX_SRAM
+  `define PEX_IMEM_IMPL "SRAM"
+`else
+  `define PEX_IMEM_IMPL "FF"
+`endif
+
 module tt_um_shadow30812_pex #(
     parameter N_ENG      = 2,
     parameter IMEM_DEPTH = 64,
-    parameter IMEM_IMPL  = "FF",
+    parameter IMEM_IMPL  = `PEX_IMEM_IMPL,
     parameter FIFO_DEPTH = 4
 ) (
     input  wire [7:0] ui_in,

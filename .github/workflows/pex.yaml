@@ -1,7 +1,8 @@
 name: pex
 # Project checks that the template workflows don't cover:
 #   lint (Verilator -Wall + Yosys read), regs.yaml generated files up to date, unit tests,
-#   golden model + assembler tests, random lockstep RTL vs model, formal proofs.
+#   golden model + assembler tests, random lockstep RTL vs model, formal proofs,
+#   and the SRAM IMEM build (chip tests + lockstep) so both IMEM builds stay tested.
 on: [push, workflow_dispatch]
 jobs:
   checks:
@@ -38,6 +39,14 @@ jobs:
 
       - name: Random lockstep, RTL vs model (4 fresh seeds; the seed is in the log)
         run: cd test/lockstep && SEEDS=4 CYCLES=6000 python -m pytest -q
+
+      - name: SRAM IMEM, chip tests (IHP macro behavioural model)
+        run: |
+          cd test && make SRAM=yes
+          ! grep -q failure results.xml
+
+      - name: SRAM IMEM, random lockstep (2 fresh seeds + regressions)
+        run: cd test/lockstep && PEX_SRAM=1 SEEDS=2 CYCLES=6000 python -m pytest -q
 
       - name: Upload unit-test results
         if: always()

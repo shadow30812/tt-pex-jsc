@@ -15,13 +15,18 @@ HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE.parents[1] / "src"
 SOURCES = ["tt_um_shadow30812_pex.v", "pex_reset_sync.v", "pex_host_spi.v", "pex_csr.v",
            "pex_engine.v", "pex_imem.v", "pex_fifo.v", "pex_clkdiv.v", "pex_crc.v", "pex_pins.v"]
-BUILD = HERE / "sim_build"
+# PEX_SRAM=1: IMEM in the IHP SRAM macro (behavioural model) instead of flip-flops
+SRAM = os.environ.get("PEX_SRAM") == "1"
+IP = HERE.parent / "ip" / "ihp_sram"
+BUILD = HERE / ("sim_build_sram" if SRAM else "sim_build")
 
 
 def build():
     runner = get_runner("icarus")
-    runner.build(sources=[SRC / s for s in SOURCES] + [HERE.parent / "tb.v"], hdl_toplevel="tb",
-                 build_dir=BUILD, timescale=("1ns", "1ps"), build_args=["-g2012"])
+    extra = [IP / "RM_IHPSG13_1P_64x16_c2.v", IP / "RM_IHPSG13_1P_core_behavioral.v"] if SRAM else []
+    runner.build(sources=[SRC / s for s in SOURCES] + extra + [HERE.parent / "tb.v"], hdl_toplevel="tb",
+                 build_dir=BUILD, timescale=("1ns", "1ps"), build_args=["-g2012"],
+                 defines={"PEX_SRAM": 1, "FUNCTIONAL": 1} if SRAM else {})
     return runner
 
 
