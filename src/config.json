@@ -16,7 +16,7 @@
   "//": "PEX: 40, not 60. Run 3 (46428739001) placed 30% utilization at 60% density, left the right edge empty and",
   "//": "overflowed Metal3 (the only horizontal routing layer, 5920 GRT overflow); the router then pushed 5 nets through",
   "//": "the SRAMs (55 shorts). A lower target spreads cells and wires over the whole die (guide/08).",
-  "PL_TARGET_DENSITY_PCT": 40,
+  "PL_TARGET_DENSITY_PCT": 35,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
