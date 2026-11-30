@@ -7,8 +7,9 @@
 | `formal/clkdiv.sby`, `check_clkdiv.sv`, and the `ifdef FORMAL` block in `src/pex_clkdiv.v` | F-DIV-1..2 |
 | `formal/rst.sby`, `check_rst.sv` | F-RST-1: the real register file driving the real pin block |
 | `formal/spi.sby`, `check_spi.sv`, and the `ifdef FORMAL` state port of `src/pex_host_spi.v` | F-SPI-1..4: the host bridge acts only on complete words of well-formed frames |
+| `formal/iss.sby`, `check_iss.sv`, and the `ifdef FORMAL` issue port of `src/pex_engine.v` | F-ISS-1..2: issue timing of one real engine |
 | `formal/crc.sby`, `check_crc.sv` | F-CRC-1: the CRC unit against a long-division spec, every preset and a free 32-bit configuration |
-| `formal/run.sh` | Runs fifo, pins, clkdiv, rst, spi; CI job `formal` runs it on every push (crc is run by hand, below) |
+| `formal/run.sh` | Runs fifo, pins, clkdiv, rst, spi, iss; CI job `formal` runs it on every push (crc is run by hand, below) |
 
 ---
 
@@ -82,6 +83,8 @@ Because the solver may choose any word at any time, this covers every word.
 | F-SPI-1 | a register write happens exactly one cycle after the last bit of each data word of a `0x40` frame, with that word and address = start + word index | prove | holds |
 | F-SPI-2 | the same for program loads (`0x80`\|e<<4, e < 2), and only while the engine is halted; a refused word sets err and does not advance the load address | prove | holds |
 | F-SPI-3 | the same for TX FIFO pushes (`0xC0`\|e<<4), and only when the FIFO has room | prove | holds |
+| F-ISS-1 | after an instruction retires with delay D, the engine attempts its successor on exactly the (D+1)-th tick on which it is running, and on none before (a halt pauses the count) | prove | holds |
+| F-ISS-2 | after a blocked attempt, the same instruction is attempted again on the very next running tick, so it completes on the first tick its condition holds | prove | holds |
 | F-SPI-4 | RX FIFO pops (`0xC8`\|e<<4) exactly after the level byte and after each word, and only when the FIFO is not empty | prove | holds |
 
 Each runs in about a second.
@@ -111,6 +114,22 @@ induction, and BMC from reset finds the real trace (an aborted `0x40` frame) at 
 The same check on F-RST-1: removing the reset of one PIN_OWNER register fails the base case
 at once.
 
+### Issue timing on the whole engine
+
+`check_iss.sv` uses the real `pex_engine` (4-word IMEM, FIFOs of 2, no CRC) with *every*
+input free: the host can load any program, change the divider and the side-set split, halt,
+step, set breakpoints and write registers whenever it likes; pins, FIFOs, IRQ flags and the
+barrier do anything. The harness only watches five signals (tick, running, attempt, retire,
+blocked) plus the delay counter and PC, through an `ifdef FORMAL` port. After a retire it
+counts down D running ticks itself; after a blocked attempt it expects a retry on the next
+running tick at the same PC. A restart or host PC write ends tracking (both reset the timing
+by design). It proves in about 4 s, because the invariant "harness count = delay counter"
+makes the induction one step deep.
+
+**Mutation check.** Two mutants, both caught by BMC from reset: a delay counter that also
+counts while the engine is halted (F-ISS-1), and a blocked attempt that costs one extra tick
+(F-ISS-2).
+
 ## Design choices
 
 | Choice | Alternatives | Why | Cost |
@@ -124,7 +143,7 @@ at once.
 
 ```bash
 . ./env.sh
-sh formal/run.sh                     # fifo, pins, clkdiv, rst, spi: PASS (about 1 min)
+sh formal/run.sh                     # fifo, pins, clkdiv, rst, spi, iss: PASS (about 1 min)
 cd formal && sby -f pins.sby         # one proof with the full log; output in formal/pins/
 ```
 

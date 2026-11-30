@@ -1,0 +1,27 @@
+# F-ISS-1..2 for pex_engine (check_iss.sv). Run from this directory: sby -f iss.sby
+[tasks]
+prv
+cvr
+
+[options]
+prv: mode prove
+prv: depth 4
+cvr: mode cover
+cvr: depth 24
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -sv -D FORMAL pex_fifo.v pex_clkdiv.v pex_imem.v pex_crc.v pex_engine.v
+read_verilog -formal -sv check_iss.sv
+prep -top check_iss
+setundef -undriven -anyseq
+
+[files]
+../src/pex_fifo.v
+../src/pex_clkdiv.v
+../src/pex_imem.v
+../src/pex_crc.v
+../src/pex_engine.v
+check_iss.sv

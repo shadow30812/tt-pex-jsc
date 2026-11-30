@@ -78,6 +78,10 @@ module pex_engine #(
     input  wire        chain_full,       // next engine's TX FIFO is full
     input  wire        chain_in_push,    // previous engine pushes into our TX FIFO
     input  wire [15:0] chain_in_data
+`ifdef FORMAL
+    // issue signals for formal/check_iss.sv (guide/07); formal only
+  , output wire [18:0] f_iss
+`endif
 );
   localparam AW = $clog2(IMEM_DEPTH);
   localparam LW = $clog2(FIFO_DEPTH) + 1;
@@ -716,6 +720,11 @@ module pex_engine #(
   assign h_crc_resid_hi_rd = crc_resid_rd[31:16];
   assign h_crc_result_rd   = crc_result;
   assign sync_mask = opr[3:0];
+
+`ifdef FORMAL
+  wire [5:0] f_pc6 = {{(6-AW){1'b0}}, pc};
+  assign f_iss = {tick, running, attempt, retire, exec & blocked, delay, dly, f_pc6};
+`endif
 
   wire _unused = &{1'b0, cfg_clkdiv_frac[15:8], cfg_wrap[15:12], cfg_execctrl[15:10],
                    cfg_shiftctrl[15], cfg_shiftctrl[13:12], cfg_pinctrl0[15], cfg_pinctrl1[15:13],
