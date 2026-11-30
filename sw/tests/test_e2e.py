@@ -340,3 +340,182 @@ def test_spi_periph_too_fast_fails():
     got = m.frame([0x12, 0x34])
     m.idle(10)
     assert got != [0xA5, 0x3C] or [w & 0xFF for w in m.rx] != [0x12, 0x34]
+
+
+# ---------------------------------------------------------------- I2C target, external controller
+class I2CController:
+    """Bus-level I2C controller, one cycle per step: SCL low and high `half` cycles each, SDA
+    changed in the middle of SCL low, sampled when SCL is high. It respects clock stretching
+    (waits until SCL really is high). Transactions are lists of ("w", addr, [bytes]) or
+    ("r", addr, n); consecutive items use a repeated START, and a STOP ends the list."""
+
+    def __init__(self, chip, half=20):
+        self.c, self.half = chip, half
+        self.sda_o = self.scl_o = 1
+        self.rx = []                              # RXFIFO words read by the "host"
+        self.cycle = 0
+        self.host_drain = True
+
+    def _bus(self):
+        p = self.c.pins
+        drv = [(p.uio_out >> i) & 1 if (p.uio_oe >> i) & 1 else 1 for i in (0, 1)]
+        return drv[0] & self.sda_o, drv[1] & self.scl_o
+
+    def step(self, n=1):
+        for _ in range(n):
+            sda, scl = self._bus()
+            self.c.step(0, sda | scl << 1)
+            self.cycle += 1
+            if self.host_drain:
+                while self.c.engines[0].rx.q:
+                    self.rx.append(self.c.read_reg(R.eng(0, "RXFIFO")))
+
+    def scl_high(self):
+        self.scl_o = 1
+        for _ in range(100000):                  # clock stretching
+            self.step()
+            if self._bus()[1]:
+                break
+        else:
+            raise AssertionError("SCL held low for ever")
+        self.step(self.half - 1)
+
+    def clock_bit(self, bit):
+        """SCL is low on entry and on exit. Returns SDA sampled while SCL is high."""
+        self.step(self.half // 2)
+        self.sda_o = bit
+        self.step(self.half - self.half // 2)
+        self.scl_o = 1
+        for _ in range(100000):
+            self.step()
+            if self._bus()[1]:
+                break
+        self.step(self.half // 2)
+        v = self._bus()[0]
+        self.step(self.half - self.half // 2 - 1)
+        self.scl_o = 0
+        return v
+
+    def start(self):                              # from idle, or a repeated START
+        self.step(self.half // 2)
+        self.sda_o = 1
+        self.step(self.half - self.half // 2)
+        self.scl_high()
+        self.sda_o = 0
+        self.step(self.half)
+        self.scl_o = 0
+
+    def stop(self):
+        self.step(self.half // 2)
+        self.sda_o = 0
+        self.step(self.half - self.half // 2)
+        self.scl_high()
+        self.sda_o = 1
+        self.step(self.half)
+
+    def byte_out(self, b):
+        for i in range(7, -1, -1):
+            self.clock_bit(b >> i & 1)
+        return self.clock_bit(1) == 0             # ACK?
+
+    def byte_in(self, ack):
+        v = 0
+        for _ in range(8):
+            v = v << 1 | self.clock_bit(1)
+        self.clock_bit(0 if ack else 1)
+        return v
+
+    def run(self, items):
+        acks, got = [], []
+        for kind, addr, arg in items:
+            self.start()
+            if kind == "w":
+                acks.append(self.byte_out(addr << 1))
+                if acks[-1]:
+                    acks += [self.byte_out(b) for b in arg]
+            else:
+                acks.append(self.byte_out(addr << 1 | 1))
+                if acks[-1]:
+                    got += [self.byte_in(i < arg - 1) for i in range(arg)]
+        self.stop()
+        self.step(4 * self.half)
+        return acks, got
+
+
+def i2c_target_chip(addr=0x42, tx=()):
+    c = Chip()
+    install(c, 0, firmware("i2c_target"))
+    c.write_reg(R.GLOBAL["PIN_OD"], 0b11)
+    owner(c, 0, 2)
+    owner(c, 1, 2)
+    for w in (addr, *tx):
+        c.write_reg(R.eng(0, "TXFIFO"), w)
+    return c
+
+
+@pytest.mark.parametrize("half", [8, 20, 50])
+def test_i2c_target_write(half):
+    c = i2c_target_chip()
+    m = I2CController(c, half)
+    m.step(20)
+    acks, _ = m.run([("w", 0x42, [0x12, 0xFE, 0x00])])
+    assert acks == [True] * 4
+    assert [w & 0xFF for w in m.rx] == [0x12, 0xFE, 0x00]
+
+
+@pytest.mark.parametrize("half", [8, 20, 50])
+def test_i2c_target_read(half):
+    c = i2c_target_chip(tx=[0xA5 << 8, 0x3C << 8, 0x81 << 8])
+    m = I2CController(c, half)
+    m.step(20)
+    acks, got = m.run([("r", 0x42, 3)])
+    assert acks == [True] and got == [0xA5, 0x3C, 0x81]
+
+
+def test_i2c_target_other_address_ignored():
+    c = i2c_target_chip()
+    m = I2CController(c, 20)
+    m.step(20)
+    acks, _ = m.run([("w", 0x43, [0x55])])
+    assert acks == [False] and m.rx == []
+    acks, _ = m.run([("w", 0x42, [0x66])])          # and it still answers its own address
+    assert acks == [True, True] and [w & 0xFF for w in m.rx] == [0x66]
+
+
+def test_i2c_target_write_then_repeated_start_read():
+    # the usual register read: write the register number, repeated START, read two bytes
+    c = i2c_target_chip(tx=[0x11 << 8, 0x22 << 8])
+    m = I2CController(c, 20)
+    m.step(20)
+    acks, got = m.run([("w", 0x42, [0x07]), ("r", 0x42, 2)])
+    assert acks == [True, True, True] and got == [0x11, 0x22]
+    assert [w & 0xFF for w in m.rx] == [0x07]
+
+
+def test_i2c_target_stretches_while_host_is_slow():
+    # RX FIFO holds 4; the host does not read during the transfer: the 5th byte must wait
+    # (SCL held low) instead of being lost, and every byte arrives once the host reads
+    c = i2c_target_chip()
+    m = I2CController(c, 20)
+    m.host_drain = False
+    m.step(20)
+    data = [1, 2, 3, 4, 5, 6]
+    m.start()
+    assert m.byte_out(0x42 << 1)
+    for b in data[:4]:
+        assert m.byte_out(b)
+    # 5th byte: the target holds SCL low after it until the host reads; read after 500 cycles
+    t0 = m.cycle
+    orig = m.step
+
+    def step_and_drain(n=1):
+        orig(n)
+        if m.cycle - t0 > 500:
+            m.host_drain = True
+    m.step = step_and_drain
+    assert m.byte_out(data[4])
+    assert m.cycle - t0 > 500                        # it did wait
+    assert m.byte_out(data[5])
+    m.stop()
+    m.step(100)
+    assert [w & 0xFF for w in m.rx] == data

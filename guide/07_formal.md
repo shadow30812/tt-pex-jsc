@@ -85,7 +85,8 @@ Because the solver may choose any word at any time, this covers every word.
 | F-SPI-3 | the same for TX FIFO pushes (`0xC0`\|e<<4), and only when the FIFO has room | prove | holds |
 | F-ISS-1 | after an instruction retires with delay D, the engine attempts its successor on exactly the (D+1)-th tick on which it is running, and on none before (a halt pauses the count) | prove | holds |
 | F-ISS-2 | after a blocked attempt, the same instruction is attempted again on the very next running tick, so it completes on the first tick its condition holds | prove | holds |
-| F-SPI-4 | RX FIFO pops (`0xC8`\|e<<4) exactly after the level byte and after each word, and only when the FIFO is not empty | prove | holds |
+| F-SPI-4 | RX FIFO (`0xC8`\|e<<4): a frame that reads n words pops exactly n. Each word is popped when the host clocks its first bit, and only if the FIFO was not empty when that word was put on MISO | prove | holds (rewritten 2026-11-30: the first version followed the RTL, which popped n + 1, and passed; see 05 bug 6) |
+| F-CRC-1 | the CRC unit's result and residue check equal a long-division CRC spec, for every message fed in any split into 1–16-bit pieces, with init, preset and config changes at any time | BMC | holds: presets 0, 1, 2, 4, 5 for messages up to 24 bits (depth 30); preset 3 (CRC-15) up to 16 bits (depth 22); free 32-bit config: see the F-CRC section |
 
 Each runs in about a second.
 
@@ -129,6 +130,29 @@ makes the induction one step deep.
 **Mutation check.** Two mutants, both caught by BMC from reset: a delay counter that also
 counts while the engine is halted (F-ISS-1), and a blocked attempt that costs one extra tick
 (F-ISS-2).
+
+### CRC: a textbook spec instead of a second LFSR
+
+`check_crc.sv` does not copy the unit's shift-register step. It keeps the message bits the
+harness has fed since the last `crc init` and computes the CRC the textbook way: the
+remainder of (INIT · x^n + M(x) · x^W) divided by G(x) = x^W + POLY, by long division over
+GF(2). Then it applies refout and XOROUT and compares with the unit's `result` and `match`
+outputs. The pieces fed (1–16 bits at a time, up to the queue's room) are free, and so are
+init, preset and config writes.
+
+A variable width W made the solver build barrel shifters and never finish, so there is one
+run per configuration with W constant: presets 0–5 (the harness also checks that the preset
+loaded the table's W, POLY and flags), and a 32-bit custom configuration with POLY, refout,
+init and XOROUT free. This is BMC, not a proof for all message lengths: the bounds are the
+longest messages that finish on a laptop in about 20 minutes per task. CRC-15 and the 32-bit
+case are slower (more state bits), so their messages are shorter. Covers show a full message
+is consumed (`p1_cvr` at step 27).
+
+The table's published check values ("123456789" → 0x29B1 for CCITT and so on) are checked
+separately by script and by the model tests; this proof adds every other message up to the
+bound, in every split.
+
+Run by hand, not in CI (about 1.5 h for all tasks, 4 in parallel): `cd formal && sby -f crc.sby`.
 
 ## Design choices
 

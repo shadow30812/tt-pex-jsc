@@ -8,9 +8,17 @@ test_spi_controller: runs sw/firmware/spi_ctrl_m0 on engine 1 against an indepen
 target (cocotbext-spi), with chip select from the host GPIO.
 test_spi_peripheral: runs sw/firmware/spi_periph_m0 on engine 0 as an SPI peripheral, clocked
 by an independent SPI controller (cocotbext-spi SpiMaster), both directions, 3 frames.
+test_uart_rx: runs sw/firmware/uart_rx on engine 0 against an independent UART sender
+(cocotbext-uart): back-to-back bursts at nominal and +-3 % baud, framing error and recovery.
+test_i2c_target: runs sw/firmware/i2c_target on engine 1 as an I2C target, against an
+independent I2C controller (cocotbext-i2c I2cMaster): write, wrong address, write + repeated
+START + read, and clock stretching while the host is slow.
 test_i2c_write: runs sw/firmware/i2c_write on engine 0 against an independent I2C target
 (cocotbext-i2c) on an open-drain bus modelled in tb.v; checks ACK and NACK.
-Both use only the pins, so they work at gate level."""
+All of them use only the pins, so they work at gate level."""
+import os
+import random
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, with_timeout
@@ -19,7 +27,7 @@ from cocotbext.spi import SpiBus, SpiConfig
 from cocotbext.spi.devices.generic import SpiSlaveLoopback
 from cocotbext.uart import UartSink
 
-from pexhost import Pex
+from pexhost import Pex, R
 
 CLK_NS = 25                      # 40 MHz (src/config.json CLOCK_PERIOD)
 BAUD = 1_000_000                 # fast, to keep gate-level runs short
@@ -184,6 +192,150 @@ async def test_spi_peripheral(dut):
                       f"received {[hex(b) for b in received]}, controller got {[hex(b) for b in got]}")
         assert received == data, "MOSI bytes at the engine"
         assert got == reply, "MISO bytes at the controller"
+
+
+# uart_rx (sw/firmware/uart_rx.pex, built by pexasm), engine 0: RX = G8, 8 ticks per bit
+UART_RX = [0x20A0, 0x2020, 0x7A27, 0x3001, 0x0683, 0x1081, 0xC000, 0x20A0]
+UART_RX_CFG = {"WRAP": 0x0047, "EXECCTRL": 0x0100, "SHIFTCTRL": 0x0508, "PINCTRL0": 0x0008}
+RX_BAUD = 1_000_000              # CLKDIV = 40 MHz / (8 x 1 Mbaud) = 5
+
+
+@cocotb.test()
+async def test_uart_rx(dut):
+    """UART receive on the chip: 4-byte bursts back to back (the RX FIFO holds 4) from an
+    independent sender (cocotbext-uart UartSource) at the nominal baud and 3 % fast and slow;
+    then a byte with a bad stop bit must raise IRQ 0, and reception must carry on after it."""
+    from cocotbext.uart import UartSource
+    from cocotb.triggers import Timer
+    await reset(dut)
+    pex = Pex(dut)
+    dut.g8.value = 1                                  # line idle high before the engine runs
+    e = 0
+    await pex.load(e, UART_RX)
+    await pex.configure(e, {"CLKDIV_INT": 40_000_000 // (8 * RX_BAUD), **UART_RX_CFG})
+    await pex.enable(1 << e)
+    await pex.run(e)
+
+    rng = random.Random(int(os.environ.get("SEED") or 11))
+
+    async def receive(n):
+        _, words = await pex.pop(e, n)
+        return bytes((w >> 8) & 0xFF for w in words)
+
+    for skew in (1.0, 1.03, 0.97):
+        src = UartSource(dut.g8, baud=RX_BAUD * skew, bits=8)
+        for _ in range(3):
+            msg = bytes(rng.randrange(256) for _ in range(4))
+            await src.write(msg)
+            await src.wait()
+            await ClockCycles(dut.clk, 100)
+            assert (await pex.eread(e, "FIFO_STAT")) >> 4 & 0xF == 4, "4 bytes in the RX FIFO"
+            got = await receive(4)
+            assert got == msg, f"baud x{skew}: sent {msg.hex()}, got {got.hex()}"
+        dut._log.info(f"UART RX: 12 bytes at {RX_BAUD * skew:.0f} baud received")
+    assert await pex.read(R.IRQ_FLAGS) & 1 == 0, "no framing error so far"
+
+    # a byte whose stop bit is 0 (then the line stays low for two more bits)
+    bit = int(1e9 / RX_BAUD)
+    for b in [0] + [(0xA5 >> i) & 1 for i in range(8)] + [0, 0, 0]:
+        dut.g8.value = b
+        await Timer(bit, "ns")
+    dut.g8.value = 1
+    await Timer(3 * bit, "ns")
+    assert await pex.read(R.IRQ_FLAGS) & 1, "framing error should raise IRQ 0"
+    assert await receive(1) == b"\xa5", "the data bits still arrive"
+    await pex.write(R.IRQ_FLAGS, 1)                   # write 1 to clear
+    src = UartSource(dut.g8, baud=RX_BAUD, bits=8)
+    await src.write(b"\x3c\xc3")
+    await src.wait()
+    await ClockCycles(dut.clk, 100)
+    assert await receive(2) == b"\x3c\xc3", "reception after a framing error"
+    assert await pex.read(R.IRQ_FLAGS) & 1 == 0
+    dut._log.info("UART RX: framing error raised IRQ 0; reception carried on after it")
+
+
+# i2c_target (sw/firmware/i2c_target.pex, built by pexasm), engine 1, as an I2C target:
+# SDA = G0, SCL = G1 open drain, driven by an independent controller (cocotbext-i2c I2cMaster)
+I2C_TARGET = [0x7C01, 0x5CA0, 0x6047, 0x20A0, 0x2020, 0x1087, 0x0003, 0x60A3, 0x7027, 0x2021,
+              0x20A1, 0x3001, 0x0089, 0x6026, 0xA0E1, 0x1043, 0x6026, 0xA0CF, 0x10E5, 0x2021,
+              0x7000, 0x20A1, 0x2021, 0x58A0, 0x7827, 0x4C01, 0x20A1, 0x2021, 0x0099, 0x7001,
+              0x60A3, 0x20A1, 0x3001, 0x6026, 0xA0CF, 0x10D6, 0x0003, 0x2021, 0x7000, 0x20A1,
+              0x2021, 0x7001, 0x60A3, 0x7027, 0x20A1, 0x3001, 0xF060, 0x20E2, 0x10B9, 0x00AC,
+              0x7800, 0x5820, 0xFC00, 0x20A1, 0x2021, 0x7001, 0x002B, 0x6026, 0xA0CF, 0x10C3,
+              0x0007]
+I2C_TARGET_CFG = {"WRAP": 0x003C, "EXECCTRL": 0x002A, "SHIFTCTRL": 0x0000,
+                  "PINCTRL0": 0x0400, "PINCTRL1": 0x0120, "CLKDIV_INT": 1}
+I2C_TARGET_ADDR = 0x42
+
+
+@cocotb.test()
+async def test_i2c_target(dut):
+    from cocotbext.i2c import I2cMaster
+    await reset(dut)
+    pex = Pex(dut)
+    ctrl = I2cMaster(sda=dut.sda, sda_o=dut.sda_dev, scl=dut.scl, scl_o=dut.scl_dev, speed=400e3)
+    e = 1
+    await pex.load(e, I2C_TARGET)
+    await pex.configure(e, I2C_TARGET_CFG)
+    await pex.write(R.PIN_OD, 0b11)
+    await pex.push(e, [I2C_TARGET_ADDR])              # first TX word: own address
+    await pex.enable(1 << e)
+    await pex.run(e)                                  # releases SDA and SCL first
+    await pex.set_owner(0, 2 + e)
+    await pex.set_owner(1, 2 + e)
+
+    async def write(addr, data):                      # returns the ACK of every byte
+        await ctrl.send_start()
+        acks = [not await ctrl.send_byte(addr << 1)]
+        if acks[0]:
+            for b in data:
+                acks.append(not await ctrl.send_byte(b))
+        return acks
+
+    async def read(addr, n):
+        await ctrl.send_start()
+        if await ctrl.send_byte(addr << 1 | 1):
+            return None
+        return [await ctrl.recv_byte(k == n - 1) for k in range(n)]
+
+    # 1. write three bytes
+    assert await write(I2C_TARGET_ADDR, [0x10, 0xEF, 0x00]) == [True] * 4
+    await ctrl.send_stop()
+    _, words = await pex.pop(e, 3)
+    assert [w & 0xFF for w in words] == [0x10, 0xEF, 0x00], "write"
+    # 2. another address: no ACK, nothing received
+    assert await write(I2C_TARGET_ADDR + 1, [0x55]) == [False]
+    await ctrl.send_stop()
+    assert (await pex.eread(e, "FIFO_STAT")) >> 4 & 0xF == 0, "other address"
+    # 3. register read: write the register number, repeated START, read two bytes
+    await pex.push(e, [0xC3 << 8, 0x5A << 8])
+    assert await write(I2C_TARGET_ADDR, [0x07]) == [True, True]
+    got = await read(I2C_TARGET_ADDR, 2)
+    await ctrl.send_stop()
+    _, words = await pex.pop(e, 1)
+    dut._log.info(f"I2C target: register {words[0] & 0xFF:#x} read back {[hex(b) for b in got]}")
+    assert words[0] & 0xFF == 0x07 and list(got) == [0xC3, 0x5A], "write then read"
+    # 4. six bytes with the host not reading: the RX FIFO (4) fills and the target holds SCL
+    #    low until the host pops; nothing is lost
+    async def slow_host():
+        await ClockCycles(dut.clk, 4000)
+        out = []
+        while len(out) < 6:
+            if (await pex.eread(e, "FIFO_STAT")) >> 4 & 0xF:     # pop only what is there
+                _, words = await pex.pop(e, 1)
+                out.append(words[0] & 0xFF)
+        return out
+    host = cocotb.start_soon(slow_host())
+    t0 = cocotb.utils.get_sim_time("ns")
+    acks = await with_timeout(write(I2C_TARGET_ADDR, [1, 2, 3, 4, 5, 6]), 2, "ms")
+    assert acks == [True] * 7
+    await ctrl.send_stop()
+    t = cocotb.utils.get_sim_time("ns") - t0
+    assert await with_timeout(host, 2, "ms") == [1, 2, 3, 4, 5, 6], "stretched write"
+    nominal = 7 * 9 * 1e9 / 400e3                     # 7 bytes of 9 clocks at 400 kHz, no stretch
+    dut._log.info(f"I2C target: 6-byte write with a slow host took {t:.0f} ns "
+                  f"(without stretching: about {nominal:.0f})")
+    assert t > nominal + 3000 * CLK_NS, "the target should have held SCL low"
 
 
 # i2c_write (sw/firmware/i2c_write.pex, built by pexasm), engine 0:

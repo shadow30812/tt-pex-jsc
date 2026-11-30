@@ -11,8 +11,11 @@
 //   F-SPI-2  prog_we   same for 0x80|e<<4 frames (e < N_ENG), and only if prog_ok
 //   F-SPI-3  ftx_we    same for 0xC0|e<<4 frames, words start after the command byte, and
 //                      only if the TX FIFO is not full
-//   F-SPI-4  frx_re    for 0xC8|e<<4 frames, one pop after the level byte and after each
-//                      word, and only if the RX FIFO is not empty
+//   F-SPI-4  frx_re    for 0xC8|e<<4 frames (regs.yaml: "RX level byte, then 16-bit words
+//                      popped"): a word is popped when the host clocks its first bit, and
+//                      only if the FIFO was not empty when that word was put on MISO (at
+//                      the end of the level byte, or of the previous word). So a frame
+//                      that ends after n words pops exactly n words.
 // So a frame cut anywhere, or a bad command, never writes, loads, pushes or pops.
 `default_nettype none
 module check_spi (
@@ -43,12 +46,13 @@ module check_spi (
       .prog_data(prog_data), .prog_ok(prog_ok), .ftx_we(ftx_we), .ftx_data(ftx_data),
       .ftx_full(ftx_full), .frx_re(frx_re), .frx_data(frx_data), .frx_empty(frx_empty),
       .frx_level(frx_level), .f_state(f_state));
-  wire [49:0] f_state;
+  wire [51:0] f_state;
+  wire       d_show, d_pend;
   wire [2:0] d_sck, d_cs, d_st, d_kind, d_bitcnt;
   wire [1:0] d_mosi, d_eng;
   wire [6:0] d_in;
   wire [7:0] d_addr, d_hi, d_paddr;
-  assign {d_sck, d_cs, d_mosi, d_st, d_kind, d_bitcnt, d_in, d_addr, d_hi, d_eng, d_paddr} = f_state;
+  assign {d_show, d_pend, d_sck, d_cs, d_mosi, d_st, d_kind, d_bitcnt, d_in, d_addr, d_hi, d_eng, d_paddr} = f_state;
   localparam ST_CMD = 3'd0, ST_ADDR = 3'd1, ST_DUMMY = 3'd2, ST_LEVEL = 3'd3, ST_HI = 3'd4,
              ST_LO = 3'd5, ST_SKIP = 3'd6;
   localparam K_READ = 3'd0, K_WRITE = 3'd1, K_PROG = 3'd2, K_FTX = 3'd3, K_FRX = 3'd4;
@@ -88,21 +92,27 @@ module check_spi (
   // a data word completes with this bit
   wire word_end = (is_wr || is_pl) ? (n1 >= 6'd32 && ph1 == 4'd0) :
                   is_tx            ? (n1 >= 6'd24 && ph1 == 4'd8) : 1'b0;
-  // fifo_rx pops after the level byte (bit 16) and after each word (bit 32, 48, ...)
-  wire pop_pt   = is_rx && n1 >= 6'd16 && ph1 == 4'd0;
+  // fifo_rx shows the FIFO head after the level byte (bit 16) and after each word (bit 32,
+  // 48, ...), and pops it when the host clocks its first bit (bit 17, 33, ...)
+  wire show_pt  = is_rx && n1 >= 6'd16 && ph1 == 4'd0;
+  wire pop_pt   = is_rx && n1 >= 6'd17 && ph1 == 4'd1;
+  reg  pend;    // the word on MISO is the FIFO head
+  reg  shown;   // a word is on MISO, its first bit not yet clocked
 
   always @(posedge clk) begin
     if (rst) last16 <= 16'd0;
     if (rst || !(~s_cs[1])) begin
       live <= 1'b0;
     end else if (start) begin
-      live <= 1'b1; n <= 6'd0; ph <= 4'd0; widx <= 8'd0;
+      live <= 1'b1; n <= 6'd0; ph <= 4'd0; widx <= 8'd0; pend <= 1'b0; shown <= 1'b0;
     end else if (take && live) begin
       n <= n1; ph <= ph1; last16 <= w1;
       if (n1 == 6'd8)  cmd <= w1[7:0];
       if (n1 == 6'd16) adr <= w1[7:0];
       // words done; a program load refused (engine running) sets err and does not advance
       if (word_end && !(is_pl && !prog_ok)) widx <= widx + 8'd1;
+      if (show_pt) begin pend <= !frx_empty; shown <= 1'b1; end
+      if (pop_pt)  begin pend <= 1'b0;       shown <= 1'b0; end
     end
   end
 
@@ -117,7 +127,7 @@ module check_spi (
       e_we <= word_end && is_wr;
       e_pl <= word_end && is_pl && prog_ok;
       e_tx <= word_end && is_tx && !ftx_full;
-      e_rx <= pop_pt && !frx_empty;
+      e_rx <= pop_pt && pend;
     end
     e_data <= w1;
     e_addr <= adr + widx;
@@ -171,8 +181,10 @@ module check_spi (
         end else
           assert (d_st == ST_SKIP);
         if (d_st == ST_LO) assert (d_hi == lo_k);
+        if (is_rx) assert (d_pend == pend && d_show == shown && (!pend || shown));
+        else       assert (!d_pend && !d_show);
       end
-      if (n < 6'd16) assert (widx == 8'd0);
+      if (n < 6'd16) assert (widx == 8'd0 && !pend && !d_pend && !shown && !d_show);
     end
   end
 

@@ -8,14 +8,14 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 
 ## State right now
 
-*Last updated 2026-11-30 ~11:10 UTC: formal F-RST/F-SPI/F-ISS proven; first green GDS (exp-imem32); SRAM build fixed and re-running; reset-and-reload test added.*
+*Last updated 2026-11-30 ~12:20 UTC: stretch-1 firmware SPI peripheral and I2C target done (model + chip tests); guide 06 written; GitHub Pages on; F-CRC p3/w32 rerunning with 16-bit messages; SRAM build re-running.*
 
 | Area | State | Evidence |
 |---|---|---|
 | Spec (`docs/isa.md`, `docs/regs.yaml`) | ISA v1 frozen, decisions D1–D15 | [03](03_engine.md) |
 | RTL (`src/`) | Complete for the core tier: 2 engines, host SPI, pins, CRC, IRQ, barrier, debug | lint clean, Yosys no latches |
 | Unit tests (`test/unit`) | 7/7 groups pass | [02](02_blocks.md#reproduce) |
-| Chip tests (`test/test.py`) | UART TX (engine 0) decoded by `cocotbext-uart`; SPI controller (engine 1) against `cocotbext-spi`; I2C write (engine 0, open-drain bus in `tb.v`) against `cocotbext-i2c`, ACK and NACK | [03](03_engine.md#reproduce), [05](05_verification.md) |
+| Chip tests (`test/test.py`) | UART TX (engine 0) decoded by `cocotbext-uart`; SPI controller (engine 1) against `cocotbext-spi`; I2C write (engine 0, open-drain bus in `tb.v`) against `cocotbext-i2c`, ACK and NACK; **SPI peripheral** (engine 0) clocked by `cocotbext-spi` SpiMaster; **I2C target** (engine 1) driven by `cocotbext-i2c` I2cMaster, incl. repeated START and clock stretching | [03](03_engine.md#reproduce), [05](05_verification.md) |
 | Golden model `sw/pexsim`, assembler `sw/pexasm`, 4 firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 328 model tests pass | `cd sw && ../pex/bin/python -m pytest -q tests` |
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
 | Random lockstep RTL vs model (`test/lockstep`) | Clean on 20 fresh seeds + regressions, with host halt/reload/restart recovery. Found 1 RTL bug (shift-count overflow), 1 spec gap (w1s timing, RTL changed), 3 bench issues; regressions 7, 113, 201 | [05](05_verification.md#what-lockstep-has-found-so-far) |
@@ -41,7 +41,8 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
    - [x] SPI peripheral (`sw/firmware/spi_periph_m0.pex`): model tests and chip test
      `test_spi_peripheral` pass, FF and SRAM ([05](05_verification.md#l4-spi-peripheral-clocked-by-an-independent-controller-stretch-1)).
    - [x] UART RX on the chip: runs in `test_pairs.uart_full`.
-   - [ ] I2C target (next).
+   - [x] I2C target (`sw/firmware/i2c_target.pex`): write, read, repeated START, clock
+     stretching; model tests and chip test `test_i2c_target` pass ([05](05_verification.md#l4-i2c-target-driven-by-an-independent-controller-stretch-1)).
    - [ ] 4 engines: wait for the SRAM build's area numbers.
 
 ---
