@@ -425,7 +425,9 @@ if fb: R = R ^ POLY
 
 Bits enter in line order. Result (for `mov ..., crc` and `CRC_RESULT`) is
 `(refout ? bitreverse_W(R) : R) ^ XOROUT`, low 16 bits. `crc check` compares the raw R
-with CRC_RESID.
+with CRC_RESID. R is the low W bits of a 32-bit register: changing W (CRC_CFG or a preset)
+does not clear it, result and check ignore the bits at or above W, and the next step clears
+them (lockstep seed 530883849). Use `crc init` after changing the configuration.
 
 | Preset | W | POLY | INIT | refout | XOROUT | RESID |
 |---|---|---|---|---|---|---|
