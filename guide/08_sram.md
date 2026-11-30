@@ -10,7 +10,8 @@
 
 State: RTL done and verified in simulation (CI runs the chip tests and lockstep with the
 SRAM). Hardening on branch `sram-gds`: the first run got through the whole flow in 2 h 45 min
-with LVS and antenna clean; two problems fixed, second run in progress (below).
+with LVS and antenna clean. The second run met timing and left one trapped net; third run in
+progress with that fixed (below).
 
 ---
 
@@ -119,6 +120,32 @@ separate `generate if` blocks. Check with
 |---|---|---|---|
 | 4 routing DRC errors, all "Short" on Metal4 | `45-openroad-detailedrouting/*.drc`: each 0.2 µm wide, exactly the macro height, on top of a macro VDD!/VSS! column | The macro blocks Metal3 completely but Metal4 only partly: signal wires were squeezed into the narrow gaps beside the power columns | `ROUTING_OBSTRUCTIONS`: Metal4 over both macro outlines, so no signal crosses a macro |
 | Setup −0.64 ns, slow corner only (40 paths) | `56-openroad-stapostpnr/summary.rpt`, `nom_slow_1p08V_125C/max.rpt` | The macro's clock-to-DOUT is 5.29 ns at 1.08 V / 125 °C (a flop: ~0.5 ns); the path goes on through instruction decode, with a weak `nor4_1` on a long wire | `CLOCK_PERIOD` 27 ns (37 MHz). Typical corner has +9.2 ns |
+
+### Second run (46399120782): one trapped net
+
+Timing passed at 37 MHz (setup +0.70 ns slow corner, +10.8 ns typical; hold +0.11 ns) and
+antenna was clean. The router stopped with 4 DRC errors that it could not clear over 64
+iterations, all "Short" on Metal3, all one net (`_04671_`, a buffered fanout net).
+
+| Evidence | What it shows |
+|---|---|
+| `45-openroad-detailedrouting/*.drc` | Shorts 0.2 µm wide, the full macro height (y 3.78 to 68.14), at x 547.2 and 573.6, inside macro 0 |
+| The net in `53-openroad-fillinsertion/*.def` | A Metal3 wire runs along y = 3.36, i.e. *under* the macro, from x 452.16 to 547.2, then straight up through the macro on Metal3 |
+| Macro LEF `OBS` | Metal3 is blocked over the whole macro, so the router knew this was a short |
+| Placed cells with y < 3.78 under the macros | None |
+
+**Cause.** The macros sit at y = 3.78, one standard-cell row above the tile edge. Nothing is
+placed in that row, but it is still open to routing, and the Metal4 obstruction from the first
+fix started at y = 3.78. The router used the strip as a channel, found the far end walled in
+by the macro (Metal3 blocked, Metal4 blocked) and, with no legal exit, crossed the macro.
+**Fix.** Obstruct Metal1–3 in the strip under each macro, and start the Metal4 obstruction at
+y = 0, so the strip is closed to routing. No cell uses it, so nothing is lost. (Moving the
+macros to y = 0 would also close the strip; the obstructions are the smaller change.)
+
+**How to find this kind of short yourself.** Take the net name from the `.drc` file, print its
+`ROUTED` segments from the last DEF (`awk '/- NET /{p=1} p; p && /;$/{exit}'`) and list the
+ones that fall inside the macro outline. A wire that enters the macro area on a blocked layer
+shows where the router ran out of room.
 
 "Pins off the routing grid" warnings (DRT-0418) are expected: the macro's own pin centres
 are off the 0.48 µm Metal2 pitch by different amounts, so no placement fixes them; the router
