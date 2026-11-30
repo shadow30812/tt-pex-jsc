@@ -57,7 +57,9 @@ class CrcUnit:
         self.xor_ones = (v >> 7) & 1
 
     def result(self):
-        r = bitrev(self.R, self.W) if self.refout else self.R
+        # bits of R at or above W are not part of the CRC (isa.md 11): a width change
+        # without `crc init` leaves them in R, but result and check ignore them
+        r = bitrev(self.R & self.mask, self.W) if self.refout else self.R & self.mask
         if self.xor_ones:
             r ^= self.mask
         return r & 0xFFFF
@@ -87,7 +89,7 @@ class CrcUnit:
             poly, init_ones, refout, xor_ones, resid)
 
     def check(self):
-        return self.R == (self.resid & self.mask)
+        return (self.R & self.mask) == (self.resid & self.mask)
 
     # --- clock edge: consume one bit present at the start of the cycle ---------------
     def clock(self):

@@ -13,7 +13,8 @@ disagree, `docs/` wins.
 
 ## Pages
 
-Carrying on without help? Read [09 Handoff](09_handoff.md) first.
+Carrying on without help? Read [09 Handoff](09_handoff.md) first. Carrying on with another AI
+assistant? Give it the prompt in [11](11_ai_assistant.md).
 
 
 | Page | Covers | Status |
@@ -28,6 +29,7 @@ Carrying on without help? Read [09 Handoff](09_handoff.md) first.
 | [08 SRAM](08_sram.md) | IHP SRAM macro behind the IMEM wrapper, flip-flop fallback | RTL + simulation done; hardening next |
 | [10 Line codec](10_codec.md) | Stretch 2: line codes, clock recovery, bit stuffing, USB low speed on the chip; why 10BASE-T and USB full speed are out of reach; which protocols PEX can run | RTL + tests done, not in the hardened build (`HAS_CODEC = 0`) |
 | [09 Handoff](09_handoff.md) | **Start here if carrying on alone**: current state, next steps, recipes (lockstep mismatch, adding a protocol, changing the ISA by hand, hardening failures, SRAM fallback), submission checklist | kept current after every step |
+| [11 Working with another AI assistant](11_ai_assistant.md) | A prompt for an assistant that cannot see the repo (e.g. Gemini), `guide/ai_bundle.sh` to pack files for it, which files to ask for and how to get them | done |
 
 ## Results so far
 

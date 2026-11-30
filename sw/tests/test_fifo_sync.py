@@ -114,6 +114,22 @@ def test_sync_named_by_another_mask_waits_for_its_own():
     assert not retires(c, 1) and c.engines[1].arrival
 
 
+def test_sync_halted_engine_has_not_arrived():
+    # 8 / Q23 (lockstep seeds 4271486750, 4166433136): e1 waits at `sync 0b0110` (engine 2 does
+    # not exist). Halting e1 clears its arrival, so e0's `sync 0b0010` (only e1) waits; on
+    # resume e1 re-attempts its sync, arrives again, and e0 is released.
+    c = two([NOP(ds=9), SYS(4, 2), HALT], [SYS(4, 6), HALT])
+    run(c, 4)
+    assert c.engines[1].arrival
+    c.write_reg(R.eng(1, "DBG"), 1)
+    run(c, 30)
+    assert not c.engines[1].arrival and c.engines[0].arrival
+    assert [r["pc"] for r in retires(c, 0)] == [0]
+    c.write_reg(R.eng(1, "DBG"), 0)
+    run(c, 6)
+    assert c.engines[1].arrival and [r["pc"] for r in retires(c, 0)][:2] == [0, 1]
+
+
 def test_sync_repeated_barriers_stay_in_lockstep():
     c = two([SYS(4, 3), NOP(ds=2)], [SYS(4, 3), NOP()], 1, 1)
     for e in (0, 1):
