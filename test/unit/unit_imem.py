@@ -15,8 +15,9 @@ from common import rng_for
 async def imem_random(dut):
     rng = rng_for(dut)
     depth = int(dut.DEPTH.value)
-    sram = dut.IMPL.value.decode() if isinstance(dut.IMPL.value, bytes) else str(dut.IMPL.value)
-    sram = "SRAM" in sram
+    v = dut.IMPL.value                  # bytes, or a 32-bit LogicArray holding the ASCII
+    impl = v.decode() if isinstance(v, bytes) else int(v).to_bytes(4, "big").decode(errors="ignore")
+    sram = "SRAM" in impl
     cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
     dut.we.value = 0
     dut.raddr.value = dut.waddr.value = dut.wdata.value = 0

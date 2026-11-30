@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = tt_um_shadow30812_pex.v pex_reset_sync.v pex_host_spi.v pex_csr.v pex_engine.v pex_imem.v pex_fifo.v pex_clkdiv.v pex_crc.v pex_pins.v
+PROJECT_SOURCES = tt_um_shadow30812_pex.v pex_reset_sync.v pex_host_spi.v pex_csr.v pex_engine.v pex_imem.v pex_fifo.v pex_clkdiv.v pex_crc.v pex_pins.v sram_bb.v
 
 ifneq ($(GATES),yes)
 
@@ -36,11 +36,20 @@ VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
 endif
 
 # Allow sharing configuration between design and testbench via `include`:
-# SRAM=yes: IMEM in the IHP SRAM macro (behavioural model) instead of flip-flops
+# IHP's behavioural model of the SRAM macro. SIM skips its blackbox in src/sram_bb.v.
+SRAM_MODEL = $(PWD)/ip/ihp_sram/RM_IHPSG13_1P_64x16_c2.v $(PWD)/ip/ihp_sram/RM_IHPSG13_1P_core_behavioral.v
+
+# SRAM=yes (RTL): IMEM in the SRAM macro instead of flip-flops
 ifeq ($(SRAM),yes)
 SIM_BUILD       := $(SIM_BUILD)_sram
-COMPILE_ARGS    += -DPEX_SRAM -DFUNCTIONAL
-VERILOG_SOURCES += $(PWD)/ip/ihp_sram/RM_IHPSG13_1P_64x16_c2.v $(PWD)/ip/ihp_sram/RM_IHPSG13_1P_core_behavioral.v
+COMPILE_ARGS    += -DPEX_SRAM -DFUNCTIONAL -DSIM
+VERILOG_SOURCES += $(SRAM_MODEL)
+endif
+
+# Gate level: a netlist hardened with the SRAM instantiates the macro, so always add its model
+ifeq ($(GATES),yes)
+COMPILE_ARGS    += -DSIM
+VERILOG_SOURCES += $(SRAM_MODEL)
 endif
 
 COMPILE_ARGS 		+= -I$(SRC_DIR)

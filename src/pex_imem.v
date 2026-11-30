@@ -17,7 +17,7 @@
 
 module pex_imem #(
     parameter DEPTH = 64,
-    parameter IMPL  = "FF"
+    parameter [31:0] IMPL = "FF"   // "FF" or "SRAM" (sized, so both compare without width warnings)
 ) (
     input  wire                     clk,
     input  wire [$clog2(DEPTH)-1:0] raddr,
@@ -26,6 +26,8 @@ module pex_imem #(
     input  wire [$clog2(DEPTH)-1:0] waddr,
     input  wire [15:0]              wdata
 );
+  // Separate if blocks (no else-if chain), so the SRAM's hierarchical name is exactly
+  // <imem>.g_sram.u_sram: src/config.json MACROS refers to it by that name.
   generate if (IMPL == "FF") begin : g_ff
     reg [15:0] mem [0:DEPTH-1];
     reg [15:0] q;
@@ -34,14 +36,18 @@ module pex_imem #(
       q <= mem[raddr];
     end
     assign rdata = q;
-  end else if (IMPL == "SRAM" && DEPTH <= 64) begin : g_sram
+  end endgenerate
+
+  generate if (IMPL == "SRAM" && DEPTH <= 64) begin : g_sram
     // A smaller DEPTH uses the low words; the unused address bits are tied to 0.
     wire [5:0] a_wr = waddr;
     wire [5:0] a_rd = raddr;
     RM_IHPSG13_1P_64x16_c2 u_sram (
         .A_CLK(clk), .A_MEN(1'b1), .A_WEN(we), .A_REN(~we),
         .A_ADDR(we ? a_wr : a_rd), .A_DIN(wdata), .A_DLY(1'b1), .A_DOUT(rdata));
-  end else begin : g_unsupported
+  end endgenerate
+
+  generate if (!(IMPL == "FF") && !(IMPL == "SRAM" && DEPTH <= 64)) begin : g_unsupported
     initial begin
       $display("pex_imem: IMPL %s with DEPTH %0d not supported", IMPL, DEPTH);
       $finish;
