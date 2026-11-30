@@ -9,7 +9,7 @@ cycle-exact timing, so UART, SPI, I2C and protocols nobody planned for are imple
 firmware rather than fixed logic. Each engine runs a 16-bit instruction set (shift registers,
 a small ALU, a timer, waits on pins and flags, side-set, FIFOs to the host and a serial CRC
 unit). Every instruction takes 1 + D ticks, so a program's timing is known when it is
-assembled.
+assembled. Each engine's 64-word program memory is an IHP SRAM macro (`RM_IHPSG13_1P_64x16_c2`).
 
 A host microcontroller talks to the chip over a mode-0 SPI link on `ui[2:0]` / `uo[0]`. It
 loads each engine's program, writes the engine and pin configuration, and moves data through
@@ -22,7 +22,7 @@ Full specification: `docs/isa.md` and `docs/regs.md` in the repository.
 
 ## How to test
 
-1. Clock at 40 MHz or slower (or any frequency the protocol needs; see the ISA timing rules), reset.
+1. Clock at 37 MHz or slower (the hardened build meets timing at 37 MHz; protocol dividers are set from the actual clock, see the ISA timing rules), reset.
 2. Over SPI (SCK at most fclk/8): read register 0x00, which returns 0x5045.
 3. Load the UART transmitter example into engine 0, configure it, set G13's owner to engine 0
    and write bytes to engine 0's TX FIFO: they appear as 8N1 serial data on `uo[2]`.
