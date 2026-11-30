@@ -216,7 +216,7 @@ Three more variants, each with the d35 config plus `main` merged (the final RTL)
 | Branch | Change | Result |
 |---|---|---|
 | `sram-gds-d30` (46500860635) | density 30 | **green**, 0 DRC after 8 detailed-routing iterations |
-| `sram-gds-left` (46500846567) | macros at x 3.36 / 273.12, near the I/O | still running when d30 passed |
+| `sram-gds-left` (46500846567) | macros at x 3.36 / 273.12, near the I/O | failed: Metal3 overflow 11 144 and thousands of routing violations; pulling the logic toward one corner concentrates the wiring instead of spreading it |
 | `sram-gds-corner` (46500853554) | macros at x 3.36 / 1442.08, flush with the die edges | **green** too, but setup slack only +0.46 ns and 1 antenna net (precheck passes); kept as branch/tag `green-sram-corner-2026-12-01` |
 
 At 30 % the target density is just under the post-resizer utilization (32.5 %), so global
