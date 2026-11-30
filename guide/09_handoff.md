@@ -177,12 +177,72 @@ full reports.
 | Setup violations (negative slack) | Done once (2026-11-29): 20 → 25 ns. If 25 ns still fails, the next steps are 30 ns, or `IMEM_DEPTH` 32 (fewer flops, less congestion, shorter wires). Read the worst path in the STA report. Usually it is the engine's decode → next PC → IMEM address path. Add a register stage there, or raise `CLOCK_PERIOD` in `src/config.json` (20 → 25 ns, i.e. 40 MHz; protocols only care about CLKDIV) |
 | Placement or routing fails, or utilisation is too high | Lower `IMEM_DEPTH` (64 → 32) or `FIFO_DEPTH` in the top-level parameters, or set `HAS_CRC=0` on one engine |
 | SRAM build fails early at macro placement or PDN | Instance names in `MACROS` must equal the flattened names: check with `yosys -p "read_verilog -sv -DPEX_SRAM -Isrc <files> src/sram_bb.v; hierarchy -top tt_um_shadow30812_pex; proc; flatten; select -list t:RM_IHPSG13_1P_64x16_c2"`. `PDN_MACRO_CONNECTIONS` takes regexes (brackets as `\\?\[`). The stripe step's log is `runs/wokwi/*-project-extendpowerstripes`; afterwards IR drop must say all shapes on VPWR/VGND are connected |
+| Routing DRC errors ("N Routing DRC errors found") | Recipe [G](#g-routing-shorts-from-congestion-sram-build-runs-3-and-4) |
 | `gds` cancelled at exactly 6 h (`The operation was canceled`) | GitHub-hosted job limit, can't be raised. Cut routing time: lower `PL_TARGET_DENSITY_PCT`, `IMEM_DEPTH` 32, or the SRAM IMEM (removes ~2000 flops). The step timing is in the log: grep `VERBOSE  Running '` |
 | Every workflow fails in 0 s with `startup_failure` ("workflow file issue") | Check `gh api repos/shadow30812/tt-pex-jsc/actions/permissions`. On 2026-11-29 it had become `allowed_actions: local_only`, which blocks `actions/checkout` and the TT actions; set back with `gh api -X PUT repos/shadow30812/tt-pex-jsc/actions/permissions -F enabled=true -f allowed_actions=all`. Startup failures can't be re-run: `gh workflow run <name>.yaml --ref main` |
 | Formal job: `API rate limit exceeded` in setup-oss-cad-suite | The action needs `github-token` (now set in `pex.yaml`) |
 | Precheck fails | The message names the rule (pins, `info.yaml` fields, file names); fix that file |
 | Gate-level test fails, RTL passes | Usually a missing reset (X at start) or a timing-dependent testbench. Look for X on the first divergent signal in the gate-level VCD |
 | `docs` workflow fails | `docs/info.md` or `info.yaml` incomplete |
+
+### G. Routing shorts from congestion (SRAM build, runs 3 and 4)
+
+**Rule 0: the moment a `gds` run is green (gds, precheck, gl_test), snapshot it before anything
+else**, then merge or experiment:
+
+```bash
+git fetch origin
+git branch green-sram-<date> <green-sha> && git tag green-sram-<date> <green-sha>
+git push origin green-sram-<date> && git push origin refs/tags/green-sram-<date>
+gh run download <run-id> --repo shadow30812/tt-pex-jsc -n tt_submission -D ../green-sram-<date>
+```
+
+Write the branch name and run id into "State right now".
+
+**Diagnose.** Download `GDS_logs` (`gh run download <run-id> --repo shadow30812/tt-pex-jsc -n GDS_logs`, about
+360 MB zipped) and read, in this order:
+
+| File (under `runs/wokwi/`) | Look for |
+|---|---|
+| `45-openroad-detailedrouting/tt_um_shadow30812_pex.drc` | each violation's net, layer and box (`grep -A2 "violation type"`) |
+| `40-openroad-globalrouting/*.log`, last "Final congestion report" | "Total Overflow" per layer; Metal3 is the only horizontal routing layer (TT allows Metal2–Metal4) |
+| `29-openroad-globalplacement/*.log`, `GPL-0019` | utilization; the density target must stay above it (29.9% in run 3) |
+| `56-openroad-stapostpnr/summary.rpt` | setup / hold worst slack per corner |
+
+Shorts on nets that don't connect near a macro but run *through* it mean congestion (the router
+had nowhere legal left). Shorts all on one net next to a macro mean a trapped net (run 2, page 08).
+
+**The ladder.** All edits are in `src/config.json` on the SRAM branch (`sram-gds`). Run
+several rungs at once on separate branches: each push to a branch starts its own `gds` run,
+and free runners run in parallel (`git switch -c sram-gds-<variant>`, edit, commit, push).
+Delete the losing branches afterwards (`git push origin --delete <branch>`).
+
+1. `PL_TARGET_DENSITY_PCT`: lower spreads cells and wiring over the whole die. Floor:
+   just above utilization (~32). Run 4 tries 35, 40, 50.
+2. Timing fails after spreading (negative setup slack in `summary.rpt`, slow corner):
+   raise `CLOCK_PERIOD` (27 → 30 ns) and set `clock_hz` in `info.yaml` to match
+   (30 ns = 33333333). Tests and firmware need no change: every divider is computed from `f_clk`.
+3. Still shorts: move the two macros to the bottom corners so they stop blocking Metal3 in the
+   busiest middle region. A macro's `location` x must be `3.36 + 44.96 * n` (its power columns
+   then sit under the PDN stripes; `PDN_VPITCH` 44.96 = 4 x 11.24); the macro is 236.8 x 64.36 µm
+   and the die 1724.16 µm wide. Left: n = 0 → x 3.36 (check it is inside the core area, else
+   n = 1 → 48.32). Right: n = 32 → x 1442.08 (ends at 1678.88). **Move the
+   `ROUTING_OBSTRUCTIONS` with them**: each macro has four entries whose x range is
+   `x .. x + 236.8` (Metal4 from y 0 to 68.14, Metal1–3 from y 0 to 3.78). Keep y 3.78 and
+   orientation FS. Not tried yet: check the first run's PDN and IR-drop steps.
+4. Still shorts: in the same file, `GRT_LAYER_ADJUSTMENTS` (one value per layer, Metal1 first;
+   currently all 0) - raising the Metal3 entry to 0.2–0.4 makes global routing treat Metal3 as
+   fuller, so it spreads horizontal wires before detailed routing. Not tried yet; may also
+   just move the shorts.
+5. Still failing: cut wiring in the RTL. From the routed DEF
+   (`45-openroad-detailedrouting/*.def`) list the longest nets; long horizontal nets between
+   the two engines' halves (host register read-back, pin crossbar) are candidates for
+   restructuring. Slow, about a day.
+6. Last resort: the FF build (main, no `PEX_SRAM`), which routes cleanly at 25 ns but ran into
+   GitHub's 6 h limit. Lower its density as in rung 1, or run the workflow on a self-hosted
+   runner (no 6 h limit; repo Settings → Actions → Runners → New self-hosted runner, then
+   `runs-on: self-hosted` in `.github/workflows/gds.yaml`; allow only pushes, and require
+   approval for outside pull requests, since the repo is public).
 
 ### F. SRAM IMEM: how to do it (phase 8)
 
@@ -222,7 +282,7 @@ flip-flop build that already passed everything. Lower `IMEM_DEPTH` if it doesn't
 
 ## Submission checklist
 
-- [ ] `gds`, `test`, `docs` and `pex` workflows green on the commit you submit
+- [ ] `gds`, `test`, `docs` and `pex` workflows green on the commit you submit, and that commit saved on its own `green-*` branch and tag (recipe G, rule 0)
 - [ ] `info.yaml`: title, author, description, pinout, `tiles: 8x4`, `clock_hz`
 - [ ] `docs/info.md`: how it works, how to test, external hardware
 - [ ] Gate-level test passes
