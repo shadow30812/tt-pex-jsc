@@ -198,13 +198,13 @@ module pex_engine #(
 
   pex_fifo #(.W(16), .DEPTH(FIFO_DEPTH)) u_tx (
       .clk(clk), .rst(rst), .flush(1'b0),
-      .push(chain_in_push | h_txfifo_we),
-      .din(chain_in_push ? chain_in_data : h_txfifo_data),
+      .push(chain_in_push), .din(chain_in_data),       // chained word first,
+      .push2(h_txfifo_we), .din2(h_txfifo_data),       // then the host's (Q22)
       .pop(tx_pop), .dout(tx_dout), .level(tx_lvl), .full(tx_full), .empty(tx_empty));
 
   pex_fifo #(.W(16), .DEPTH(FIFO_DEPTH)) u_rx (
       .clk(clk), .rst(rst), .flush(1'b0),
-      .push(rx_push), .din(rx_din),
+      .push(rx_push), .din(rx_din), .push2(1'b0), .din2(16'd0),
       .pop(h_rxfifo_re), .dout(rx_dout), .level(rx_lvl), .full(rx_full), .empty(rx_empty));
 
   assign rx_level = {{(8-LW){1'b0}}, rx_lvl};

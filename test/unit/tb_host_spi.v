@@ -52,14 +52,14 @@ module tb_host_spi (
     if (prog_we && sel == 2'd1) prog1[prog_addr] <= prog_data;
   end
 
-  pex_fifo #(.DEPTH(4)) u_tx0 (.clk(clk), .rst(rst), .flush(1'b0), .push(ftx_we && sel == 2'd0),
-      .din(ftx_data), .pop(tx_pop[0]), .dout(tx_dout[15:0]), .level(tx_lvl0), .full(tx_f0), .empty(tx_e0));
-  pex_fifo #(.DEPTH(4)) u_tx1 (.clk(clk), .rst(rst), .flush(1'b0), .push(ftx_we && sel == 2'd1),
-      .din(ftx_data), .pop(tx_pop[1]), .dout(tx_dout[31:16]), .level(tx_lvl1), .full(tx_f1), .empty(tx_e1));
+  pex_fifo #(.DEPTH(4)) u_tx0 (.clk(clk), .rst(rst), .flush(1'b0), .push(1'b0), .din(16'd0),
+      .push2(ftx_we && sel == 2'd0), .din2(ftx_data), .pop(tx_pop[0]), .dout(tx_dout[15:0]), .level(tx_lvl0), .full(tx_f0), .empty(tx_e0));
+  pex_fifo #(.DEPTH(4)) u_tx1 (.clk(clk), .rst(rst), .flush(1'b0), .push(1'b0), .din(16'd0),
+      .push2(ftx_we && sel == 2'd1), .din2(ftx_data), .pop(tx_pop[1]), .dout(tx_dout[31:16]), .level(tx_lvl1), .full(tx_f1), .empty(tx_e1));
   pex_fifo #(.DEPTH(4)) u_rx0 (.clk(clk), .rst(rst), .flush(1'b0), .push(rx_push[0]),
-      .din(rx_din), .pop(frx_re && sel == 2'd0), .dout(rx_dout0), .level(rx_lvl0), .full(rx_f0), .empty(rx_e0));
+      .din(rx_din), .push2(1'b0), .din2(16'd0), .pop(frx_re && sel == 2'd0), .dout(rx_dout0), .level(rx_lvl0), .full(rx_f0), .empty(rx_e0));
   pex_fifo #(.DEPTH(4)) u_rx1 (.clk(clk), .rst(rst), .flush(1'b0), .push(rx_push[1]),
-      .din(rx_din), .pop(frx_re && sel == 2'd1), .dout(rx_dout1), .level(rx_lvl1), .full(rx_f1), .empty(rx_e1));
+      .din(rx_din), .push2(1'b0), .din2(16'd0), .pop(frx_re && sel == 2'd1), .dout(rx_dout1), .level(rx_lvl1), .full(rx_f1), .empty(rx_e1));
   assign tx_level = {tx_lvl1, tx_lvl0};
 
   wire _unused = &{1'b0, rx_f0, rx_f1, tx_e0, tx_e1};

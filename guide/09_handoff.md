@@ -8,7 +8,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 
 ## State right now
 
-*Last updated 2026-11-30 ~21:30 local: stretch-2 line codec RTL done behind `HAS_CODEC` (default 0, core build unchanged): USB low-speed TX + RX pass on the chip against reference USB code, codec lockstep clean; F-CRC w32 reached step 12 without a counterexample; SRAM run 3 (46428739001) building; lockstep volume running from a frozen worktree.*
+*Last updated 2026-11-30 ~22:15 local: lockstep volume chunk 2 found an RTL bug (host TX FIFO write lost when it coincided with a chained push), fixed with a two-port `pex_fifo` (formal, unit, chip suites FF/SRAM/codec, lockstep regressions all pass); stretch-2 line codec RTL done behind `HAS_CODEC`; SRAM run 3 (46428739001) building; after it, merge `main` into `sram-gds` (carries this fix).*
 
 | Area | State | Evidence |
 |---|---|---|
@@ -49,6 +49,11 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
     seeds tested and produced 45 false failures). Chunk 1 (worktree at 2c1806d, 2026-11-30):
     468 seeds, 2.46 M retirements, 24 M cycles, 1 real failure (seed 700996577, barrier with
     differing masks, [05](05_verification.md#what-lockstep-has-found-so-far) #6, model fixed).
+    Chunk 2 (worktree at 01b03bb, JOBS=4, stopped after ~1 h to fix what it found): 1530 seeds,
+    7.60 M retirements, 2 failures, one RTL bug (seeds 2974239515 and 1115662597: a host TX FIFO
+    write in the same cycle as a chained push was lost; [05](05_verification.md#what-lockstep-has-found-so-far)
+    #8, `pex_fifo` now has two push ports). Total 1998 seeds, 10.06 M retirements, but chunk 2
+    ran on the pre-fix RTL, so run at least one more chunk on the fixed `main`.
     Next chunks: a fresh worktree at the latest `main` (`git worktree add <dir> main`), then
     `JOBS=4 HOURS=2 python -u volume.py` there; add each chunk's totals here.
 11. Stretch 2, line codec (isa.md section 13, `HAS_CODEC`, default 0 so the core build is

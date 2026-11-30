@@ -71,8 +71,8 @@ Because the solver may choose any word at any time, this covers every word.
 | ID | Property | Mode | Result |
 |---|---|---|---|
 | F-FIFO-1 | level ≤ DEPTH | prove | holds, depths 2/4/8 |
-| F-FIFO-2 | level, full, empty match a shadow counter of accepted pushes and pops | prove | holds |
-| F-FIFO-3 | a tracked word comes out unchanged and in order (with the slot invariant) | prove | holds |
+| F-FIFO-2 | level, full, empty match a shadow counter of accepted pushes (both ports: `push`, then `push2` if there is room after the edge's pop and push) and pops | prove | holds; cover reaches a pop and both pushes in one edge |
+| F-FIFO-3 | a tracked word, from either port, comes out unchanged and in order (with the slot invariant) | prove | holds |
 | F-PIN-1 | a uio pad is driven only if its pin has an owner, and then only with the owner's value and direction (after inversion), one cycle later | prove | holds |
 | F-PIN-2 | an open-drain pad never drives high, and pulls low exactly when its owner wrote 0 | prove | holds |
 | F-PIN-3 | all outputs are 0 in and right after reset | prove | holds |

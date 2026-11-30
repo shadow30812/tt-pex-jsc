@@ -140,7 +140,7 @@ engine:
     - {name: TMR_RELOAD0,  offset: 0x0D, access: rw, reset: 0}
     - {name: TMR_RELOAD1,  offset: 0x0E, access: rw, reset: 0}
     - {name: TMR_PRESCALE, offset: 0x0F, access: rw, reset: 0}
-    - {name: TXFIFO, offset: 0x10, access: wo, doc: "write pushes (dropped if full)"}
+    - {name: TXFIFO, offset: 0x10, access: wo, doc: "write pushes (dropped if full after this edge's engine pop and chained push, Q22)"}
     - {name: RXFIFO, offset: 0x11, access: ro, doc: "read pops (0 if empty)"}
     - name: FIFO_STAT
       offset: 0x12

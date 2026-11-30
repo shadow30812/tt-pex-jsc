@@ -142,6 +142,9 @@ reach the FIFO at the edge (another engine can pop them from the next cycle), an
 pop frees room immediately for a host push at the same edge. A chain push into a full TX FIFO
 that its owner pops in the same cycle still blocks, because the decision uses the
 start-of-cycle level.
+*RTL fixed 2026-11-30 to match (lockstep seeds 2974239515, 1115662597):* a TX FIFO written by
+the host in the same cycle as a chained push takes both words, the chained one first; the
+host's is dropped only if there is no room once that edge's pop and push are counted.
 
 **Q23. Barrier masks that differ, are empty or exclude the engine.**
 §8 requires the same mask in every engine of a barrier but does not say what happens
