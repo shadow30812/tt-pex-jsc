@@ -2,7 +2,7 @@
 
 The SCK edges are deliberately not aligned to the core clock (phase offset), so the
 synchronizers in pex_host_spi see realistic asynchronous inputs."""
-from cocotb.triggers import Timer
+from cocotb.triggers import Lock, Timer
 
 
 class SpiHost:
@@ -10,12 +10,17 @@ class SpiHost:
         self.dut = dut
         self.half = half_ns
         self.phase = phase_ns
+        self.lock = Lock()       # one frame at a time when several coroutines share the bus
         dut.sck.value = 0
         dut.cs_n.value = 1
         dut.mosi.value = 0
 
     async def frame(self, out_bytes, abort_after_bits=None):
         """Send bytes, return the bytes read on MISO. abort_after_bits raises CS_N early."""
+        async with self.lock:
+            return await self._frame(out_bytes, abort_after_bits)
+
+    async def _frame(self, out_bytes, abort_after_bits):
         d = self.dut
         await Timer(self.phase, "ns")
         d.cs_n.value = 0

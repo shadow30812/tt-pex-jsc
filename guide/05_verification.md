@@ -7,7 +7,7 @@ Levels (plan section 9):
 | L1 | Each infrastructure block against a small Python reference | `test/unit` ([02](02_blocks.md)) | done |
 | L2 | Model directed tests: every opcode, timing rule and corner case | `sw/tests` ([04](04_model.md)) | done (model side) |
 | L3 | Random lockstep: RTL against the model, random programs | `test/lockstep` | running clean |
-| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py` | UART TX, SPI controller, I2C write (ACK and NACK) pass |
+| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py`, `test/test_reset.py` | UART TX, SPI controller, I2C write (ACK and NACK); 4 concurrent pairs incl. full-duplex UART; reset mid-transfer and reload |
 | L5 | Gate level: L4 smoke test on the hardened netlist | `gds` workflow | with hardening (06) |
 | F | Formal properties | page 07 | planned |
 
@@ -122,3 +122,69 @@ The test checks both outcomes:
    byte, and the target records nothing new.
 
 The bench-driven inputs on `uio` are now called `uio_drv` (lockstep randomizes them).
+
+## L4: two protocols at once (pairwise concurrency, plan 14.7)
+
+`test/test_pairs.py` runs two protocols on the two engines at the same time, each against
+its own `cocotbext` model, while a third coroutine makes random host reads (ID, TSTAMP must
+keep counting, STATUS, engine PCs) on the same SPI bridge:
+
+| Test | Engine 0 | Engine 1 |
+|---|---|---|
+| `uart_spi` | UART TX on G13 | SPI controller (G14 SCK, G15 MOSI, G8 MISO, G16 CS) |
+| `uart_i2c` | I2C write (G0 SDA, G1 SCL, open drain) | UART TX on G13 |
+| `spi_i2c` | I2C write | SPI controller |
+| `uart_full` | UART TX on G13, 1 Mbaud | UART RX on G8, 250 kbaud, at the same time |
+
+A pass means more than "each protocol works": the engines share the pin block, the
+register file and the host bridge, and none of them disturbs the other's bit timing.
+
+Two things the bench needed:
+
+- **One host, several coroutines.** Each stream makes its own host accesses, so
+  `SpiHost.frame` takes a lock and frames never interleave. Read-modify-write sequences
+  (CTRL, PIN_OWNER) happen in setup, before the streams start.
+- **Host bandwidth is real.** Receiving one UART byte costs the host two frames (FIFO_STAT,
+  pop), about 13 us with the 3 MHz bench SPI clock. At 1 Mbaud a byte arrives every 10 us
+  and the 4-word RX FIFO overflows, so RX runs at 250 kbaud. On a board the host must poll
+  at least that fast (or use the IRQ flag); docs/info.md should say so.
+
+The first run failed in the bench itself: it read address 0x04 as TSTAMP (it is IRQ_EN).
+The file now uses the generated register names (`pex_regs`), never raw addresses.
+
+```bash
+cd test && make                      # 7 tests: the 3 single-protocol ones + 4 pairs
+cd test && make SRAM=yes             # the same with the SRAM IMEM
+SEED=123 make                        # replay the random host traffic of one run
+```
+
+The pair tests are in `COCOTB_TEST_MODULES`, so the `gds` workflow also runs them on the
+hardened netlist.
+
+## L4: reset in the middle of a transfer, then reload (plan 14.7)
+
+`test/test_reset.py`. Each round both engines send UART bytes (engine A on G13, engine B open
+drain on G2), the host drives G3 as a GPIO, and random host reads share the SPI bridge. At a
+random cycle, and at a random point inside the clock period (rst_n is asynchronous), rst_n
+goes low for 1-29 cycles, often in the middle of a host SPI frame. Then:
+
+1. From the second clock edge after rst_n falls until the host writes PIN_OWNER, a monitor
+   checks every cycle that `uio_oe = 0` and `uo_out[7:2] = 0` (the plan's F-RST-1, by
+   simulation). This covers the reset itself, the quiet time after it, and the whole boot
+   sequence up to and including enabling and running the engines.
+2. ID reads back, CTRL, IRQ_EN and all PIN_OWNER registers read 0.
+3. The host reloads everything with the two engines' jobs swapped, so each IMEM gets
+   reloaded and the old contents can't help. The streams in the final round must arrive
+   intact.
+
+`SEED=` fixes the timings and data; `ROUNDS=` (default 4). With seed 1: 4 resets, 40,569
+cycles checked with no pad driven, both final streams intact, 14 s on RTL.
+
+**Mutation check.** With the reset of `PIN_OWNER0` removed from `pex_csr.v`, the test fails
+at its first check (25 µs). Gate-level simulation starts every flop at X, so a flop without
+a reset fails check 1 or 2 there in the same way. This stands in for the plan's random
+initial values (Verilator `--x-initial unique`), which the Icarus bench can't do.
+
+```bash
+cd test && SEED=1 make COCOTB_TEST_MODULES=test_reset
+```
