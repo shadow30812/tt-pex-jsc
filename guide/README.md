@@ -23,7 +23,7 @@ Carrying on without help? Read [09 Handoff](09_handoff.md) first.
 | [03 Engine](03_engine.md) | The engine and its ISA, CRC unit, IRQs and barrier, top level, first UART test | done |
 | [04 Golden model and assembler](04_model.md) | pexsim, pexasm, the timing checker, why the model was written blind | done |
 | [05 Verification](05_verification.md) | Verification levels, random lockstep, bugs found, protocol tests | in progress |
-| 06 Hardening | LibreLane via CI, area, timing, gate-level test | planned |
+| [06 Hardening](06_hardening.md) | LibreLane via CI, run history, area and timing, gate-level test | FF 32-word build green; SRAM 64-word build in progress |
 | [07 Formal](07_formal.md) | BMC vs k-induction, invariants, cover and mutation checks; FIFO, pins and divider proofs | done (blocks) |
 | [08 SRAM](08_sram.md) | IHP SRAM macro behind the IMEM wrapper, flip-flop fallback | RTL + simulation done; hardening next |
 | [09 Handoff](09_handoff.md) | **Start here if carrying on alone**: current state, next steps, recipes (lockstep mismatch, adding a protocol, changing the ISA by hand, hardening failures, SRAM fallback), submission checklist | kept current after every step |
@@ -42,6 +42,7 @@ Every number here is produced by a command in the linked page.
 | Golden model + assembler | 328 tests pass | [04](04_model.md#reproduce) |
 | Formal proofs (k-induction, unbounded) | FIFO (depths 2/4/8), pin ownership and open drain, 2-cycle input latency, divider spacing: all hold | [07](07_formal.md#reproduce) |
 | Random lockstep RTL vs model | ~100 seeds run; 1 RTL bug (16-bit shift-count overflow) and 1 spec gap (w1s timing) fixed; with host halt/reload/restart recovery, 20 fresh seeds + regressions clean, every opcode class retiring | [05](05_verification.md#reproduce) |
+| First green hardening (FF IMEM, 32 words, 25 ns) | std-cell area 510 487 µm² (42.3 % of 8x4), setup WNS +3.15 ns slow corner, hold +0.11 ns, 8.3 mW, DRC/antenna 0, LVS pass, gate-level test pass | [06](06_hardening.md#the-green-build-in-numbers-exp-imem32-finalmetricsjson) |
 | Generic synthesis size | 24,839 cells (core build, before IHP mapping) | [03](03_engine.md#size) |
 
 ## Where things are

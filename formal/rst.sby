@@ -1,0 +1,24 @@
+# F-RST-1 for pex_csr + pex_pins (check_rst.sv). Run from this directory: sby -f rst.sby
+[tasks]
+prv
+cvr
+
+[options]
+prv: mode prove
+cvr: mode cover
+depth 6
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -sv pex_csr.v
+read_verilog -formal -sv pex_pins.v
+read_verilog -formal -sv check_rst.sv
+prep -top check_rst
+setundef -undriven -anyseq
+
+[files]
+../src/pex_csr.v
+../src/pex_pins.v
+check_rst.sv

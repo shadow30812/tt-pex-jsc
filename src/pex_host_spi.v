@@ -12,6 +12,11 @@
 //   0x80 | e<<4     prog_load start addr, then 16-bit words into engine e's IMEM
 //   0xC0 | e<<4     fifo_tx   16-bit words into engine e's TX FIFO
 //   0xC8 | e<<4     fifo_rx   MISO: RX level byte, then 16-bit words popped
+// fifo_rx shows each word (the FIFO head) as soon as the previous byte ends, so its first
+// bit is ready for the host, but pops it only when the host clocks that first bit. A frame
+// that ends after n words therefore pops exactly n words; nothing is lost if a word
+// arrives just as the frame ends. Likewise the err for an empty FIFO is set only when the
+// host clocks the first bit of a word that was not there.
 // A word takes effect only when its 16th bit arrives, so an aborted frame never produces a
 // partial write. Errors (bad command, engine out of range, program load while running,
 // TX FIFO full, RX FIFO empty) set the err bit reported in the next frame's status byte.
@@ -52,6 +57,10 @@ module pex_host_spi #(
     input  wire [15:0] frx_data,
     input  wire        frx_empty,
     input  wire [7:0]  frx_level
+`ifdef FORMAL
+    // internal state for the invariants of formal/check_spi.sv (guide/07); formal only
+  , output wire [51:0] f_state
+`endif
 );
   // ------------------------------------------------------------ synchronizers
   reg [2:0] sck_q;                 // [0],[1] synchronizer, [2] previous for edge detect
@@ -94,6 +103,8 @@ module pex_host_spi #(
   reg [7:0]  hi_byte;
   reg [7:0]  lo_q;                 // low byte of the word being shifted out (reads)
   reg        frame_err, last_err;
+  reg        frx_show;             // fifo_rx: a word is on MISO, waiting for its first bit
+  reg        frx_pend;             // ... and it is the FIFO head (else the FIFO was empty: 0, err)
   reg [1:0]  eng_q;
 
   wire [7:0] in_byte  = {in_sr, mosi_s};
@@ -123,6 +134,8 @@ module pex_host_spi #(
       lo_q      <= 8'd0;
       frame_err <= 1'b0;
       last_err  <= 1'b0;
+      frx_show  <= 1'b0;
+      frx_pend  <= 1'b0;
       eng_q     <= 2'd0;
       prog_addr <= 8'd0;
       prog_data <= 16'd0;
@@ -132,12 +145,20 @@ module pex_host_spi #(
       st        <= ST_CMD;
       bitcnt    <= 3'd0;
       frame_err <= 1'b0;
+      frx_show  <= 1'b0;
+      frx_pend  <= 1'b0;
       out_sr    <= status;
     end else if (cs_rise) begin
       last_err  <= frame_err;
       out_sr    <= 8'd0;
     end else if (cs_act && sck_rise) begin
       bitcnt <= bitcnt + 3'd1;
+      if (frx_show && st == ST_HI && bitcnt == 3'd0) begin   // first bit of a shown word
+        frx_re    <= frx_pend;                               // pop it, or it was empty: err
+        if (!frx_pend) frame_err <= 1'b1;
+        frx_show  <= 1'b0;
+        frx_pend  <= 1'b0;
+      end
       in_sr  <= {in_sr[5:0], mosi_s};
       if (bitcnt != 3'd7) begin
         out_sr <= {out_sr[6:0], 1'b0};
@@ -177,10 +198,10 @@ module pex_host_spi #(
               out_sr <= reg_rdata[15:8];
               reg_re <= 1'b1;
             end else begin
-              lo_q   <= frx_empty ? 8'd0 : frx_data[7:0];
-              out_sr <= frx_empty ? 8'd0 : frx_data[15:8];
-              frx_re <= ~frx_empty;
-              if (frx_empty) frame_err <= 1'b1;
+              lo_q     <= frx_empty ? 8'd0 : frx_data[7:0];
+              out_sr   <= frx_empty ? 8'd0 : frx_data[15:8];
+              frx_show <= 1'b1;
+              frx_pend <= ~frx_empty;              // popped (or err if empty) when its first bit goes
             end
           end
           ST_HI: begin
@@ -219,10 +240,10 @@ module pex_host_spi #(
                 end
               end
               default: begin                         // K_FRX
-                lo_q   <= frx_empty ? 8'd0 : frx_data[7:0];
-                out_sr <= frx_empty ? 8'd0 : frx_data[15:8];
-                frx_re <= ~frx_empty;
-                if (frx_empty) frame_err <= 1'b1;
+                lo_q     <= frx_empty ? 8'd0 : frx_data[7:0];
+                out_sr   <= frx_empty ? 8'd0 : frx_data[15:8];
+                frx_show <= 1'b1;
+                frx_pend <= ~frx_empty;              // popped (or err if empty) when its first bit goes
               end
             endcase
           end
@@ -234,4 +255,8 @@ module pex_host_spi #(
     if (!rst && reg_we)  addr      <= addr + 8'd1;
     if (!rst && prog_we) prog_addr <= prog_addr + 8'd1;
   end
+
+`ifdef FORMAL
+  assign f_state = {frx_show, frx_pend, sck_q, cs_q, mosi_q, st, kind, bitcnt, in_sr, addr, hi_byte, eng_q, prog_addr};
+`endif
 endmodule

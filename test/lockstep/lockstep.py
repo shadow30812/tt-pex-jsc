@@ -149,6 +149,8 @@ async def random_lockstep(dut):
     cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
     dut.ena.value = 1
     dut.ui_hi.value = 0
+    dut.g9.value = 0
+    dut.g10.value = 0
     dut.g8.value = 0
     dut.uio_drv.value = 0
     dut.sda_dev.value = 1

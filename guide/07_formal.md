@@ -5,7 +5,11 @@
 | `formal/fifo.sby`, `check_fifo.sv`, and the `ifdef FORMAL` block in `src/pex_fifo.v` | F-FIFO-1..3 at depths 2, 4, 8 |
 | `formal/pins.sby`, `check_pins.sv` | F-PIN-1..4 (2 engines) |
 | `formal/clkdiv.sby`, `check_clkdiv.sv`, and the `ifdef FORMAL` block in `src/pex_clkdiv.v` | F-DIV-1..2 |
-| `formal/run.sh` | Runs all three; CI job `formal` runs it on every push |
+| `formal/rst.sby`, `check_rst.sv` | F-RST-1: the real register file driving the real pin block |
+| `formal/spi.sby`, `check_spi.sv`, and the `ifdef FORMAL` state port of `src/pex_host_spi.v` | F-SPI-1..4: the host bridge acts only on complete words of well-formed frames |
+| `formal/iss.sby`, `check_iss.sv`, and the `ifdef FORMAL` issue port of `src/pex_engine.v` | F-ISS-1..2: issue timing of one real engine |
+| `formal/crc.sby`, `check_crc.sv` | F-CRC-1: the CRC unit against a long-division spec, every preset and a free 32-bit configuration |
+| `formal/run.sh` | Runs fifo, pins, clkdiv, rst, spi, iss; CI job `formal` runs it on every push (crc is run by hand, below) |
 
 ---
 
@@ -75,8 +79,80 @@ Because the solver may choose any word at any time, this covers every word.
 | F-PIN-4 | without loopback, every uio and ui input reaches `gpio_in` exactly 2 cycles late | prove | holds |
 | F-DIV-1 | the first tick comes on the first enabled cycle after reset or restart | prove | holds |
 | F-DIV-2 | with INT and FRAC unchanged, every tick spacing is INT or INT + 1 enabled cycles, exactly INT when FRAC = 0, for all 16-bit INT | prove | holds |
+| F-RST-1 | from reset until the host writes a PIN_OWNER register, every owner is "nobody", no uio pad is enabled or driven, and every protocol output is 0, whatever else the host writes (GPIO_OE, PIN_OD, PIN_INV, loopback) and whatever the engines output | prove | holds |
+| F-SPI-1 | a register write happens exactly one cycle after the last bit of each data word of a `0x40` frame, with that word and address = start + word index | prove | holds |
+| F-SPI-2 | the same for program loads (`0x80`\|e<<4, e < 2), and only while the engine is halted; a refused word sets err and does not advance the load address | prove | holds |
+| F-SPI-3 | the same for TX FIFO pushes (`0xC0`\|e<<4), and only when the FIFO has room | prove | holds |
+| F-ISS-1 | after an instruction retires with delay D, the engine attempts its successor on exactly the (D+1)-th tick on which it is running, and on none before (a halt pauses the count) | prove | holds |
+| F-ISS-2 | after a blocked attempt, the same instruction is attempted again on the very next running tick, so it completes on the first tick its condition holds | prove | holds |
+| F-SPI-4 | RX FIFO (`0xC8`\|e<<4): a frame that reads n words pops exactly n. Each word is popped when the host clocks its first bit, and only if the FIFO was not empty when that word was put on MISO | prove | holds (rewritten 2026-11-30: the first version followed the RTL, which popped n + 1, and passed; see 05 bug 6) |
+| F-CRC-1 | the CRC unit's result and residue check equal a long-division CRC spec, for every message fed in any split into 1–16-bit pieces, with init, preset and config changes at any time | BMC | holds: presets 0, 1, 2, 4, 5 for messages up to 24 bits (depth 30); preset 3 (CRC-15) up to 16 bits (depth 22); free 32-bit config: see the F-CRC section |
 
 Each runs in about a second.
+
+### Host frames: predicting every strobe from the bits
+
+`check_spi.sv` gives the bridge completely free pads: SCK, CS_N and MOSI can change on any
+cycle, frames can stop after any bit, commands can be garbage. The harness has its own copy
+of the spec's sampling rule (two-flop synchronizer, a bit on each detected SCK rise while CS_N
+is low) and rebuilds the frame: bit count, command byte, address byte, the last 16 bits, words
+done. From that alone it predicts, for the next cycle, whether there must be a register write,
+program load, TX push or RX pop, and with which address and data. The assertions say the
+bridge does *exactly* that, so nothing happens on a cut frame or a bad command.
+
+k-induction needs to know that the bridge's internal state (byte counter, frame state, address)
+agrees with the harness's view. Those internals are not ports, so `pex_host_spi.v` has a
+`f_state` output that exists only under `ifdef FORMAL`; the invariants compare it with the
+harness. Synthesis and simulation never see it.
+
+The proof found one point the spec does not settle: when a program-load word is refused
+(engine running), the load address does not advance, so later words land one address
+lower than "start + word index". This is harmless (the frame already reports err) and the
+property states the RTL's behaviour.
+
+**Mutation check.** A bridge that strobes a register write when CS_N rises mid-word fails
+induction, and BMC from reset finds the real trace (an aborted `0x40` frame) at depth 60.
+The same check on F-RST-1: removing the reset of one PIN_OWNER register fails the base case
+at once.
+
+### Issue timing on the whole engine
+
+`check_iss.sv` uses the real `pex_engine` (4-word IMEM, FIFOs of 2, no CRC) with *every*
+input free: the host can load any program, change the divider and the side-set split, halt,
+step, set breakpoints and write registers whenever it likes; pins, FIFOs, IRQ flags and the
+barrier do anything. The harness only watches five signals (tick, running, attempt, retire,
+blocked) plus the delay counter and PC, through an `ifdef FORMAL` port. After a retire it
+counts down D running ticks itself; after a blocked attempt it expects a retry on the next
+running tick at the same PC. A restart or host PC write ends tracking (both reset the timing
+by design). It proves in about 4 s, because the invariant "harness count = delay counter"
+makes the induction one step deep.
+
+**Mutation check.** Two mutants, both caught by BMC from reset: a delay counter that also
+counts while the engine is halted (F-ISS-1), and a blocked attempt that costs one extra tick
+(F-ISS-2).
+
+### CRC: a textbook spec instead of a second LFSR
+
+`check_crc.sv` does not copy the unit's shift-register step. It keeps the message bits the
+harness has fed since the last `crc init` and computes the CRC the textbook way: the
+remainder of (INIT · x^n + M(x) · x^W) divided by G(x) = x^W + POLY, by long division over
+GF(2). Then it applies refout and XOROUT and compares with the unit's `result` and `match`
+outputs. The pieces fed (1–16 bits at a time, up to the queue's room) are free, and so are
+init, preset and config writes.
+
+A variable width W made the solver build barrel shifters and never finish, so there is one
+run per configuration with W constant: presets 0–5 (the harness also checks that the preset
+loaded the table's W, POLY and flags), and a 32-bit custom configuration with POLY, refout,
+init and XOROUT free. This is BMC, not a proof for all message lengths: the bounds are the
+longest messages that finish on a laptop in about 20 minutes per task. CRC-15 and the 32-bit
+case are slower (more state bits), so their messages are shorter. Covers show a full message
+is consumed (`p1_cvr` at step 27).
+
+The table's published check values ("123456789" → 0x29B1 for CCITT and so on) are checked
+separately by script and by the model tests; this proof adds every other message up to the
+bound, in every split.
+
+Run by hand, not in CI (about 1.5 h for all tasks, 4 in parallel): `cd formal && sby -f crc.sby`.
 
 ## Design choices
 
@@ -91,7 +167,7 @@ Each runs in about a second.
 
 ```bash
 . ./env.sh
-sh formal/run.sh                     # fifo: PASS  pins: PASS  clkdiv: PASS
+sh formal/run.sh                     # fifo, pins, clkdiv, rst, spi, iss: PASS (about 1 min)
 cd formal && sby -f pins.sby         # one proof with the full log; output in formal/pins/
 ```
 
@@ -104,5 +180,5 @@ are named `check_*.sv` for this reason.
 
 ## Next
 
-Possible additions after submission: the host SPI bridge never writes a register from an
-aborted frame; a bounded check of one engine with a small IMEM (side effects only on retire).
+Possible additions after submission: a bounded check of one engine with a small IMEM (side
+effects only on retire).

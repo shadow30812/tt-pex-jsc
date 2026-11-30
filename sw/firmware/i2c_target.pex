@@ -1,0 +1,91 @@
+; I2C target (peripheral) with a 7-bit address: write and read transactions, repeated START,
+; clock stretching while the host is slow. SDA = G0 (uio[0]), SCL = G1 (uio[1]), open drain.
+;
+; Register setup (engine e):
+;   PIN_OD bits 0 and 1 = 1 (open drain), PIN_OWNER[G0], PIN_OWNER[G1] = 2 + e
+;   CLKDIV_INT = 1 (a tick every cycle)
+;   pin_out resets to 0, which would pull both lines low: enable the engine (the first
+;   instruction releases both lines) before writing PIN_OWNER.
+;   Host data:
+;     - first TX word: the target's 7-bit address (0x00-0x7F);
+;     - write transactions: each received byte arrives in bits [7:0] of an RX word, and is
+;       ACKed. While the RX FIFO is full the target holds SCL low (clock stretching), so
+;       nothing is lost if the host is slow;
+;     - read transactions: each byte the controller reads is the next TX word, as
+;       (byte << 8). While the TX FIFO is empty the target holds SCL low.
+;   An address that does not match is not ACKed, and the target waits for the next START.
+;
+; Timing: SCL high and low phases, and the START hold time, must each be at least 8 cycles
+; (fclk = 40 MHz: 200 ns; I2C fast mode needs 600 ns high, 1300 ns low, so 400 kHz is fine
+; with room). SDA is driven about 5 cycles after SCL falls.
+;
+; STOP and repeated START during a write are seen with the pin-change event: after sampling
+; each bit the engine snapshots IN window G0-G7 and waits for any change. A change with SCL
+; still high is a STOP (SDA rose) or a repeated START (SDA fell). So G2-G7 must not change
+; while this target is receiving; leave them unused, or give them to slow signals only.
+.program i2c_target
+.side_set 1 opt                    ; side-set = SCL: side 0 holds SCL low (clock stretching)
+.config in_base=0 out_base=0 out_count=1 set_base=0 set_count=1 ss_base=1 jmp_pin=1 in_shift=left out_shift=left clkdiv_int=1
+        set   pins, 1      side 1  ; release SDA and SCL
+        pull  block        side 1  ; own address from the host
+        mov   y, osr
+idle:   wait  1 pin 0              ; SDA high
+        wait  0 pin 0              ; SDA falls ...
+        jmpf  pin, start           ; ... while SCL is high: START
+        jmp   idle
+start:  mov   isr, null
+        set   x, 7
+abit:   wait  0 pin 1              ; address byte, MSB first
+        wait  1 pin 1
+        in    pins, 1
+        jmp   x--, abit
+        mov   x, isr
+        shr   x, 1
+        jmpf  x!=y, idle           ; not our address: no ACK
+        mov   x, isr
+        shl   x, 15                ; FLAG = (R/W bit == 0): a write
+        jmpf  flag, write
+; ---- read: the controller reads bytes from the TX FIFO
+        wait  0 pin 1
+        set   pins, 0              ; ACK the address
+        wait  1 pin 1
+rbyte:  wait  0 pin 1
+        pull  block        side 0  ; hold SCL low until the host has queued a byte
+        set   x, 7         side 0
+rbit:   out   pins, 1      side 1  ; SDA = next bit, MSB first; release SCL
+        wait  1 pin 1
+        wait  0 pin 1
+        jmp   x--, rbit
+        set   pins, 1              ; release SDA for the controller's ACK
+        mov   isr, null
+        wait  1 pin 1
+        in    pins, 1              ; 0 = ACK (send another byte), 1 = NACK (done)
+        mov   x, isr
+        shl   x, 15
+        jmpf  flag, rbyte
+        jmp   idle                 ; the controller ends with STOP or repeated START
+; ---- write: the controller writes bytes to the RX FIFO
+write:  wait  0 pin 1
+        set   pins, 0              ; ACK the address
+        wait  1 pin 1
+        wait  0 pin 1
+        set   pins, 1              ; release SDA
+        mov   isr, null
+wbyte:  set   x, 7
+wbit:   wait  1 pin 1              ; SCL high
+        in    pins, 1              ; data bit
+        snap                       ; IN window as sampled
+        wait  1 event change       ; SCL falls, or SDA changes while SCL is high
+        jmpf  pin, cond            ; SCL still high: STOP or repeated START
+        jmp   x--, wbit
+        set   pins, 0      side 0  ; ACK; hold SCL low while the byte goes to the host
+        push  block        side 0  ; waits while the RX FIFO is full
+        nop                side 1  ; release SCL, SDA still low
+        wait  1 pin 1
+        wait  0 pin 1
+        set   pins, 1              ; release SDA
+        jmp   wbyte
+cond:   mov   x, isr               ; the bit sampled before the change
+        shl   x, 15                ; FLAG = (bit == 0): SDA rose, a STOP
+        jmpf  flag, idle
+        jmp   start                ; SDA fell: repeated START

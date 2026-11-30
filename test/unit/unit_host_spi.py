@@ -100,6 +100,31 @@ async def fifo_commands(dut):
 
 
 @cocotb.test()
+async def fifo_rx_pops_only_words_read(dut):
+    """regs.yaml fifo_rx: a frame of n words pops exactly n. Read 4 words as frames of 1, 2
+    and 1 word: every word comes back once, in order. (The bridge used to pop one extra word
+    at the end of each frame, which lost a byte in test_pairs.uart_full with SEED=9.)"""
+    rng = rng_for(dut)
+    h = await setup(dut)
+    rx = [rng.randrange(1 << 16) for _ in range(4)]
+    for w in rx:
+        await RisingEdge(dut.clk)
+        dut.rx_din.value, dut.rx_push.value = w, 0b01
+    await RisingEdge(dut.clk)
+    dut.rx_push.value = 0
+    got = []
+    for n in (1, 2, 1):
+        st, level, back = await h.fifo_rx(0, n)
+        assert level == 4 - len(got), (level, got)
+        got += back
+    assert got == rx, (got, rx)
+    assert errbit(await h.status()) == 0
+    st, level, back = await h.fifo_rx(0, 1)          # now empty: 0 and err
+    assert level == 0 and back == [0]
+    assert errbit(await h.status()) == 1
+
+
+@cocotb.test()
 async def bad_command(dut):
     h = await setup(dut)
     await h.frame([0x01, 0x00, 0x00])

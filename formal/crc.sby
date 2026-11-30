@@ -1,0 +1,44 @@
+# F-CRC-1 for pex_crc: equal to a long-division CRC spec (check_crc.sv), one task per preset
+# (0-5) plus a 32-bit custom configuration with free POLY and flags. Each *_cvr task shows the
+# check is not vacuous. Run from this directory: sby -f crc.sby
+# Bounds: messages up to 24 bits, depth 30, except p3 (CRC-15) and w32, which do not finish
+# that in an hour on a laptop: p3 messages up to 16 bits, depth 22; w32 up to 10 bits, depth 14.
+[tasks]
+p0 prv deep
+p1 prv deep
+p2 prv deep
+p3 prv
+p4 prv deep
+p5 prv deep
+w32 prv w32b
+p1_cvr cvr deep
+w32_cvr cvr w32b
+
+[options]
+prv: mode bmc
+cvr: mode cover
+deep: depth 30
+p3: depth 22
+w32b: depth 14
+
+[engines]
+smtbmc boolector
+
+[script]
+read_verilog -formal -sv pex_crc.v
+p0: read_verilog -formal -sv -DPRESET_N=0 check_crc.sv
+p1: read_verilog -formal -sv -DPRESET_N=1 check_crc.sv
+p1_cvr: read_verilog -formal -sv -DPRESET_N=1 check_crc.sv
+p2: read_verilog -formal -sv -DPRESET_N=2 check_crc.sv
+p3: read_verilog -formal -sv -DPRESET_N=3 check_crc.sv
+p4: read_verilog -formal -sv -DPRESET_N=4 check_crc.sv
+p5: read_verilog -formal -sv -DPRESET_N=5 check_crc.sv
+w32: read_verilog -formal -sv -DPRESET_N=7 check_crc.sv
+w32_cvr: read_verilog -formal -sv -DPRESET_N=7 check_crc.sv
+p3: chparam -set MAXN 16 check_crc
+w32b: chparam -set MAXN 10 check_crc
+prep -top check_crc
+
+[files]
+../src/pex_crc.v
+check_crc.sv
