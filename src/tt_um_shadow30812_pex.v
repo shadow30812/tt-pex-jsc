@@ -119,6 +119,13 @@ module tt_um_shadow30812_pex #(
       .ex_TXFIFO_rd({N_ENG{16'd0}}), .ex_TXFIFO_we(ex_TXFIFO_we), .ex_TXFIFO_re(),
       .ex_RXFIFO_rd(rxfifo_rd), .ex_RXFIFO_we(), .ex_RXFIFO_re(ex_RXFIFO_re),
       .ex_FIFO_STAT_rd(ex_FIFO_STAT_rd), .ex_FIFO_STAT_we(), .ex_FIFO_STAT_re(),
+      // line codec registers (isa.md 13.1): not built (HAS_CODEC = 0), read 0
+      .ex_CDC_CTRL_rd({N_ENG{16'd0}}), .ex_CDC_CTRL_we(), .ex_CDC_CTRL_re(),
+      .ex_CDC_BITP_rd({N_ENG{16'd0}}), .ex_CDC_BITP_we(), .ex_CDC_BITP_re(),
+      .ex_CDC_PINS_rd({N_ENG{16'd0}}), .ex_CDC_PINS_we(), .ex_CDC_PINS_re(),
+      .ex_CDC_SYNC_rd({N_ENG{16'd0}}), .ex_CDC_SYNC_we(), .ex_CDC_SYNC_re(),
+      .ex_CDC_SMASK_rd({N_ENG{16'd0}}), .ex_CDC_SMASK_we(), .ex_CDC_SMASK_re(),
+      .ex_CDC_STAT_rd({N_ENG{16'd0}}), .ex_CDC_STAT_we(), .ex_CDC_STAT_re(),
       .ex_CRC_CFG_rd(ex_CRC_CFG_rd), .ex_CRC_CFG_we(ex_CRC_CFG_we), .ex_CRC_CFG_re(),
       .ex_CRC_POLY_LO_rd(ex_CRC_POLY_LO_rd), .ex_CRC_POLY_LO_we(ex_CRC_POLY_LO_we), .ex_CRC_POLY_LO_re(),
       .ex_CRC_POLY_HI_rd(ex_CRC_POLY_HI_rd), .ex_CRC_POLY_HI_we(ex_CRC_POLY_HI_we), .ex_CRC_POLY_HI_re(),

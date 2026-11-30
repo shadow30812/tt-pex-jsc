@@ -8,7 +8,14 @@ Builds once, then runs each seed as its own simulator process (JOBS at a time). 
 log stays in sim_build/volume/<seed>.log; the running total goes to sim_build/volume.json,
 so a stopped run can be read (and is resumed: seeds already logged are counted, not re-run).
 A failing seed is reported at the end with its replay command; the run carries on, so one
-mismatch doesn't hide others. Exit status is 1 if any seed failed."""
+mismatch doesn't hide others. Exit status is 1 if any seed failed.
+
+Run it from a git worktree at a fixed commit, not from a tree you are editing: every seed
+re-checks the sources (the cocotb runner rebuilds when one changes) and imports sw/pexsim
+afresh, so an edit made during the run silently changes what later seeds test.
+
+    git worktree add --detach ../pex_vol HEAD && ln -s $PWD/pex ../pex_vol/pex
+    cd ../pex_vol/test/lockstep && JOBS=4 ../../pex/bin/python volume.py"""
 import concurrent.futures as cf
 import json
 import os

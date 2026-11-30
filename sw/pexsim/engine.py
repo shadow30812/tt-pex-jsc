@@ -2,6 +2,7 @@
 
 from collections import deque
 
+from .codec import Codec, OFF, ENDED
 from .crc import CrcUnit
 
 M16 = 0xFFFF
@@ -72,7 +73,7 @@ class Fifo:
 
 
 class Engine:
-    def __init__(self, chip, idx, imem_depth, fifo_depth):
+    def __init__(self, chip, idx, imem_depth, fifo_depth, has_codec=False):
         self.chip = chip
         self.idx = idx
         self.imem_depth = imem_depth
@@ -81,6 +82,7 @@ class Engine:
         self.tx = Fifo(fifo_depth)
         self.rx = Fifo(fifo_depth)
         self.crc = CrcUnit()
+        self.codec = Codec() if has_codec else None
         # host configuration registers
         self.clkdiv_int = 1
         self.clkdiv_frac = 0
@@ -176,6 +178,12 @@ class Engine:
     def rxfifo(self):
         return self.rx.contents()
 
+    def pins_seen(self):
+        """pin_out / pin_dir as the pin subsystem sees them (codec override, isa.md 13.2)."""
+        if self.codec:
+            return self.codec.override(self.pin_out, self.pin_dir)
+        return self.pin_out, self.pin_dir
+
     def halt_now(self):
         self.dbg_halt = 1
         self.stepping = False
@@ -261,13 +269,14 @@ class Engine:
                 raise Trap("jump target out of IMEM")
         elif op == 2:
             src, idx = (a >> 5) & 3, a & 31
-            if src in (0, 1) and idx >= 24 or src == 2 and idx >= 8 or src == 3 and idx >= 3:
+            nev = 9 if self.codec else 3
+            if src in (0, 1) and idx >= 24 or src == 2 and idx >= 8 or src == 3 and idx >= nev:
                 raise Trap("wait source")
         elif op == 3:
-            if (a >> 5) == 4:
+            if (a >> 5) == 4 and not self.codec:
                 raise Trap("codec source")
         elif op == 4:
-            if (a >> 5) == 4:
+            if (a >> 5) == 4 and not self.codec:
                 raise Trap("codec destination")
         elif op == 5:
             if a & 0x0F or (a >> 7) and (a >> 4) & 1:
@@ -286,7 +295,9 @@ class Engine:
             if a & 0x18:
                 raise Trap("irq reserved bits")
         elif op == 0xE:
-            raise Trap("codec")
+            cop, arg = a >> 5, a & 31
+            if not self.codec or cop >= 4 or cop < 3 and arg or cop == 3 and arg >> 2:
+                raise Trap("codec")
         elif op == 0xF:
             if (a >> 5) >= 5:
                 raise Trap("sys op")
@@ -379,8 +390,10 @@ class Engine:
             elif src == 2:
                 cond = (chip.irq_snap >> idx) & 1
             else:
-                cond = [self.t_expired0, int(self.tx.empty()),
-                        int(self.in_window(8) != self.snap)][idx]
+                ev = [self.t_expired0, int(self.tx.empty()), int(self.in_window(8) != self.snap)]
+                if self.codec:
+                    ev += self.codec.events(chip.pins)
+                cond = ev[idx]
             if cond == pol:
                 self.flag = 0
                 return NOJ
@@ -393,13 +406,25 @@ class Engine:
             cnt_after = min(16, self.isr_cnt + n)
             need_push = self.autopush and cnt_after >= self.push_thresh
             target = self.push_target(self.chain_out)
+            if src == 4 and self.codec.rxn0 < n:        # codec (13.5): not enough bits
+                if self.codec.rstate0 in (OFF, ENDED):
+                    self.flag = 1
+                    return NOJ
+                return None
             if need_push and target.full():
                 return None
             if crc and self.crc.room() < n:
                 return None
-            val = {0: lambda: self.in_window(16), 1: lambda: self.x, 2: lambda: self.y,
-                   3: lambda: 0, 5: lambda: chip.tstamp, 6: lambda: self.isr,
-                   7: lambda: self.osr}[src]()
+            if src == 4:
+                bits = self.codec.rx_peek(n)            # oldest first
+                self.codec.take = n
+                self.flag = 0
+                order = bits if self.in_right else bits[::-1]
+                val = sum(b << i for i, b in enumerate(order))
+            else:
+                val = {0: lambda: self.in_window(16), 1: lambda: self.x, 2: lambda: self.y,
+                       3: lambda: 0, 5: lambda: chip.tstamp, 6: lambda: self.isr,
+                       7: lambda: self.osr}[src]()
             s = val & ((1 << n) - 1)
             if self.in_right:
                 self.isr = ((self.isr >> n) | (s << (16 - n))) & M16
@@ -419,6 +444,8 @@ class Engine:
             if refill and self.tx.empty():
                 return None
             if crc and self.crc.room() < n:
+                return None
+            if dst == 4 and self.codec.tx_room() < n:
                 return None
             if refill:
                 self.osr, self.osr_cnt = self.tx.pop(), 0
@@ -444,6 +471,8 @@ class Engine:
                 jump = d
             elif dst == 7:
                 self.isr, self.isr_cnt = d, n
+            elif dst == 4:
+                self.codec.put = bits_line_order(d, n, self.out_right)
             return (jump, 0)
         if op == 0x5:                                   # PUSH / PULL (5.7)
             pull, ifc, blk, chain = a >> 7, (a >> 6) & 1, (a >> 5) & 1, (a >> 4) & 1
@@ -575,6 +604,12 @@ class Engine:
                 self.t_expired = int(v == 0)
                 self.t_running = int(v != 0)
                 self.t_pcnt = 0
+            return NOJ
+        if op == 0xE:                                   # CODEC (5.15)
+            cop, arg = a >> 5, a & 31
+            if cop == 2 and self.codec.eop_req0:
+                return None
+            self.codec.cmd = (cop, arg)
             return NOJ
         if op == 0xF:                                   # SYS (5.16)
             sop, arg = a >> 5, a & 31

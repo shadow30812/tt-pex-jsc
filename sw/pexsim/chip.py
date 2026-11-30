@@ -6,12 +6,14 @@ from .pins import Pins
 
 
 class Chip:
-    def __init__(self, n_engines=2, imem_depth=64, fifo_depth=4):
+    def __init__(self, n_engines=2, imem_depth=64, fifo_depth=4, has_codec=False):
         assert 1 <= n_engines <= 4 and imem_depth & (imem_depth - 1) == 0 and imem_depth <= 64
         self.n_engines = n_engines
         self.imem_depth = imem_depth
         self.fifo_depth = fifo_depth
-        self.engines = [Engine(self, e, imem_depth, fifo_depth) for e in range(n_engines)]
+        self.has_codec = has_codec
+        self.engines = [Engine(self, e, imem_depth, fifo_depth, has_codec)
+                        for e in range(n_engines)]
         self.pins = Pins(n_engines)
         self.ctrl_en = 0                # 4 bits
         self.loopback = 0
@@ -47,6 +49,8 @@ class Chip:
             e.tx.begin_cycle()
             e.rx.begin_cycle()
             e.crc.begin_cycle()
+            if e.codec:
+                e.codec.begin_cycle()
         self.irq_snap = self.irq_flags
         self.irq_set = self.irq_clr = 0
         self._barrier()
@@ -60,6 +64,8 @@ class Chip:
             e.tx.commit()
             e.rx.commit()
             e.crc.clock()
+            if e.codec:
+                e.codec.clock(pins)
         self.irq_flags = ((self.irq_flags & ~self.irq_clr) | self.irq_set) & 0xFF
         self.irq_set_last = self.irq_set
         pins.clock(raw, nxt)
@@ -159,6 +165,11 @@ class Chip:
             "CRC_RESID_HI": lambda: c.resid >> 16,
             "CRC_RESULT": c.result,
         }
+        k = e.codec
+        if k:
+            table.update({"CDC_CTRL": lambda: k.ctrl, "CDC_BITP": lambda: k.bitp,
+                          "CDC_PINS": lambda: k.pins_reg, "CDC_SYNC": lambda: k.sync,
+                          "CDC_SMASK": lambda: k.smask, "CDC_STAT": k.stat})
         fn = table.get(name)
         return fn() if fn else 0
 
@@ -266,6 +277,16 @@ class Chip:
             e.crc.resid = (e.crc.resid & ~0xFFFF) | v
         elif name == "CRC_RESID_HI":
             e.crc.resid = (e.crc.resid & 0xFFFF) | v << 16
+        elif e.codec and name == "CDC_CTRL":
+            e.codec.ctrl = v & 0x0FFF
+        elif e.codec and name == "CDC_BITP":
+            e.codec.bitp = v
+        elif e.codec and name == "CDC_PINS":
+            e.codec.pins_reg = v & 0x03FF
+        elif e.codec and name == "CDC_SYNC":
+            e.codec.sync = v
+        elif e.codec and name == "CDC_SMASK":
+            e.codec.smask = v
 
     # ------------------------------------------------------------------ conveniences
     def reg(self, name, e=None):

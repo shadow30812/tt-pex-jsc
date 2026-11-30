@@ -168,7 +168,7 @@ Waits until the selected condition equals `pol`.
 | 0 | absolute pin G[idx] | 0–23 (24–31 trap) |
 | 1 | IN-window pin G[IN_BASE + idx] | 0–23 |
 | 2 | IRQ_FLAGS[idx] | 0–7 (8–31 trap) |
-| 3 | event | 0 timer expired · 1 own TX FIFO empty · 2 IN window[7:0] != snap · 3–31: *(codec)* / trap |
+| 3 | event | 0 timer expired · 1 own TX FIFO empty · 2 IN window[7:0] != snap · 3–8: *(codec)*, section 13.6 · 9–31: trap |
 
 Timeout: if the timer *expires* (section 7) on a tick on which this WAIT attempt fails, the
 WAIT retires anyway with FLAG = 1. A WAIT that retires because its condition was met sets
@@ -178,8 +178,8 @@ FLAG = 0. **[D6]**
 
 Shifts `n` bits from a source into ISR.
 
-`src`: 0 pins (bit i = G[IN_BASE + i]); 1 X; 2 Y; 3 zeros; 4 *(codec)*; 5 TSTAMP; 6 ISR;
-7 OSR. The source bits are `s = src_value[n-1:0]`.
+`src`: 0 pins (bit i = G[IN_BASE + i]); 1 X; 2 Y; 3 zeros; 4 *(codec)*, the codec's received
+bits (section 13.5); 5 TSTAMP; 6 ISR; 7 OSR. The source bits are `s = src_value[n-1:0]`.
 
 - `SHIFTCTRL.in_right` = 0 (left): `ISR = (ISR << n) | s`.
 - `in_right` = 1 (right): `ISR = (ISR >> n) | (s << (16 - n))`.
@@ -201,7 +201,7 @@ Shifts `n` bits out of OSR into a destination.
   `OSR = OSR << n`. In both cases `osr_cnt = min(16, osr_cnt + n)`. `d` is zero-extended.
 
 `dst`: 0 pins (for i < OUT_COUNT: `pin_out[OUT_BASE + i] = d[i]`); 1 X = d; 2 Y = d;
-3 discard; 4 *(codec)*; 5 pindirs (like pins, into `pin_dir`); 6 PC = d (a jump);
+3 discard; 4 *(codec)*, the codec's transmit buffer (section 13.5); 5 pindirs (like pins, into `pin_dir`); 6 PC = d (a jump);
 7 ISR = d and `isr_cnt = n`.
 
 `crc` = 1: the n bits of d go to the CRC queue in line order (`d[0]` first when shifting
@@ -304,7 +304,17 @@ Start: `count = value`, `expired = 0`, `running = (value != 0)`; a start with 0 
 
 ### 5.15 CODEC (E)
 
-Traps in the core build. Reserved for the stretch codec (plan section 8).
+`op[7:5] arg[4:0]`. Traps when `HAS_CODEC = 0`. Section 13 defines the codec.
+
+| op | Effect | Blocks when |
+|---|---|---|
+| 0 hunt | receiver: clear its buffer and error bits, wait for a start edge, then for the sync pattern | never |
+| 1 rxoff | receiver off (its buffer is kept, so IN can still drain it) | never |
+| 2 eop | end the frame: after the queued bits, send the end-of-packet sequence | an earlier eop is still pending |
+| 3 line | drive line symbol `arg[1:0]` while the transmitter is idle: 0 release, 1 J, 2 K, 3 SE0 | never |
+| 4–7 | trap | |
+
+`arg` must be 0 for ops 0–2, and `arg[4:2]` must be 0 for op 3.
 
 ### 5.16 SYS (F)
 
@@ -448,3 +458,196 @@ tested, and results are read 16 bits at a time. **[D13]**
 | D13 | CRC presets fixed, results 16 bits, CRC-32 untested in core | Core scope; Ethernet is future work |
 | D14 | Host SPI max SCK = fclk/8 (plan: below fclk/4); MISO changes after the detected rising edge | 2-flop sync + edge detect + output register needs ~4 cycles inside one half period at fclk/4; see regs.yaml |
 | D15 | FIFO join and SHIFTCTRL/EXECCTRL fields not listed here are reserved in v1 | Core scope |
+| D16 | Codec (section 13): one profile, hard resync on every edge, RX and TX share one bit period | Smallest codec that still runs USB low-speed, CAN-style NRZ and Manchester; the plan's two profiles, resync window and lock threshold are dropped |
+
+## 13. Line codec *(codec, `HAS_CODEC = 1` only)*
+
+Each engine can have a codec between its IN/OUT instructions and one line. It does the per-bit
+work that would cost too many instructions at USB speeds: line coding, bit stuffing, clock
+recovery, sync-pattern hunting and end-of-packet. The engine moves *data bits* (unstuffed,
+decoded) with `out codec, n` and `in codec, n`; the codec puts them on the line and takes
+them off it at its own bit rate. With `HAS_CODEC = 0` none of this exists: the registers
+read 0, writes are ignored and every codec encoding traps. **[D16]**
+
+The codec counts `clk` cycles, not engine ticks, so the engine's clock divider does not
+change the bit rate.
+
+### 13.1 Registers (engine block offsets 0x13–0x18)
+
+| Offset | Name | Fields |
+|---|---|---|
+| 0x13 | CDC_CTRL | `[0]` en · `[2:1]` coding: 0 NRZ, 1 NRZI, 2 Manchester, 3 = NRZ · `[3]` diff · `[4]` stuff_en · `[5]` stuff_equal · `[8:6]` stuff_n − 1 · `[9]` idle_drive · `[10]` idle_level · `[11]` inv |
+| 0x14 | CDC_BITP | bit period P in cycles, unsigned 12.4 fixed point: `[15:4]` integer, `[3:0]` sixteenths. P must be at least 4.0 |
+| 0x15 | CDC_PINS | `[4:0]` tx_pin p · `[9:5]` rx_pin (single-ended only). Indices wrap modulo 24 |
+| 0x16 | CDC_SYNC | sync pattern |
+| 0x17 | CDC_SMASK | sync mask (bit set = compared) |
+| 0x18 | CDC_STAT (ro) | `[4:0]` txn · `[9:5]` rxn · `[10]` tx_busy · `[12:11]` rx state: 0 off, 1 hunt, 2 active, 3 ended · `[13]` stuff_err · `[14]` overrun · `[15]` underrun |
+
+`en` = 0 holds the codec in its reset state every cycle: buffers empty, transmitter idle,
+receiver off, no pin override, error bits clear. Codec instructions still decode: an
+`out codec` retires and its bits are lost; an `in codec` finds the receiver off (FLAG = 1).
+
+### 13.2 The line
+
+`diff` = 0, single-ended: the codec transmits on pin p = tx_pin and receives on rx_pin.
+`diff` = 1, differential: it uses the pair p (call it D+) and p+1 (D−) for both directions;
+rx_pin is ignored.
+
+A *level* is one bit on the line. Line symbols, for transmit:
+
+| Symbol | single-ended pin p | differential p, p+1 |
+|---|---|---|
+| J (idle) | idle_level | idle_level, ¬idle_level |
+| K | ¬idle_level | ¬idle_level, idle_level |
+| data level v | v | v, ¬v |
+| SE0 | 0 | 0, 0 |
+
+On receive, the level is pin rx_pin (single-ended) or pin p (differential), as engines read
+it (section 10.2: synchronized, 2 cycles late). In differential mode the line is *SE0*
+when pins p and p+1 both read 0.
+
+**Pin override.** While `en` = 1 the codec owns the engine's `pin_out` and `pin_dir` bits
+of pin p (and p+1 when `diff`); the engine's own writes to them are ignored. The codec
+drives (`pin_dir` = 1) when it is transmitting, when a `line` symbol other than release is
+set, or when `idle_drive` = 1; otherwise `pin_dir` = 0. While it is not transmitting it
+shows the `line` symbol, or J for release. The value reaches the pad 1 cycle after the
+codec's output register changes, like any `pin_out` bit (section 10.3).
+
+For USB low-speed: p = D+, p+1 = D−, `idle_level` = 0 (J is D− high), `diff` = 1,
+`idle_drive` = 0 (the device lets go of the bus when not transmitting).
+
+### 13.3 Transmitter
+
+State: `txb[15:0]`, `txn` (0–16), `busy`, `acc` (bit-time phase, in sixteenths of a cycle),
+`lvl` (NRZI level), `run`, `last`, `stuff` (a stuff bit is due), `eop_req`, `eop`
+(end-sequence step, 0 = none), `md` (Manchester second-half level), `underrun`,
+`sym` (from `line`, reset 0), and the output register `{drive, v_p, v_n}`.
+`P` = CDC_BITP, `H` = P >> 1, both in sixteenths.
+
+`out codec, n` appends the n data bits to `txb` above the `txn` queued ones, in line order
+(`d[0]` first when `out_right`, `d[n-1]` first otherwise). It blocks while `16 - txn < n`.
+
+Every cycle, from the state at the start of the cycle:
+
+```
+slot = 0; mid = 0
+if busy:
+    a = acc + 16
+    if a >= P:              slot = 1; a = a - P
+    elif acc < H <= a:      mid = 1           # Manchester half-bit point
+    acc = a
+elif txn > 0 or eop_req:                     # start of frame
+    busy = 1; slot = 1; acc = 0
+    lvl = idle_level; run = 0; underrun = 0
+
+if slot:
+    if eop == L:                             # end sequence done (L = 3 diff, 1 single)
+        busy = 0; eop = 0; acc = 0           # output back to the idle state
+    elif eop != 0:
+        eop = eop + 1; output step eop
+    elif stuff:
+        bit = stuff_equal ? !last : 0; stuff = 0; send(bit); count(bit)
+    elif txn > 0:
+        bit = txb[0]; txb >>= 1; txn -= 1; send(bit); count(bit)
+        if stuff_en and run == N: stuff = 1
+    else:
+        if not eop_req: underrun = 1
+        eop_req = 0; eop = 1; output step 1
+if mid and Manchester and eop == 0: output level md   # second half of a bit
+```
+
+`count(bit)` updates the stuffing run: with `stuff_equal` = 0, `run = bit ? run + 1 : 0`;
+with `stuff_equal` = 1, `run = (run != 0 and bit == last) ? run + 1 : 1`. Then
+`last = bit`. N = stuff_n − 1 + 1. A stuff bit counts as a data bit in this sense, so it
+restarts the run (`run` becomes 0, or 1 for `stuff_equal`).
+
+`send(bit)` encodes `d = bit ^ inv` and sets the output: NRZ, level d; NRZI, `lvl = d ? lvl
+: !lvl`, then level `lvl`; Manchester, level `!d` now, and `md = d` for the `mid` point.
+
+The end sequence has one step per bit slot: differential, steps 1–3 are SE0, SE0, J;
+single-ended, step 1 is J. At the slot after the last step the frame is over and the output
+goes back to the idle state (the `line` symbol, or release). A stuff bit that is due is sent before the
+end sequence starts. If the queue runs dry without an `eop` (an *underrun*), the frame ends
+the same way and CDC_STAT.underrun is set (it is cleared by the next frame's start).
+
+`codec eop` sets `eop_req` (and blocks while it is already set). With nothing queued and the
+transmitter idle, it sends a bare end sequence.
+
+### 13.4 Receiver
+
+State: `rstate` (off, hunt, active, ended), `seen` (start edge found), `acc`, `pl` (NRZI
+previous level), `run`, `last`, `hist[15:0]`, `rxb[15:0]`, `rxn` (0–16), `stuff_err`,
+`overrun`, and `lq`, the previous cycle's level (updated every cycle).
+
+In the reset state (`en` = 0) `lq` is 0. `codec hunt`: `rstate` = hunt, `seen` = 0, `rxn` = 0, `hist` = 0xFFFF, `stuff_err` =
+`overrun` = 0. `codec rxoff`: `rstate` = off.
+
+The receiver *listens* when `rstate` is hunt or active, except that in differential mode it
+does not listen while the codec drives the pair (then `seen` is cleared, so the next frame
+needs a new start edge). An *edge* is `level != lq` with the line not SE0.
+
+Every cycle, if listening:
+
+```
+if not seen:
+    if edge and level != idle_level:                 # start edge
+        seen = 1; acc = 0; pl = idle_level; run = 0
+        if CDC_SMASK == 0: rstate = active           # no sync pattern: data from here
+        if Manchester: bit(level ^ inv)              # the start edge is a mid-bit edge
+elif Manchester:
+    a = acc + 16
+    if edge and acc >= (3 * P) >> 2:  bit(level ^ inv); acc = 0     # mid-bit edge
+    elif a >= P + H:                  rstate = ended                 # no edge: frame over
+    else:                             acc = a
+else:                                                # NRZ / NRZI, hard sync on every edge
+    if edge: acc = 0
+    else:
+        a = acc + 16
+        if acc < H <= a:                             # sample point, H after the last edge
+            if diff and SE0: rstate = ended          # end of packet
+            else:
+                d = NRZI ? (level == pl) : level;  pl = level
+                bit(d ^ inv)
+        acc = (a >= P) ? a - P : a
+```
+
+`bit(d)` destuffs and delivers: if `stuff_en` and `run == N`, d is a stuff bit: it is
+dropped, `stuff_err` is set if d differs from the expected value (`stuff_equal ? !last : 0`),
+and `count(d)` restarts the run as on the transmit side. Otherwise `count(d)` and deliver:
+in hunt, `hist = {d, hist[15:1]}` and, if `(hist & CDC_SMASK) == (CDC_SYNC & CDC_SMASK)`
+after that shift, `rstate` = active; in active, d goes into `rxb` at position `rxn`
+(`rxn` += 1), or sets `overrun` if the buffer is full.
+
+`hist` holds the newest bit in bit 15, so a pattern received LSB first sits in the top bits:
+USB's SYNC byte 0x80 is CDC_SYNC = 0x8000, CDC_SMASK = 0xFF00.
+
+### 13.5 Moving bits between engine and codec
+
+- `out codec, n`: section 13.3.
+- `in codec, n`: if `rxn >= n`, the n oldest bits are the source `s` (`s[0]` oldest when
+  `in_right`, `s[n-1]` oldest otherwise), they leave the buffer, and the IN completes as any
+  IN does (autopush, CRC) with FLAG = 0. Else, if `rstate` is off or ended, the IN retires
+  with no other effect and FLAG = 1. Else it blocks.
+- Both use the CRC line order, so `in codec, 8 crc` and `out codec, 16 crc` feed the CRC
+  exactly the unstuffed data bits the protocol defines.
+- A bit the engine takes or adds and a bit the codec adds or takes in the same cycle both
+  count: room and availability are checked against the state at the start of the cycle.
+
+### 13.6 Events (WAIT src 3)
+
+| idx | Event |
+|---|---|
+| 3 | transmitter idle: not busy, nothing queued, no eop pending |
+| 4 | receiver active (sync found) |
+| 5 | receiver ended (end of packet, or Manchester lost its edges) |
+| 6 | receive error: stuff_err or overrun |
+| 7 | line is SE0 now (differential; 0 in single-ended mode) |
+| 8 | 8 or more received bits waiting |
+
+### 13.7 Worked setting: USB low-speed device
+
+At fclk = 36 MHz a USB low-speed bit is exactly 24 cycles (CDC_BITP = 0x0180); at 40 MHz it
+is 26.67 cycles and 26 11/16 (0x01AB) is within 0.1 %, well inside USB's ±1.5 %.
+CDC_CTRL = en | NRZI | diff | stuff_en | (6 − 1) << 6 = 0x015B, CDC_PINS = D+ pin,
+CDC_SYNC = 0x8000, CDC_SMASK = 0xFF00, `in_right` = `out_right` = 1 (USB is LSB first).
+A 1.5 kΩ pull-up from D− to 3.3 V is external.

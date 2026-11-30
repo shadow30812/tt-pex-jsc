@@ -89,6 +89,24 @@ module pex_csr #(
     input  wire [N_ENG*16-1:0] ex_FIFO_STAT_rd,
     output wire [N_ENG-1:0] ex_FIFO_STAT_we,
     output wire [N_ENG-1:0] ex_FIFO_STAT_re,
+    input  wire [N_ENG*16-1:0] ex_CDC_CTRL_rd,
+    output wire [N_ENG-1:0] ex_CDC_CTRL_we,
+    output wire [N_ENG-1:0] ex_CDC_CTRL_re,
+    input  wire [N_ENG*16-1:0] ex_CDC_BITP_rd,
+    output wire [N_ENG-1:0] ex_CDC_BITP_we,
+    output wire [N_ENG-1:0] ex_CDC_BITP_re,
+    input  wire [N_ENG*16-1:0] ex_CDC_PINS_rd,
+    output wire [N_ENG-1:0] ex_CDC_PINS_we,
+    output wire [N_ENG-1:0] ex_CDC_PINS_re,
+    input  wire [N_ENG*16-1:0] ex_CDC_SYNC_rd,
+    output wire [N_ENG-1:0] ex_CDC_SYNC_we,
+    output wire [N_ENG-1:0] ex_CDC_SYNC_re,
+    input  wire [N_ENG*16-1:0] ex_CDC_SMASK_rd,
+    output wire [N_ENG-1:0] ex_CDC_SMASK_we,
+    output wire [N_ENG-1:0] ex_CDC_SMASK_re,
+    input  wire [N_ENG*16-1:0] ex_CDC_STAT_rd,
+    output wire [N_ENG-1:0] ex_CDC_STAT_we,
+    output wire [N_ENG-1:0] ex_CDC_STAT_re,
     input  wire [N_ENG*16-1:0] ex_CRC_CFG_rd,
     output wire [N_ENG-1:0] ex_CRC_CFG_we,
     output wire [N_ENG-1:0] ex_CRC_CFG_re,
@@ -155,6 +173,18 @@ module pex_csr #(
     assign ex_RXFIFO_re[ge] = rd_en && rd_in_eng && (rd_eng == ge) && (rd_off == 8'h11);
     assign ex_FIFO_STAT_we[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h12);
     assign ex_FIFO_STAT_re[ge] = rd_en && rd_in_eng && (rd_eng == ge) && (rd_off == 8'h12);
+    assign ex_CDC_CTRL_we[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h13);
+    assign ex_CDC_CTRL_re[ge] = rd_en && rd_in_eng && (rd_eng == ge) && (rd_off == 8'h13);
+    assign ex_CDC_BITP_we[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h14);
+    assign ex_CDC_BITP_re[ge] = rd_en && rd_in_eng && (rd_eng == ge) && (rd_off == 8'h14);
+    assign ex_CDC_PINS_we[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h15);
+    assign ex_CDC_PINS_re[ge] = rd_en && rd_in_eng && (rd_eng == ge) && (rd_off == 8'h15);
+    assign ex_CDC_SYNC_we[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h16);
+    assign ex_CDC_SYNC_re[ge] = rd_en && rd_in_eng && (rd_eng == ge) && (rd_off == 8'h16);
+    assign ex_CDC_SMASK_we[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h17);
+    assign ex_CDC_SMASK_re[ge] = rd_en && rd_in_eng && (rd_eng == ge) && (rd_off == 8'h17);
+    assign ex_CDC_STAT_we[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h18);
+    assign ex_CDC_STAT_re[ge] = rd_en && rd_in_eng && (rd_eng == ge) && (rd_off == 8'h18);
     assign ex_CRC_CFG_we[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h1A);
     assign ex_CRC_CFG_re[ge] = rd_en && rd_in_eng && (rd_eng == ge) && (rd_off == 8'h1A);
     assign ex_CRC_POLY_LO_we[ge] = wr_en && wr_in_eng && (wr_eng == ge) && (wr_off == 8'h1B);
@@ -344,6 +374,12 @@ module pex_csr #(
             8'h10: rd_data = ex_TXFIFO_rd[16*er +: 16];
             8'h11: rd_data = ex_RXFIFO_rd[16*er +: 16];
             8'h12: rd_data = ex_FIFO_STAT_rd[16*er +: 16];
+            8'h13: rd_data = ex_CDC_CTRL_rd[16*er +: 16];
+            8'h14: rd_data = ex_CDC_BITP_rd[16*er +: 16];
+            8'h15: rd_data = ex_CDC_PINS_rd[16*er +: 16];
+            8'h16: rd_data = ex_CDC_SYNC_rd[16*er +: 16];
+            8'h17: rd_data = ex_CDC_SMASK_rd[16*er +: 16];
+            8'h18: rd_data = ex_CDC_STAT_rd[16*er +: 16];
             8'h1A: rd_data = ex_CRC_CFG_rd[16*er +: 16];
             8'h1B: rd_data = ex_CRC_POLY_LO_rd[16*er +: 16];
             8'h1C: rd_data = ex_CRC_POLY_HI_rd[16*er +: 16];

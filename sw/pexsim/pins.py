@@ -94,7 +94,8 @@ class Pins:
                 v, d = (self.gpio_out >> p) & 1, (self.gpio_oe >> p) & 1
             elif 2 <= o < 2 + self.n_engines:
                 eng = engines[o - 2]
-                v, d = (eng.pin_out >> p) & 1, (eng.pin_dir >> p) & 1
+                po, pd = eng.pins_seen()
+                v, d = (po >> p) & 1, (pd >> p) & 1
             else:
                 continue                        # nobody: output 0, oe 0
             v ^= (self.inv >> p) & 1

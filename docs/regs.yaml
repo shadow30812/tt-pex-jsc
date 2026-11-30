@@ -150,7 +150,16 @@ engine:
         rx_level: {bits: [7, 4]}
         flag:     {bits: [8, 8]}
         isr_cnt:  {bits: [13, 9]}
-    # 0x13-0x19: CODEC_* (stretch 2), read 0 in the core build
+    # 0x13-0x18: line codec (isa.md section 13). The state lives in the engine; with
+    # HAS_CODEC = 0 they read 0 and writes are ignored. 0x19 is reserved.
+    - {name: CDC_CTRL,  external: true, offset: 0x13, access: rw, bits: [11, 0], reset: 0,
+       doc: "en, coding[2:1], diff, stuff_en, stuff_equal, stuff_n-1[8:6], idle_drive, idle_level, inv"}
+    - {name: CDC_BITP,  external: true, offset: 0x14, access: rw, reset: 0, doc: "bit period, 12.4 cycles"}
+    - {name: CDC_PINS,  external: true, offset: 0x15, access: rw, bits: [9, 0], reset: 0, doc: "tx_pin[4:0], rx_pin[9:5]"}
+    - {name: CDC_SYNC,  external: true, offset: 0x16, access: rw, reset: 0}
+    - {name: CDC_SMASK, external: true, offset: 0x17, access: rw, reset: 0}
+    - {name: CDC_STAT,  offset: 0x18, access: ro,
+       doc: "txn[4:0], rxn[9:5], tx_busy, rx_state[12:11], stuff_err, overrun, underrun"}
     - name: CRC_CFG
       offset: 0x1A
       access: rw
