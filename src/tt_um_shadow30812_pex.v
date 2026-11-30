@@ -12,7 +12,7 @@
 
 module tt_um_shadow30812_pex #(
     parameter N_ENG      = 2,
-    parameter IMEM_DEPTH = 64,
+    parameter IMEM_DEPTH = 32,
     parameter IMEM_IMPL  = "FF",
     parameter FIFO_DEPTH = 4
 ) (
