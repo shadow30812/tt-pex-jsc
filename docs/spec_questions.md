@@ -154,6 +154,12 @@ lockstep seed 700996577 found the RTL releasing per engine):* each arrived engin
 only when every engine in **its own** mask has arrived; being named in another mask releases
 nobody. Mask 0 releases right away. An engine outside its own mask waits for the named ones.
 Mask bits naming engines >= N_ENGINES never release.
+*Decided 2026-12-01 (isa.md 8, lockstep seeds 4271486750, 4166433136):* an engine that is
+not running has not arrived; its arrival bit clears while it is halted or disabled. Before
+this, both sides kept the bit through a halt, but the RTL took the mask from the current
+instruction, so a host IMEM write to a halted engine sitting at `sync` changed its mask and
+released it; the model had latched the mask. Clearing the bit makes the mask irrelevant
+while halted. A release already granted is kept.
 
 **Q24. Barrier timing.**
 *Model:* the arrival bit is set by the attempt in cycle c and seen from cycle c + 1. The

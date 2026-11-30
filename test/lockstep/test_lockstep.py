@@ -51,7 +51,8 @@ SEEDS = [random.randrange(2**32) for _ in range(int(os.environ.get("SEEDS", "4")
 # a host TXFIFO write in the same cycle as a chain push (volume run 2); 530883849 a CRC width
 # change without init (volume run 3)
 REGRESSION = [(7, None), (113, None), (201, None), (700996577, 20000),
-              (2974239515, 20000), (1115662597, 20000), (530883849, 20000)]
+              (2974239515, 20000), (1115662597, 20000), (530883849, 20000),
+              (4271486750, 20000), (4166433136, 20000)]
 
 
 @pytest.mark.parametrize("seed,cycles", REGRESSION)

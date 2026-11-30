@@ -10,7 +10,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
 
 ## State right now
 
-*Last updated 2026-11-30 ~23:00 local: volume chunk 3 (17.4 M retirements total) found a CRC model/spec gap, fixed (#9). SRAM run 3 failed on Metal3 congestion (timing clean); three density variants running (item 7). Earlier: lockstep volume chunk 2 found an RTL bug (host TX FIFO write lost when it coincided with a chained push), fixed with a two-port `pex_fifo` (formal, unit, chip suites FF/SRAM/codec, lockstep regressions all pass); stretch-2 line codec RTL done behind `HAS_CODEC`; SRAM run 3 (46428739001) building; after it, merge `main` into `sram-gds` (carries this fix).*
+*Last updated 2026-12-01 ~01:30 local: volume chunk 4 (25.2 M retirements total) found a barrier spec gap (halted engine at `sync`), fixed in RTL and model (#10); all suites pass. SRAM run 4 (three placement densities) still routing (item 7). Earlier: volume chunk 3 found a CRC model/spec gap, fixed (#9); chunk 2 found an RTL bug (host TX FIFO write lost when it coincided with a chained push), fixed with a two-port `pex_fifo`; stretch-2 line codec RTL done behind `HAS_CODEC`.*
 
 | Area | State | Evidence |
 |---|---|---|
@@ -18,7 +18,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
 | RTL (`src/`) | Complete for the core tier: 2 engines, host SPI, pins, CRC, IRQ, barrier, debug | lint clean, Yosys no latches |
 | Unit tests (`test/unit`) | 7/7 groups pass | [02](02_blocks.md#reproduce) |
 | Chip tests (`test/test.py`) | UART TX (engine 0) decoded by `cocotbext-uart`; SPI controller (engine 1) against `cocotbext-spi`; I2C write (engine 0, open-drain bus in `tb.v`) against `cocotbext-i2c`, ACK and NACK; **SPI peripheral** (engine 0) clocked by `cocotbext-spi` SpiMaster; **I2C target** (engine 1) driven by `cocotbext-i2c` I2cMaster, incl. repeated START and clock stretching | [03](03_engine.md#reproduce), [05](05_verification.md) |
-| Golden model `sw/pexsim`, assembler `sw/pexasm`, firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 362 model tests pass (incl. 19 codec) | `cd sw && ../pex/bin/python -m pytest -q tests` |
+| Golden model `sw/pexsim`, assembler `sw/pexasm`, firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 365 model tests pass (incl. 19 codec) | `cd sw && ../pex/bin/python -m pytest -q tests` |
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
 | Random lockstep RTL vs model (`test/lockstep`) | Clean on 20 fresh seeds + regressions, with host halt/reload/restart recovery. Found 2 RTL bugs (shift-count overflow; codec TX buffer), 2 spec gaps (w1s timing, RTL changed; barrier with differing masks, model changed), 3 bench issues; regressions 7, 113, 201, 700996577 | [05](05_verification.md#what-lockstep-has-found-so-far) |
 | Hardening (GitHub Actions `gds`) | 20 ns: setup fails slow corner (WNS −1.40 ns). 25 ns, FF IMEM 64 words: timing clean but routing pushes the job past GitHub's 6 h limit. Experiments, 2026-11-30: **`exp-imem32` (FF, `IMEM_DEPTH` 32) is GREEN** (run 46358146502, 3 h 53 min: gds, precheck, gl_test pass; only `viewer` failed because GitHub Pages was not enabled; Pages enabled 2026-11-30, source "GitHub Actions", site https://shadow30812.github.io/tt-pex-jsc/). Not merged: 32 words changes the spec (jmp targets reach 63) and lockstep assumes 64, so its `pex` CI fails; all 4 firmware programs fit (largest 24 words). Keep it as the emergency fallback. `exp-density` (`PL_TARGET_DENSITY_PCT` 50) failed on fast-corner hold after 3 h 47 min | `gh run list --repo shadow30812/tt-pex-jsc --workflow gds` |
@@ -63,6 +63,12 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
     retirements, 1 failure, a model/spec gap (seed 530883849, CRC width change without init,
     [05](05_verification.md#what-lockstep-has-found-so-far) #9, model fixed). Grand total 3371
     seeds, 17.4 M retirements; the RTL has had no new bug in chunk 3.
+    Chunk 4 (worktree at 25f17b4, 2 h): 1460 seeds, 7.85 M retirements, 2 failures with one
+    cause, a spec gap fixed in RTL and model (seeds 4271486750, 4166433136: a halted engine
+    waiting at `sync` kept its arrival bit, and a host IMEM write changed the RTL's mask;
+    [05](05_verification.md#what-lockstep-has-found-so-far) #10). Grand total 4831 seeds,
+    25.2 M retirements. Plan: chunk 5 on the fixed RTL with `PEX_SRAM=1` (the hardened build),
+    then stop after two clean chunks in a row.
     Next chunks: a fresh worktree at the latest `main` (`git worktree add <dir> main`), then
     `JOBS=4 HOURS=2 python -u volume.py` there; add each chunk's totals here.
 11. Stretch 2, line codec (isa.md section 13, `HAS_CODEC`, default 0 so the core build is

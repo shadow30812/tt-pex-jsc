@@ -355,6 +355,10 @@ all engines of a barrier use the same mask (pexasm warns otherwise) they are rel
 same cycle, and with equal dividers they all retire in the same cycle. Being named in another
 engine's mask releases nobody: with different masks, each engine waits for its own. A mask
 that names a disabled engine, or one that does not exist, never releases. **[D12]**
+An engine that is not running (disabled or halted) has not arrived: in every cycle in which it
+is not running its arrival bit is clear, so it neither counts for others nor is released.
+When it resumes, its `sync` is re-attempted (section 9) and arrives again. A release already
+granted before the halt is kept: the `sync` retires on the first tick after resuming.
 
 ## 9. Run control, debug and traps
 
