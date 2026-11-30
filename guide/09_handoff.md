@@ -10,7 +10,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
 
 ## State right now
 
-*Last updated 2026-12-01 ~03:30 local: **SRAM build GREEN** (run 46500860635, `sram-gds-d30`, density 30: gds, precheck, gl_test, viewer pass; setup +3.84 ns, hold +0.085 ns). Snapshot: branch + tag `green-sram-2026-12-01` (72018dc), all artifacts in `JSC/green_snapshots/green-sram-2026-12-01` (outside the repo, on the laptop). Merged into `main`, which now builds the SRAM; FF config kept in `guide/config_ff.json`. Lockstep: chunk 5 (SRAM build, final RTL) clean, 10.03 M; total 35.2 M; chunk 6 (FF) running. Earlier: chunk 4 found a barrier spec gap (halted engine at `sync`), fixed in RTL and model (#10).*
+*Last updated 2026-12-01 ~04:00 local: **SRAM build GREEN and on `main`** (run 46500860635, `sram-gds-d30`, density 30: setup +3.84 ns, hold +0.085 ns; snapshot branch + tag `green-sram-2026-12-01`, artifacts in `JSC/green_snapshots/` on the laptop). A second layout, macros in the corners, also passed (`green-sram-corner-2026-12-01`, backup: setup only +0.46 ns). `main` c420129 (merge + info.md at 37 MHz): pex, test, docs green; its gds confirmation run 46520384439 in progress. Lockstep volume finished: 45.2 M retirements, last two chunks clean on the final RTL. FF config kept in `guide/config_ff.json`. Earlier: chunk 4 found a barrier spec gap (halted engine at `sync`), fixed (#10).**SRAM build GREEN** (run 46500860635, `sram-gds-d30`, density 30: gds, precheck, gl_test, viewer pass; setup +3.84 ns, hold +0.085 ns). Snapshot: branch + tag `green-sram-2026-12-01` (72018dc), all artifacts in `JSC/green_snapshots/green-sram-2026-12-01` (outside the repo, on the laptop). Merged into `main`, which now builds the SRAM; FF config kept in `guide/config_ff.json`. Lockstep: chunk 5 (SRAM build, final RTL) clean, 10.03 M; total 35.2 M; chunk 6 (FF) running. Earlier: chunk 4 found a barrier spec gap (halted engine at `sync`), fixed in RTL and model (#10).*
 
 | Area | State | Evidence |
 |---|---|---|
@@ -59,7 +59,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
    - [x] I2C target (`sw/firmware/i2c_target.pex`): write, read, repeated START, clock
      stretching; model tests and chip test `test_i2c_target` pass ([05](05_verification.md#l4-i2c-target-driven-by-an-independent-controller-stretch-1)).
    - [ ] 4 engines: wait for the SRAM build's area numbers.
-10. [ ] Lockstep volume toward 10 M retirements: `test/lockstep/volume.py`, **run from a git
+10. [x] Lockstep volume toward 10 M retirements: `test/lockstep/volume.py`, **run from a git
     worktree at a fixed commit** (see its docstring; an edit during a run changed what later
     seeds tested and produced 45 false failures). Chunk 1 (worktree at 2c1806d, 2026-11-30):
     468 seeds, 2.46 M retirements, 24 M cycles, 1 real failure (seed 700996577, barrier with
@@ -78,8 +78,9 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
     [05](05_verification.md#what-lockstep-has-found-so-far) #10). Grand total 4831 seeds,
     25.2 M retirements. Chunk 5 (worktree at e1677b0, the barrier fix, `PEX_SRAM=1`): 1938
     seeds, 10.03 M retirements, **0 failures**. Grand total 6769 seeds, 35.2 M retirements.
-    Chunk 6 (same commit, flip-flop IMEM) running; stop after it if clean (two clean chunks in
-    a row, one per IMEM build).
+    Chunk 6 (same commit, flip-flop IMEM): 1918 seeds, 10.02 M, **0 failures**. **Done**: two
+    clean chunks in a row, one per IMEM build. Grand total 8687 seeds, 45.2 M retirements.
+    Rerun a chunk only if the RTL changes.
     Next chunks: a fresh worktree at the latest `main` (`git worktree add <dir> main`), then
     `JOBS=4 HOURS=2 python -u volume.py` there; add each chunk's totals here.
 11. Stretch 2, line codec (isa.md section 13, `HAS_CODEC`, default 0 so the core build is

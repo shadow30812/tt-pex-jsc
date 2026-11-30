@@ -75,6 +75,13 @@ Because the bench reads RTL internals, it only runs on RTL, never at gate level.
 | 9 | Volume run 3, seed 530883849: `mov osr, ::crc` gave 0x0100 in the RTL, 0x2110 in the model (CRC result 0x0001 vs 0x1021) | **spec gap, model changed** | CRC-16/CCITT left R = 0x1021, then the parity preset (W = 1) ran without `crc init`. The RTL ignores R's bits at or above W in `result` and `check`; the model used the whole R. isa.md 11 now says so (and to `crc init` after a configuration change); model test `test_width_change_without_init_hides_upper_bits` fails on the old model; the seed is a regression |
 | 10 | Volume run 4, seeds 4271486750 and 4166433136 (1460 seeds, 7.85M retirements, both the same cause): engine 0's `sync` naming engine 1 retired in the model, stalled in the RTL | **spec gap, RTL and model changed** | Engine 1 was waiting at `sync 0b1110` (names engines that do not exist) when the bench's recovery halted it and loaded a new program. Both sides kept engine 1's arrival bit through the halt, so it counted for engine 0. But the RTL takes the mask from the current instruction, so the new IMEM word changed engine 1's mask and released it; the model had latched the mask. isa.md 8 now says a halted or disabled engine has not arrived (its bit clears; it arrives again when the `sync` is re-attempted on resume); a release already granted is kept. RTL: `sync_arrived = sync_arr & running`, cleared while not running. Model test `test_sync_halted_engine_has_not_arrived` fails on the old model; both seeds are regressions |
 
+**Volume totals.** Six chunks of `volume.py` (20000-cycle seeds, 4 in parallel, each from a
+frozen worktree): 8687 seeds, 45.2 M compared retirements. Chunks 1-4 found #6, #8, #9 and
+#10 above, each rarer than the last. Chunks 5 and 6, on the final RTL (e1677b0), were clean:
+SRAM IMEM 1938 seeds / 10.03 M retirements, FF IMEM 1918 seeds / 10.02 M. Volume stopped there
+(two clean chunks in a row, one per IMEM build); new directed tests now find more than more
+random seeds.
+
 
 ### Found by the concurrency tests
 
