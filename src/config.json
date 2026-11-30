@@ -44,13 +44,14 @@
     "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
   },
 
+  "//": "PEX: macros in the two bottom corners, leaving the bottom corridor free for horizontal routes (run 4 d35: one 1080 um net pushed through macro 0).",
   "//": "Views copied from IHP-Open-PDK (macro/, README there). Both instances on the bottom row, flipped (FS) so the",
   "//": "pins (bottom edge) face up into the logic. x = 3.36 + 4n x 11.24 puts the power columns under the PDN stripes.",
   "MACROS": {
     "RM_IHPSG13_1P_64x16_c2": {
       "instances": {
-        "g_eng[0].u_eng.u_imem.g_sram.u_sram": { "location": [452.96, 3.78], "orientation": "FS" },
-        "g_eng[1].u_eng.u_imem.g_sram.u_sram": { "location": [992.48, 3.78], "orientation": "FS" }
+        "g_eng[0].u_eng.u_imem.g_sram.u_sram": { "location": [3.36, 3.78], "orientation": "FS" },
+        "g_eng[1].u_eng.u_imem.g_sram.u_sram": { "location": [1442.08, 3.78], "orientation": "FS" }
       },
       "gds": ["dir::../macro/RM_IHPSG13_1P_64x16_c2/RM_IHPSG13_1P_64x16_c2.gds"],
       "lef": ["dir::../macro/RM_IHPSG13_1P_64x16_c2/RM_IHPSG13_1P_64x16_c2.lef"],
@@ -71,7 +72,7 @@
   ],
 
   "//": "PDN: pdngen does not connect the SRAMs; ExtendPowerStripes does, so pdngen's check reports errors first.",
-  "ROUTING_OBSTRUCTIONS": ["Metal4 452.96 0 689.76 68.14", "Metal1 452.96 0 689.76 3.78", "Metal2 452.96 0 689.76 3.78", "Metal3 452.96 0 689.76 3.78", "Metal4 992.48 0 1229.28 68.14", "Metal1 992.48 0 1229.28 3.78", "Metal2 992.48 0 1229.28 3.78", "Metal3 992.48 0 1229.28 3.78"],
+  "ROUTING_OBSTRUCTIONS": ["Metal4 3.36 0 240.16 68.14", "Metal1 3.36 0 240.16 3.78", "Metal2 3.36 0 240.16 3.78", "Metal3 3.36 0 240.16 3.78", "Metal4 1442.08 0 1678.88 68.14", "Metal1 1442.08 0 1678.88 3.78", "Metal2 1442.08 0 1678.88 3.78", "Metal3 1442.08 0 1678.88 3.78"],
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
   "ERROR_ON_PDN_VIOLATIONS": 0,
