@@ -24,9 +24,9 @@ assistant? Give it the prompt in [11](11_ai_assistant.md).
 | [03 Engine](03_engine.md) | The engine and its ISA, CRC unit, IRQs and barrier, top level, first UART test | done |
 | [04 Golden model and assembler](04_model.md) | pexsim, pexasm, the timing checker, why the model was written blind | done |
 | [05 Verification](05_verification.md) | Verification levels, random lockstep, bugs found, protocol tests | in progress |
-| [06 Hardening](06_hardening.md) | LibreLane via CI, run history, area and timing, gate-level test | FF 32-word build green; SRAM 64-word build in progress |
+| [06 Hardening](06_hardening.md) | LibreLane via CI, run history, area and timing, gate-level test | FF 32-word build green; **SRAM 64-word build green** (on `main`) |
 | [07 Formal](07_formal.md) | BMC vs k-induction, invariants, cover and mutation checks; FIFO, pins and divider proofs | done (blocks) |
-| [08 SRAM](08_sram.md) | IHP SRAM macro behind the IMEM wrapper, flip-flop fallback | RTL + simulation done; hardening next |
+| [08 SRAM](08_sram.md) | IHP SRAM macro behind the IMEM wrapper, flip-flop fallback | Hardened and green 2026-12-01 (run 46500860635); `main` builds it |
 | [10 Line codec](10_codec.md) | Stretch 2: line codes, clock recovery, bit stuffing, USB low speed on the chip; why 10BASE-T and USB full speed are out of reach; which protocols PEX can run | RTL + tests done, not in the hardened build (`HAS_CODEC = 0`) |
 | [09 Handoff](09_handoff.md) | **Start here if carrying on alone**: current state, next steps, recipes (lockstep mismatch, adding a protocol, changing the ISA by hand, hardening failures, SRAM fallback), submission checklist | kept current after every step |
 | [11 Working with another AI assistant](11_ai_assistant.md) | A prompt for an assistant that cannot see the repo (e.g. Gemini), `guide/ai_bundle.sh` to pack files for it, which files to ask for and how to get them | done |
@@ -45,6 +45,7 @@ Every number here is produced by a command in the linked page.
 | Golden model + assembler | 328 tests pass | [04](04_model.md#reproduce) |
 | Formal proofs (k-induction, unbounded) | FIFO (depths 2/4/8), pin ownership and open drain, 2-cycle input latency, divider spacing: all hold | [07](07_formal.md#reproduce) |
 | Random lockstep RTL vs model | ~100 seeds run; 1 RTL bug (16-bit shift-count overflow) and 1 spec gap (w1s timing) fixed; with host halt/reload/restart recovery, 20 fresh seeds + regressions clean, every opcode class retiring | [05](05_verification.md#reproduce) |
+| **SRAM build green (64 words, 2 IHP macros, 27 ns), the submitted build** | std-cell area 361 590 µm² + macros 30 481 µm² (32.5 % of 8x4), setup WNS +3.84 ns slow corner, hold +0.085 ns fast corner, 5.0 mW, DRC/antenna/LVS 0, gate-level test pass | [08](08_sram.md#fifth-run-green-at-density-30) |
 | First green hardening (FF IMEM, 32 words, 25 ns) | std-cell area 510 487 µm² (42.3 % of 8x4), setup WNS +3.15 ns slow corner, hold +0.11 ns, 8.3 mW, DRC/antenna 0, LVS pass, gate-level test pass | [06](06_hardening.md#the-green-build-in-numbers-exp-imem32-finalmetricsjson) |
 | Generic synthesis size | 24,839 cells (core build, before IHP mapping) | [03](03_engine.md#size) |
 | Line codec (stretch 2, `PEX_CODEC` build) | USB low-speed packet sent on the chip and decoded by a reference USB decoder, and received from a reference waveform; codec lockstep against the model on 27 codec state registers every cycle; +2,460 cells per engine | [10](10_codec.md#tests) |
