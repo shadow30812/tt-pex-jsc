@@ -18,7 +18,7 @@ SRC = HERE.parent.parent / "src"
 
 def run(toplevel, sources, module, parameters=None, extra=(), defines=None):
     params = parameters or {}
-    tag = toplevel + "".join(f"_{k}{v}" for k, v in sorted(params.items()))
+    tag = toplevel + "".join(f"_{k}{v}" for k, v in sorted(params.items())).replace('"', "")
     runner = get_runner("icarus")
     runner.build(sources=[SRC / s for s in sources] + [HERE / s for s in extra],
                  hdl_toplevel=toplevel, parameters=params,
