@@ -8,8 +8,9 @@
 | `test/unit/unit_imem.py` | Both implementations against one Python reference |
 | CI `pex` workflow | Runs the chip tests and lockstep with the SRAM too, so both builds stay tested |
 
-State: RTL done and verified in simulation. Hardening with the macro (placing it, power
-straps, timing libraries) is the next step, below.
+State: RTL done and verified in simulation (CI runs the chip tests and lockstep with the
+SRAM). Hardening on branch `sram-gds`: the first run got through the whole flow in 2 h 45 min
+with LVS and antenna clean; two problems fixed, second run in progress (below).
 
 ---
 
@@ -88,17 +89,47 @@ cd test/lockstep && PEX_SRAM=1 SEEDS=6 python -m pytest -q   # lockstep with the
 SRAM had (about 5900 and 1200 per run). The check was mutation-tested once: with `A_REN` tied
 to 1 (write-through, so a write cycle shows the new data) the SRAM tests fail.
 
-## Next: hardening with the macro
+## Hardening with the macro (branch `sram-gds`)
 
-Follow [urish/ttihp-sram-test](https://github.com/urish/ttihp-sram-test):
+What is in place, following TinyTapeout/ttihp-cmos5l-sram-example:
 
-1. `macro/RM_IHPSG13_1P_64x16_c2/`: LEF, GDS, the three `.lib` corners and the CDL from
-   IHP-Open-PDK `ihp-sg13g2/libs.ref/sg13g2_sram/{lef,gds,lib,cdl}/` (about 0.9 MB).
-2. `src/RM_IHPSG13_1P_64x16_c2.v`: a blackbox with the eight ports, listed in
-   `src/config.json` `MACROS.nl`.
-3. `src/config.json`: a `MACROS` entry with two instances (the hierarchical names of the two
-   `u_sram` cells) with `location` and `orientation`, `PDN_MACRO_CONNECTIONS` for
-   `VDD!`/`VSS!` and `VDDARRAY!`, `PDN_CFG` with the template's `pdn_cfg.tcl`,
-   `VERILOG_DEFINES: ["PEX_SRAM"]`, and the macro libs mapped per corner.
-4. Harden on a branch. Then gate level: the `gl_test` job needs the macro's Verilog model,
-   which the template takes from the PDK.
+| Item | Where |
+|---|---|
+| LEF, GDS, 3 Liberty corners from IHP-Open-PDK (commit 87d87d8) | `macro/RM_IHPSG13_1P_64x16_c2/` |
+| Blackbox for synthesis (skipped in simulation by `SIM`) | `src/sram_bb.v` |
+| `MACROS` with both instances, `g_eng[e].u_eng.u_imem.g_sram.u_sram`, at (452.96, 3.78) and (992.48, 3.78), orientation FS | `src/config.json` |
+| Power: the `Project.ExtendPowerStripes` step replaces PDN generation | `librelane_plugin_sram_pdn.py`, `odb_stripes.py`, `src/pdn_cfg.tcl` |
+| `VERILOG_DEFINES: ["PEX_SRAM"]` selects the SRAM | `src/config.json` |
+
+**Why power needs a plugin.** A CMOS5L tile only gets vertical Metal4 power stripes;
+TopMetal1 belongs to the chip-level grid. The SRAM's power pins are Metal4 columns every 11.24
+µm across the macro. The plugin moves and adds tile stripes so they land on those columns
+(VDD!/VDDARRAY! to VPWR, VSS! to VGND). The flow's own power-grid checker reports
+"unconnected" warnings *before* that step runs; the IR-drop report at the end is the one to
+trust: "All shapes on net VPWR/VGND are connected", worst drop 0.01 %.
+
+**Instance names.** `MACROS` names must equal the names after Yosys flattens the design.
+An `if / else if` generate chain made Yosys add `genblk1.` to the path, so `pex_imem.v` uses
+separate `generate if` blocks. Check with
+`yosys -p "read_verilog -DPEX_SRAM -sv src/*.v; synth -top tt_um_shadow30812_pex -flatten; select -list t:RM_*"`.
+
+### First run (46371347055): what failed, and the fix
+
+| Problem | Evidence (GDS_logs artifact) | Cause | Fix |
+|---|---|---|---|
+| 4 routing DRC errors, all "Short" on Metal4 | `45-openroad-detailedrouting/*.drc`: each 0.2 µm wide, exactly the macro height, on top of a macro VDD!/VSS! column | The macro blocks Metal3 completely but Metal4 only partly: signal wires were squeezed into the narrow gaps beside the power columns | `ROUTING_OBSTRUCTIONS`: Metal4 over both macro outlines, so no signal crosses a macro |
+| Setup −0.64 ns, slow corner only (40 paths) | `56-openroad-stapostpnr/summary.rpt`, `nom_slow_1p08V_125C/max.rpt` | The macro's clock-to-DOUT is 5.29 ns at 1.08 V / 125 °C (a flop: ~0.5 ns); the path goes on through instruction decode, with a weak `nor4_1` on a long wire | `CLOCK_PERIOD` 27 ns (37 MHz). Typical corner has +9.2 ns |
+
+"Pins off the routing grid" warnings (DRT-0418) are expected: the macro's own pin centres
+are off the 0.48 µm Metal2 pitch by different amounts, so no placement fixes them; the router
+reaches them anyway.
+
+The FF build still runs at 40 MHz; 37 MHz only applies to the SRAM build. Every protocol
+divider is set from `f_clk`, so firmware is unaffected; `info.yaml` `clock_hz` says 37 MHz on
+the branch.
+
+### To merge
+
+When `gds`, `precheck` and `gl_test` pass on `sram-gds`: merge `main` into it once more,
+then merge it into `main`. The FF build stays available: remove `VERILOG_DEFINES` and the
+`MACROS` / PDN entries from `src/config.json`, and set `CLOCK_PERIOD` back to 25.
