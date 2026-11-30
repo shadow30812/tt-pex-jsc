@@ -47,7 +47,7 @@ next**. Every recipe below needs only the tools from [01 Setup](01_setup.md), no
 10. [ ] Lockstep volume toward 10 M retirements: `test/lockstep/volume.py`, **run from a git
     worktree at a fixed commit** (see its docstring; an edit during a run changed what later
     seeds tested and produced 45 false failures). Chunk 1 (worktree at 2c1806d, 2026-11-30):
-    418 seeds, 2.27 M retirements, 21 M cycles, 1 real failure (seed 700996577, barrier with
+    468 seeds, 2.46 M retirements, 24 M cycles, 1 real failure (seed 700996577, barrier with
     differing masks, [05](05_verification.md#what-lockstep-has-found-so-far) #6, model fixed).
     Next chunks: a fresh worktree at the latest `main` (`git worktree add <dir> main`), then
     `JOBS=4 HOURS=2 python -u volume.py` there; add each chunk's totals here.
