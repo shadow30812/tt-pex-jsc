@@ -7,7 +7,7 @@ Levels (plan section 9):
 | L1 | Each infrastructure block against a small Python reference | `test/unit` ([02](02_blocks.md)) | done |
 | L2 | Model directed tests: every opcode, timing rule and corner case | `sw/tests` ([04](04_model.md)) | done (model side) |
 | L3 | Random lockstep: RTL against the model, random programs | `test/lockstep` | running clean |
-| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py` | UART TX, SPI controller, I2C write (ACK and NACK) pass |
+| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py` | UART TX, SPI controller, I2C write (ACK and NACK); 4 concurrent pairs incl. full-duplex UART |
 | L5 | Gate level: L4 smoke test on the hardened netlist | `gds` workflow | with hardening (06) |
 | F | Formal properties | page 07 | planned |
 
@@ -122,3 +122,41 @@ The test checks both outcomes:
    byte, and the target records nothing new.
 
 The bench-driven inputs on `uio` are now called `uio_drv` (lockstep randomizes them).
+
+## L4: two protocols at once (pairwise concurrency, plan 14.7)
+
+`test/test_pairs.py` runs two protocols on the two engines at the same time, each against
+its own `cocotbext` model, while a third coroutine makes random host reads (ID, TSTAMP must
+keep counting, STATUS, engine PCs) on the same SPI bridge:
+
+| Test | Engine 0 | Engine 1 |
+|---|---|---|
+| `uart_spi` | UART TX on G13 | SPI controller (G14 SCK, G15 MOSI, G8 MISO, G16 CS) |
+| `uart_i2c` | I2C write (G0 SDA, G1 SCL, open drain) | UART TX on G13 |
+| `spi_i2c` | I2C write | SPI controller |
+| `uart_full` | UART TX on G13, 1 Mbaud | UART RX on G8, 250 kbaud, at the same time |
+
+A pass means more than "each protocol works": the engines share the pin block, the
+register file and the host bridge, and none of them disturbs the other's bit timing.
+
+Two things the bench needed:
+
+- **One host, several coroutines.** Each stream makes its own host accesses, so
+  `SpiHost.frame` takes a lock and frames never interleave. Read-modify-write sequences
+  (CTRL, PIN_OWNER) happen in setup, before the streams start.
+- **Host bandwidth is real.** Receiving one UART byte costs the host two frames (FIFO_STAT,
+  pop), about 13 us with the 3 MHz bench SPI clock. At 1 Mbaud a byte arrives every 10 us
+  and the 4-word RX FIFO overflows, so RX runs at 250 kbaud. On a board the host must poll
+  at least that fast (or use the IRQ flag); docs/info.md should say so.
+
+The first run failed in the bench itself: it read address 0x04 as TSTAMP (it is IRQ_EN).
+The file now uses the generated register names (`pex_regs`), never raw addresses.
+
+```bash
+cd test && make                      # 7 tests: the 3 single-protocol ones + 4 pairs
+cd test && make SRAM=yes             # the same with the SRAM IMEM
+SEED=123 make                        # replay the random host traffic of one run
+```
+
+The pair tests are in `COCOTB_TEST_MODULES`, so the `gds` workflow also runs them on the
+hardened netlist.
