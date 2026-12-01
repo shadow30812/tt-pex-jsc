@@ -10,7 +10,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
 
 ## State right now
 
-*Last updated 2026-12-01 ~11:30 local: **SRAM build green, and on `main`.** `main` c420129 is the submission candidate: gds run 46520384439 passed gds, precheck and gl_test, with setup +3.84 ns and hold +0.085 ns at 27 ns. Snapshot: branch + tag `green-main-2026-12-01`. A submission bundle is in `JSC/submission_c420129/` on the laptop (GDS, checks, datasheet, docs, source). A backup layout with the macros in the corners also passed (`green-sram-corner-2026-12-01`). Lockstep volume is finished: 45.2 M retirements. **In progress:** codec in engine 1 only, with engine 1's CRC removed (`PEX_CODEC1`). Hardening runs on branches `sram-codec1` and `sram-codec1-corner`. Losing branches deleted 2026-12-01: `exp-density`, `sram-imem`, `sram-gds`, `sram-gds-d35/-d50/-d30/-left/-corner`, `sram-codec`, `sram-codec-d50`. Their commits are kept in `JSC/green_snapshots/deleted_branches_2026-12-01.bundle` (`git fetch <bundle> <branch>:<branch>` restores one). The pages below still name them as history.*
+*Last updated 2026-12-01 ~11:30 local: **the codec is on the chip, and both layouts passed.** The `PEX_CODEC1` build puts the line codec in engine 1, and engine 1 has no CRC unit (guide 10). `sram-codec1-corner` gds run 46576076682 passed gds, precheck and gl_test: setup +1.43 ns (slow corner, 27 ns), hold +0.109 ns, utilisation 33.5 %, 0 DRC/LVS/antenna. It is snapshotted as `green-codec1-corner-2026-12-01` (89e1bb2) and fast-forwarded into `main`. `sram-codec1` (density 30, main's placement) also passed (run 46576077474), but with only +0.32 ns and 1 antenna net; it is the backup, snapshotted as `green-codec1-2026-12-01`. Artifacts for both are in `JSC/green_snapshots/`. Fallback without the codec: `green-main-2026-12-01` (c420129), or `guide/config_sram_nocodec.json` + remove `PEX_CODEC1`. The gds workflow now runs only when chip inputs change (src, info.yaml, docs/info.md, test, macro) and never on tags. Losing branches were deleted 2026-12-01; their commits are kept in `JSC/green_snapshots/deleted_branches_2026-12-01.bundle` (`git fetch <bundle> <branch>:<branch>`).*
 
 | Area | State | Evidence |
 |---|---|---|
@@ -96,12 +96,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
      lockstep), chip test `test_usb_ls` (TX decoded by the reference USB decoder, RX from a
      reference waveform), codec lockstep comparing 27 codec registers every cycle; in CI.
      Found 1 RTL bug on the way (a blocked `out codec` corrupted the TX buffer) ([10](10_codec.md)).
-   - [ ] Codec on the chip. Codec in both engines failed routing twice (2026-12-01: Metal3
-     overflow, 44 and 24 DRC, 41.7 % utilisation). Owner's choice: codec in engine 1 only and
-     no CRC unit in engine 1 (`PEX_CODEC1`, +7 % cells). It passes the chip tests and
-     lockstep. Hardening runs on branches `sram-codec1` (main's placement, density 30) and
-     `sram-codec1-corner` (macros in the corners, density 35). If one is green: snapshot it,
-     then merge. Main stays codec-free until then ([10](10_codec.md#one-engine-codec-build-pex_codec1)).
+   - [x] Codec on the chip (2026-12-01). Codec in both engines failed routing twice. Codec in engine 1 only, with no CRC unit in engine 1 (`PEX_CODEC1`, +7 % cells), passed on both layouts; the corner layout is on `main` (+1.43 ns setup) ([10](10_codec.md#one-engine-codec-build-pex_codec1))..
    - [ ] USB low-speed device firmware (packet layer; the SPI host does enumeration logic,
      the engine NAKs until data is loaded).
    - Not built: 10BASE-T and USB full speed (sampling, host-link throughput, analog; reasons in

@@ -2,6 +2,17 @@ name: gds
 
 on:
   push:
+    # PEX: harden only when something that reaches the chip or its checks changes. Branch pushes
+    # only (snapshot tags re-ran identical 4-6 h jobs); docs, guide and model-only commits skip it.
+    branches: ['**']
+    paths:
+      - 'src/**'
+      - 'info.yaml'
+      - 'docs/info.md'
+      - 'test/**'
+      - 'macro/**'
+      - '*.py'
+      - '.github/workflows/gds.yaml'
   workflow_dispatch:
 
 jobs:

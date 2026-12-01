@@ -10,6 +10,9 @@ firmware rather than fixed logic. Each engine runs a 16-bit instruction set (shi
 a small ALU, a timer, waits on pins and flags, side-set, FIFOs to the host and a serial CRC
 unit). Every instruction takes 1 + D ticks, so a program's timing is known when it is
 assembled. Each engine's 64-word program memory is an IHP SRAM macro (`RM_IHPSG13_1P_64x16_c2`).
+Engine 1 also has a line codec (NRZ/NRZI/Manchester, bit stuffing, sync hunt, clock recovery,
+differential pairs): with it, engine 1 sends and receives USB low-speed packets. Engine 0 has a
+CRC unit (presets for CRC-5/16 USB, CCITT, CAN, SMBus and custom polynomials) instead.
 
 A host microcontroller talks to the chip over a mode-0 SPI link on `ui[2:0]` / `uo[0]`. It
 loads each engine's program, writes the engine and pin configuration, and moves data through

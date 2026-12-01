@@ -203,8 +203,15 @@ cd sw && python -m pytest -q tests/test_codec.py
 
    **Chosen next (2026-12-01): build variant `PEX_CODEC1`.** The codec goes in engine 1 only,
    and engine 1 loses its CRC unit. Engine 0 keeps the CRC and has no codec. See "One-engine
-   codec build" below. Two gds runs try it (branches `sram-codec1` and `sram-codec1-corner`).
-   Until one passes, the hardened build stays without the codec.
+   codec build" below. **Both gds runs passed:**
+
+   | Branch | Layout | gds run | Setup (slow) | Hold | Antenna |
+   |---|---|---|---|---|---|
+   | `sram-codec1-corner` (**on `main`**) | macros in the corners, density 35 | 46576076682 | +1.43 ns | +0.109 ns | 0 |
+   | `sram-codec1` (backup) | main's placement, density 30 | 46576077474 | +0.32 ns | +0.103 ns | 1 net |
+
+   Utilisation 33.5 % (no codec: 32.4 %). Snapshots: `green-codec1-corner-2026-12-01` and
+   `green-codec1-2026-12-01`.
 
 ### One-engine codec build (`PEX_CODEC1`)
 
