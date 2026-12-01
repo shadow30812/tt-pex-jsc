@@ -7,7 +7,7 @@ cvr
 bmc: mode bmc
 bmc: depth 12
 cvr: mode cover
-cvr: depth 16
+cvr: depth 8
 
 [engines]
 smtbmc yices

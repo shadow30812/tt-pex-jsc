@@ -88,7 +88,7 @@ Because the solver may choose any word at any time, this covers every word.
 | F-ISS-2 | after a blocked attempt, the same instruction is attempted again on the very next running tick, so it completes on the first tick its condition holds | prove | holds |
 | F-SPI-4 | RX FIFO (`0xC8`\|e<<4): a frame that reads n words pops exactly n. Each word is popped when the host clocks its first bit, and only if the FIFO was not empty when that word was put on MISO | prove | holds (rewritten 2026-11-30: the first version followed the RTL, which popped n + 1, and passed; see 05 bug 6) |
 | F-RET-1 | when an instruction retires, the next cycle's PC, X, Y, ISR, OSR, isr_cnt and FLAG equal isa.md section 5 for JMP, JMPF, SET, LDX, LDY, ALU, MOV (register sources), IN (register sources, autopush off), OUT (autopull off), IRQ, TMR and SYS; registers the instruction does not name keep their values | BMC | holds to depth 12 from reset, any program and every input free (2026-12-01) |
-| F-RET-2 | in a cycle with no retirement, host register write or restart, none of those registers changes | BMC | holds to depth 12 |
+| F-RET-2 | in a cycle with no retirement, host register write or restart, none of those registers changes | BMC | holds to depth 12; covers reach every checked class at step 4 |
 | F-CRC-1 | the CRC unit's result and residue check equal a long-division CRC spec, for every message fed in any split into 1–16-bit pieces, with init, preset and config changes at any time | BMC | holds: presets 0, 1, 2, 4, 5 for messages up to 24 bits (depth 30); preset 3 (CRC-15) up to 16 bits (depth 22); free 32-bit config (messages up to 10 bits): no counterexample through step 12, the solver did not finish step 13 within the hour (2026-11-30) |
 
 Each runs in about a second.
@@ -163,6 +163,11 @@ only on reachable states, so induction would need an invariant across the two me
 12 covers a program load, a start and several retirements of any instructions; it takes about
 25 minutes (24 min on the laptop, 2026-12-01). One assumption models the host bridge: the engine is not started in the cycle
 right after a program word is written (the bridge needs a whole SPI frame for that).
+
+**Not vacuous.** `sby -f ret.sby cvr` reaches a checked retirement of every class (JMP taken
+and not taken, JMPF taken, IN, OUT, MOV, SET, LDX, ALU, SYS) at step 4, in 7 s. A first
+version with one cover for five classes at once needed about 12 steps and did not finish step
+11 within 50 minutes; one cover per class is the better design.
 
 **Mutation check.** Two planted bugs, both caught at step 4: an ALU right shift that is
 arithmetic instead of logical, and `jmp x--` that decrements only when the jump is taken

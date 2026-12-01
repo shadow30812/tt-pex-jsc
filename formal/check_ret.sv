@@ -226,8 +226,18 @@ module check_ret (
     assert (flag == q_flag);
   end
 
-  // not vacuous: each checked class retires from a written word
-  reg [15:0] seen = 16'd0;
-  always @(posedge clk) if (f_past_valid && retire && chk && written[pc] && !host) seen[op] <= 1'b1;
-  always @(*) cover (seen[4'h0] && seen[4'h3] && seen[4'h4] && seen[4'h6] && seen[4'hA]);
+  // not vacuous: a checked retirement of each class, one cover each (guide 07)
+  reg [3:0] q_op = 4'd0;
+  reg       q_jt = 1'b0;                                      // that jump was taken
+  always @(posedge clk) begin q_op <= op;  q_jt <= (e_pc != seq); end
+  always @(*) cover (c_ret && q_op == 4'h0 && q_jt);          // JMP, taken
+  always @(*) cover (c_ret && q_op == 4'h0 && !q_jt);         // JMP, not taken
+  always @(*) cover (c_ret && q_op == 4'h1 && q_jt);          // JMPF, taken
+  always @(*) cover (c_ret && q_op == 4'h3);                  // IN
+  always @(*) cover (c_ret && q_op == 4'h4);                  // OUT
+  always @(*) cover (c_ret && q_op == 4'h6);                  // MOV
+  always @(*) cover (c_ret && q_op == 4'h7);                  // SET
+  always @(*) cover (c_ret && q_op == 4'h8);                  // LDX
+  always @(*) cover (c_ret && q_op == 4'hA);                  // ALU
+  always @(*) cover (c_ret && q_op == 4'hF);                  // SYS
 endmodule
