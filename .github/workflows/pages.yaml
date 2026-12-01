@@ -45,8 +45,10 @@ jobs:
         run: |
           RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow gds.yaml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
           echo "layout from gds run $RUN"
-          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n tt_submission -D sub
-          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n gds_render -D site
+          # artifact downloads sometimes fail with a 503 from GitHub's storage; retry
+          get() { for i in 1 2 3 4 5; do rm -rf "$3.tmp"; gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$1" -D "$3.tmp" && break; echo "retry $i"; sleep 60; done; mkdir -p "$3"; cp -r "$3.tmp"/. "$3"; rm -rf "$3.tmp"; }
+          get tt_submission - sub
+          get gds_render - site
           cp sub/tt_submission/*.gds site/tinytapeout.gds
           cp sub/tt_submission/*.oas site/tinytapeout.oas
           PDK=$(jq -r '.PDK' sub/tt_submission/pdk.json)
