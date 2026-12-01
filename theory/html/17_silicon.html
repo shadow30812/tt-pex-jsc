@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>17. From GDS to silicon</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1f23;--muted:#5d636b;--line:#e2ddd3;--panel:#f3efe7;--accent:#1f5fa8;
+--code:#f1ede4;--note:#e8f0fa;--note-b:#1f5fa8;--pex:#eaf5ec;--pex-b:#2e7d4f;--pit:#fbeee6;--pit-b:#b5532a;
+--try:#f4eefa;--try-b:#6b4aa0;--side:#f3efe7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;
+--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;
+--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}}
+:root[data-theme=dark]{--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;
+--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;
+--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 Charter,"Bitstream Charter","Iowan Old Style",Georgia,serif}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+nav.side{background:var(--side);border-right:1px solid var(--line);padding:22px 18px;position:sticky;top:0;
+height:100vh;overflow:auto;font:14px/1.45 system-ui,sans-serif}
+nav.side a{color:var(--fg);text-decoration:none;display:block;padding:4px 8px;border-radius:6px}
+nav.side a:hover{background:var(--panel)} nav.side a.cur{background:var(--accent);color:var(--bg)}
+nav.side .brand{font-weight:700;font-size:15px;margin:0 8px 14px}
+nav.side .num{color:var(--muted);display:inline-block;width:2.1em} nav.side a.cur .num{color:inherit}
+main{max-width:860px;padding:40px 48px 80px;width:100%}
+h1{font-size:2.1em;line-height:1.2;margin:.2em 0 .3em} .summary{color:var(--muted);font-size:1.08em;margin-bottom:1.6em}
+h2{font-size:1.45em;margin-top:2.1em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:1.15em;margin-top:1.7em} h4{font-size:1em;margin-top:1.3em}
+a{color:var(--accent)} code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.86em;
+font-family:"JetBrains Mono",Menlo,Consolas,monospace}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;font-size:.84em;line-height:1.5}
+pre code{background:none;padding:0;font-size:1em}
+.table{overflow-x:auto;margin:1em 0} table{border-collapse:collapse;font-size:.9em;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top} th{background:var(--panel)}
+.callout{border-left:4px solid var(--note-b);background:var(--note);padding:10px 16px;border-radius:0 8px 8px 0;margin:1.2em 0}
+.callout p{margin:.4em 0} .callout .label{font:700 12px system-ui,sans-serif;text-transform:uppercase;
+letter-spacing:.06em;color:var(--note-b)}
+.callout.in-pex{background:var(--pex);border-color:var(--pex-b)} .callout.in-pex .label{color:var(--pex-b)}
+.callout.pitfall{background:var(--pit);border-color:var(--pit-b)} .callout.pitfall .label{color:var(--pit-b)}
+.callout.try-it{background:var(--try);border-color:var(--try-b)} .callout.try-it .label{color:var(--try-b)}
+.callout.quote{background:var(--panel);border-color:var(--line)}
+img{max-width:100%;background:#fff;border-radius:6px;border:1px solid var(--line)}
+figure{margin:1.4em 0;text-align:center} figure svg{max-width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.9em;margin-top:.4em}
+svg text{font-family:system-ui,sans-serif}
+.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 18px;
+font:14px/1.5 system-ui,sans-serif;margin-bottom:2em} .toc a{text-decoration:none} .toc .h3{margin-left:1.2em}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:3em;border-top:1px solid var(--line);
+padding-top:1em;font:15px system-ui,sans-serif}
+.theme{float:right;font:13px system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);
+border-radius:6px;padding:4px 10px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:1.5em 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)} .card b{display:block;margin-bottom:4px} .card span{color:var(--muted);font-size:.88em}
+@media (max-width:860px){.wrap{display:block} nav.side{position:static;height:auto;border-right:0;
+border-bottom:1px solid var(--line)} main{padding:24px 16px 60px}}
+</style><script>
+(function(){var r=document.documentElement,k='pex-theory-theme';
+try{var t=localStorage.getItem(k);if(t)r.setAttribute('data-theme',t);}catch(e){}
+window.toggleTheme=function(){var d=r.getAttribute('data-theme')||
+(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=d==='dark'?'light':'dark';
+r.setAttribute('data-theme',n);try{localStorage.setItem(k,n);}catch(e){}};})();
+</script></head>
+<body><div class="wrap"><nav class="side"><div class="brand">PEX theory</div><a href="index.html" class="">Start here</a><a href="01_chips.html" class=""><span class="num">01</span>From transistors to chips</a><a href="02_tinytapeout.html" class=""><span class="num">02</span>Tiny Tapeout and the competition</a><a href="03_rtl.html" class=""><span class="num">03</span>Writing RTL for a chip</a><a href="04_timing.html" class=""><span class="num">04</span>Timing</a><a href="05_async.html" class=""><span class="num">05</span>Asynchronous inputs and metastability</a><a href="06_flow.html" class=""><span class="num">06</span>From RTL to layout</a><a href="07_signoff.html" class=""><span class="num">07</span>Signoff: proving the layout is right</a><a href="08_memories.html" class=""><span class="num">08</span>Memories and macros</a><a href="09_processor.html" class=""><span class="num">09</span>Processors and the PEX engine</a><a href="10_verification.html" class=""><span class="num">10</span>Verification fundamentals</a><a href="11_simulation.html" class=""><span class="num">11</span>Simulators and cocotb</a><a href="12_coverage.html" class=""><span class="num">12</span>Coverage and mutation testing</a><a href="13_formal.html" class=""><span class="num">13</span>Formal verification</a><a href="14_protocols.html" class=""><span class="num">14</span>Serial protocols</a><a href="15_usb_crc.html" class=""><span class="num">15</span>Line coding, CRC and USB</a><a href="16_workflow.html" class=""><span class="num">16</span>The engineering workflow</a><a href="17_silicon.html" class="cur"><span class="num">17</span>From GDS to silicon</a><a href="18_glossary.html" class=""><span class="num">18</span>Glossary</a></nav>
+<main><button class="theme" onclick="toggleTheme()">Light / dark</button><h1>17. From GDS to silicon</h1><p class='summary'>What happens after tape-out: assembly of the shuttle die, mask making, wafer fabrication, dicing, packaging and the demo board; then bring-up, the step-by-step method for testing a new chip, with PEX's plan from the first SPI read to real LEDs and remote controls.</p><div class='toc'><b>On this page</b><div class="h2"><a href="#after-the-submission">After the submission</a></div><div class="h2"><a href="#what-can-go-wrong-in-silicon-that-was-not-caught-before">What can go wrong in silicon that was not caught before</a></div><div class="h2"><a href="#bring-up">Bring-up</a></div><div class="h2"><a href="#why-the-design-helps-bring-up">Why the design helps bring-up</a></div><div class="h2"><a href="#summary">Summary</a></div></div><p>Chapter 7 ended with a GDS that passes every check. This chapter follows it to a working part on your desk, and explains how to test a chip nobody has ever powered before.</p>
+<h2 id="after-the-submission">After the submission</h2>
+<p>For Tiny Tapeout the sequence is:</p>
+<ol><li><strong>Submission</strong>: the project's GitHub repository and green <code>gds</code> run are registered for a shuttle.</li><li><strong>Assembly</strong>: TT combines all projects' GDS files with the shared mux, controller and pad ring into one die layout, and runs full-chip checks (DRC, LVS) on the whole thing.</li><li><strong>Tape-out</strong>: the combined GDS goes to the foundry (IHP), together with other customers' designs on the same multi-project wafer (chapter 2).</li><li><strong>Mask making</strong>: one mask per lithography layer, written from the GDS.</li><li><strong>Fabrication</strong>: the wafer goes through hundreds of process steps (chapter 1: implants, gate oxide, polysilicon, contacts, metals, passivation). This takes months.</li><li><strong>Dicing</strong>: the wafer is cut into individual dies.</li><li><strong>Packaging</strong>: each die is attached to a package, and fine wires (<strong>wire bonds</strong>) connect its pads to the package pins; the package is sealed.</li><li><strong>Board assembly</strong>: TT solders the packaged chip onto a carrier board that plugs into the demo board (chapter 2).</li></ol>
+<div class="callout in-pex"><div class="label">In PEX</div><p>The competition plans to tape out about four winning designs on the March 2027 CMOS5L shuttle, so a PEX chip, if selected, would arrive months after that. Physically the project is about 1.7 × 0.7 mm of a shared die; the whole thing on its demo board fits in a hand.</p></div>
+<h2 id="what-can-go-wrong-in-silicon-that-was-not-caught-before">What can go wrong in silicon that was not caught before</h2>
+<p>Even a fully verified design can surprise. The usual categories:</p>
+<div class="table"><table><thead><tr><th>Problem</th><th>Example</th><th>How you would see it</th></tr></thead><tbody><tr><td><strong>Manufacturing defects</strong></td><td>A particle shorts two wires on one die</td><td>One chip fails, others work</td></tr><tr><td><strong>Process variation</strong></td><td>This wafer's transistors are on the slow side</td><td>Lower maximum clock than typical; still within the slow corner if signoff was right</td></tr><tr><td><strong>Environment</strong></td><td>Supply noise from the board, long jumper wires ringing</td><td>Glitches on inputs, especially open-drain lines</td></tr><tr><td><strong>Interfaces</strong></td><td>Wrong pin assignment between board and chip</td><td>Nothing responds</td></tr><tr><td><strong>Design bugs</strong></td><td>A corner case no test hit</td><td>A specific operation misbehaves</td></tr></tbody></table></div>
+<p><strong>Production testing</strong> of commercial chips (scan chains, built-in self-test, automatic test pattern generation) catches manufacturing defects in the factory. PEX has no scan chain or production test of its own, so bring-up has to tell a defect from a design bug.</p>
+<h2 id="bring-up">Bring-up</h2>
+<p><strong>Bring-up</strong> is the process of getting a new chip working for the first time. The method is to test <strong>one thing per step, from the simplest to the most complex</strong>, so a failure points to a single cause:</p>
+<ol><li>Power and clock: does the chip draw sensible current, does the clock reach it?</li><li>The simplest possible communication: read an ID register.</li><li>Registers: write and read back.</li><li>Pins one at a time, both directions, with nothing else running.</li><li>Memories: load and read back.</li><li>Internal self-tests that need no external wiring.</li><li>Speed: find the real maximum clock.</li><li>Real external devices, one protocol at a time.</li></ol>
+<p>At every step, compare with the <strong>simulation of the same thing</strong>: a logic analyser capture of the chip next to the simulated waveform of the same test shows exactly where they diverge.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>docs/bringup.md</code> follows this order on the demo board:</p>
+<div class="table"><table><thead><tr><th>Step</th><th>Check</th></tr></thead><tbody><tr><td>1–2</td><td>The demo board's RP2350 selects PEX, clocks it, and reads ID <code>0x5045</code> and the status byte over SPI</td></tr><tr><td>3</td><td>Registers stick; the timestamp counter moves</td></tr><tr><td>4</td><td>Every pad, driven by the host as plain GPIO (no engine involved)</td></tr><tr><td>5</td><td>Program load and single-stepping against the assembler listing</td></tr><tr><td>6</td><td>UART loopback between the two engines through <code>CTRL.loopback</code>, no wiring</td></tr><tr><td>7</td><td>Clock sweep from 10 to 45 MHz; 37 MHz is the signed-off speed</td></tr><tr><td>8</td><td>Real parts: USB-UART adapter, SPI flash (JEDEC ID), I2C EEPROM, IR LED and TSOP38238 receiver with a TV remote, USB low speed, WS2812 LEDs through a 74AHCT125 level shifter</td></tr></tbody></table></div>
+<p>The host software (<code>sw/host/pex_host.py</code>, <code>sw/host/board_tt.py</code>) has been tested only against the golden model so far, so step 1 starts by checking the board SDK's names.</p></div>
+<h2 id="why-the-design-helps-bring-up">Why the design helps bring-up</h2>
+<p>Several PEX features exist partly to make this stage safe and debuggable:</p>
+<ul><li><strong>No pad driven until the host assigns it</strong> (F-RST-1): a mistake cannot fight an external part.</li><li><strong>Halt, single-step, breakpoints and traps</strong> (chapter 9): a misbehaving program can be inspected.</li><li><strong>Loopback</strong>: engines can be tested with no wiring at all.</li><li><strong>Host GPIO ownership</strong>: every pad can be tested without any engine.</li><li><strong>A golden model</strong>: any surprising behaviour can be reproduced in <code>pexsim</code> with the same program and compared cycle by cycle.</li></ul>
+<h2 id="summary">Summary</h2>
+<ul><li>After tape-out come shuttle assembly, masks, months of fabrication, dicing, packaging and a board.</li><li>Silicon can still fail through defects, variation, environment, interfaces or design bugs.</li><li>Bring-up tests one thing per step, simplest first, and compares every result with simulation.</li><li>PEX's bring-up plan goes from an ID read to real LEDs and remote controls, and its reset-safe pins, debug unit, loopback and golden model are there to make that path short.</li></ul>
+<p>Next: <a href="18_glossary.html">Glossary</a>.</p><div class='pager'><a href="16_workflow.html">&larr; The engineering workflow</a><a href="18_glossary.html">Glossary &rarr;</a></div></main></div></body></html>

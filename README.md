@@ -20,6 +20,11 @@ are the IHP SRAM macros that hold each engine's 64-instruction program.*
 
 The design story, with waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
 
+New to chip design? [theory/](theory/src/index.md) teaches everything PEX uses, from
+transistors to the ASIC flow, verification and the protocols, in 18 chapters for a reader who
+knows basic digital logic and Verilog (`python3 theory/build.py` makes the HTML version in
+`theory/html/`).
+
 ## Highlights
 
 - **Flexibility shown, not claimed.** After the hardware was frozen, a protocol was picked at
@@ -146,6 +151,7 @@ sw/pexsim    golden model        sw/pexasm   assembler        sw/firmware  proto
 sw/tests     model, assembler and firmware tests, protocol reference models
 test/        cocotb chip tests (RTL and gate level), unit tests, random lockstep
 formal/      SymbiYosys proofs   guide/      the build-and-verification guide
+theory/      beginner's theory book (Markdown sources, HTML build)
 ```
 
 ## How this was built, and the use of AI

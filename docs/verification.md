@@ -29,6 +29,7 @@ keys, none of them derived from the RTL:
 | L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 391 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
 | L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic; reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 14/14 chip tests on every build |
+| C coverage, mutation | Verilator coverage; 40 source mutants | `test/coverage`, `test/mutation` | 78.9 % lines/branches; 21/37 mutants killed (section below) |
 | L5 gate level | `test/test.py` on the hardened netlist | `gds` workflow (`gl_test`) | pass |
 | F formal | k-induction (unbounded) and BMC with SymbiYosys | `formal/` | 17 properties hold, each mutation-checked |
 
@@ -39,6 +40,29 @@ driven until PIN_OWNER is written whatever else the host does (F-RST-1); the hos
 only on complete words of well-formed frames, with the right address and data, and pops
 exactly what it sends (F-SPI-1..4); instruction issue timing of a real engine with all inputs
 free (F-ISS-1..2); the CRC unit equals long division (F-CRC-1, BMC to depth 30).
+
+## Coverage and mutation
+
+**Code coverage** (Verilator, chip tests and lockstep regressions merged,
+`test/coverage/summarize.py`): 78.9 % of line and branch points (748/948) and 58.3 % of toggle
+points (10,539/18,092). FIFO 100 %, divider, IMEM, reset synchroniser and top level 100 %,
+host bridge 95 %, CSR 78 %, engine 77 %, pins 72 %, CRC 71 % (lines and branches).
+
+**Mutation testing** (`test/mutation/mutate.py`, seed 1, commit 0dfbe5e,
+[results_1.md](../test/mutation/results_1.md)): 40 of 496 candidate mutations, each in its own
+git worktree, against the chip tests and lockstep regressions of the default build. 3
+stillborn, 37 live, **21 killed (57 %)**. The 16 survivors:
+
+| Survivors | Group | Mutants |
+|---|---|---|
+| 3 | Code not compiled in the default build (codec, engines without CRC) | 6, 15, 38 |
+| 2 | Equivalent (`n > 16` where n <= 16; loop bound into a nonexistent bit) | 12, 26 |
+| 1 | Register-write auto-increment: no simulation test writes two registers in one frame; formal F-SPI-1 proves it | 14 |
+| 10 | Real gaps in the simulation checks: single step (10, 11), timer `running` after expiry (22), instruction `irq clear` (36), PUSH-if-full threshold (31), host error bit (27, 30), SET dst 5-7 trap (29), CRC-16/USB final XOR (2), CRC fed on every instruction (5) | |
+
+Of the 32 mutants that can fail in the tested build, 21 are killed (66 %). The ten gaps are the
+next tests to add (directed chip tests for debug, error bits and the timer flag; more lockstep
+regression seeds), after which the same seed is rerun.
 
 ## What was found, by method
 
@@ -77,4 +101,5 @@ cd test/lockstep && python -m pytest -q -k regression       # L3 regressions; vo
 make -C test                                                # L4: test.py, test_pairs, test_reset
 make -C test SRAM=yes CODEC1=yes                            # L4 on the submitted build
 cd formal && ./run.sh                                       # F (about a minute)
+python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 3   # mutation (~40 min, worktrees)
 ```

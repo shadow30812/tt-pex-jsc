@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 120" width="960" height="120" font-family="monospace" font-size="13">
+<rect width="960" height="120" fill="white"/>
+<text x="10" y="22" font-size="15" font-weight="bold">NEC carrier, zoomed: 38 kHz, 1/3 duty, from side-set</text>
+<text x="10" y="65">G14 LED</text>
+<polyline points="110.0,72 276.0,72 276.0,48 292.6,48 292.6,72 325.8,72 325.8,48 342.4,48 342.4,72 375.6,72 375.6,48 392.2,48 392.2,72 425.4,72 425.4,48 442.0,48 442.0,72 475.2,72 475.2,48 491.8,48 491.8,72 525.0,72 525.0,48 541.6,48 541.6,72 574.8,72 574.8,48 591.4,48 591.4,72 624.6,72 624.6,48 641.2,48 641.2,72 674.4,72 674.4,48 691.0,48 691.0,72 724.2,72 724.2,48 740.8,48 740.8,72 774.0,72 774.0,48 790.6,48 790.6,72 823.8,72 823.8,48 840.4,48 840.4,72 873.6,72 873.6,48 890.2,48 890.2,72 923.4,72 923.4,48 940.0,48" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<line x1="110" y1="92" x2="940" y2="92" stroke="#888"/>
+<line x1="110.0" y1="92" x2="110.0" y2="97" stroke="#888"/>
+<text x="110.0" y="111" text-anchor="middle" fill="#555">0</text>
+<line x1="299.2" y1="92" x2="299.2" y2="97" stroke="#888"/>
+<text x="299.2" y="111" text-anchor="middle" fill="#555">100</text>
+<line x1="488.5" y1="92" x2="488.5" y2="97" stroke="#888"/>
+<text x="488.5" y="111" text-anchor="middle" fill="#555">200</text>
+<line x1="677.7" y1="92" x2="677.7" y2="97" stroke="#888"/>
+<text x="677.7" y="111" text-anchor="middle" fill="#555">300</text>
+<line x1="867.0" y1="92" x2="867.0" y2="97" stroke="#888"/>
+<text x="867.0" y="111" text-anchor="middle" fill="#555">400</text>
+<text x="10" y="111" fill="#555">us</text>
+</svg>

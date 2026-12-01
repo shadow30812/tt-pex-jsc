@@ -17,11 +17,12 @@ import os
 import random
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FILES = ["src/pex_engine.v", "src/pex_fifo.v", "src/pex_pins.v", "src/pex_clkdiv.v",
@@ -61,9 +62,16 @@ def candidates():
 
 
 def run(cmd, cwd, timeout):
-    p = subprocess.run(cmd, cwd=cwd, shell=True, stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT, timeout=timeout, text=True)
-    return p.returncode, p.stdout
+    """Run in its own process group so a timeout also kills the simulator under the shell."""
+    p = subprocess.Popen(cmd, cwd=cwd, shell=True, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    try:
+        out, _ = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
+        raise
+    return p.returncode, out
 
 
 TESTS = {
@@ -72,11 +80,11 @@ TESTS = {
 }
 
 
-def one(k, mut, tests, base):
+def one(k, mut, tests, base, rev):
     f, i, a, b, rep = mut or (None,) * 5
     wt = tempfile.mkdtemp(prefix=f"mut{k}_", dir=base)
     try:
-        subprocess.run(["git", "worktree", "add", "-q", "--detach", wt, "HEAD"], cwd=ROOT,
+        subprocess.run(["git", "worktree", "add", "-q", "--detach", wt, rev], cwd=ROOT,
                        check=True)
         if mut is None:                              # control: no mutation
             desc = "control (unmutated)"
@@ -121,13 +129,17 @@ def main():
     rng = random.Random(args.seed)
     picks = rng.sample(cands, min(args.n, len(cands)))
     print(f"{len(cands)} candidate mutations, running {len(picks)} (seed {args.seed})")
-    ctl = one("control", None, tests, args.dir)
+    rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    print(f"commit {rev[:7]} (pinned: later commits do not change this run)")
+    ctl = one("control", None, tests, args.dir, rev)
     print(f"[control] {ctl[1]}  ({ctl[3]:.0f} s)", flush=True)
     if ctl[1] != "survived":
         sys.exit("the unmutated design fails the tests: fix the harness first")
     res = []
-    with ThreadPoolExecutor(args.jobs) as ex:
-        for r in ex.map(lambda km: one(km[0], km[1], tests, args.dir), enumerate(picks)):
+    with ThreadPoolExecutor(args.jobs) as ex:              # report each mutant as it finishes
+        futs = [ex.submit(one, k, m, tests, args.dir, rev) for k, m in enumerate(picks)]
+        for f in as_completed(futs):
+            r = f.result()
             print(f"[{r[0]:3}] {r[1]:18} {r[2]}  ({r[3]:.0f} s)", flush=True)
             res.append(r)
     live = [r for r in res if r[1] != "stillborn"]
@@ -136,7 +148,7 @@ def main():
     out = os.path.join(ROOT, "test", "mutation", f"results_{args.seed}.md")
     with open(out, "w") as fh:
         fh.write(f"# Mutation run, seed {args.seed}\n\n")
-        fh.write(f"Commit {subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, text=True).strip()}, "
+        fh.write(f"Commit {rev[:7]}, "
                  f"tests: {', '.join(tests)}. {len(cands)} candidate mutations, {len(picks)} sampled, "
                  f"{len(res) - len(live)} stillborn, {len(live)} live, **{len(killed)} killed "
                  f"({rate:.0f} %)**.\n\n| # | Result | Mutation |\n|---|---|---|\n")

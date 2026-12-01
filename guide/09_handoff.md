@@ -110,9 +110,13 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
      [docs/ai_use.md](../docs/ai_use.md); RP2350 host driver `sw/host/pex_host.py` (tested
      against the model, `sw/tests/test_host_driver.py`) with demo-board glue
      `sw/host/board_tt.py`; [docs/bringup.md](../docs/bringup.md).
-   - [ ] Write-up chapters with waveform figures (`docs/writeup/`); coverage and mutation
-     numbers; more demos (WS2812, logic analyzer, SWD); repo description and topics; rebuild
-     the submission bundle for the final `main`.
+   - [x] Write-up with waveform figures (`docs/writeup.md`); coverage (78.9 % lines/branches,
+     58.3 % toggles) and mutation (21/37 killed, seed 1) in `docs/verification.md`; WS2812
+     demo; beginner theory book `theory/` (18 chapters, `python3 theory/build.py`).
+   - [ ] Tests for the ten mutation survivors listed in `docs/verification.md` (single step,
+     host error bit, timer `running` after expiry, `irq clear`, PUSH-if-full, SET trap, CRC-16/USB
+     XOR, CRC feed), then rerun `mutate.py --seed 1`; more demos (logic analyzer, SWD); repo
+     description and topics; rebuild the submission bundle for the final `main`.
 
 ---
 

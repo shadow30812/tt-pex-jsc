@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>07. Signoff: proving the layout is right</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1f23;--muted:#5d636b;--line:#e2ddd3;--panel:#f3efe7;--accent:#1f5fa8;
+--code:#f1ede4;--note:#e8f0fa;--note-b:#1f5fa8;--pex:#eaf5ec;--pex-b:#2e7d4f;--pit:#fbeee6;--pit-b:#b5532a;
+--try:#f4eefa;--try-b:#6b4aa0;--side:#f3efe7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;
+--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;
+--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}}
+:root[data-theme=dark]{--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;
+--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;
+--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 Charter,"Bitstream Charter","Iowan Old Style",Georgia,serif}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+nav.side{background:var(--side);border-right:1px solid var(--line);padding:22px 18px;position:sticky;top:0;
+height:100vh;overflow:auto;font:14px/1.45 system-ui,sans-serif}
+nav.side a{color:var(--fg);text-decoration:none;display:block;padding:4px 8px;border-radius:6px}
+nav.side a:hover{background:var(--panel)} nav.side a.cur{background:var(--accent);color:var(--bg)}
+nav.side .brand{font-weight:700;font-size:15px;margin:0 8px 14px}
+nav.side .num{color:var(--muted);display:inline-block;width:2.1em} nav.side a.cur .num{color:inherit}
+main{max-width:860px;padding:40px 48px 80px;width:100%}
+h1{font-size:2.1em;line-height:1.2;margin:.2em 0 .3em} .summary{color:var(--muted);font-size:1.08em;margin-bottom:1.6em}
+h2{font-size:1.45em;margin-top:2.1em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:1.15em;margin-top:1.7em} h4{font-size:1em;margin-top:1.3em}
+a{color:var(--accent)} code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.86em;
+font-family:"JetBrains Mono",Menlo,Consolas,monospace}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;font-size:.84em;line-height:1.5}
+pre code{background:none;padding:0;font-size:1em}
+.table{overflow-x:auto;margin:1em 0} table{border-collapse:collapse;font-size:.9em;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top} th{background:var(--panel)}
+.callout{border-left:4px solid var(--note-b);background:var(--note);padding:10px 16px;border-radius:0 8px 8px 0;margin:1.2em 0}
+.callout p{margin:.4em 0} .callout .label{font:700 12px system-ui,sans-serif;text-transform:uppercase;
+letter-spacing:.06em;color:var(--note-b)}
+.callout.in-pex{background:var(--pex);border-color:var(--pex-b)} .callout.in-pex .label{color:var(--pex-b)}
+.callout.pitfall{background:var(--pit);border-color:var(--pit-b)} .callout.pitfall .label{color:var(--pit-b)}
+.callout.try-it{background:var(--try);border-color:var(--try-b)} .callout.try-it .label{color:var(--try-b)}
+.callout.quote{background:var(--panel);border-color:var(--line)}
+img{max-width:100%;background:#fff;border-radius:6px;border:1px solid var(--line)}
+figure{margin:1.4em 0;text-align:center} figure svg{max-width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.9em;margin-top:.4em}
+svg text{font-family:system-ui,sans-serif}
+.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 18px;
+font:14px/1.5 system-ui,sans-serif;margin-bottom:2em} .toc a{text-decoration:none} .toc .h3{margin-left:1.2em}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:3em;border-top:1px solid var(--line);
+padding-top:1em;font:15px system-ui,sans-serif}
+.theme{float:right;font:13px system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);
+border-radius:6px;padding:4px 10px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:1.5em 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)} .card b{display:block;margin-bottom:4px} .card span{color:var(--muted);font-size:.88em}
+@media (max-width:860px){.wrap{display:block} nav.side{position:static;height:auto;border-right:0;
+border-bottom:1px solid var(--line)} main{padding:24px 16px 60px}}
+</style><script>
+(function(){var r=document.documentElement,k='pex-theory-theme';
+try{var t=localStorage.getItem(k);if(t)r.setAttribute('data-theme',t);}catch(e){}
+window.toggleTheme=function(){var d=r.getAttribute('data-theme')||
+(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=d==='dark'?'light':'dark';
+r.setAttribute('data-theme',n);try{localStorage.setItem(k,n);}catch(e){}};})();
+</script></head>
+<body><div class="wrap"><nav class="side"><div class="brand">PEX theory</div><a href="index.html" class="">Start here</a><a href="01_chips.html" class=""><span class="num">01</span>From transistors to chips</a><a href="02_tinytapeout.html" class=""><span class="num">02</span>Tiny Tapeout and the competition</a><a href="03_rtl.html" class=""><span class="num">03</span>Writing RTL for a chip</a><a href="04_timing.html" class=""><span class="num">04</span>Timing</a><a href="05_async.html" class=""><span class="num">05</span>Asynchronous inputs and metastability</a><a href="06_flow.html" class=""><span class="num">06</span>From RTL to layout</a><a href="07_signoff.html" class="cur"><span class="num">07</span>Signoff: proving the layout is right</a><a href="08_memories.html" class=""><span class="num">08</span>Memories and macros</a><a href="09_processor.html" class=""><span class="num">09</span>Processors and the PEX engine</a><a href="10_verification.html" class=""><span class="num">10</span>Verification fundamentals</a><a href="11_simulation.html" class=""><span class="num">11</span>Simulators and cocotb</a><a href="12_coverage.html" class=""><span class="num">12</span>Coverage and mutation testing</a><a href="13_formal.html" class=""><span class="num">13</span>Formal verification</a><a href="14_protocols.html" class=""><span class="num">14</span>Serial protocols</a><a href="15_usb_crc.html" class=""><span class="num">15</span>Line coding, CRC and USB</a><a href="16_workflow.html" class=""><span class="num">16</span>The engineering workflow</a><a href="17_silicon.html" class=""><span class="num">17</span>From GDS to silicon</a><a href="18_glossary.html" class=""><span class="num">18</span>Glossary</a></nav>
+<main><button class="theme" onclick="toggleTheme()">Light / dark</button><h1>07. Signoff: proving the layout is right</h1><p class='summary'>The checks a layout must pass before tape-out (DRC, LVS, antenna, timing, IR drop), the file formats the flow reads and writes (GDS, LEF, DEF, Liberty, SPEF, SDF, SPICE), Tiny Tapeout's precheck, and gate-level simulation.</p><div class='toc'><b>On this page</b><div class="h2"><a href="#drc-design-rule-checking">DRC: design rule checking</a></div><div class="h2"><a href="#lvs-layout-versus-schematic">LVS: layout versus schematic</a></div><div class="h2"><a href="#antenna-effect">Antenna effect</a></div><div class="h2"><a href="#timing-signoff">Timing signoff</a></div><div class="h2"><a href="#ir-drop">IR drop</a></div><div class="h2"><a href="#file-formats">File formats</a></div><div class="h2"><a href="#tiny-tapeout-s-precheck">Tiny Tapeout's precheck</a></div><div class="h2"><a href="#gate-level-simulation">Gate-level simulation</a></div><div class="h2"><a href="#summary">Summary</a></div></div><p><strong>Signoff</strong> is the set of checks that must all pass before a layout is released to the factory. Each answers a different question:</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Question</th><th>Catches</th></tr></thead><tbody><tr><td><strong>DRC</strong></td><td>Can the factory make this geometry?</td><td>Wires too thin or too close, missing via enclosure, density</td></tr><tr><td><strong>LVS</strong></td><td>Is the geometry the circuit we meant?</td><td>Shorts, opens, missing or extra connections</td></tr><tr><td><strong>Antenna</strong></td><td>Will manufacturing damage any transistor gate?</td><td>Long wires charging gates during etching</td></tr><tr><td><strong>STA</strong></td><td>Does it meet timing at every corner?</td><td>Setup and hold violations (chapter 4)</td></tr><tr><td><strong>IR drop</strong></td><td>Does every cell get enough voltage?</td><td>A power grid too thin for the current</td></tr><tr><td><strong>Gate-level simulation</strong></td><td>Does the netlist behave like the RTL?</td><td>Synthesis surprises, X propagation, reset problems</td></tr></tbody></table></div>
+<p>None of these replaces functional verification (chapters 10 to 13). They check that the layout faithfully implements the netlist and can be manufactured; whether the netlist does the right thing is a separate question.</p>
+<h2 id="drc-design-rule-checking">DRC: design rule checking</h2>
+<p>Chapter 1 introduced <strong>design rules</strong>: the foundry's list of geometric constraints, such as minimum width of a Metal2 wire, minimum spacing between two Metal3 shapes, how far a via must be enclosed by metal, and minimum and maximum metal density per area. They come from what the lithography and etching can reliably produce.</p>
+<p>A <strong>DRC</strong> tool reads the GDS and checks every shape against every rule, using a <strong>rule deck</strong> (a script of checks) supplied with the PDK. A modern deck has hundreds of rules. Each violation is reported with its location and rule name.</p>
+<p>DRC is checked at several points:</p>
+<ul><li>the <strong>detailed router</strong> checks its own wires as it goes, and must end with 0 violations (LibreLane step 48 <code>checker-trdrc</code>);</li><li>a full DRC of the final GDS (KLayout, with IHP's deck) runs in Tiny Tapeout's precheck.</li></ul>
+<div class="callout in-pex"><div class="label">In PEX</div><p>The router reported 0 DRC violations; the precheck's "KLayout SG13CMOS5L DRC" passed. <code>src/config.json</code> turns off LibreLane's Magic DRC (<code>RUN_MAGIC_DRC</code> 0) because Magic flags shapes <em>inside</em> the SRAM macro, which IHP has already verified; the precheck runs the full KLayout deck on the final GDS instead.</p></div>
+<h2 id="lvs-layout-versus-schematic">LVS: layout versus schematic</h2>
+<p>The layout is just polygons. <strong>LVS</strong> answers: if you read the polygons back as a circuit, is it the same circuit as the netlist?</p>
+<ol><li><strong>Extraction</strong>: a tool (Magic, step 63) recognises devices and connectivity in the layout: where metal touches via touches metal, which cell instances sit where. The result is a SPICE netlist of the layout.</li><li><strong>Comparison</strong>: another tool (Netgen, step 65) compares that netlist with the synthesised one as graphs: same cells, same nets, same connections. Names do not have to match; the structure must.</li></ol>
+<p>LVS catches <strong>shorts</strong> (two nets touching), <strong>opens</strong> (a net broken into pieces), wrong connections and missing power connections. A layout can pass DRC (every shape legal) and still fail LVS (legal shapes that connect the wrong things).</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>LVS passed with 0 errors. Macros are compared as black boxes: Netgen checks that the SRAM's pins connect to the right nets, not what is inside it.</p></div>
+<h2 id="antenna-effect">Antenna effect</h2>
+<p>During manufacturing, metal layers are etched with plasma, which deposits charge on exposed metal. A long wire connected only to a transistor gate (nothing else to drain the charge yet, because the higher layers that will connect it are not built) collects charge like an <strong>antenna</strong>. If the voltage gets high enough it breaks down the very thin gate oxide, damaging the transistor.</p>
+<p>The rule is a ratio: metal area connected to a gate ÷ gate area, per layer, must stay below a limit. Fixes:</p>
+<ul><li>add an <strong>antenna diode</strong> cell next to the gate, which gives the charge a safe path to the substrate;</li><li>break the long wire with a <strong>jumper</strong> to a higher layer, so the lower segment is short.</li></ul>
+<div class="callout in-pex"><div class="label">In PEX</div><p>The flow checked antennas after global routing (steps 41–43), inserted diodes (<code>sg13cmos5l_antennanp</code>), and checked again after detailed routing (step 47). The final layout has 491 antenna cells and 0 violations.</p></div>
+<h2 id="timing-signoff">Timing signoff</h2>
+<p>The STA of chapter 4 is repeated at the end (step 56) with <strong>extracted parasitics</strong>: real wire resistance and capacitance computed from the final geometry (step 55). This is the number that counts. Steps 67 and 68 fail the flow if any corner has setup or hold violations.</p>
+<h2 id="ir-drop">IR drop</h2>
+<p>Current flowing through the resistance of the power grid causes a voltage drop (V = I × R), so cells far from the supply pins see less than 1.2 V. Less voltage means slower cells (chapter 1), which STA did not account for. The <strong>IR drop</strong> analysis estimates each cell's current from the power analysis and computes the voltage across the grid.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>Step 57 reports a worst IR drop of 0.135 mV, tiny compared with 1.2 V: PEX draws only about 5 mW, and TT's grid is designed for much more.</p></div>
+<h2 id="file-formats">File formats</h2>
+<p>The flow passes information between tools in a handful of standard files. You will see their extensions everywhere:</p>
+<div class="table"><table><thead><tr><th>Format</th><th>Contents</th><th>Who reads it</th></tr></thead><tbody><tr><td><strong>Verilog netlist</strong> (<code>.v</code>, <code>nl/</code>)</td><td>Cells and connections, no geometry</td><td>Simulators, LVS, STA</td></tr><tr><td><strong>GDS</strong> / GDSII (<code>.gds</code>), OASIS (<code>.oas</code>)</td><td>The final polygons on every layer: what the masks are made from</td><td>The foundry, DRC, viewers</td></tr><tr><td><strong>LEF</strong> (<code>.lef</code>)</td><td>Abstract view of a cell or macro: outline, pin shapes, blocked areas. No transistors</td><td>Placement and routing tools</td></tr><tr><td><strong>DEF</strong> (<code>.def</code>)</td><td>A placed and routed design: where each instance is, how each net is routed</td><td>Between OpenROAD steps</td></tr><tr><td><strong>Liberty</strong> (<code>.lib</code>)</td><td>Timing and power of each cell, as tables per corner</td><td>STA, synthesis</td></tr><tr><td><strong>SDC</strong> (<code>.sdc</code>)</td><td>Timing constraints: clock period, I/O delays, uncertainty</td><td>STA, CTS, repair</td></tr><tr><td><strong>SPEF</strong> (<code>.spef</code>)</td><td>Parasitic R and C of every wire</td><td>STA after routing</td></tr><tr><td><strong>SDF</strong> (<code>.sdf</code>)</td><td>Delays per cell and wire, for timing simulation</td><td>Gate-level simulators</td></tr><tr><td><strong>SPICE</strong> (<code>.spice</code>, <code>.cdl</code>)</td><td>Transistor-level netlist</td><td>LVS, analog simulation</td></tr></tbody></table></div>
+<p>The split between <strong>LEF</strong> (outline and pins) and <strong>GDS</strong> (everything) matters for macros: the router only needs to know where it may not go and where the pins are, so it reads the LEF; the real SRAM layout is merged in from its GDS when the final file is written.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>The Tiny Tapeout submission folder from the green run holds <code>tt_um_shadow30812_pex.gds</code>, <code>.oas</code>, <code>.lef</code>, <code>.v</code> (the gate-level netlist) and <code>.nom.spef</code>. The SRAM macro's LEF, GDS and three Liberty corners are in <code>macro/RM_IHPSG13_1P_64x16_c2/</code>.</p></div>
+<h2 id="tiny-tapeout-s-precheck">Tiny Tapeout's precheck</h2>
+<p>Because hundreds of projects are combined into one chip, TT adds its own checks in the <code>precheck</code> job:</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Why</th></tr></thead><tbody><tr><td>KLayout SG13CMOS5L DRC</td><td>The foundry's full rule deck on your GDS</td></tr><tr><td>Pin label overlapping drawing, zero area</td><td>Shapes that confuse later tools</td></tr><tr><td>Pin check</td><td>Your pins are exactly where TT's template puts them, with the right names</td></tr><tr><td>Boundary check</td><td>The layout fits exactly in your tiles</td></tr><tr><td>Layer check</td><td>Only layers projects are allowed to use</td></tr><tr><td>Cell name check</td><td>Your cell names cannot collide with other projects'</td></tr><tr><td>Analog pin check</td><td>Analog pins (if any) are declared correctly</td></tr><tr><td>Verilog syntax check</td><td>The netlist is readable</td></tr></tbody></table></div>
+<div class="callout in-pex"><div class="label">In PEX</div><p>All ten precheck lines passed on the submitted build; the report is in the snapshot at <code>green_snapshots/green-codec1-corner-2026-12-01/precheck_reports/results.md</code>.</p></div>
+<h2 id="gate-level-simulation">Gate-level simulation</h2>
+<p><strong>Gate-level simulation</strong> (GLS) runs the same testbench as RTL simulation, but on the synthesised or final netlist, with each cell simulated by a Verilog model from the PDK. It catches what equivalence of intent does not:</p>
+<ul><li><strong>simulation/synthesis mismatches</strong>: RTL that simulates one way and synthesises another (incomplete sensitivity lists, <code>initial</code> values, <code>x</code> comparisons, chapter 3);</li><li><strong>reset problems</strong>: in GLS every flop starts as <strong>X</strong> (unknown, chapter 11). A flop without a reset stays X, and if that X reaches an output the test fails, exactly as an uninitialised flop would misbehave in silicon;</li><li><strong>lost logic</strong>: something synthesis removed that was needed.</li></ul>
+<p>GLS can be <strong>zero-delay</strong> (functional, the default in TT: <code>-DFUNCTIONAL</code>) or use SDF delays for timing. TT's flow uses zero-delay GLS, because timing is already proven by STA.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>The <code>gl_test</code> job reruns PEX's cocotb chip tests on the final netlist (<code>test/Makefile</code>, <code>GATES=yes</code>; the SRAM uses IHP's behavioural model). The green run's gate-level results hold 12 tests (<code>test_project</code>, the SPI, UART, I2C and USB tests, the protocol-pair tests and <code>reset_reload</code>) with 0 failures; the NEC and WS2812 chip tests were added after that snapshot and run on the next <code>gds</code> build.</p></div>
+<h2 id="summary">Summary</h2>
+<ul><li><strong>DRC</strong>: geometry is manufacturable. <strong>LVS</strong>: geometry is the intended circuit. <strong>Antenna</strong>: manufacturing will not damage gates. <strong>STA</strong>: timing at every corner with real parasitics. <strong>IR drop</strong>: the supply holds up.</li><li>Tools exchange GDS (shapes), LEF (abstracts), DEF (placement and routing), Liberty (cell timing), SDC (constraints), SPEF (parasitics) and Verilog netlists.</li><li>TT adds a precheck for the shared die; GLS reruns the tests on the real netlist.</li><li>PEX's submitted build is clean on all of them.</li></ul>
+<p>Next: <a href="08_memories.html">Memories and macros</a>.</p><div class='pager'><a href="06_flow.html">&larr; From RTL to layout</a><a href="08_memories.html">Memories and macros &rarr;</a></div></main></div></body></html>

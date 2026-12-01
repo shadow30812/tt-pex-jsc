@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>02. Tiny Tapeout and the competition</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1f23;--muted:#5d636b;--line:#e2ddd3;--panel:#f3efe7;--accent:#1f5fa8;
+--code:#f1ede4;--note:#e8f0fa;--note-b:#1f5fa8;--pex:#eaf5ec;--pex-b:#2e7d4f;--pit:#fbeee6;--pit-b:#b5532a;
+--try:#f4eefa;--try-b:#6b4aa0;--side:#f3efe7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;
+--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;
+--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}}
+:root[data-theme=dark]{--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;
+--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;
+--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 Charter,"Bitstream Charter","Iowan Old Style",Georgia,serif}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+nav.side{background:var(--side);border-right:1px solid var(--line);padding:22px 18px;position:sticky;top:0;
+height:100vh;overflow:auto;font:14px/1.45 system-ui,sans-serif}
+nav.side a{color:var(--fg);text-decoration:none;display:block;padding:4px 8px;border-radius:6px}
+nav.side a:hover{background:var(--panel)} nav.side a.cur{background:var(--accent);color:var(--bg)}
+nav.side .brand{font-weight:700;font-size:15px;margin:0 8px 14px}
+nav.side .num{color:var(--muted);display:inline-block;width:2.1em} nav.side a.cur .num{color:inherit}
+main{max-width:860px;padding:40px 48px 80px;width:100%}
+h1{font-size:2.1em;line-height:1.2;margin:.2em 0 .3em} .summary{color:var(--muted);font-size:1.08em;margin-bottom:1.6em}
+h2{font-size:1.45em;margin-top:2.1em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:1.15em;margin-top:1.7em} h4{font-size:1em;margin-top:1.3em}
+a{color:var(--accent)} code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.86em;
+font-family:"JetBrains Mono",Menlo,Consolas,monospace}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;font-size:.84em;line-height:1.5}
+pre code{background:none;padding:0;font-size:1em}
+.table{overflow-x:auto;margin:1em 0} table{border-collapse:collapse;font-size:.9em;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top} th{background:var(--panel)}
+.callout{border-left:4px solid var(--note-b);background:var(--note);padding:10px 16px;border-radius:0 8px 8px 0;margin:1.2em 0}
+.callout p{margin:.4em 0} .callout .label{font:700 12px system-ui,sans-serif;text-transform:uppercase;
+letter-spacing:.06em;color:var(--note-b)}
+.callout.in-pex{background:var(--pex);border-color:var(--pex-b)} .callout.in-pex .label{color:var(--pex-b)}
+.callout.pitfall{background:var(--pit);border-color:var(--pit-b)} .callout.pitfall .label{color:var(--pit-b)}
+.callout.try-it{background:var(--try);border-color:var(--try-b)} .callout.try-it .label{color:var(--try-b)}
+.callout.quote{background:var(--panel);border-color:var(--line)}
+img{max-width:100%;background:#fff;border-radius:6px;border:1px solid var(--line)}
+figure{margin:1.4em 0;text-align:center} figure svg{max-width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.9em;margin-top:.4em}
+svg text{font-family:system-ui,sans-serif}
+.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 18px;
+font:14px/1.5 system-ui,sans-serif;margin-bottom:2em} .toc a{text-decoration:none} .toc .h3{margin-left:1.2em}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:3em;border-top:1px solid var(--line);
+padding-top:1em;font:15px system-ui,sans-serif}
+.theme{float:right;font:13px system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);
+border-radius:6px;padding:4px 10px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:1.5em 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)} .card b{display:block;margin-bottom:4px} .card span{color:var(--muted);font-size:.88em}
+@media (max-width:860px){.wrap{display:block} nav.side{position:static;height:auto;border-right:0;
+border-bottom:1px solid var(--line)} main{padding:24px 16px 60px}}
+</style><script>
+(function(){var r=document.documentElement,k='pex-theory-theme';
+try{var t=localStorage.getItem(k);if(t)r.setAttribute('data-theme',t);}catch(e){}
+window.toggleTheme=function(){var d=r.getAttribute('data-theme')||
+(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=d==='dark'?'light':'dark';
+r.setAttribute('data-theme',n);try{localStorage.setItem(k,n);}catch(e){}};})();
+</script></head>
+<body><div class="wrap"><nav class="side"><div class="brand">PEX theory</div><a href="index.html" class="">Start here</a><a href="01_chips.html" class=""><span class="num">01</span>From transistors to chips</a><a href="02_tinytapeout.html" class="cur"><span class="num">02</span>Tiny Tapeout and the competition</a><a href="03_rtl.html" class=""><span class="num">03</span>Writing RTL for a chip</a><a href="04_timing.html" class=""><span class="num">04</span>Timing</a><a href="05_async.html" class=""><span class="num">05</span>Asynchronous inputs and metastability</a><a href="06_flow.html" class=""><span class="num">06</span>From RTL to layout</a><a href="07_signoff.html" class=""><span class="num">07</span>Signoff: proving the layout is right</a><a href="08_memories.html" class=""><span class="num">08</span>Memories and macros</a><a href="09_processor.html" class=""><span class="num">09</span>Processors and the PEX engine</a><a href="10_verification.html" class=""><span class="num">10</span>Verification fundamentals</a><a href="11_simulation.html" class=""><span class="num">11</span>Simulators and cocotb</a><a href="12_coverage.html" class=""><span class="num">12</span>Coverage and mutation testing</a><a href="13_formal.html" class=""><span class="num">13</span>Formal verification</a><a href="14_protocols.html" class=""><span class="num">14</span>Serial protocols</a><a href="15_usb_crc.html" class=""><span class="num">15</span>Line coding, CRC and USB</a><a href="16_workflow.html" class=""><span class="num">16</span>The engineering workflow</a><a href="17_silicon.html" class=""><span class="num">17</span>From GDS to silicon</a><a href="18_glossary.html" class=""><span class="num">18</span>Glossary</a></nav>
+<main><button class="theme" onclick="toggleTheme()">Light / dark</button><h1>02. Tiny Tapeout and the competition</h1><p class='summary'>How a hobby or student design gets onto real silicon cheaply: multi-project shuttles, Tiny Tapeout's tiles and fixed pin interface, the template repository, info.yaml, the demo board, and the rules of the competition PEX was built for.</p><div class='toc'><b>On this page</b><div class="h2"><a href="#tape-out-masks-and-shuttles">Tape-out, masks and shuttles</a></div><div class="h2"><a href="#tiny-tapeout-in-one-picture">Tiny Tapeout in one picture</a></div><div class="h2"><a href="#the-fixed-interface">The fixed interface</a></div><div class="h2"><a href="#tiles-and-area">Tiles and area</a></div><div class="h2"><a href="#the-template-repository">The template repository</a></div><div class="h2"><a href="#the-flow-tt-runs-for-you">The flow TT runs for you</a></div><div class="h2"><a href="#the-demo-board">The demo board</a></div><div class="h2"><a href="#the-competition">The competition</a></div><div class="h2"><a href="#summary">Summary</a></div></div><p>Chapter 1 ended with the cost of the first chip: a full mask set for even an old process costs far more than an individual can pay. This chapter explains how Tiny Tapeout makes that cost small, and what it asks of a design in return. Almost every constraint PEX lives with (8 inputs, 8 outputs, 8 bidirectional pins, a fixed area, a fixed toolchain) comes from here.</p>
+<h2 id="tape-out-masks-and-shuttles">Tape-out, masks and shuttles</h2>
+<p><strong>Tape-out</strong> is the moment a finished layout is sent to the factory. The word survives from the days when the layout went on magnetic tape. After tape-out nothing can be changed: the next step is making masks.</p>
+<p>A <strong>foundry</strong> (the factory; for PEX, <strong>IHP</strong> in Frankfurt (Oder), Germany) makes chips for other people's designs. One set of masks can print many copies of a die across a wafer, and the masks are the expensive part. So foundries and organisers run <strong>multi-project wafers</strong> (MPW), also called <strong>shuttles</strong>: many unrelated designs share one mask set, each getting a small rectangle, and the cost is split between them.</p>
+<div class="table"><table><thead><tr><th>Way to get a chip</th><th>Who pays for masks</th><th>Typical cost</th><th>Typical area</th></tr></thead><tbody><tr><td>Own mask set</td><td>You, alone</td><td>Very high</td><td>Whole reticle</td></tr><tr><td>MPW shuttle</td><td>Shared between dozens of projects</td><td>A fraction of that</td><td>A few mm²</td></tr><tr><td>Tiny Tapeout</td><td>Shared between hundreds of projects</td><td>Small, priced per tile</td><td>Tiles of about 0.03 mm² each</td></tr></tbody></table></div>
+<div class="callout note"><div class="label">Note</div><p>A <strong>reticle</strong> is the largest area a lithography machine exposes in one shot (a few cm²). Shuttles carve the reticle into slots; Tiny Tapeout carves one slot further into tiles.</p></div>
+<h2 id="tiny-tapeout-in-one-picture">Tiny Tapeout in one picture</h2>
+<p><strong>Tiny Tapeout</strong> (TT) is a project that puts hundreds of small designs on one die. Each design gets one or more <strong>tiles</strong> in a grid. In the middle of the die sits shared logic: a <strong>mux</strong> (multiplexer) that connects exactly one design at a time to the chip's real pins, and a small controller that selects which one.</p>
+<figure>
+<svg viewBox="0 0 560 250" width="560" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="20" y="20" width="520" height="210" rx="6"/>
+<text x="30" y="40" fill="currentColor" stroke="none" font-size="13">Tiny Tapeout die</text>
+<g font-size="10" fill="currentColor" stroke="none">
+<text x="40" y="70">project</text><text x="110" y="70">project</text><text x="180" y="70">project</text>
+<text x="330" y="70">project</text><text x="400" y="70">project</text><text x="470" y="70">project</text>
+</g>
+<rect x="35" y="55" width="60" height="25"/><rect x="105" y="55" width="60" height="25"/><rect x="175" y="55" width="60" height="25"/>
+<rect x="325" y="55" width="60" height="25"/><rect x="395" y="55" width="60" height="25"/><rect x="465" y="55" width="60" height="25"/>
+<rect x="35" y="150" width="200" height="60" stroke-width="2.5"/>
+<text x="45" y="175" fill="currentColor" stroke="none" font-size="12">one 8x4-tile project (PEX)</text>
+<text x="45" y="195" fill="currentColor" stroke="none" font-size="10">tt_um_shadow30812_pex</text>
+<rect x="325" y="150" width="60" height="25"/><rect x="395" y="150" width="60" height="25"/><rect x="465" y="150" width="60" height="25"/>
+<line x1="35" y1="115" x2="525" y2="115" stroke-width="3"/>
+<text x="250" y="108" fill="currentColor" stroke="none" font-size="11">shared mux bus</text>
+<line x1="135" y1="115" x2="135" y2="150"/><line x1="65" y1="80" x2="65" y2="115"/><line x1="355" y1="80" x2="355" y2="115"/>
+<line x1="355" y1="115" x2="355" y2="150"/>
+<rect x="250" y="190" width="60" height="30"/><text x="256" y="209" fill="currentColor" stroke="none" font-size="10">controller</text>
+<line x1="280" y1="190" x2="280" y2="115"/>
+<line x1="280" y1="230" x2="280" y2="245"/><text x="290" y="244" fill="currentColor" stroke="none" font-size="10">to the chip's pads</text>
+</svg>
+<figcaption>Many projects share one die. The controller selects one project; the mux connects that project's ports to the real pads. Not to scale.</figcaption>
+</figure>
+<p>Three consequences:</p>
+<ul><li><strong>Only one project runs at a time.</strong> The selected project's <code>ena</code> input is 1; every other project sees <code>ena</code> = 0 and has its outputs disconnected. A project may ignore <code>ena</code>, but it must not depend on being the only design powered.</li><li><strong>Your design never touches a real pad directly.</strong> TT owns the pad ring, the electrostatic protection, the level shifting and the mux. You get plain logic ports.</li><li><strong>The clock and reset come from the shared logic</strong> (driven by the demo board), so your design must work with whatever clock frequency the user chooses, up to what you declared.</li></ul>
+<h2 id="the-fixed-interface">The fixed interface</h2>
+<p>Every TT project is a Verilog module whose name starts with <code>tt_um_</code> and that has exactly these ports:</p>
+<div class="table"><table><thead><tr><th>Port</th><th>Width</th><th>Direction</th><th>Meaning</th></tr></thead><tbody><tr><td><code>ui_in</code></td><td>8</td><td>in</td><td>Dedicated inputs</td></tr><tr><td><code>uo_out</code></td><td>8</td><td>out</td><td>Dedicated outputs</td></tr><tr><td><code>uio_in</code></td><td>8</td><td>in</td><td>Bidirectional pins, the value seen on the pad</td></tr><tr><td><code>uio_out</code></td><td>8</td><td>out</td><td>Bidirectional pins, the value to drive</td></tr><tr><td><code>uio_oe</code></td><td>8</td><td>out</td><td>Bidirectional pins, output enable (1 = drive <code>uio_out</code>, 0 = high impedance, input)</td></tr><tr><td><code>ena</code></td><td>1</td><td>in</td><td>1 when this project is selected</td></tr><tr><td><code>clk</code></td><td>1</td><td>in</td><td>The clock</td></tr><tr><td><code>rst_n</code></td><td>1</td><td>in</td><td>Reset, active low (the <code>_n</code> suffix means active low)</td></tr></tbody></table></div>
+<p>The bidirectional pins work like any <strong>tri-state</strong> pad: when <code>uio_oe[i]</code> is 0, the output driver is switched off (high impedance, written <strong>Z</strong>), the pad floats or is driven by something outside, and you read it on <code>uio_in[i]</code>. When <code>uio_oe[i]</code> is 1 the chip drives <code>uio_out[i]</code> onto the pad, and <code>uio_in[i]</code> simply reads back your own value.</p>
+<div class="callout note"><div class="label">Note</div><p>Inside an ASIC there are no tri-state wires; <code>inout</code> ports and <code>assign x = oe ? d : 1'bz</code> belong only at the pad. Tiny Tapeout already split the pad into <code>in</code>, <code>out</code> and <code>oe</code> for you, which is why the template has three separate <code>uio_*</code> buses.</p></div>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>src/tt_um_shadow30812_pex.v</code> is the top module. The host link uses <code>ui_in[0]</code> SCK, <code>ui_in[1]</code> CS_N, <code>ui_in[2]</code> MOSI, and <code>uo_out[0]</code> MISO, <code>uo_out[1]</code> IRQ. The other 19 pins plus the 8 <code>uio</code> pins become protocol pins G0–G18 (G0–G7 bidirectional on <code>uio</code>, G8–G12 inputs on <code>ui_in[7:3]</code>, G13–G18 outputs on <code>uo_out[7:2]</code>). The engines see 24 pin indices G0–G23; G19–G23 exist only internally (chapter 9).</p></div>
+<h2 id="tiles-and-area">Tiles and area</h2>
+<p>A tile is the unit of area. The template's <code>info.yaml</code> lists the allowed shapes (1x1, 1x2, 2x2 and so on up to 8x4). The competition page gives about 202 × 155 µm of nominal area per tile; a multi-tile project also gets the routing channels between tiles, so PEX's 8x4 area comes out at <strong>1724 × 711 µm</strong> (1.23 mm²). Its rule of thumb: budget about <strong>1000 logic cells per tile</strong>, so roughly 32,000 cells for 8x4. PEX uses 30,285 standard cells, close to that limit, which is why chapters 6 and 8 are mostly about fitting.</p>
+<p>Area is not only logic. It must also hold:</p>
+<ul><li>the wiring between cells (chapter 6: <strong>routing</strong>), which needs free space;</li><li>the <strong>power grid</strong> that delivers VDD and VSS to every cell (chapter 6);</li><li>extra cells the tools add: clock buffers, timing-repair buffers, antenna diodes and filler (chapter 6).</li></ul>
+<p>A design that "fits" after synthesis (chapter 6) can still fail to route. The competition page warns of exactly that, and PEX hit it (chapter 6, "PEX's layout history").</p>
+<h2 id="the-template-repository">The template repository</h2>
+<p>TT gives each project a GitHub <strong>template repository</strong>: a ready-made folder structure plus GitHub Actions workflows (chapter 16) that run the whole ASIC flow in the cloud on every push. You do not need any chip tools installed to get a layout; you need a GitHub account.</p>
+<div class="table"><table><thead><tr><th>Path</th><th>What it holds</th></tr></thead><tbody><tr><td><code>src/</code></td><td>Your Verilog, plus <code>config.json</code> (settings for the layout flow)</td></tr><tr><td><code>info.yaml</code></td><td>Project metadata: title, author, top module, source list, clock, tiles, pinout</td></tr><tr><td><code>docs/info.md</code></td><td>The datasheet page TT publishes for your project</td></tr><tr><td><code>test/</code></td><td>A cocotb testbench (chapter 11) with a Makefile</td></tr><tr><td><code>.github/workflows/</code></td><td><code>gds.yaml</code> (build the layout and check it), <code>test.yaml</code>, <code>docs.yaml</code>, <code>fpga.yaml</code></td></tr></tbody></table></div>
+<p><code>info.yaml</code> is the contract between you and TT. The flow reads <code>top_module</code> and <code>source_files</code> from it to know what to build, <code>tiles</code> to know the area, and <code>clock_hz</code> to know the target frequency. The <code>pinout:</code> section feeds the published datasheet.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>info.yaml</code> sets <code>tiles: "8x4"</code>, <code>clock_hz: 37000000</code> (37 MHz) and <code>top_module: "tt_um_shadow30812_pex"</code>, and lists 12 source files including <code>sram_bb.v</code> (the SRAM black box, chapter 8). PEX keeps the template's workflows and adds its own (<code>.github/workflows/pex.yaml</code>) for the model and lockstep tests (chapter 16).</p></div>
+<div class="callout pitfall"><div class="label">Pitfall</div><p>Any file in <code>src/</code> that is not listed in <code>info.yaml</code> is silently not built. A new module that works in your local simulation can be missing from the layout. Keep the list and <code>test/Makefile</code>'s <code>PROJECT_SOURCES</code> in step.</p></div>
+<h2 id="the-flow-tt-runs-for-you">The flow TT runs for you</h2>
+<p>The <code>gds</code> workflow runs <strong>LibreLane</strong> (an open-source RTL-to-layout flow, chapter 6) on your Verilog with the IHP PDK (chapter 1). It then runs TT's <strong>precheck</strong> (chapter 7): design-rule checks, a check that the layout is exactly the size of your tiles, that the pins are where TT expects, and that your top-level ports match the fixed interface. Finally it runs your cocotb test against the <strong>gate-level netlist</strong> (chapter 11): the actual cells the layout contains, not your RTL. All three must pass for the build to be green.</p>
+<p>The outputs (the <strong>GDS</strong> layout file, timing reports, a rendered picture) are stored as workflow <strong>artifacts</strong> you can download (chapter 16).</p>
+<h2 id="the-demo-board">The demo board</h2>
+<p>TT chips arrive soldered on a <strong>demo board</strong>. The board carries a microcontroller (an <strong>RP2350</strong>, running MicroPython) that powers the chip, generates its clock, selects your project through the controller, drives <code>rst_n</code>, and can read and write your <code>ui_in</code>, <code>uo_out</code> and <code>uio</code> pins. It also has headers (PMOD connectors) so you can wire real devices to your pins.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>PEX needs that microcontroller as its <strong>host</strong>: after reset nothing runs until the host loads programs over SPI (chapter 9). <code>sw/host/pex_host.py</code> is the host driver and <code>sw/host/board_tt.py</code> the demo-board glue; <code>docs/bringup.md</code> is the plan for the first power-up.</p></div>
+<h2 id="the-competition">The competition</h2>
+<p>PEX was built for a Jane Street competition announced in September 2026: design an open-source, general-purpose <strong>protocol emulator</strong> ASIC, a small processor that can bit-bang protocols with exact timing and learn new protocols after fabrication. The rules relevant to this book:</p>
+<div class="table"><table><thead><tr><th>Rule</th><th>Consequence for PEX</th></tr></thead><tbody><tr><td>IHP SG13CMOS5L 130 nm, via the TT IHP template</td><td>The PDK, cells and SRAM of chapters 1 and 8</td></tr><tr><td>At most 8x4 tiles</td><td>About 32,000 cells; four engines did not fit (chapter 6)</td></tr><tr><td>Start with UART, SPI, I2C; stretch goals USB low speed and 10 Mbit Ethernet</td><td>Chapters 14 and 15</td></tr><tr><td>Reprogrammable for new protocols after fabrication</td><td>Programs loaded by the host (chapter 9); a frozen-hardware case study</td></tr><tr><td>Open source</td><td>Public GitHub repository</td></tr><tr><td>Interest in verification: formal, constrained random, AI-assisted</td><td>Chapters 10 to 13</td></tr><tr><td>Deadline 18 January 2027; about four designs taped out on the March 2027 shuttle</td><td>Snapshots of every green layout (chapter 16)</td></tr></tbody></table></div>
+<p>The page also points at two existing designs for inspiration: the <strong>PIO</strong> state machines of the Raspberry Pi RP2040 and the <strong>PRU</strong> cores of TI's Sitara processors. PEX's engines follow the PIO model closely (chapter 9).</p>
+<h2 id="summary">Summary</h2>
+<ul><li>Masks are expensive, so shuttles share them; Tiny Tapeout shares one die between hundreds of projects, with a mux that connects one at a time to the real pads.</li><li>Every TT project has the same ports: 8 in, 8 out, 8 bidirectional (in/out/oe), <code>ena</code>, <code>clk</code>, <code>rst_n</code>.</li><li>Area is in tiles; budget about 1000 cells per tile, and remember that routing, power and inserted cells need room too.</li><li>The template repository's GitHub workflow runs the whole flow, the precheck and a gate-level test on every push.</li><li>The chip arrives on a demo board whose RP2350 microcontroller acts as PEX's host.</li></ul>
+<p>Next: <a href="03_rtl.html">Writing RTL for a chip</a>.</p><div class='pager'><a href="01_chips.html">&larr; From transistors to chips</a><a href="03_rtl.html">Writing RTL for a chip &rarr;</a></div></main></div></body></html>

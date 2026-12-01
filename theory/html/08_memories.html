@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>08. Memories and macros</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1f23;--muted:#5d636b;--line:#e2ddd3;--panel:#f3efe7;--accent:#1f5fa8;
+--code:#f1ede4;--note:#e8f0fa;--note-b:#1f5fa8;--pex:#eaf5ec;--pex-b:#2e7d4f;--pit:#fbeee6;--pit-b:#b5532a;
+--try:#f4eefa;--try-b:#6b4aa0;--side:#f3efe7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;
+--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;
+--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}}
+:root[data-theme=dark]{--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;
+--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;
+--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 Charter,"Bitstream Charter","Iowan Old Style",Georgia,serif}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+nav.side{background:var(--side);border-right:1px solid var(--line);padding:22px 18px;position:sticky;top:0;
+height:100vh;overflow:auto;font:14px/1.45 system-ui,sans-serif}
+nav.side a{color:var(--fg);text-decoration:none;display:block;padding:4px 8px;border-radius:6px}
+nav.side a:hover{background:var(--panel)} nav.side a.cur{background:var(--accent);color:var(--bg)}
+nav.side .brand{font-weight:700;font-size:15px;margin:0 8px 14px}
+nav.side .num{color:var(--muted);display:inline-block;width:2.1em} nav.side a.cur .num{color:inherit}
+main{max-width:860px;padding:40px 48px 80px;width:100%}
+h1{font-size:2.1em;line-height:1.2;margin:.2em 0 .3em} .summary{color:var(--muted);font-size:1.08em;margin-bottom:1.6em}
+h2{font-size:1.45em;margin-top:2.1em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:1.15em;margin-top:1.7em} h4{font-size:1em;margin-top:1.3em}
+a{color:var(--accent)} code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.86em;
+font-family:"JetBrains Mono",Menlo,Consolas,monospace}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;font-size:.84em;line-height:1.5}
+pre code{background:none;padding:0;font-size:1em}
+.table{overflow-x:auto;margin:1em 0} table{border-collapse:collapse;font-size:.9em;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top} th{background:var(--panel)}
+.callout{border-left:4px solid var(--note-b);background:var(--note);padding:10px 16px;border-radius:0 8px 8px 0;margin:1.2em 0}
+.callout p{margin:.4em 0} .callout .label{font:700 12px system-ui,sans-serif;text-transform:uppercase;
+letter-spacing:.06em;color:var(--note-b)}
+.callout.in-pex{background:var(--pex);border-color:var(--pex-b)} .callout.in-pex .label{color:var(--pex-b)}
+.callout.pitfall{background:var(--pit);border-color:var(--pit-b)} .callout.pitfall .label{color:var(--pit-b)}
+.callout.try-it{background:var(--try);border-color:var(--try-b)} .callout.try-it .label{color:var(--try-b)}
+.callout.quote{background:var(--panel);border-color:var(--line)}
+img{max-width:100%;background:#fff;border-radius:6px;border:1px solid var(--line)}
+figure{margin:1.4em 0;text-align:center} figure svg{max-width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.9em;margin-top:.4em}
+svg text{font-family:system-ui,sans-serif}
+.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 18px;
+font:14px/1.5 system-ui,sans-serif;margin-bottom:2em} .toc a{text-decoration:none} .toc .h3{margin-left:1.2em}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:3em;border-top:1px solid var(--line);
+padding-top:1em;font:15px system-ui,sans-serif}
+.theme{float:right;font:13px system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);
+border-radius:6px;padding:4px 10px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:1.5em 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)} .card b{display:block;margin-bottom:4px} .card span{color:var(--muted);font-size:.88em}
+@media (max-width:860px){.wrap{display:block} nav.side{position:static;height:auto;border-right:0;
+border-bottom:1px solid var(--line)} main{padding:24px 16px 60px}}
+</style><script>
+(function(){var r=document.documentElement,k='pex-theory-theme';
+try{var t=localStorage.getItem(k);if(t)r.setAttribute('data-theme',t);}catch(e){}
+window.toggleTheme=function(){var d=r.getAttribute('data-theme')||
+(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=d==='dark'?'light':'dark';
+r.setAttribute('data-theme',n);try{localStorage.setItem(k,n);}catch(e){}};})();
+</script></head>
+<body><div class="wrap"><nav class="side"><div class="brand">PEX theory</div><a href="index.html" class="">Start here</a><a href="01_chips.html" class=""><span class="num">01</span>From transistors to chips</a><a href="02_tinytapeout.html" class=""><span class="num">02</span>Tiny Tapeout and the competition</a><a href="03_rtl.html" class=""><span class="num">03</span>Writing RTL for a chip</a><a href="04_timing.html" class=""><span class="num">04</span>Timing</a><a href="05_async.html" class=""><span class="num">05</span>Asynchronous inputs and metastability</a><a href="06_flow.html" class=""><span class="num">06</span>From RTL to layout</a><a href="07_signoff.html" class=""><span class="num">07</span>Signoff: proving the layout is right</a><a href="08_memories.html" class="cur"><span class="num">08</span>Memories and macros</a><a href="09_processor.html" class=""><span class="num">09</span>Processors and the PEX engine</a><a href="10_verification.html" class=""><span class="num">10</span>Verification fundamentals</a><a href="11_simulation.html" class=""><span class="num">11</span>Simulators and cocotb</a><a href="12_coverage.html" class=""><span class="num">12</span>Coverage and mutation testing</a><a href="13_formal.html" class=""><span class="num">13</span>Formal verification</a><a href="14_protocols.html" class=""><span class="num">14</span>Serial protocols</a><a href="15_usb_crc.html" class=""><span class="num">15</span>Line coding, CRC and USB</a><a href="16_workflow.html" class=""><span class="num">16</span>The engineering workflow</a><a href="17_silicon.html" class=""><span class="num">17</span>From GDS to silicon</a><a href="18_glossary.html" class=""><span class="num">18</span>Glossary</a></nav>
+<main><button class="theme" onclick="toggleTheme()">Light / dark</button><h1>08. Memories and macros</h1><p class='summary'>Ways to store bits on a chip (flip-flops, latches, SRAM), what an SRAM macro is and the views it comes with, black boxes and behavioural models, macro placement, power and routing obstructions, and why PEX moved its program memory into two SRAMs.</p><div class='toc'><b>On this page</b><div class="h2"><a href="#three-ways-to-store-a-bit">Three ways to store a bit</a></div><div class="h2"><a href="#the-cost-of-memory-in-flip-flops">The cost of memory in flip-flops</a></div><div class="h2"><a href="#macros">Macros</a></div><div class="h3"><a href="#black-boxes-and-behavioural-models">Black boxes and behavioural models</a></div><div class="h3"><a href="#single-port-registered-read">Single port, registered read</a></div><div class="h3"><a href="#timing">Timing</a></div><div class="h2"><a href="#placing-a-macro">Placing a macro</a></div><div class="h2"><a href="#power-for-a-macro">Power for a macro</a></div><div class="h2"><a href="#routing-obstructions">Routing obstructions</a></div><div class="h2"><a href="#choosing-flops-or-sram">Choosing: flops or SRAM</a></div><div class="h2"><a href="#summary">Summary</a></div></div><p>Every processor needs memory for its program. PEX needs 2 engines × 64 words × 16 bits = 2048 bits. That sounds tiny next to a laptop's gigabytes, but on 8x4 tiles of a 130 nm process it was the single biggest problem of the project. This chapter explains why, and what a <strong>macro</strong> is.</p>
+<h2 id="three-ways-to-store-a-bit">Three ways to store a bit</h2>
+<div class="table"><table><thead><tr><th>Storage</th><th>Cell</th><th>Size per bit</th><th>Read</th><th>Notes</th></tr></thead><tbody><tr><td><strong>Flip-flop</strong></td><td>Standard cell (<code>dfrbpq_1</code>)</td><td>Largest: tens of transistors</td><td>Any number of bits at once, every cycle</td><td>Fully synthesisable, any shape</td></tr><tr><td><strong>Latch</strong></td><td>Standard cell</td><td>About half a flop</td><td>Same</td><td>Timing is harder (chapter 3)</td></tr><tr><td><strong>SRAM</strong></td><td>6 transistors in a dense custom array</td><td>Smallest by far</td><td>One word per cycle per port</td><td>Comes as a fixed <strong>macro</strong></td></tr></tbody></table></div>
+<p>An <strong>SRAM</strong> (static RAM) bit is two cross-coupled inverters (the same storage loop as a latch, chapter 5) plus two access transistors, laid out by hand into a dense grid. Around the grid sit the <strong>periphery</strong>: address decoders, <strong>sense amplifiers</strong> that detect the tiny signal from a bit cell, write drivers and control logic. The periphery is a fixed cost, so SRAM is most efficient for large memories; for a few dozen bits, flops can win.</p>
+<h2 id="the-cost-of-memory-in-flip-flops">The cost of memory in flip-flops</h2>
+<p>A memory written as a Verilog array</p>
+<pre class="verilog"><code>reg [15:0] mem [0:63];
+always @(posedge clk) if (we) mem[waddr] &lt;= wdata;
+always @(posedge clk) q &lt;= mem[raddr];</code></pre>
+<p>synthesises to:</p>
+<ul><li>64 × 16 = <strong>1024 flip-flops</strong>, each with an enable from an address decoder;</li><li>a <strong>64-to-1 multiplexer for each of the 16 output bits</strong>, about 63 <code>mux2</code> equivalents per bit, around a thousand mux cells;</li><li><strong>wires</strong> from every one of the 1024 flops to the read mux, spread over the area the flops occupy.</li></ul>
+<p>The wires are the real problem. Chapter 6 showed that routing capacity, not cell area, limits a TT design. A flip-flop memory is a dense knot of short wires converging into a mux tree.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>In the first build, about 2000 of the chip's 3800 flip-flops were the two program memories. Routing took 3 to 4.5 hours and detailed routing did not finish within GitHub's 6-hour job limit. Halving the memory to 32 words routed green in under 4 hours, which proved the memory was the cause (<code>guide/06_hardening.md</code>).</p></div>
+<h2 id="macros">Macros</h2>
+<p>A <strong>macro</strong> (or <strong>hard macro</strong>, <strong>IP block</strong>) is a pre-made layout that the flow places as one unit instead of building from standard cells. SRAMs, analog blocks, PLLs and I/O pads are macros. The flow cannot look inside it; it only knows the macro's <strong>views</strong>:</p>
+<div class="table"><table><thead><tr><th>View</th><th>Format</th><th>Used for</th></tr></thead><tbody><tr><td><strong>Layout</strong></td><td>GDS</td><td>Merged into the final chip GDS</td></tr><tr><td><strong>Abstract</strong></td><td>LEF</td><td>Outline, pin positions, and <strong>obstructions</strong> (areas the router must avoid)</td></tr><tr><td><strong>Timing</strong></td><td>Liberty, one per corner</td><td>STA: setup and hold of the inputs, clock-to-out of the outputs</td></tr><tr><td><strong>Simulation model</strong></td><td>Verilog (behavioural)</td><td>RTL and gate-level simulation</td></tr><tr><td><strong>Black-box declaration</strong></td><td>Verilog module with ports only</td><td>Synthesis and lint</td></tr></tbody></table></div>
+<div class="callout in-pex"><div class="label">In PEX</div><p>The macro is IHP's <code>RM_IHPSG13_1P_64x16_c2</code>: single port ("1P"), 64 words of 16 bits, 236.8 × 64.36 µm. Its LEF, GDS and slow, typical and fast Liberty files are in <code>macro/RM_IHPSG13_1P_64x16_c2/</code>; IHP's behavioural Verilog is in <code>test/ip/ihp_sram/</code>, and <code>src/sram_bb.v</code> is the black box for synthesis.</p></div>
+<h3 id="black-boxes-and-behavioural-models">Black boxes and behavioural models</h3>
+<p>Synthesis must not try to build the SRAM out of cells, so it is given a module with ports and no body, marked <code>(* blackbox *)</code>. Simulation needs the opposite: something that behaves like the SRAM. IHP supplies a <strong>behavioural model</strong>, Verilog that stores data in an array and reproduces the macro's timing rules (it even stops the simulation if a control pin is used in an unsupported way).</p>
+<p>The two must never both be compiled. PEX selects with a macro: <code>src/sram_bb.v</code> is wrapped in `<code> </code>ifndef SIM`<code>, and the test Makefile defines </code>SIM` and adds IHP's model.</p>
+<div class="callout pitfall"><div class="label">Pitfall</div><p>A behavioural model written by the project itself would only check that the design agrees with the author's belief about the SRAM. PEX uses the vendor's model so the SRAM's real rules (for example <code>A_DLY</code> must be 1, read and write cannot share a cycle) are enforced in every simulation (<code>guide/08_sram.md</code>).</p></div>
+<h3 id="single-port-registered-read">Single port, registered read</h3>
+<p>A <strong>single-port</strong> SRAM has one address port: each cycle it either reads or writes, not both. Its read is <strong>registered</strong>: the address is captured at the clock edge and the data appears after the clock-to-out delay, so <code>DOUT</code> in cycle <em>c</em> + 1 is the word addressed in cycle <em>c</em>.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>src/pex_imem.v</code> wraps both implementations behind one interface with a one-cycle registered read. The engine drives the read address with its <em>next</em> PC, so the registered output is always the current instruction: fetch needs no extra cycle and jumps are free (chapter 9). Writes happen only while the engine is halted (the host loads programs), so the single port never has to read and write at once when it matters.</p></div>
+<h3 id="timing">Timing</h3>
+<p>From STA's point of view the macro is a big flip-flop with unusual numbers. Its Liberty file gives setup and hold times on <code>A_ADDR</code>, <code>A_DIN</code> and the enables relative to <code>A_CLK</code>, and a <strong>clock-to-out</strong> on <code>A_DOUT</code>.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>A_DOUT</code> has 5.29 ns clock-to-out at the slow corner (a flop has about 0.5 ns). That is why the SRAM build runs at 27 ns (37 MHz) instead of 25 ns, and why the worst path in chapter 4 starts at the SRAM.</p></div>
+<h2 id="placing-a-macro">Placing a macro</h2>
+<p>Macros are placed by hand (or by a macro placer) before standard cells, because their size and pin positions shape everything around them. Rules of thumb:</p>
+<ul><li>put pins <strong>facing the logic</strong> they connect to;</li><li>keep macros near the <strong>edges</strong> so they do not split the core into regions wires must go around;</li><li>leave a <strong>halo</strong> (keep-out ring) so cells do not crowd the pins;</li><li>align the macro's <strong>power pins</strong> with the power grid.</li></ul>
+<div class="callout in-pex"><div class="label">In PEX</div><p>Both SRAMs sit on the bottom edge, one in each corner, flipped so their pins face up into the logic. Placing them mid-die forced horizontal wires to cross them, which caused every routing failure of runs 2 to 4; placing them near the I/O pins (left) concentrated wiring and failed worse; the corners left the middle free and gave the best timing (chapter 6).</p></div>
+<h2 id="power-for-a-macro">Power for a macro</h2>
+<p>A macro has its own power pins, often more than one supply. They must be connected to the chip's power grid, which normally only knows about standard-cell rows.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>The SRAM has <code>VDD!</code> (periphery), <code>VDDARRAY!</code> (bit-cell array) and <code>VSS!</code>. <code>PDN_MACRO_CONNECTIONS</code> in <code>src/config.json</code> names which grid nets each connects to. The stock grid generator does not reach the macro's power pins, so <code>librelane_plugin_sram_pdn.py</code> adds a flow step (<code>Project.ExtendPowerStripes</code>) that extends the vertical Metal4 stripes down onto them, and the stripe pitch (44.96 µm = 4 × 11.24 µm) matches the macro's internal power columns. This follows Tiny Tapeout's SRAM example design.</p></div>
+<h2 id="routing-obstructions">Routing obstructions</h2>
+<p>The router normally treats the macro's LEF obstructions as blocked. Sometimes you need extra blockages: the macro uses Metal4 internally in places the LEF does not fully describe, or you do not want signal wires passing over a sensitive area.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>ROUTING_OBSTRUCTIONS</code> in <code>src/config.json</code> blocks Metal4 over each macro (3.36 to 240.16 µm wide, 0 to 68.14 µm high) and Metal1–3 in the thin strip below it. Without it, the second SRAM run had 4 Metal4 shorts against the macro. Metal3 remains open over the macro, so horizontal wires can still cross it.</p></div>
+<h2 id="choosing-flops-or-sram">Choosing: flops or SRAM</h2>
+<div class="table"><table><thead><tr><th></th><th>Flip-flop memory</th><th>SRAM macro</th></tr></thead><tbody><tr><td>Area for 1024 bits</td><td>Large, plus a read mux and congested wiring</td><td>One block, 15,240 µm², a few dozen pins</td></tr><tr><td>Timing</td><td>Fast (0.5 ns clock-to-Q), but a long mux tree</td><td>5.3 ns clock-to-out</td></tr><tr><td>Flow complexity</td><td>None</td><td>Views, placement, power plugin, obstructions</td></tr><tr><td>Reads per cycle</td><td>Any</td><td>One</td></tr><tr><td>Risk</td><td>Low, always buildable</td><td>Depends on the macro and its integration</td></tr></tbody></table></div>
+<div class="callout in-pex"><div class="label">In PEX</div><p>Both are kept. The submitted build uses the SRAM; the flip-flop build is configured in <code>guide/config_ff.json</code> and is still tested on every change, as the fallback if the SRAM build ever broke (<code>guide/08_sram.md</code>, "Switching back to flip-flops").</p></div>
+<h2 id="summary">Summary</h2>
+<ul><li>Flip-flop memory costs flops, a large read mux and, above all, wiring.</li><li>An SRAM macro is a dense, pre-made layout delivered as views: GDS, LEF, Liberty, a behavioural model and a black box.</li><li>Macros are placed by hand, need their power pins connected to the grid and sometimes need routing obstructions.</li><li>PEX's program memory moved from 2048 flip-flops to two SRAM macros in the bottom corners, trading 2 ns of clock period for a chip that routes.</li></ul>
+<p>Next: <a href="09_processor.html">Processors and the PEX engine</a>.</p><div class='pager'><a href="07_signoff.html">&larr; Signoff: proving the layout is right</a><a href="09_processor.html">Processors and the PEX engine &rarr;</a></div></main></div></body></html>

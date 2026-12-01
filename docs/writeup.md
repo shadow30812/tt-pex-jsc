@@ -187,6 +187,10 @@ The full report is [verification.md](verification.md). In short:
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip
   tests and lockstep together (FIFOs 100 %, host bridge 95 %, engine 77 %).
+- **Mutation testing.** 40 deliberately broken copies of the RTL: the tests killed 21 of 37
+  live mutants (66 % of the 32 that can fail in the tested build). The ten real survivors name
+  the next tests to write: single step, the host error bit, the timer flag, IRQ clear, a trap
+  encoding and two CRC details ([verification.md](verification.md#coverage-and-mutation)).
 
 ## 7. Flexibility after the freeze
 

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>16. The engineering workflow</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1f23;--muted:#5d636b;--line:#e2ddd3;--panel:#f3efe7;--accent:#1f5fa8;
+--code:#f1ede4;--note:#e8f0fa;--note-b:#1f5fa8;--pex:#eaf5ec;--pex-b:#2e7d4f;--pit:#fbeee6;--pit-b:#b5532a;
+--try:#f4eefa;--try-b:#6b4aa0;--side:#f3efe7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;
+--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;
+--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}}
+:root[data-theme=dark]{--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;
+--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;
+--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 Charter,"Bitstream Charter","Iowan Old Style",Georgia,serif}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+nav.side{background:var(--side);border-right:1px solid var(--line);padding:22px 18px;position:sticky;top:0;
+height:100vh;overflow:auto;font:14px/1.45 system-ui,sans-serif}
+nav.side a{color:var(--fg);text-decoration:none;display:block;padding:4px 8px;border-radius:6px}
+nav.side a:hover{background:var(--panel)} nav.side a.cur{background:var(--accent);color:var(--bg)}
+nav.side .brand{font-weight:700;font-size:15px;margin:0 8px 14px}
+nav.side .num{color:var(--muted);display:inline-block;width:2.1em} nav.side a.cur .num{color:inherit}
+main{max-width:860px;padding:40px 48px 80px;width:100%}
+h1{font-size:2.1em;line-height:1.2;margin:.2em 0 .3em} .summary{color:var(--muted);font-size:1.08em;margin-bottom:1.6em}
+h2{font-size:1.45em;margin-top:2.1em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:1.15em;margin-top:1.7em} h4{font-size:1em;margin-top:1.3em}
+a{color:var(--accent)} code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.86em;
+font-family:"JetBrains Mono",Menlo,Consolas,monospace}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;font-size:.84em;line-height:1.5}
+pre code{background:none;padding:0;font-size:1em}
+.table{overflow-x:auto;margin:1em 0} table{border-collapse:collapse;font-size:.9em;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top} th{background:var(--panel)}
+.callout{border-left:4px solid var(--note-b);background:var(--note);padding:10px 16px;border-radius:0 8px 8px 0;margin:1.2em 0}
+.callout p{margin:.4em 0} .callout .label{font:700 12px system-ui,sans-serif;text-transform:uppercase;
+letter-spacing:.06em;color:var(--note-b)}
+.callout.in-pex{background:var(--pex);border-color:var(--pex-b)} .callout.in-pex .label{color:var(--pex-b)}
+.callout.pitfall{background:var(--pit);border-color:var(--pit-b)} .callout.pitfall .label{color:var(--pit-b)}
+.callout.try-it{background:var(--try);border-color:var(--try-b)} .callout.try-it .label{color:var(--try-b)}
+.callout.quote{background:var(--panel);border-color:var(--line)}
+img{max-width:100%;background:#fff;border-radius:6px;border:1px solid var(--line)}
+figure{margin:1.4em 0;text-align:center} figure svg{max-width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.9em;margin-top:.4em}
+svg text{font-family:system-ui,sans-serif}
+.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 18px;
+font:14px/1.5 system-ui,sans-serif;margin-bottom:2em} .toc a{text-decoration:none} .toc .h3{margin-left:1.2em}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:3em;border-top:1px solid var(--line);
+padding-top:1em;font:15px system-ui,sans-serif}
+.theme{float:right;font:13px system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);
+border-radius:6px;padding:4px 10px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:1.5em 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)} .card b{display:block;margin-bottom:4px} .card span{color:var(--muted);font-size:.88em}
+@media (max-width:860px){.wrap{display:block} nav.side{position:static;height:auto;border-right:0;
+border-bottom:1px solid var(--line)} main{padding:24px 16px 60px}}
+</style><script>
+(function(){var r=document.documentElement,k='pex-theory-theme';
+try{var t=localStorage.getItem(k);if(t)r.setAttribute('data-theme',t);}catch(e){}
+window.toggleTheme=function(){var d=r.getAttribute('data-theme')||
+(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=d==='dark'?'light':'dark';
+r.setAttribute('data-theme',n);try{localStorage.setItem(k,n);}catch(e){}};})();
+</script></head>
+<body><div class="wrap"><nav class="side"><div class="brand">PEX theory</div><a href="index.html" class="">Start here</a><a href="01_chips.html" class=""><span class="num">01</span>From transistors to chips</a><a href="02_tinytapeout.html" class=""><span class="num">02</span>Tiny Tapeout and the competition</a><a href="03_rtl.html" class=""><span class="num">03</span>Writing RTL for a chip</a><a href="04_timing.html" class=""><span class="num">04</span>Timing</a><a href="05_async.html" class=""><span class="num">05</span>Asynchronous inputs and metastability</a><a href="06_flow.html" class=""><span class="num">06</span>From RTL to layout</a><a href="07_signoff.html" class=""><span class="num">07</span>Signoff: proving the layout is right</a><a href="08_memories.html" class=""><span class="num">08</span>Memories and macros</a><a href="09_processor.html" class=""><span class="num">09</span>Processors and the PEX engine</a><a href="10_verification.html" class=""><span class="num">10</span>Verification fundamentals</a><a href="11_simulation.html" class=""><span class="num">11</span>Simulators and cocotb</a><a href="12_coverage.html" class=""><span class="num">12</span>Coverage and mutation testing</a><a href="13_formal.html" class=""><span class="num">13</span>Formal verification</a><a href="14_protocols.html" class=""><span class="num">14</span>Serial protocols</a><a href="15_usb_crc.html" class=""><span class="num">15</span>Line coding, CRC and USB</a><a href="16_workflow.html" class="cur"><span class="num">16</span>The engineering workflow</a><a href="17_silicon.html" class=""><span class="num">17</span>From GDS to silicon</a><a href="18_glossary.html" class=""><span class="num">18</span>Glossary</a></nav>
+<main><button class="theme" onclick="toggleTheme()">Light / dark</button><h1>16. The engineering workflow</h1><p class='summary'>The tools around the design that keep a chip project reproducible: git (commits, branches, tags, worktrees), continuous integration with GitHub Actions, artifacts, path filters and skip markers, pinned Python environments, Makefiles, seeds, snapshots of every green layout, and how an AI assistant was used safely.</p><div class='toc'><b>On this page</b><div class="h2"><a href="#version-control-with-git">Version control with git</a></div><div class="h2"><a href="#continuous-integration">Continuous integration</a></div><div class="h3"><a href="#artifacts">Artifacts</a></div><div class="h3"><a href="#not-running-what-is-not-needed">Not running what is not needed</a></div><div class="h2"><a href="#reproducibility">Reproducibility</a></div><div class="h3"><a href="#make">Make</a></div><div class="h2"><a href="#snapshots-never-lose-a-green-chip">Snapshots: never lose a green chip</a></div><div class="h2"><a href="#keeping-a-fallback">Keeping a fallback</a></div><div class="h2"><a href="#working-with-an-ai-assistant">Working with an AI assistant</a></div><div class="h2"><a href="#summary">Summary</a></div></div><p>A chip project produces RTL, firmware, models, tests, configuration, layouts and reports, and they must all agree with each other at every moment. This chapter covers the practices that make that manageable. None of them is specific to chips, but chips make their absence expensive: a layout run takes hours, and the result has to be traceable to exactly the source that produced it.</p>
+<h2 id="version-control-with-git">Version control with git</h2>
+<p><strong>git</strong> records the history of a folder (a <strong>repository</strong>) as a chain of <strong>commits</strong>. Each commit is a snapshot of every file plus a message, identified by a hash such as <code>0dfbe5e</code>. Any commit can be checked out again exactly.</p>
+<div class="table"><table><thead><tr><th>Concept</th><th>What it is</th><th>Used for</th></tr></thead><tbody><tr><td><strong>Commit</strong></td><td>A snapshot with a message and a parent</td><td>Every meaningful change</td></tr><tr><td><strong>Branch</strong></td><td>A movable name pointing at a commit; new commits advance it</td><td>Parallel lines of work (an experiment, a variant)</td></tr><tr><td><strong>Tag</strong></td><td>A fixed name for one commit</td><td>Marking a release or a known-good state</td></tr><tr><td><strong>Remote</strong></td><td>Another copy of the repository, e.g. on GitHub</td><td>Backup, sharing, CI</td></tr><tr><td><strong>Merge</strong></td><td>Combine two branches' histories</td><td>Bringing an experiment back to <code>main</code></td></tr><tr><td><strong>Worktree</strong></td><td>A second checkout of the same repository in another folder</td><td>Running something on one commit while editing another</td></tr></tbody></table></div>
+<p>Good commit messages say <em>what</em> changed and <em>why</em>, so that the history explains the design.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>Each layout experiment ran on its own branch (<code>sram-codec1</code>, <code>sram-codec1-corner</code>, <code>exp-imem32</code>) so several could build in parallel. Every green layout is kept as a branch <em>and</em> a tag named <code>green-&lt;variant&gt;-&lt;date&gt;</code>, for example <code>green-codec1-corner-2026-12-01</code>. The mutation script (chapter 12) builds each mutant in a throwaway <code>git worktree</code> pinned to one commit, so the real source tree is never modified.</p></div>
+<h2 id="continuous-integration">Continuous integration</h2>
+<p><strong>Continuous integration</strong> (CI) runs the build and tests automatically on every push, on a clean machine. It catches the classic failures: a file missing from the commit, a test that only passes on one laptop, a change that broke a build variant nobody ran.</p>
+<p><strong>GitHub Actions</strong> is GitHub's CI. A <strong>workflow</strong> is a YAML file in <code>.github/workflows/</code> that says when to run (<code>on: push</code>) and what to do: <strong>jobs</strong>, each a list of <strong>steps</strong> on a fresh virtual machine (a <strong>runner</strong>). Jobs can depend on each other (<code>needs:</code>). The result of each run is shown next to the commit as a green tick or a red cross.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>Five workflows:</p>
+<div class="table"><table><thead><tr><th>Workflow</th><th>From</th><th>Does</th></tr></thead><tbody><tr><td><code>gds.yaml</code></td><td>TT template</td><td>LibreLane hardening, then <code>precheck</code>, <code>gl_test</code>, <code>viewer</code> (chapters 6, 7)</td></tr><tr><td><code>test.yaml</code></td><td>TT template</td><td>cocotb chip tests on the RTL</td></tr><tr><td><code>docs.yaml</code>, <code>fpga.yaml</code></td><td>TT template</td><td>Datasheet check; FPGA bitstream</td></tr><tr><td><code>pex.yaml</code></td><td>PEX</td><td>Lint, generated files up to date, unit tests, model and assembler tests, lockstep, formal, and the SRAM and codec builds</td></tr></tbody></table></div></div>
+<h3 id="artifacts">Artifacts</h3>
+<p>A job's output files (layouts, logs, waveforms, reports) disappear with its virtual machine unless they are uploaded as <strong>artifacts</strong>, which can be downloaded from the run's page for a limited time.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>The <code>gds</code> job's artifact holds the whole LibreLane run directory, the GDS and the precheck reports. The snapshot folders in <code>green_snapshots/</code> (outside the repository) keep a copy of each green run's artifacts, so they survive GitHub's retention limit.</p></div>
+<h3 id="not-running-what-is-not-needed">Not running what is not needed</h3>
+<p>A full hardening run takes hours. Two mechanisms avoid wasting them:</p>
+<ul><li><strong>path filters</strong>: <code>gds.yaml</code> runs only when files that affect the chip change (<code>src/**</code>, <code>info.yaml</code>, <code>docs/info.md</code>, <code>test/**</code>, the macro files, the workflow itself), and never on tags;</li><li><strong>skip markers</strong>: a commit message containing <code>[skip ci]</code> starts no workflows at all, which PEX uses for documentation-only commits.</li></ul>
+<div class="callout pitfall"><div class="label">Pitfall</div><p>A tag push used to trigger the full <code>gds</code> workflow again on an identical commit, for another 4 to 6 hours. The workflow now ignores tags. Likewise, when a newer push supersedes a running build, the older run is cancelled by hand rather than left to finish.</p></div>
+<h2 id="reproducibility">Reproducibility</h2>
+<p>A result is only useful if someone else (or you, in a month) can produce it again.</p>
+<div class="table"><table><thead><tr><th>Practice</th><th>Why</th></tr></thead><tbody><tr><td><strong>Pinned dependencies</strong> (exact versions in a lock file)</td><td>A tool update must not silently change results</td></tr><tr><td><strong>Project-local environments</strong></td><td>Each project has its own tool versions</td></tr><tr><td><strong>One command per result</strong></td><td><code>make</code>, <code>./run.sh</code>, <code>pytest</code>: no hidden manual steps</td></tr><tr><td><strong>Seeds printed and settable</strong></td><td>Random tests reproduce exactly (chapter 10)</td></tr><tr><td><strong>Generated files checked in CI</strong></td><td>Docs and RTL cannot drift from their source (chapter 3)</td></tr><tr><td><strong>Documented commands next to numbers</strong></td><td>Every claim says how to check it</td></tr></tbody></table></div>
+<div class="callout in-pex"><div class="label">In PEX</div><p>Python packages live in a project environment <code>pex/</code> created with <strong>uv</strong> and pinned in <code>test/requirements-lock.txt</code> (cocotb 2.1.0 and the bus models). <code>. ./env.sh</code> activates it and adds the open-source CAD tools to the <code>PATH</code>. <code>docs/verification.md</code> ends with the command for every number it reports, and the theory pages you are reading are rebuilt with one command (<code>python3 theory/build.py</code>).</p></div>
+<h3 id="make">Make</h3>
+<p><strong>Make</strong> runs commands described in a <code>Makefile</code>: targets, the files they depend on, and the commands that build them. cocotb uses it to compile the simulation and run the tests. Variables on the command line (<code>make SRAM=yes</code>) select variants (chapter 11).</p>
+<h2 id="snapshots-never-lose-a-green-chip">Snapshots: never lose a green chip</h2>
+<p>A layout that passes every check is the most valuable state in the project, and a later change can break it in ways that take hours to discover. PEX's rule: <strong>when a layout passes, save that exact commit first</strong> (branch, tag and downloaded artifacts) before any further work. Then the worst a failed experiment can do is waste time.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p>Five green snapshots exist (<code>green-main</code>, <code>green-sram</code>, <code>green-sram-corner</code>, <code>green-codec1</code>, <code>green-codec1-corner</code>, all dated 2026-12-01). The submitted build is <code>green-codec1-corner-2026-12-01</code>.</p></div>
+<h2 id="keeping-a-fallback">Keeping a fallback</h2>
+<p>Risky changes (the SRAM macro, the codec) were made as <em>build options</em>, not replacements. The flip-flop build and the no-codec build stay compilable and tested in CI, so the project could always retreat to a known-good design.</p>
+<h2 id="working-with-an-ai-assistant">Working with an AI assistant</h2>
+<p>PEX was built by one person with an AI coding assistant. The main risk of AI-written hardware is the independence problem of chapter 10 in a stronger form: one mind writing both the design and its tests will make them agree. The workflow was built around that:</p>
+<ul><li><strong>the spec is the only channel</strong>: the golden model was written by a separate session that saw only <code>docs/</code>, never <code>src/</code> or the RTL tests;</li><li><strong>external answer keys</strong>: third-party bus models and references written from published standards;</li><li><strong>properties from the spec, never from the RTL</strong> (chapter 13);</li><li><strong>every claim has a command</strong>, so nothing rests on the assistant's word;</li><li><strong>a human decides</strong> spec questions, design trade-offs and what gets submitted.</li></ul>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>docs/ai_use.md</code> records who did what, the mistakes the assistant made and what caught each one; <code>guide/11_ai_assistant.md</code> describes the working method.</p></div>
+<h2 id="summary">Summary</h2>
+<ul><li>git keeps every state recoverable; branches run experiments in parallel; tags and snapshots protect known-good layouts; worktrees isolate throwaway builds.</li><li>CI runs every check on every push; artifacts keep its outputs; path filters and <code>[skip ci]</code> avoid wasted hours.</li><li>Pinned environments, one-command results and printed seeds make results reproducible.</li><li>With an AI assistant, independence of the answer key is designed in, not assumed.</li></ul>
+<p>Next: <a href="17_silicon.html">From GDS to silicon</a>.</p><div class='pager'><a href="15_usb_crc.html">&larr; Line coding, CRC and USB</a><a href="17_silicon.html">From GDS to silicon &rarr;</a></div></main></div></body></html>

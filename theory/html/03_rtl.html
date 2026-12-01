@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03. Writing RTL for a chip</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1f23;--muted:#5d636b;--line:#e2ddd3;--panel:#f3efe7;--accent:#1f5fa8;
+--code:#f1ede4;--note:#e8f0fa;--note-b:#1f5fa8;--pex:#eaf5ec;--pex-b:#2e7d4f;--pit:#fbeee6;--pit-b:#b5532a;
+--try:#f4eefa;--try-b:#6b4aa0;--side:#f3efe7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;
+--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;
+--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}}
+:root[data-theme=dark]{--bg:#16181c;--fg:#e4e2dd;--muted:#a0a4aa;--line:#2d3138;--panel:#1d2026;--accent:#7fb0ea;
+--code:#22262d;--note:#1b2633;--note-b:#7fb0ea;--pex:#1a2a20;--pex-b:#7cc79a;--pit:#2e211b;--pit-b:#e39a76;
+--try:#251f30;--try-b:#b9a0e3;--side:#1b1e23}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 Charter,"Bitstream Charter","Iowan Old Style",Georgia,serif}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+nav.side{background:var(--side);border-right:1px solid var(--line);padding:22px 18px;position:sticky;top:0;
+height:100vh;overflow:auto;font:14px/1.45 system-ui,sans-serif}
+nav.side a{color:var(--fg);text-decoration:none;display:block;padding:4px 8px;border-radius:6px}
+nav.side a:hover{background:var(--panel)} nav.side a.cur{background:var(--accent);color:var(--bg)}
+nav.side .brand{font-weight:700;font-size:15px;margin:0 8px 14px}
+nav.side .num{color:var(--muted);display:inline-block;width:2.1em} nav.side a.cur .num{color:inherit}
+main{max-width:860px;padding:40px 48px 80px;width:100%}
+h1{font-size:2.1em;line-height:1.2;margin:.2em 0 .3em} .summary{color:var(--muted);font-size:1.08em;margin-bottom:1.6em}
+h2{font-size:1.45em;margin-top:2.1em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:1.15em;margin-top:1.7em} h4{font-size:1em;margin-top:1.3em}
+a{color:var(--accent)} code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.86em;
+font-family:"JetBrains Mono",Menlo,Consolas,monospace}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;font-size:.84em;line-height:1.5}
+pre code{background:none;padding:0;font-size:1em}
+.table{overflow-x:auto;margin:1em 0} table{border-collapse:collapse;font-size:.9em;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top} th{background:var(--panel)}
+.callout{border-left:4px solid var(--note-b);background:var(--note);padding:10px 16px;border-radius:0 8px 8px 0;margin:1.2em 0}
+.callout p{margin:.4em 0} .callout .label{font:700 12px system-ui,sans-serif;text-transform:uppercase;
+letter-spacing:.06em;color:var(--note-b)}
+.callout.in-pex{background:var(--pex);border-color:var(--pex-b)} .callout.in-pex .label{color:var(--pex-b)}
+.callout.pitfall{background:var(--pit);border-color:var(--pit-b)} .callout.pitfall .label{color:var(--pit-b)}
+.callout.try-it{background:var(--try);border-color:var(--try-b)} .callout.try-it .label{color:var(--try-b)}
+.callout.quote{background:var(--panel);border-color:var(--line)}
+img{max-width:100%;background:#fff;border-radius:6px;border:1px solid var(--line)}
+figure{margin:1.4em 0;text-align:center} figure svg{max-width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.9em;margin-top:.4em}
+svg text{font-family:system-ui,sans-serif}
+.toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 18px;
+font:14px/1.5 system-ui,sans-serif;margin-bottom:2em} .toc a{text-decoration:none} .toc .h3{margin-left:1.2em}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:3em;border-top:1px solid var(--line);
+padding-top:1em;font:15px system-ui,sans-serif}
+.theme{float:right;font:13px system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);
+border-radius:6px;padding:4px 10px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:1.5em 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)} .card b{display:block;margin-bottom:4px} .card span{color:var(--muted);font-size:.88em}
+@media (max-width:860px){.wrap{display:block} nav.side{position:static;height:auto;border-right:0;
+border-bottom:1px solid var(--line)} main{padding:24px 16px 60px}}
+</style><script>
+(function(){var r=document.documentElement,k='pex-theory-theme';
+try{var t=localStorage.getItem(k);if(t)r.setAttribute('data-theme',t);}catch(e){}
+window.toggleTheme=function(){var d=r.getAttribute('data-theme')||
+(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=d==='dark'?'light':'dark';
+r.setAttribute('data-theme',n);try{localStorage.setItem(k,n);}catch(e){}};})();
+</script></head>
+<body><div class="wrap"><nav class="side"><div class="brand">PEX theory</div><a href="index.html" class="">Start here</a><a href="01_chips.html" class=""><span class="num">01</span>From transistors to chips</a><a href="02_tinytapeout.html" class=""><span class="num">02</span>Tiny Tapeout and the competition</a><a href="03_rtl.html" class="cur"><span class="num">03</span>Writing RTL for a chip</a><a href="04_timing.html" class=""><span class="num">04</span>Timing</a><a href="05_async.html" class=""><span class="num">05</span>Asynchronous inputs and metastability</a><a href="06_flow.html" class=""><span class="num">06</span>From RTL to layout</a><a href="07_signoff.html" class=""><span class="num">07</span>Signoff: proving the layout is right</a><a href="08_memories.html" class=""><span class="num">08</span>Memories and macros</a><a href="09_processor.html" class=""><span class="num">09</span>Processors and the PEX engine</a><a href="10_verification.html" class=""><span class="num">10</span>Verification fundamentals</a><a href="11_simulation.html" class=""><span class="num">11</span>Simulators and cocotb</a><a href="12_coverage.html" class=""><span class="num">12</span>Coverage and mutation testing</a><a href="13_formal.html" class=""><span class="num">13</span>Formal verification</a><a href="14_protocols.html" class=""><span class="num">14</span>Serial protocols</a><a href="15_usb_crc.html" class=""><span class="num">15</span>Line coding, CRC and USB</a><a href="16_workflow.html" class=""><span class="num">16</span>The engineering workflow</a><a href="17_silicon.html" class=""><span class="num">17</span>From GDS to silicon</a><a href="18_glossary.html" class=""><span class="num">18</span>Glossary</a></nav>
+<main><button class="theme" onclick="toggleTheme()">Light / dark</button><h1>03. Writing RTL for a chip</h1><p class='summary'>Which Verilog becomes hardware and which does not, registers and resets, why a chip uses one clock and clock enables instead of divided clocks, state machines, FIFOs, parameters and build variants, lint, and generated register files.</p><div class='toc'><b>On this page</b><div class="h2"><a href="#rtl-synthesis-and-the-synthesizable-subset">RTL, synthesis and the synthesizable subset</a></div><div class="h2"><a href="#combinational-logic-and-the-inferred-latch">Combinational logic and the inferred latch</a></div><div class="h2"><a href="#registers-and-reset">Registers and reset</a></div><div class="h2"><a href="#one-clock-and-clock-enables">One clock, and clock enables</a></div><div class="h2"><a href="#state-machines">State machines</a></div><div class="h2"><a href="#fifos">FIFOs</a></div><div class="h2"><a href="#parameters-generate-and-build-variants">Parameters, generate and build variants</a></div><div class="h2"><a href="#thinking-in-area">Thinking in area</a></div><div class="h2"><a href="#lint">Lint</a></div><div class="h2"><a href="#generated-register-files">Generated register files</a></div><div class="h2"><a href="#summary">Summary</a></div></div><p>You already write Verilog. This chapter is about the difference between Verilog that <em>simulates</em> and Verilog that becomes a good chip. In an ASIC a mistake in the RTL is permanent, so the habits here are stricter than on an FPGA.</p>
+<h2 id="rtl-synthesis-and-the-synthesizable-subset">RTL, synthesis and the synthesizable subset</h2>
+<p><strong>RTL</strong> (register-transfer level) describes a design as registers and the combinational logic between them: "on each clock edge, this register takes the value of that expression". It says nothing about which gates to use. A <strong>synthesis</strong> tool (for PEX, <strong>Yosys</strong>, chapter 6) turns RTL into a <strong>netlist</strong>: a list of standard cells (chapter 1) and the wires between them.</p>
+<p>Verilog is also a simulation language, and much of it has no hardware meaning. The <strong>synthesizable subset</strong> is the part synthesis understands:</p>
+<div class="table"><table><thead><tr><th>Synthesizes</th><th>Does not synthesize (simulation only)</th></tr></thead><tbody><tr><td><code>assign</code>, <code>always @(*)</code>, <code>always @(posedge clk)</code></td><td><code>#10</code> delays, <code>initial</code> blocks (on an ASIC)</td></tr><tr><td><code>if</code>, <code>case</code>, operators, <code>for</code> loops with a constant bound</td><td><code>$display</code>, <code>$finish</code>, file I/O, <code>$random</code></td></tr><tr><td><code>parameter</code>, <code>localparam</code>, <code>generate</code></td><td><code>wait</code>, <code>forever</code>, <code>fork</code>/<code>join</code></td></tr><tr><td>Arrays of <code>reg</code> (become flip-flops or memory)</td><td>Real numbers, <code>force</code>/<code>release</code></td></tr></tbody></table></div>
+<div class="callout pitfall"><div class="label">Pitfall</div><p>An <code>initial</code> block that gives a register its starting value works in simulation and on most FPGAs (the bitstream loads it), but <strong>not on an ASIC</strong>: a flip-flop powers up to an unknown value. Every register that matters must be set by a reset, or be written before it is read.</p></div>
+<h2 id="combinational-logic-and-the-inferred-latch">Combinational logic and the inferred latch</h2>
+<p>In an <code>always @(*)</code> block every output must be assigned on every path. If one path leaves an output unassigned, the output must "remember" its old value, and synthesis builds a <strong>latch</strong>: a level-sensitive storage element.</p>
+<pre class="verilog"><code>always @(*) begin
+  if (sel) y = a;        // no else: y keeps its value when sel = 0 -&gt; latch
+end</code></pre>
+<p>Latches are legal hardware but almost never intended. They make timing analysis harder (chapter 4) and are a classic source of glitches. The fix is a default assignment at the top of the block:</p>
+<pre class="verilog"><code>always @(*) begin
+  y = 1&#x27;b0;              // default
+  if (sel) y = a;
+end</code></pre>
+<div class="callout in-pex"><div class="label">In PEX</div><p>The engine's decoder in <code>src/pex_engine.v</code> is one large <code>always @(*)</code> that first sets every control signal to a default (<code>illegal = 1'b0</code>, <code>blocked = 1'b0</code>, and so on) and then overrides them per opcode. Lint (below) reports any latch, and PEX has none.</p></div>
+<h2 id="registers-and-reset">Registers and reset</h2>
+<p>A register is <code>always @(posedge clk)</code> with non-blocking assignments (<code>&lt;=</code>). Every register needs a known starting value, which means a <strong>reset</strong>. There are two styles:</p>
+<div class="table"><table><thead><tr><th></th><th>Synchronous reset</th><th>Asynchronous reset</th></tr></thead><tbody><tr><td>Code</td><td><code>always @(posedge clk) if (rst) q &lt;= 0; else ...</code></td><td><code>always @(posedge clk or posedge rst) if (rst) q &lt;= 0; else ...</code></td></tr><tr><td>Takes effect</td><td>At the next clock edge</td><td>Immediately</td></tr><tr><td>Hardware</td><td>Ordinary flip-flop with the reset folded into the D logic</td><td>Flip-flop with a dedicated reset pin</td></tr><tr><td>Timing</td><td>Reset is just another data input (chapter 4 checks it)</td><td>Release must meet "recovery/removal" timing</td></tr></tbody></table></div>
+<p>Both are common. Either way, the release of reset must be <strong>synchronised</strong> to the clock, because a reset that releases close to a clock edge can leave some flops reset and others not (chapter 5 explains why).</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>src/pex_reset_sync.v</code> takes the board's asynchronous <code>rst_n</code> and produces <code>rst</code>, which asserts immediately and releases two clock edges after <code>rst_n</code> rises. Every other flop in PEX uses a plain synchronous reset on <code>rst</code>. The cell library's flip-flop (<code>sg13cmos5l_dfrbpq_1</code>) has an asynchronous reset pin anyway; since PEX does not use it, synthesis ties it inactive with a <code>tiehi</code> cell, which is why the netlist has 1803 <code>tiehi</code> cells next to 1800 flip-flops (chapter 1).</p></div>
+<p>Not every register needs a reset. Data registers that are always written before being read (a FIFO's storage, a memory) can skip it, which saves area. Control registers (state, valid bits, counters, pointers) must have one.</p>
+<h2 id="one-clock-and-clock-enables">One clock, and clock enables</h2>
+<p>The easiest chip to get right has <strong>one clock</strong> driving every flip-flop. The timing tools (chapter 4) then check every path against one period, and no data ever crosses between unrelated clocks (chapter 5).</p>
+<p>Designs often need things to happen at a slower rate, for example a UART bit every 320 cycles. The tempting approach is to divide the clock and use the divided signal as a new clock:</p>
+<pre class="verilog"><code>always @(posedge clk) slow_clk &lt;= ~slow_clk;      // do NOT clock other flops with this
+always @(posedge slow_clk) ...</code></pre>
+<p>On a chip this is a bad idea:</p>
+<ul><li><code>slow_clk</code> comes out of a flip-flop, so its edge is late compared with <code>clk</code>. Flops on the two clocks are no longer edge-aligned, and timing analysis must treat them as separate clocks.</li><li>The clock-tree tool (chapter 6) has to build and balance a second tree.</li><li>Any signal between the two domains needs care (chapter 5).</li></ul>
+<p>Instead, keep one clock and generate a <strong>clock enable</strong>: a signal that is 1 for one cycle whenever the slow event should happen. Flops update only when it is 1:</p>
+<pre class="verilog"><code>always @(posedge clk)
+  if (tick) state &lt;= next_state;      // same clock, updates only on ticks</code></pre>
+<p>Synthesis turns the enable into a multiplexer in front of the D input (or an enable flop if the library has one). Everything stays in one clock domain.</p>
+<div class="callout note"><div class="label">Note</div><p><strong>Clock gating</strong> (an AND gate on the clock itself, to save power) is the other way to slow a flop down. Done naively it produces glitches; real flows use special integrated clock-gating cells. PEX does not gate clocks.</p></div>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>src/pex_clkdiv.v</code> is a fractional clock-enable divider. Every cycle it either counts down or, at zero, outputs <code>tick = 1</code> and reloads <code>INT - 1</code>, plus one extra cycle when an 8-bit accumulator overflows. So the average tick spacing is <code>INT + FRAC/256</code> cycles, which is how a 37 MHz clock makes 115200 baud (37,000,000 / 115,200 = 321.18, not an integer). Each engine's whole state advances only on its <code>tick</code>; the host interface, FIFOs and pins still run every cycle.</p></div>
+<h2 id="state-machines">State machines</h2>
+<p>A <strong>finite state machine</strong> (FSM) is a state register plus combinational logic that computes the next state and the outputs. The standard style keeps the two apart:</p>
+<pre class="verilog"><code>localparam IDLE = 2&#x27;d0, START = 2&#x27;d1, DATA = 2&#x27;d2, STOP = 2&#x27;d3;
+reg [1:0] state, state_n;
+
+always @(*) begin                    // next-state logic
+  state_n = state;                   // default: stay
+  case (state)
+    IDLE:  if (go)        state_n = START;
+    START:                state_n = DATA;
+    DATA:  if (last_bit)  state_n = STOP;
+    STOP:                 state_n = IDLE;
+  endcase
+end
+
+always @(posedge clk)                // state register
+  if (rst) state &lt;= IDLE; else state &lt;= state_n;</code></pre>
+<p>Outputs that depend only on <code>state</code> (a <strong>Moore</strong> machine) are glitch-free and easy to time; outputs that also depend on inputs (<strong>Mealy</strong>) react a cycle sooner but carry input timing through. Synthesis may re-encode states (binary, one-hot) for speed or area.</p>
+<p>A processor is a state machine too, just one whose next state is chosen by an instruction read from memory. Chapter 9 shows PEX's engine as exactly that.</p>
+<h2 id="fifos">FIFOs</h2>
+<p>A <strong>FIFO</strong> (first in, first out) queue decouples a producer and a consumer that run at different moments. A synchronous FIFO is a small memory, a write pointer and a read pointer:</p>
+<ul><li><strong>push</strong>: write <code>mem[wp]</code>, increment <code>wp</code>;</li><li><strong>pop</strong>: increment <code>rp</code>; the output is <code>mem[rp]</code>;</li><li><strong>empty</strong> when <code>wp == rp</code>; <strong>full</strong> when the pointers are equal but one has wrapped once more than the other.</li></ul>
+<p>The usual trick to tell full from empty is one extra pointer bit: with a depth of 4, pointers are 3 bits, the low 2 bits index the memory, and <code>level = wp - rp</code> ranges 0 to 4.</p>
+<p>A <strong>first-word-fall-through</strong> (FWFT) FIFO shows the oldest word on its output as soon as it is there, without a read request first. It costs nothing extra in a register-based FIFO and saves the reader a cycle.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>src/pex_fifo.v</code> is a 4-deep, 16-bit FWFT FIFO with the extra-MSB pointers. Each engine has two: TX (host to engine) and RX (engine to host). A push when full or a pop when empty is ignored, so callers must check <code>full</code>/<code>empty</code>; the engine does this by <em>blocking</em> (chapter 9).</p></div>
+<h2 id="parameters-generate-and-build-variants">Parameters, generate and build variants</h2>
+<p>A <strong>parameter</strong> makes a module configurable at elaboration time. <code>generate</code> blocks use parameters to include or omit hardware:</p>
+<pre class="verilog"><code>generate if (HAS_CRC) begin : g_crc
+  pex_crc u_crc (...);
+end else begin : g_nocrc
+  assign crc_result = 16&#x27;d0;
+end endgenerate</code></pre>
+<p><strong>Preprocessor macros</strong> (`<code> </code>define`<code>, </code><code> </code>ifdef`<code>) choose between whole build variants from the command line, for example </code>-DPEX_SRAM`. Since one source tree then produces several different chips, every variant must be built and tested, or one of them will quietly break.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>src/tt_um_shadow30812_pex.v</code> maps three macros to parameters: <code>PEX_SRAM</code> (program memory as an SRAM macro instead of flip-flops, chapter 8), <code>PEX_CODEC</code> (line codec in both engines) and <code>PEX_CODEC1</code> (codec in engine 1 only, CRC in engine 0 only, the submitted build). <code>CODEC_MASK</code> and <code>CRC_MASK</code> have one bit per engine, and the engine's <code>HAS_CRC</code>/<code>HAS_CODEC</code> parameters remove the hardware. The chip tests run on four builds (flip-flop, SRAM, SRAM+CODEC1, CODEC), and the flip-flop build is kept working as a fallback.</p></div>
+<p>Code that is only for checking, never for the chip, is fenced off the same way: `<code> </code>ifdef FORMAL`<code> for formal properties (chapter 13) and </code><code> </code>ifdef SIM`<code> for simulation models. </code>src/pex_clkdiv.v` ends with exactly such a block.</p>
+<h2 id="thinking-in-area">Thinking in area</h2>
+<p>On an ASIC every line of RTL costs area, and the cost is not always obvious:</p>
+<div class="table"><table><thead><tr><th>RTL</th><th>Hardware</th><th>Rough cost</th></tr></thead><tbody><tr><td><code>reg [15:0] r;</code></td><td>16 flip-flops</td><td>Large: a flop is 5 to 8 NAND gates</td></tr><tr><td><code>reg [15:0] mem [0:63];</code></td><td>1024 flip-flops plus a 64-way read mux per bit</td><td>Very large; consider an SRAM macro (chapter 8)</td></tr><tr><td><code>a + b</code> (16 bit)</td><td>An adder</td><td>Moderate</td></tr><tr><td><code>a * b</code></td><td>A multiplier</td><td>Large; PEX has none</td></tr><tr><td><code>x[idx]</code> with a variable <code>idx</code></td><td>A multiplexer tree</td><td>Grows with the width of <code>x</code></td></tr><tr><td><code>a == b</code></td><td>XOR per bit plus a reduction</td><td>Small</td></tr><tr><td>A 24-bit value shifted by a variable amount</td><td>A barrel shifter</td><td>Large</td></tr></tbody></table></div>
+<p>Wide multiplexers are the hidden cost in processors: every register a value can come from is another mux input. PEX's netlist has 1004 <code>mux2_1</code> cells and thousands of AND-OR-invert cells, most of them selecting data.</p>
+<h2 id="lint">Lint</h2>
+<p>A <strong>linter</strong> reads RTL and warns about code that is legal but probably wrong: width mismatches (<code>a[7:0] = b[15:0]</code>), unused or undriven signals, latches, implicit wires, combinational loops, case statements without a default. PEX lints with <strong>Verilator</strong> (<code>--lint-only -Wall</code>) and with Yosys.</p>
+<p>Two habits remove whole classes of bugs:</p>
+<ul><li>`<code> </code>default_nettype none`` at the top of every file. Without it, a misspelled signal name silently becomes a new 1-bit wire.</li><li>Explicit widths everywhere (<code>16'd1</code>, not <code>1</code>), so lint can catch real mismatches.</li></ul>
+<div class="callout in-pex"><div class="label">In PEX</div><p>Every source file starts with `<code> </code>default_nettype none`<code>. The </code>pex` GitHub workflow lints the RTL with Verilator and Yosys on every push (chapter 16), and the Tiny Tapeout flow runs Verilator lint as its very first step (chapter 6, step 1).</p></div>
+<div class="callout pitfall"><div class="label">Pitfall</div><p>Lint warnings in deliberately unused code (a black box's outputs, a spare bit) are switched off locally with <code>/* verilator lint_off UNUSEDSIGNAL */</code> and back on after. Switching a warning off for the whole design hides the next real bug.</p></div>
+<h2 id="generated-register-files">Generated register files</h2>
+<p>A chip with a host interface has dozens of registers. Writing the register file, the documentation and the host driver by hand guarantees that the three drift apart. The usual answer is a single machine-readable description from which all three are <strong>generated</strong>.</p>
+<div class="callout in-pex"><div class="label">In PEX</div><p><code>docs/regs.yaml</code> describes every register (address, access type such as <code>rw</code>, <code>ro</code>, <code>w1c</code> "write 1 to clear", <code>w1s</code> "write 1 to set", reset value, fields). <code>sw/regs/gen.py</code> turns it into <code>src/pex_csr.v</code> (the Verilog register file), <code>docs/regs.md</code> (the table) and <code>sw/regs/pex_regs.py</code> (addresses for Python). The workflow fails if a generated file is out of date.</p></div>
+<h2 id="summary">Summary</h2>
+<ul><li>Synthesis turns RTL into cells; only part of Verilog has a hardware meaning, and <code>initial</code> values do not exist on an ASIC.</li><li>Assign every output on every path of a combinational block, or you get a latch.</li><li>Use one clock; make slow events with clock enables, never with divided clocks.</li><li>FSMs, FIFOs and processors are registers plus next-state logic.</li><li>Parameters and <code>ifdef</code> make build variants; each variant must be tested.</li><li>Lint early, use `<code> </code>default_nettype none``, and generate anything that must stay consistent with the docs.</li></ul>
+<p>Next: <a href="04_timing.html">Timing</a>.</p><div class='pager'><a href="02_tinytapeout.html">&larr; Tiny Tapeout and the competition</a><a href="04_timing.html">Timing &rarr;</a></div></main></div></body></html>
