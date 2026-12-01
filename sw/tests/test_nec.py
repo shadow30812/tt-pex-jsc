@@ -163,3 +163,19 @@ def rx_margin(stretches):
 def test_nec_rx_timing_margin():
     # the whole waveform 20 % slow or fast (receiver modules and remotes drift a few %)
     assert all(rx_margin([0.8, 0.85, 0.9, 0.95, 1.05, 1.1, 1.15, 1.2]))
+
+
+def test_nec_rx_on_a_uio_pin():
+    # the demo board's nec_rx demo (sw/host/board_tt.py) moves the input to G0 = uio[0]
+    prog = firmware("nec_rx")
+    cfg = dict(prog.config)
+    cfg["PINCTRL0"] = cfg["PINCTRL0"] & ~31
+    cfg["EXECCTRL"] = cfg["EXECCTRL"] & ~(31 << 5)
+    c = Chip()
+    install(c, 1, prog, **cfg)                       # cfg overrides prog.config
+    got = []
+    for v in nec_ref.receiver_output(nec_ref.envelope(0x33, 0xCC), nec_ref.T_US / 16):
+        c.step(0, v)
+        while c.engines[1].rx.q:
+            got.append(c.read_reg(R.eng(1, "RXFIFO")))
+    assert got == words(0x33, 0xCC)

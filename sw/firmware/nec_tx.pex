@@ -1,6 +1,6 @@
 ; NEC infrared transmitter with its own 38 kHz carrier (flexibility case study, docs/case_study.md).
 ;
-; One tick = 1/3 of a carrier period, so CLKDIV = fclk / (3 * 38 kHz) (37 MHz: INT 324, FRAC 143).
+; One tick = 1/3 of a carrier period, so CLKDIV = fclk / (3 * 38 kHz) (37 MHz: INT 324, FRAC 144).
 ; A burst is a loop of 3-tick carrier periods (1 tick on, 2 off: duty 1/3). NEC's unit
 ; T = 562.5 us is 21.4 carrier periods = 64.1 ticks. The constants below were tuned in pexsim
 ; (sw/tests/test_nec.py) so every burst and space is within 1 % of nominal, measured as a

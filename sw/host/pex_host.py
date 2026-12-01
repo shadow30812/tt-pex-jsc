@@ -1,0 +1,205 @@
+"""PEX host driver: talks to the chip over its SPI link (docs/regs.yaml host_spi).
+
+Runs on MicroPython (the Tiny Tapeout demo board's RP2350) and on CPython (tests use it against
+the golden model, sw/tests/test_host_driver.py). It needs only one function from the board:
+
+    xfer(out: bytes) -> bytes     one SPI mode-0 frame: CS_N low, clock out `out` MSB first,
+                                  return the bytes read on MISO, CS_N high.
+
+`bitbang_xfer()` builds one from four pin functions, for boards where the chip's SPI pins are
+not on a hardware SPI block (the demo board's ui_in/uo_out). See docs/bringup.md.
+
+Program images come from pexasm: the `WORDS` and `CONFIG` of a generated `*_config.py`
+(copy it to the board next to this file) or a Program object (`.words`, `.config`).
+"""
+
+# Register map (docs/regs.yaml; sw/regs/pex_regs.py is the generated full list)
+ID, VERSION, CTRL, STATUS, IRQ_EN, IRQ_FLAGS, TSTAMP = 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06
+GPIO_OUT_LO, GPIO_OUT_HI, GPIO_OE_LO, GPIO_OE_HI, GPIO_IN_LO, GPIO_IN_HI = range(0x08, 0x0E)
+PIN_OWNER0, PIN_OD, PIN_INV_LO, PIN_INV_HI, PIN_FILT0 = 0x10, 0x18, 0x19, 0x1A, 0x1B
+ENGINE_BASE, ENGINE_STRIDE = 0x40, 0x20
+ENG = {"CLKDIV_INT": 0x00, "CLKDIV_FRAC": 0x01, "WRAP": 0x02, "EXECCTRL": 0x03,
+       "SHIFTCTRL": 0x04, "PINCTRL0": 0x05, "PINCTRL1": 0x06, "PC": 0x07, "X": 0x08, "Y": 0x09,
+       "ISR": 0x0A, "OSR": 0x0B, "DBG": 0x0C, "TMR_RELOAD0": 0x0D, "TMR_RELOAD1": 0x0E,
+       "TMR_PRESCALE": 0x0F, "TXFIFO": 0x10, "RXFIFO": 0x11, "FIFO_STAT": 0x12,
+       "CDC_CTRL": 0x13, "CDC_BITP": 0x14, "CDC_PINS": 0x15, "CDC_SYNC": 0x16,
+       "CDC_SMASK": 0x17, "CDC_STAT": 0x18, "CRC_CFG": 0x1A, "CRC_POLY_LO": 0x1B,
+       "CRC_POLY_HI": 0x1C, "CRC_RESID_LO": 0x1D, "CRC_RESID_HI": 0x1E, "CRC_RESULT": 0x1F}
+CHIP_ID = 0x5045
+OWNER_NONE, OWNER_HOST = 0, 1            # 2 + e = engine e
+
+
+class PexError(Exception):
+    pass
+
+
+def _words(ws):
+    out = bytearray()
+    for w in ws:
+        out.append((w >> 8) & 0xFF)
+        out.append(w & 0xFF)
+    return out
+
+
+def bitbang_xfer(set_sck, set_mosi, get_miso, set_cs, delay=None):
+    """SPI mode 0 from pin functions (each takes or returns 0/1). The chip samples its inputs
+    with fclk, so each SCK half period must be at least 4 fclk cycles (SCK <= fclk/8);
+    MicroPython bit-banging is far slower than that. `delay()` is called every half period."""
+    def xfer(out):
+        set_cs(0)
+        got = bytearray()
+        for b in out:
+            v = 0
+            for i in range(7, -1, -1):
+                set_mosi((b >> i) & 1)
+                if delay:
+                    delay()
+                v = (v << 1) | get_miso()        # MISO changes after the falling edge
+                set_sck(1)
+                if delay:
+                    delay()
+                set_sck(0)
+            got.append(v)
+        set_cs(1)
+        return bytes(got)
+    return xfer
+
+
+class PexHost:
+    def __init__(self, xfer):
+        self.xfer = xfer
+        self.last_status = None
+
+    # ---- raw frames -------------------------------------------------------------------------
+    def _frame(self, out):
+        got = self.xfer(bytes(out))
+        self.last_status = got[0]
+        if got[0] >> 4 != 0b1010:
+            raise PexError("bad status byte 0x%02x: MISO stuck or chip not selected" % got[0])
+        return got
+
+    def read(self, addr, n=1):
+        got = self._frame(bytes([0x00, addr, 0]) + bytes(2 * n))
+        ws = [got[3 + 2 * i] << 8 | got[4 + 2 * i] for i in range(n)]
+        return ws if n > 1 else ws[0]
+
+    def write(self, addr, *words):
+        self._frame(bytes([0x40, addr]) + _words(words))
+
+    def load(self, e, words, start=0):
+        """Program load; the engine must be halted (it is after reset)."""
+        self._frame(bytes([0x80 | e << 4, start]) + _words(words))
+        if self.status_err():
+            raise PexError("program load refused: is engine %d halted?" % e)
+
+    def push(self, e, words):
+        """Words into engine e's TX FIFO (a word arriving when the FIFO is full is dropped)."""
+        self._frame(bytes([0xC0 | e << 4]) + _words(words))
+
+    def pop(self, e, n):
+        """Pop n words from engine e's RX FIFO; returns (level before, words)."""
+        got = self._frame(bytes([0xC8 | e << 4, 0]) + bytes(2 * n))
+        return got[1], [got[2 + 2 * i] << 8 | got[3 + 2 * i] for i in range(n)]
+
+    def status_err(self):
+        """err bit of the status byte: the previous frame had an error."""
+        self._frame(bytes([0x00, ID, 0, 0, 0]))
+        return bool(self.last_status & 4)
+
+    # ---- engine helpers ---------------------------------------------------------------------
+    @staticmethod
+    def ereg(e, name):
+        return ENGINE_BASE + ENGINE_STRIDE * e + ENG[name]
+
+    def ewrite(self, e, name, value):
+        self.write(self.ereg(e, name), value)
+
+    def eread(self, e, name):
+        return self.read(self.ereg(e, name))
+
+    def check_id(self):
+        v = self.read(ID)
+        if v != CHIP_ID:
+            raise PexError("ID reads 0x%04x, expected 0x%04x" % (v, CHIP_ID))
+        return self.read(VERSION)
+
+    def set_owner(self, pin, code):
+        """PIN_OWNER code: 0 nobody, 1 host GPIO, 2 + e engine e."""
+        reg = PIN_OWNER0 + pin // 5
+        sh = 3 * (pin % 5)
+        self.write(reg, (self.read(reg) & ~(7 << sh)) | code << sh)
+
+    def enable(self, mask):
+        self.write(CTRL, (self.read(CTRL) & ~0xF) | mask)
+
+    def halt(self, e):
+        self.ewrite(e, "DBG", 1)
+
+    def run(self, e):
+        self.ewrite(e, "DBG", 0)
+
+    def install(self, e, words, config, pins=(), run=True, **regs):
+        """Halt engine e, load a pexasm program and its CONFIG, write extra registers (NAME=v),
+        give it `pins`, set PC = 0, enable and (by default) run it."""
+        self.halt(e)
+        self.load(e, words)
+        for name, v in list(config.items()) + list(regs.items()):
+            self.ewrite(e, name, v)
+        self.ewrite(e, "PC", 0)
+        for p in pins:
+            self.set_owner(p, 2 + e)
+        self.enable((self.read(CTRL) & 0xF) | 1 << e)
+        if run:
+            self.run(e)
+
+    def tx_level(self, e):
+        return self.eread(e, "FIFO_STAT") & 0xF
+
+    def rx_level(self, e):
+        return self.eread(e, "FIFO_STAT") >> 4 & 0xF
+
+    def send(self, e, words, depth=4):
+        """Flow-controlled TX: wait for FIFO space before each word."""
+        for w in words:
+            while self.tx_level(e) >= depth:
+                pass
+            self.push(e, [w])
+
+    def receive(self, e, n, timeout=None, now=None):
+        """Collect n RX words, polling the level. `now()` and `timeout` (same units) are
+        optional, for example time.ticks_ms on MicroPython."""
+        out, t0 = [], now() if now else 0
+        while len(out) < n:
+            k = min(self.rx_level(e), n - len(out))
+            if k:
+                out += self.pop(e, k)[1]
+            elif timeout is not None and now and now() - t0 > timeout:
+                raise PexError("timeout: %d of %d words" % (len(out), n))
+        return out
+
+    def irq_flags(self, clear=0):
+        f = self.read(IRQ_FLAGS)
+        if clear:
+            self.write(IRQ_FLAGS, f & clear)
+        return f
+
+    def gpio(self, pin, value=None):
+        """Host GPIO: the pin must be owned by the host (code 1). value None = read."""
+        lo_hi = 0 if pin < 16 else 1
+        bit = 1 << (pin % 16)
+        if value is None:
+            return self.read(GPIO_IN_LO + lo_hi) >> (pin % 16) & 1
+        out = self.read(GPIO_OUT_LO + lo_hi)
+        self.write(GPIO_OUT_LO + lo_hi, out | bit if value else out & ~bit)
+        oe = self.read(GPIO_OE_LO + lo_hi)
+        self.write(GPIO_OE_LO + lo_hi, oe | bit)
+
+
+def clkdiv(fclk, tick_hz):
+    """CLKDIV_INT, CLKDIV_FRAC for a tick rate (isa.md 3)."""
+    d = fclk / tick_hz
+    i = int(d)
+    f = int(round((d - i) * 256))
+    if f == 256:
+        i, f = i + 1, 0
+    return i, f

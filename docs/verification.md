@@ -1,0 +1,80 @@
+# Verification report
+
+This page summarises how PEX was verified, what each method found, and how to rerun it. The
+detailed record, with design choices and every failure, is in the guide:
+[05 Verification](../guide/05_verification.md), [07 Formal](../guide/07_formal.md),
+[02 Blocks](../guide/02_blocks.md), [10 Codec](../guide/10_codec.md).
+
+## The idea: independent answers
+
+A test is only as good as its answer key. If the person (or AI session) who wrote the RTL also
+writes the expected values, both can share the same misunderstanding. So PEX has four answer
+keys, none of them derived from the RTL:
+
+1. **The spec.** `docs/isa.md`, `docs/regs.yaml` and `docs/spec_questions.md` are normative.
+   When two parts disagree, the spec decides; when the spec was silent, a rule was written
+   into it first, then the wrong side fixed.
+2. **The golden model** `sw/pexsim` and assembler `sw/pexasm`, written from `docs/` only, by
+   a separate AI session that never saw `src/` or the RTL tests. It is cycle-exact.
+3. **Third-party bus models**: `cocotbext-uart`, `cocotbext-spi`, `cocotbext-i2c`.
+4. **Reference models written from the protocol standards**: USB 2.0 low speed
+   (`sw/tests/test_codec.py`), NEC infrared (`sw/tests/nec_ref.py`), CRC by long division
+   (formal F-CRC-1).
+
+## Levels
+
+| Level | What | Where | Result |
+|---|---|---|---|
+| L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block against Python references, random stimulus | `test/unit` | 7/7 groups |
+| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 385 tests |
+| L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
+| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic; reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 13/13 chip tests on every build |
+| L5 gate level | `test/test.py` on the hardened netlist | `gds` workflow (`gl_test`) | pass |
+| F formal | k-induction (unbounded) and BMC with SymbiYosys | `formal/` | 17 properties hold, each mutation-checked |
+
+Formal properties, all proven unbounded unless noted: FIFO level, flags and data order (both
+push ports); a pad is driven only by its owner, open drain never drives high, outputs 0 in
+reset, 2-cycle input latency; divider first tick and tick spacing for all 16-bit INT; no pad
+driven until PIN_OWNER is written whatever else the host does (F-RST-1); the host bridge acts
+only on complete words of well-formed frames, with the right address and data, and pops
+exactly what it sends (F-SPI-1..4); instruction issue timing of a real engine with all inputs
+free (F-ISS-1..2); the CRC unit equals long division (F-CRC-1, BMC to depth 30).
+
+## What was found, by method
+
+| # | Found by | What | Kind | Fix |
+|---|---|---|---|---|
+| 1 | L1 pin bench | Shortening a pin's glitch-filter length while its counter was past the new length left the pin stuck | RTL bug | compare `count + 1 >= L` |
+| 2 | L3 lockstep, seed 113 | `out pindirs, 16` on an empty OSR: `min(16, cnt + n)` computed in 5 bits wrapped to 0, so an empty OSR looked full (same in IN) | RTL bug | 6-bit saturating sum |
+| 3 | L3 lockstep | IMEM contents before loading: X in RTL, 0 in the model | spec gap | spec: host must load every reachable word |
+| 4 | L3 lockstep, seeds 201-204 | `CTRL.restart` acted one edge after the write in the RTL | spec gap, RTL changed | all host-write effects land at the write's edge |
+| 5 | L3 lockstep volume | SYNC barrier with differing masks: whose mask counts? | spec gap, model changed | an engine is released when all engines in its own mask arrived |
+| 6 | L3 codec lockstep | A blocked `out codec` ORed undefined data into the codec TX buffer | RTL bug | gate the write on retirement |
+| 7 | L3 lockstep volume | A host TX FIFO write in the same cycle as a chained push was lost | RTL bug | second FIFO push port; formal extended |
+| 8 | L3 lockstep volume | CRC width change without `crc init`: which bits of R count? | spec gap, model changed | spec: bits above W ignored |
+| 9 | L3 lockstep volume | A halted engine waiting at `sync` kept its arrival bit | spec gap, RTL and model changed | a halted engine has not arrived |
+| 10 | L4 concurrency, 1 run in 10 | The host bridge popped n + 1 RX words for an n-word read; a byte arriving just before a frame ended was lost | RTL bug | pop when the host clocks the word's first bit; F-SPI-4 rewritten from the spec |
+
+Totals: **5 RTL bugs, 5 spec gaps**, plus bench bugs (listed in the guide). Every one has a
+regression: the seed, a directed model test that fails on the old model, or a unit test that
+fails on the old RTL.
+
+Two lessons recorded in the guide:
+
+- Bug 10 had passed formal: F-SPI-4 had been written to match what the RTL did, not what
+  `regs.yaml` says. The property was rewritten from the spec and then failed on the old RTL.
+  Rule since: every property is written from `docs/`, never from the RTL.
+- Bug 10 also disappeared when debug reads were added, because they moved the timing. Only
+  passive watchers keep a timing bug reproducible.
+
+## Rerun
+
+```bash
+. ./env.sh
+cd test/unit && python -m pytest -q                         # L1
+cd sw && ../pex/bin/python -m pytest -q tests               # L2 (and firmware on the model)
+cd test/lockstep && python -m pytest -q -k regression       # L3 regressions; volume.py for volume
+make -C test                                                # L4: test.py, test_pairs, test_reset
+make -C test SRAM=yes CODEC1=yes                            # L4 on the submitted build
+cd formal && ./run.sh                                       # F (about a minute)
+```

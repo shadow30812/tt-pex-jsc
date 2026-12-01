@@ -1,0 +1,56 @@
+# How AI was used
+
+The competition welcomes AI-assisted design and asks entrants to describe it. This is an
+account of how PEX was built with an AI assistant (Anthropic's Claude, through Claude Code),
+what it did well, where it went wrong, and the method that kept its output checkable.
+
+## Who did what
+
+| | Author | AI assistant |
+|---|---|---|
+| Goal, scope, plan | Owned the plan (architecture choice, tiers, verification levels, the case-study rule); chose between alternatives at every decision point | Drafted options with costs; explained theory |
+| Specification (`docs/`) | Approved every ISA decision (D1-D15) and spec answer before code relied on it | Drafted the ISA, register map and the 39 spec questions |
+| RTL, model, assembler, firmware, tests, formal, CI | Reviewed, ran, asked for changes | Wrote nearly all of the code |
+| Hardening | Chose the SRAM IMEM, the codec in one engine, which layout to submit | Ran and diagnosed the LibreLane campaigns on GitHub Actions; read the logs |
+| Verification verdicts | Final say when the RTL, model and spec disagreed | Proposed the verdict with evidence from the spec |
+
+The author knew digital design from coursework but had not built a full Verilog project
+alone before; the guide (`guide/`) was written alongside the work so that every result can be
+reproduced and the project continued without AI.
+
+## The method
+
+AI makes code cheap and confident. The risk is a design and its tests that agree with each
+other because the same mind wrote both. The method was built around that risk:
+
+1. **Spec first, and the spec is the only channel.** The RTL and the golden model were written
+   in separate sessions. The model session saw only `docs/`, never `src/` or the RTL tests.
+   When the two disagreed (10 times, see [verification.md](verification.md)), the question
+   was settled in the spec, then the wrong side was fixed. Five of those were spec gaps that a
+   single author would likely have filled the same way on both sides, and so never noticed.
+2. **Independent answer keys** for protocols: third-party cocotb bus models, and reference
+   models written from the standards (USB 2.0, NEC), not from the firmware.
+3. **Nothing is claimed without a command.** Every number in the README and guide has a
+   command next to it, and results are taken from tool output, not from the assistant's
+   summary.
+4. **Snapshots before changes.** When a layout passed, that exact commit was saved on its own
+   branch and tag, with its artifacts downloaded, before any further work.
+5. **A handoff page kept current after every step** (`guide/09_handoff.md`), so the work
+   never depends on one chat session.
+
+## Where the AI went wrong, and what caught it
+
+| What happened | Caught by | Lesson kept |
+|---|---|---|
+| A formal property for the host bridge was written to match the RTL's behaviour, not the register spec; it proved a bug correct | an L4 concurrency test lost a byte 1 run in 10 | properties are written from `docs/` only |
+| Editing files while a long lockstep run used them produced 45 false failures | the failures did not reproduce | volume runs only from a frozen git worktree |
+| Pushing snapshot tags started 16 duplicate 3-6 h layout runs | the CI run list | the layout workflow now ignores tags and runs only when chip inputs change |
+| An early NEC receiver sampled a 1 T-wide window with one fixed-time sample (+-2.5 % margin) | the reference model's timing sweep | sample in the middle of the window that separates the cases, or poll |
+| The case-study selection rule used the short commit hash without saying so | writing it up | recorded in [case_study.md](case_study.md) rather than hidden |
+
+## What it changed
+
+The assistant made it possible for one person to build a chip with a cycle-exact golden
+model, random lockstep, formal proofs and a hardened SRAM layout in days. It did not remove
+the need for judgment: most of the author's time went into decisions (what to build, what to
+cut, which result to trust) and into checking. The commit history and the guide record both.

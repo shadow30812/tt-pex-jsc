@@ -1,0 +1,119 @@
+"""sw/host/pex_host.py (the RP2350 host driver) against the golden model: a fake SPI link
+decodes each frame as regs.yaml host_spi describes it and applies it to pexsim, advancing the
+model 8 cycles per SPI bit (SCK = fclk/8, the fastest the chip allows)."""
+
+import os
+import sys
+
+import pytest
+
+from helpers import firmware
+from pexsim import Chip
+from pexsim import regs as R
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "host"))
+import pex_host  # noqa: E402
+
+
+class FakeLink:
+    def __init__(self, chip):
+        self.c, self.err = chip, False
+
+    def tick(self, nbytes):
+        for _ in range(64 * nbytes):
+            self.c.step(0, 0)
+
+    def xfer(self, out):
+        c = self.c
+        halted = c.read_reg(R.GLOBAL["STATUS"]) & 0xF
+        miso = [0xA0 | self.err << 2 | bool(halted) << 1]
+        err, cmd = False, out[0]
+        words = [out[i] << 8 | out[i + 1] for i in range(2, len(out) - 1, 2)]
+        if cmd == 0x00:
+            a = out[1]
+            miso += [0, 0]
+            for i in range((len(out) - 3) // 2):
+                v = c.read_reg(a + i)
+                miso += [v >> 8, v & 0xFF]
+        elif cmd == 0x40:
+            for i, w in enumerate(words):
+                c.write_reg(out[1] + i, w)
+        elif cmd & 0xC8 == 0x80:
+            err = not c.load(cmd >> 4 & 3, words, out[1])
+        elif cmd & 0xC8 == 0xC0:
+            e = cmd >> 4 & 3
+            ws = [out[i] << 8 | out[i + 1] for i in range(1, len(out) - 1, 2)]
+            for w in ws:
+                err |= len(c.engines[e].tx) >= 4
+                c.write_reg(R.eng(e, "TXFIFO"), w)
+        elif cmd & 0xC8 == 0xC8:
+            e = cmd >> 4 & 3
+            miso.append(len(c.engines[e].rx.q))
+            for _ in range((len(out) - 2) // 2):
+                err |= not c.engines[e].rx.q
+                v = c.read_reg(R.eng(e, "RXFIFO"))
+                miso += [v >> 8, v & 0xFF]
+        self.err = err
+        self.tick(len(out))
+        return bytes(miso + [0] * (len(out) - len(miso)))
+
+
+def host():
+    c = Chip()
+    return c, pex_host.PexHost(FakeLink(c).xfer)
+
+
+def test_id_and_register_names_match_the_spec():
+    c, h = host()
+    assert h.check_id() == c.read_reg(R.GLOBAL["VERSION"])
+    for name, off in pex_host.ENG.items():
+        assert R.eng(1, name) == h.ereg(1, name)
+    for name in ("CTRL", "STATUS", "IRQ_FLAGS", "PIN_OWNER0", "GPIO_OUT_LO", "PIN_FILT0"):
+        assert R.GLOBAL[name] == getattr(pex_host, name)
+
+
+def test_uart_loopback_through_the_driver():
+    # uart_tx on engine 0 (G14), uart_rx on engine 1 (G8), CTRL.loopback ties uo_out[3] to G8
+    c, h = host()
+    tx, rx = firmware("uart_tx"), firmware("uart_rx")
+    h.install(1, rx.words, rx.config, CLKDIV_INT=2)
+    h.install(0, tx.words, tx.config, pins=[14], CLKDIV_INT=4,
+              PINCTRL0=R.pinctrl0(out_base=14, out_count=1), PINCTRL1=R.pinctrl1(ss_base=14))
+    h.write(pex_host.CTRL, h.read(pex_host.CTRL) | 1 << 8)
+    msg, got = b"PEX host", []
+    for i in range(0, len(msg), 4):              # the RX FIFO holds 4: read as we go
+        h.send(0, list(msg[i:i + 4]))
+        got += h.receive(1, 4, timeout=200, now=lambda: c.read_reg(R.GLOBAL["TSTAMP"]) // 64)
+    assert bytes(w >> 8 & 0xFF for w in got) == msg
+    assert h.irq_flags() == 0
+
+
+def test_load_refused_while_running():
+    c, h = host()
+    tx = firmware("uart_tx")
+    h.install(0, tx.words, tx.config)
+    with pytest.raises(pex_host.PexError):
+        h.load(0, tx.words)
+
+
+def test_bad_status_byte_raises():
+    h = pex_host.PexHost(lambda out: bytes(len(out)))      # MISO stuck low
+    with pytest.raises(pex_host.PexError):
+        h.check_id()
+
+
+def test_bitbang_xfer_mode0():
+    # a loopback wire MOSI -> MISO: each bit read is the bit set before the rising edge
+    st = {"mosi": 0, "sck": 0, "cs": 1, "edges": 0}
+
+    def sck(v):
+        st["edges"] += v and not st["sck"]
+        st["sck"] = v
+    x = pex_host.bitbang_xfer(sck, lambda v: st.__setitem__("mosi", v), lambda: st["mosi"],
+                              lambda v: st.__setitem__("cs", v))
+    assert x(b"\xa5\x3c") == b"\xa5\x3c" and st["edges"] == 16 and st["cs"] == 1
+
+
+def test_clkdiv():
+    assert pex_host.clkdiv(37e6, 3 * 38e3) == (324, 144)
+    assert pex_host.clkdiv(40e6, 4 * 1e6) == (10, 0)
