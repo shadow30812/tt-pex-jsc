@@ -93,4 +93,4 @@ Several PEX features exist partly to make this stage safe and debuggable:
 - PEX's bring-up plan goes from an ID read to real LEDs and remote controls, and its reset-safe pins,
   debug unit, loopback and golden model are there to make that path short.
 
-Next: [Glossary](18_glossary.md).
+Next: [Reading the reports](18_reports.md).

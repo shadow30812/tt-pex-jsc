@@ -17,7 +17,8 @@ appears in this repository, so theory and practice stay connected.
 Read in order the first time; each chapter assumes the earlier ones. Chapters 1 to 8 are the
 chip (how silicon is made and how RTL becomes a layout), 9 is the processor at the heart of
 PEX, 10 to 13 are verification, 14 and 15 are the protocols, and 16 to 17 are the engineering
-around it. Chapter 18 is a glossary you can jump to at any time.
+around it. Chapter 18 shows how to read every report the flow and the tests produce, and
+chapter 19 is a glossary you can jump to at any time.
 
 Boxes you will see:
 
