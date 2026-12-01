@@ -159,9 +159,22 @@ checked by the host), 32, 34 and 37 bits (`sw/tests/test_wiegand.py`, chip test
 
 ![Wiegand waveform](figures/wiegand.svg)
 
+**DHT22 sensor.** One open-drain line: the engine pulls it low for 1 ms, lets go, and the
+sensor answers with 40 bits whose value is the length of each high pulse (26-28 us for a 0,
+70 us for a 1). `dht22` (28 words) samples 46 us after each rising edge, times out with 0xFFFF
+if no sensor answers, and leaves humidity, temperature and checksum in three words. It reads a
+sensor model with every datasheet duration at its minimum, at its maximum and random, including
+the datasheet's own example (65.2 %RH, 35.1 degC, checksum 0xEE) and temperatures below zero
+(`sw/tests/test_dht22.py`, chip test `test_dht22`). The chip test found a bug the first model
+bench missed: at one tick per cycle the engine read its own start pulse through the 2-cycle
+input synchroniser; it now waits for the line to go high before looking for the answer, and the
+model bench passes the line back one cycle late, as a board does.
+
+![DHT22 waveform](figures/dht22.svg)
+
 Every protocol is checked against a model the firmware author did not write: third-party
 cocotb bus models for UART, SPI and I2C, and reference encoders and decoders written from the
-USB 2.0, NEC and Wiegand descriptions and the WS2812 datasheet (README, protocol table).
+USB 2.0, NEC and Wiegand descriptions and the WS2812 and DHT22 datasheets (README, protocol table).
 
 ## 5. Physical design
 
@@ -248,6 +261,6 @@ mistakes the AI made, with what caught each one.
 - **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is
   [bringup.md](bringup.md); the host driver is tested only against the model.
 
-Next: enumeration with a real PC for the USB device, more case-study protocols (DHT22, TM1637,
+Next: enumeration with a real PC for the USB device, more case-study protocols (TM1637,
 HD44780, SDI-12), more demos
 (a logic analyser, SWD), and silicon bring-up when the chips arrive.

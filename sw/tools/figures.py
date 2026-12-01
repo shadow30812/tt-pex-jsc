@@ -16,6 +16,7 @@ import nec_ref  # noqa: E402
 import test_codec as U  # noqa: E402
 import test_e2e as E  # noqa: E402
 import test_nec as N  # noqa: E402
+import test_dht22 as DH  # noqa: E402
 import test_wiegand as WG  # noqa: E402
 import test_ws2812 as WS  # noqa: E402
 from helpers import firmware, go, install, owner, setup  # noqa: E402
@@ -164,13 +165,25 @@ def wiegand():
     bits = WG.h10301(0x7B, 0x3039)
     pads, _ = WG.run_tx([bits], 26 * 104 + 800)
     s = pads.index((1, 1))
-    svg("wiegand.svg", "Wiegand (wiegand_tx): H10301 card, facility 123, first 8 bits "
-        f"{''.join(map(str, bits[:8]))}; a low pulse on DATA0 = 0, on DATA1 = 1",
+    b8 = "".join(map(str, bits[:8]))
+    svg("wiegand.svg", f"Wiegand (wiegand_tx): H10301 card, bits {b8[:4]} {b8[4:]}; "
+        "DATA0 pulse = 0, DATA1 = 1",
         [("G17 DATA0", [p[0] for p in pads]), ("G18 DATA1", [p[1] for p in pads])],
         s, s + 8 * 104 + 20, unit="ms", scale=0.01)
 
 
+def dht22():
+    # one cycle per tick here; on the chip a tick is 1 us (CLKDIV_INT = fclk * 1e-6)
+    import random
+    from dht22_ref import Sensor, frame
+    _, _, line = DH.read(DH.reader(), Sensor(frame(652, 351), random.Random(1).randint))
+    s = line.index(0)
+    svg("dht22.svg", "DHT22 (dht22): 1 ms start, 80/80 us answer, bits 0000 0010 1000; "
+        "long high = 1", [("G2 DATA", line)],
+        s - 50, s + 1000 + 600 + 16 * 120, unit="ms", scale=0.001)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for f in (uart, spi, i2c, usb, nec, ws2812, wiegand):
+    for f in (uart, spi, i2c, usb, nec, ws2812, wiegand, dht22):
         f()

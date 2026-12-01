@@ -23,6 +23,8 @@ test_ws2812: sw/firmware/ws2812 drives 8 addressable LEDs; every pulse is checke
 datasheet windows by sw/tests/ws2812_ref.py.
 test_wiegand: sw/firmware/wiegand_tx sends an H10301 card and a 40-bit frame to wiegand_rx on
 the other engine through the bench's cable; the pads are checked by sw/tests/wiegand_ref.py.
+test_dht22: sw/firmware/dht22 reads a DHT22 sensor model (sw/tests/dht22_ref.py) on an
+open-drain line: two readings, then no sensor.
 All of them use only the pins, so they work at gate level."""
 import os
 import random
@@ -839,3 +841,57 @@ async def test_wiegand(dut):
     assert bits == frames[0] + frames[1] and set(widths) == {6}, "pads against the reference"
     assert ref.h10301_ok(bits[:26])
     dut._log.info("Wiegand: H10301 card and a 40-bit frame sent and received")
+
+
+@cocotb.test()
+async def test_dht22(dut):
+    """DHT22 / AM2302 sensor: sw/firmware/dht22 on engine 0 reads a sensor model
+    (sw/tests/dht22_ref.py, timing windows from the datasheet, random per reading) on the
+    open-drain line G2 (wired-AND of the chip and the sensor in the bench). Two readings, one
+    below zero; then no sensor, which must give 0xFFFF. One tick per cycle."""
+    import sys
+    from cocotb.triggers import FallingEdge
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in ("../sw/firmware", "../sw/tests"):
+        sys.path.insert(0, os.path.join(here, p))
+    import dht22_config as P
+    import dht22_ref as ref
+
+    await reset(dut)
+    pex = Pex(dut)
+    dut.uio_drv.value = 0xFF
+    await pex.load(0, P.WORDS)
+    await pex.configure(0, {**P.CONFIG, "CLKDIV_INT": 1, "TMR_RELOAD0": 1000})
+    await pex.write(R.PIN_OD, 1 << 2)
+    await pex.enable(0b0001)
+    await pex.run(0)                                  # releases the line first ...
+    await pex.set_owner(2, 2)                         # ... then takes the pin
+    bench = {"sensor": None}
+
+    async def cable():
+        drv = 1
+        while True:
+            await FallingEdge(dut.clk)
+            chip_low = (int(dut.uio_oe.value) >> 2) & 1 and not (int(dut.uio_out.value) >> 2) & 1
+            s = bench["sensor"]
+            drv = s.step(0 if chip_low else 1) if s else 1
+            dut.uio_drv.value = 0xFB | (0 if chip_low else drv) << 2
+    task = cocotb.start_soon(cable())
+
+    rnd = random.Random(22)
+    for rh, t in [(652, 351), (473, -101), (None, None)]:
+        bench["sensor"] = ref.Sensor(ref.frame(rh, t), rnd.randint) if rh is not None else None
+        await pex.push(0, [1])
+        await ClockCycles(dut.clk, 7000)
+        want = 3 if rh is not None else 1
+        level, got = await pex.pop(0, want)
+        dut._log.info(f"DHT22: RX FIFO {[hex(w) for w in got]}")
+        if rh is None:
+            assert got == [0xFFFF], "no sensor: 0xFFFF"
+        else:
+            assert ref.parse(got) == (rh, t, True)
+            assert bench["sensor"].starts == 1
+        assert await pex.read(R.IRQ_FLAGS) & 4, "IRQ flag 2: reading done"
+        await pex.write(R.IRQ_FLAGS, 4)
+    task.cancel()
+    dut._log.info("DHT22: 65.2 %RH 35.1 C, 47.3 %RH -10.1 C, and no sensor")

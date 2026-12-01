@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 166" width="960" height="166" font-family="monospace" font-size="13">
 <rect width="960" height="166" fill="white"/>
-<text x="10" y="22" font-size="15" font-weight="bold">Wiegand (wiegand_tx): H10301 card, facility 123, first 8 bits 00111101; a low pulse on DATA0 = 0, on DATA1 = 1</text>
+<text x="10" y="22" font-size="15" font-weight="bold">Wiegand (wiegand_tx): H10301 card, bits 0011 1101; DATA0 pulse = 0, DATA1 = 1</text>
 <text x="10" y="65">G17 DATA0</text>
 <polyline points="110.0,48 114.9,48 114.9,72 120.7,72 120.7,48 216.2,48 216.2,72 222.0,72 222.0,48 722.8,48 722.8,72 728.6,72 728.6,48 940.0,48" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
 <text x="10" y="111">G18 DATA1</text>

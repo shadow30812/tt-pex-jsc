@@ -1,0 +1,49 @@
+; DHT22 / AM2302 temperature and humidity sensor reader (protocol case study, docs/writeup.md).
+;
+; One open-drain data line with a pull-up (G2 = uio[2], PIN_OD[2] = 1). The host CPU starts a
+; reading by pushing any word. The engine pulls the line low for 1 ms and lets go; the sensor
+; answers 80 us low, 80 us high, then 40 bits: each bit is 50 us low, then high for 26-28 us
+; (a 0) or 70 us (a 1); then 50 us low and it lets go. The engine samples the line 46 us after
+; each rising edge: still high is a 1.
+; One tick = 1 us: CLKDIV_INT = fclk * 1e-6 (40 MHz: 40).
+;
+; Output (RX FIFO): humidity x 10, temperature x 10 (bit 15 = below zero), then the checksum in
+; bits 7:0 (the low byte of the sum of the four data bytes; the host checks it). IRQ flag 2 =
+; reading done. 0xFFFF alone = no answer (or the line stuck low) within TMR_RELOAD0 * (TMR_PRESCALE + 1)
+; cycles of the release (e.g. 1 ms: RELOAD0 40, PRESCALE 999 at 40 MHz).
+;
+; Register setup (engine e): PIN_OD bit 2 = 1; start the engine *before* PIN_OWNER[G2] = 2 + e,
+; so the line is released (its first instruction) when the engine takes it. The sensor needs
+; 2 s between readings; the host keeps that time.
+.program dht22
+.config set_base=2 set_count=1 in_base=2 in_shift=left autopush=1 push_thresh=16
+        set   pins, 1              ; release the line
+.wrap_target
+        pull                       ; the host asks for a reading
+        set   pins, 0              ; start signal: low for 1 ms
+        ldy   0
+        ldy   199
+start:  jmp   y--, start     [4]   ; 200 x 5 ticks
+        set   pins, 1              ; release
+        tmr   reload0              ; timeout for the two waits below
+        wait  1 pin 0              ; the pull-up has taken the line high (input latency, RC)
+        jmpf  flag, none           ; stuck low
+        wait  0 pin 0              ; sensor's response: 80 us low
+        tmr   stop
+        jmpf  flag, none           ; no answer
+        wait  1 pin 0              ; 80 us high
+        wait  0 pin 0              ; first bit's 50 us low
+        ldx   0
+        ldx   39                   ; 40 bits
+bit:    wait  1 pin 0              ; the high part starts
+        set   y, 14
+mid:    jmp   y--, mid       [2]   ; 45 ticks: between 28 us (a 0) and 70 us (a 1)
+        in    pins, 1              ; autopush after humidity and after temperature
+        wait  0 pin 0              ; next bit's low, or the sensor's final low
+        jmp   x--, bit
+        push                       ; checksum, bits 7:0
+        jmp   done
+none:   mov   isr, !null
+        push                       ; 0xFFFF: no sensor
+done:   irq   set 2
+.wrap
