@@ -1,0 +1,29 @@
+; JTAG controller (probe side): one TCK per (TMS, TDI) pair from the host, TDO read back for
+; every TCK. TAP states, IR lengths and chains are host software (sw/host/pex_jtag.py), so the
+; same 3 instructions drive any JTAG target.
+;
+; Pins (in .config): TMS = G13, TDI = G14 (OUT window, 2 pins), TCK = G15 (side-set),
+;   TDO = G8 (IN). PIN_OWNER[G13..G15] = 2 + e.
+; TX word: 8 pairs, pair k in bits [2k+1:2k] (TMS = bit 2k, TDI = bit 2k+1), first pair in
+;   bits [1:0]. RX word: the 8 TDO bits of that TX word in bits [15:8], first TCK in bit 8.
+; Each TCK is 14 ticks, 7 low and 7 high: CLKDIV = fclk / (14 * f_tck); CLKDIV 1 gives
+;   fclk / 14 (2.6 MHz at 37 MHz).
+; TMS and TDI change with the falling edge, so the target sees them stable for half a period
+;   before it samples on the rising edge. TDO is sampled at the end of the low phase: the
+;   target changes TDO on the falling edge, and the engine sees the pad 2 cycles after the
+;   falling edge reaches the pad, itself 2 cycles after the side-set. With CLKDIV 1 the sample
+;   is 6 cycles after the side-set, which leaves 2 cycles for the target's clock-to-out
+;   (more with a larger CLKDIV).
+; With no TX word queued the engine waits at the `out` (its side-set already made TCK low),
+;   and with the RX FIFO full it waits at the `in`: either way TCK stays low and the target
+;   sees a longer low phase, which JTAG allows.
+.program jtag
+.side_set 1
+.config out_base=13 out_count=2 ss_base=15 in_base=8
+.config out_shift=right autopull=1 pull_thresh=16 in_shift=right autopush=1 push_thresh=8
+.period 14
+.wrap_target
+        out   pins, 2    side 0 [5]   ; TCK falls; TMS, TDI change
+        in    pins, 1    side 0       ; TDO, as it was before the coming rising edge
+        nop              side 1 [6]   ; TCK rises: the target samples TMS and TDI
+.wrap

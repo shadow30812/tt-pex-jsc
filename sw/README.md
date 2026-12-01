@@ -6,6 +6,7 @@
 | `pexasm/` | Two-pass assembler with a static timing checker |
 | `firmware/` | Protocol programs (`.pex`), plus `.hex` and `_config.py` built from them |
 | `tests/` | pytest suite for both packages |
+| `host/` | Host-side Python: the SPI driver (`pex_host.py`), board helpers, the JTAG operation builder (`pex_jtag.py`) |
 
 Both packages were written from `docs/isa.md` and `docs/regs.yaml` alone, without reading the
 RTL, so the model is an independent check on it. Every place where the spec left a choice
@@ -185,6 +186,7 @@ program's clkdiv.
 | `i2c_write.pex` | SDA = G0, SCL = G1, both open-drain. START, address, any number of data bytes, STOP; clock stretching via `wait 1 pin 1`; ACK check via `jmpf pin`; arbitration (SDA read back after every bit). A NACK raises IRQ 0, lost arbitration IRQ 1. TX words = byte << 8 \| last << 7. |
 
 | `logic_analyzer.pex` | Watches the IN window (8 pins from `in_base`); CLKDIV 1. Each change gives two RX words: TSTAMP, then the levels in [7:0]; the first record is the starting levels. TSTAMP is 4 cycles after the pad change. 5 words. |
+| `jtag.pex` | JTAG controller: TMS = G13, TDI = G14, TCK = G15 (side-set), TDO = G8. One TCK per (TMS, TDI) pair, TDO read back every TCK; TCK = fclk / (14 · CLKDIV). TX word = 8 pairs, pair k in bits [2k+1:2k]; RX word = their 8 TDO bits in [15:8]. TAP states, IR lengths and chains are host software: `host/pex_jtag.py`. 3 words. |
 
 `tests/test_e2e.py` runs the first four on the model: UART TX decoded from the pin waveform at the
 right baud (including a fractional divider), TX into RX through `CTRL.loopback`, SPI through
