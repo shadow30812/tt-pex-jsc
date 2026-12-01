@@ -42,4 +42,13 @@ python3 theory/build.py
 ```
 
 The pages are written to `theory/html/`; open `theory/html/index.html` in a browser. The
-build needs only Python 3.
+build needs only Python 3. The **Contents** button at the top of each page shows or hides the
+chapter list (hidden by default on phones).
+
+For reading on a phone or offline, the whole book is also one PDF,
+[`theory/pex_theory.pdf`](../../theory/pex_theory.pdf): dark theme, small pages, with a chapter
+outline. To rebuild it (needs Chrome or Chromium):
+
+```bash
+python3 theory/build.py --pdf
+```

@@ -22,8 +22,8 @@ The design story, with waveform figures of every protocol: [docs/writeup.md](doc
 
 New to chip design? [theory/](theory/src/index.md) teaches everything PEX uses, from
 transistors to the ASIC flow, verification and the protocols, in 18 chapters for a reader who
-knows basic digital logic and Verilog (`python3 theory/build.py` makes the HTML version in
-`theory/html/`).
+knows basic digital logic and Verilog. To read on a phone: [theory/pex_theory.pdf](theory/pex_theory.pdf)
+(`python3 theory/build.py` makes the HTML version in `theory/html/`, `--pdf` the PDF).
 
 ## Highlights
 

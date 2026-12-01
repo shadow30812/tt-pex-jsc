@@ -1,6 +1,7 @@
 """Build the theory pages: theory/src/NN_name.md -> theory/html/NN_name.html (+ index.html).
 
-    python3 theory/build.py
+    python3 theory/build.py          # HTML pages, plus html/book.html (everything in one page)
+    python3 theory/build.py --pdf    # also theory/pex_theory.pdf, phone-sized (needs Chrome)
 
 No packages needed. The Markdown subset understood here:
   # / ## / ### headings, paragraphs, - and 1. lists (one level, plus indented continuation
@@ -13,6 +14,7 @@ import html
 import os
 import re
 import shutil
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = os.path.join(HERE, "src"), os.path.join(HERE, "html")
@@ -27,6 +29,7 @@ def inline(t):
     def keep(m):
         codes.append(m.group(1))
         return f"\x00{len(codes) - 1}\x00"
+    t = re.sub(r"``\s?(.+?)\s?``", keep, t)               # ``code with a ` inside``
     t = re.sub(r"`([^`]+)`", keep, t)
     t = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", lambda m: f'<img src="{fix_link(m.group(2))}" alt="{m.group(1)}">', t)
     t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: f'<a href="{fix_link(m.group(2))}">{m.group(1)}</a>', t)
@@ -171,18 +174,27 @@ svg text{font-family:system-ui,sans-serif}
 font:14px/1.5 system-ui,sans-serif;margin-bottom:2em} .toc a{text-decoration:none} .toc .h3{margin-left:1.2em}
 .pager{display:flex;justify-content:space-between;gap:16px;margin-top:3em;border-top:1px solid var(--line);
 padding-top:1em;font:15px system-ui,sans-serif}
-.theme{float:right;font:13px system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);
+.theme{font:13px system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);
 border-radius:6px;padding:4px 10px;cursor:pointer}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:1.5em 0}
 .card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)} .card b{display:block;margin-bottom:4px} .card span{color:var(--muted);font-size:.88em}
+.navbtn{font:13px system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin-right:8px}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+html.nonav .wrap{grid-template-columns:minmax(0,1fr)} html.nonav nav.side{display:none}
+html.nonav main{margin:0 auto}
 @media (max-width:860px){.wrap{display:block} nav.side{position:static;height:auto;border-right:0;
 border-bottom:1px solid var(--line)} main{padding:24px 16px 60px}}
+@media print{nav.side,.bar{display:none} .wrap{display:block}}
 """
 
 THEME_JS = """<script>
 (function(){var r=document.documentElement,k='pex-theory-theme';
 try{var t=localStorage.getItem(k);if(t)r.setAttribute('data-theme',t);}catch(e){}
+var nk='pex-theory-nav',nv=null;try{nv=localStorage.getItem(nk);}catch(e){}
+if(nv==='hidden'||(nv===null&&matchMedia('(max-width: 860px)').matches))r.classList.add('nonav');
+window.toggleNav=function(){var h=r.classList.toggle('nonav');try{localStorage.setItem(nk,h?'hidden':'shown');}catch(e){}};
 window.toggleTheme=function(){var d=r.getAttribute('data-theme')||
 (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=d==='dark'?'light':'dark';
 r.setAttribute('data-theme',n);try{localStorage.setItem(k,n);}catch(e){}};})();
@@ -198,8 +210,61 @@ def page(title, body, nav, cur):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title><style>{CSS}</style>{THEME_JS}</head>
 <body><div class="wrap"><nav class="side"><div class="brand">PEX theory</div>{''.join(links)}</nav>
-<main><button class="theme" onclick="toggleTheme()">Light / dark</button>{body}</main></div></body></html>
+<main><div class="bar"><button class="navbtn" onclick="toggleNav()">&#9776; Contents</button>
+<button class="theme" onclick="toggleTheme()">Light / dark</button></div>{body}</main></div></body></html>
 """
+
+
+PRINT_CSS = """
+@page{size:110mm 196mm;margin:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:var(--bg)}
+body{font-size:10.5pt;line-height:1.5;background:var(--bg)}
+main{max-width:none;padding:9mm 7mm 10mm;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+/* page margins print white, so the margin is padding repeated on every page (clone) */
+h1{font-size:1.7em;break-before:page;margin-top:0} h1.book{break-before:auto;font-size:2.2em;margin-top:30%}
+h2{font-size:1.3em;break-after:avoid} h3,h4{break-after:avoid}
+.toc,.pager,.theme,.navbtn,.bar{display:none}
+table{font-size:.78em} th,td{padding:3px 5px}
+pre{white-space:pre-wrap;word-break:break-word;font-size:.72em}
+.callout,figure,tr,pre{break-inside:avoid} figure svg,img{max-width:100%;height:auto}
+.contents a{display:block;text-decoration:none;color:var(--fg);padding:2px 0}
+"""
+
+
+def book(nav, bodies, intro):
+    """All chapters in one page (html/book.html), for printing. Chapter links become in-page
+    anchors; heading ids get a chapter prefix so they stay unique."""
+    parts = [f'<h1 class="book">PEX theory</h1><p class="summary">From transistors to a verified chip: '
+             f'the theory behind everything the PEX project does, in {len(nav)} chapters.</p>',
+             intro.split('<h2 id="chapters">')[0],
+             '<h2>Contents</h2><div class="contents">' +
+             "".join(f'<a href="#{n}">{num}. {t}</a>' for n, num, t, _ in nav) + "</div>"]
+    for name, num, title, summary in nav:
+        body, _ = convert(bodies[name])
+        body = re.sub(r'id="([^"]+)"', lambda m: f'id="{name[:2]}-{m.group(1)}"', body)
+        body = re.sub(r'href="#([^"]+)"', lambda m: f'href="#{name[:2]}-{m.group(1)}"', body)
+        body = re.sub(r'href="(\d\d_\w+)\.html(#[^"]*)?"', lambda m: f'href="#{m.group(1)}"', body)
+        parts.append(f'<h1 id="{name}">{num}. {title}</h1><p class="summary">{inline(summary)}</p>{body}')
+    return (f'<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>PEX theory</title>'
+            f'<style>{CSS}{PRINT_CSS}</style></head><body><main>{"".join(parts)}</main></body></html>')
+
+
+def pdf(src, dst):
+    """Print src to dst with headless Chrome (the only extra tool the PDF needs)."""
+    import subprocess
+    import tempfile
+    chrome = next((c for c in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
+                   if shutil.which(c)), None)
+    if not chrome:
+        raise SystemExit("--pdf needs Chrome or Chromium on PATH")
+    # A throwaway profile, never the user's, in a short path: Chrome aborts if the path of its
+    # singleton socket (under TMPDIR) is too long.
+    with tempfile.TemporaryDirectory(dir="/tmp", prefix="pexpdf") as prof:
+        subprocess.run([chrome, "--headless", "--disable-gpu", f"--user-data-dir={prof}",
+                        "--no-pdf-header-footer", "--generate-pdf-document-outline",
+                        f"--print-to-pdf={dst}", "file://" + src],
+                       check=True, capture_output=True, env=dict(os.environ, TMPDIR=prof))
 
 
 def main():
@@ -232,7 +297,13 @@ def main():
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(page("PEX theory", intro.replace("<!-- cards -->", f'<div class="cards">{cards}</div>'),
                       nav, "index"))
-    print(f"wrote {len(nav) + 1} pages to {os.path.relpath(OUT)}")
+    with open(os.path.join(OUT, "book.html"), "w", encoding="utf-8") as fh:
+        fh.write(book(nav, bodies, intro))
+    print(f"wrote {len(nav) + 1} pages and book.html to {os.path.relpath(OUT)}")
+    if "--pdf" in sys.argv:
+        dst = os.path.join(HERE, "pex_theory.pdf")
+        pdf(os.path.join(OUT, "book.html"), dst)
+        print(f"wrote {os.path.relpath(dst)}")
 
 
 if __name__ == "__main__":
