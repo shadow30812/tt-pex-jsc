@@ -1,4 +1,4 @@
-# 07 Formal verification
+# Formal verification
 
 | File | Checks |
 |---|---|
@@ -14,40 +14,7 @@
 
 ---
 
-## Theory
-
-### Simulation samples, formal proves
-
-A simulation checks the inputs it is given. A **formal** tool turns the design and a property
-into a logic problem and asks a solver: *is there any input sequence at all that breaks
-this?* If the answer is no, the property holds for every input, including ones no testbench
-would think of. If yes, the tool returns that input sequence as a waveform (a
-counterexample).
-
-Properties are ordinary Verilog: `assert (x)` must always hold, `assume (x)` restricts the
-inputs (here only "start in reset"), and `cover (x)` asks the tool to *show* that x can
-happen.
-
-### BMC and k-induction
-
-**Bounded model checking (BMC)** unrolls the design for k cycles from reset and searches
-every input sequence of that length. It finds any bug that shows up within k cycles, but on
-its own it proves nothing about cycle k + 1.
-
-**k-induction** proves the property for *all* time. The base case is a BMC: the property
-holds for the first k cycles. The induction step: take *any* state, reachable or not, where
-the property held for k cycles in a row; show it still holds on the next cycle. If both
-succeed, it holds forever. SymbiYosys `mode prove` does both.
-
-The catch is in "any state, reachable or not". The induction step often fails on a state
-the design can never actually reach. The fix is to assert more about the internal state
-(an **invariant**) so those states are excluded. The first FIFO data proof failed exactly
-like this: the solver started from a state where the tracked word was "in" the FIFO but its
-memory slot held something else. Adding `mem[rp + ahead] == tag` closed it. That is why
-some properties sit inside the RTL files under `ifdef FORMAL`: they need internal state
-(`mem`, `rp`, `cnt`). Synthesis, lint and simulation never define `FORMAL`.
-
-### Checking the checks
+## Checking the checks
 
 A proof can pass because it checks nothing: an assumption that is too strong, or a condition
 that is never true. Two guards:
@@ -57,15 +24,6 @@ that is never true. Two guards:
 - **mutation**: plant a bug and the proof must fail. Done once for each new proof (a scratch
   copy of the RTL, never the real file): open drain driving its value high fails F-PIN-2 at
   cycle 2, and an off-by-one divider reload fails F-DIV-2 at cycle 2.
-
-### Tracking one word through a FIFO
-
-Proving "every word comes out in order" for all words at once is hard. The standard trick:
-let the solver choose *one* word (`anyconst` tag) and *one* moment to push it (`anyseq`).
-Then prove that word comes out unchanged after exactly the words that were in front of it.
-Because the solver may choose any word at any time, this covers every word.
-
----
 
 ## Properties
 
@@ -229,9 +187,3 @@ GTKWave.
 Don't name a harness file `<sby name>_*`: sby makes `<sby name>_<task>/` output directories,
 and a cleanup with `rm -rf fifo_*` once deleted the harness along with them. The harnesses
 are named `check_*.sv` for this reason.
-
-## Next
-
-Possible additions after submission: WAIT and PUSH/PULL in the retirement checker (with a
-FIFO and timer shadow), and an induction version with an invariant tying the shadow program
-to the IMEM.

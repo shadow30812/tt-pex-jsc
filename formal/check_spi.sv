@@ -1,4 +1,4 @@
-// F-SPI-1..4 (guide/07): the host SPI bridge acts only on complete 16-bit words of
+// F-SPI-1..4 (docs/formal.md): the host SPI bridge acts only on complete 16-bit words of
 // well-formed frames, with the right address and data. SCK, CS_N and MOSI are free (any
 // timing, any abort), and so are every status and FIFO input.
 //

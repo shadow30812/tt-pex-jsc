@@ -1,4 +1,4 @@
-// F-RET-1 and F-RET-2 (guide/07): ISA retirement checker for one real engine (pex_engine,
+// F-RET-1 and F-RET-2 (docs/formal.md): ISA retirement checker for one real engine (pex_engine,
 // 64-word FF IMEM, no CRC, no codec). The expected effect of every instruction below is
 // written here from docs/isa.md section 5 alone, not from the RTL, and compared with the
 // engine's architectural registers after each retirement. Every input is free: programs
@@ -226,7 +226,7 @@ module check_ret (
     assert (flag == q_flag);
   end
 
-  // not vacuous: a checked retirement of each class, one cover each (guide 07)
+  // not vacuous: a checked retirement of each class, one cover each (docs/formal.md)
   reg [3:0] q_op = 4'd0;
   reg       q_jt = 1'b0;                                      // that jump was taken
   always @(posedge clk) begin q_op <= op;  q_jt <= (e_pc != seq); end

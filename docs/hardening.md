@@ -1,0 +1,101 @@
+# Hardening
+
+| File | What |
+|---|---|
+| `.github/workflows/gds.yaml` | Tiny Tapeout's flow: `gds` (LibreLane, RTL to GDS), then `precheck`, `gl_test`, `viewer` |
+| `src/config.json` | LibreLane settings: clock period, density, hold margins, macros, routing obstructions |
+| `info.yaml` | Tile size (8x4), top module, `clock_hz`, the source list |
+| `test/Makefile` | `GATES=yes` runs the chip tests on the hardened netlist (what `gl_test` does) |
+
+The submitted layout uses an SRAM macro for each engine's instruction memory and puts the line codec in
+engine 1 only (`PEX_CODEC1`). The run history below says what each attempt taught; [sram.md](sram.md)
+has the SRAM runs in detail and [codec.md](codec.md) the codec ones.
+
+---
+
+## Run history
+
+| Run | Build | Result | What it taught |
+|---|---|---|---|
+| 46172624364 | FF, 64 words, 20 ns (50 MHz) | Failed after ~4.5 h: setup WNS −1.40 ns, slow corner | 50 MHz is too fast for decode in the slow corner. Commit 4fd2f11: 25 ns (40 MHz) |
+| 46300243517 | FF, 64 words, 25 ns | Cancelled at GitHub's 6 h limit, still in detailed routing | Timing is fine, but the FF IMEM's congestion makes the job too long |
+| 46358142621 (`exp-density`) | FF, 64 words, density 50 % | Failed after 3 h 47 min: hold, fast corner | Spreading cells out made routing faster but the wires longer, and the hold fix could not keep up. Dropped |
+| **46358146502 (`exp-imem32`)** | FF, **32** words, 25 ns | **Green** in 3 h 53 min: gds, precheck, gl_test (viewer failed: Pages was not enabled yet) | Proof that the rest of the chip hardens cleanly. Not merged: the spec says 64 words, and lockstep assumes 64 |
+| 46371347055 (`sram-gds`) | SRAM macro, 64 words, 25 ns | Failed after **2 h 45 min**: 4 Metal4 shorts, setup −0.64 ns (slow corner). LVS, antenna and IR drop pass | The macro removes the congestion. Both failures are fixed in commit e1031b0 ([sram.md](sram.md)) |
+| 46399120782 - 46500860635 | SRAM, 64 words, 27 ns | Four runs: a trapped net, then Metal3 congestion; green at placement density 30 | [sram.md](sram.md) |
+| 46534493592, 46534501119 | SRAM + codec in both engines | Failed: Metal3 overflow, 24-44 routing DRC | The codec has to shrink ([codec.md](codec.md)) |
+| **46576076682** | SRAM + codec in engine 1, macros in the corners, density 35 | **Green**: setup +1.43 ns, hold +0.109 ns | The submitted layout |
+| **46674715183** | Same layout, final test set | **Green** in 70 min: gds, precheck, gl_test, viewer | Current `main` |
+
+### The submitted layout in numbers (run 46674715183, `final/metrics.json`)
+
+| Metric | Value |
+|---|---|
+| Die (8x4 tiles) | 1 225 260 µm² |
+| Standard-cell area | 374 088 µm² (utilisation 33.5 %) |
+| Standard cells | 30 285, including 491 hold buffers |
+| Flops | 1 800 (the IMEMs are in the two SRAM macros) |
+| Clock | 27 ns (37 MHz) |
+| Setup WNS (slow corner) | +1.43 ns |
+| Hold WNS | +0.109 ns |
+| Power (typical) | 5.2 mW |
+| Routing DRC / antenna / LVS | 0 / 0 / 0 errors |
+
+For comparison, the 32-word flip-flop build (`exp-imem32`): 510 487 µm² of cells (42.3 %),
+38 266 cells with 2 768 hold buffers, 2 784 flops, 8.3 mW, and 3 h 53 min to harden.
+
+### Why the SRAM build hardens in an hour
+
+Almost all of a run's time is detailed routing. The 64-word flip-flop build started with about
+49 000 routing violations and needed about 75 repair rounds (190 min, then the job limit). The
+SRAM build starts at about 26 000 and needs about 25 (41 min). Runs that take several hours are
+nearly always ones that end up failing.
+
+---|---|
+| Die (8x4 tiles) | 1 225 260 µm² |
+| Standard-cell area | 510 487 µm² (utilisation 42.3 %) |
+| Standard cells | 38 266, including 2 768 hold buffers |
+| Flops | 2 784 |
+| Setup WNS (slow corner) | +3.15 ns at 25 ns |
+| Hold WNS | +0.11 ns |
+| Power (typical) | 8.3 mW |
+| DRC / antenna / LVS | 0 / 0 / pass |
+
+These numbers are for 32 words. The SRAM build replaces 2 x 1024 IMEM flops and their read
+multiplexers with two macros. Its numbers go here once it is green.
+
+---
+
+## Design choices
+
+| Choice | Alternatives | Why | Cost |
+|---|---|---|---|
+| Harden in GitHub Actions only | Run LibreLane locally | That is what Tiny Tapeout checks, and the laptop has 13 GB of RAM, too little for this flow next to everything else | ~1 h (SRAM) to 6 h (FF) per attempt, one per push |
+| 8x4 tiles | Smaller | Two engines with 64-word IMEMs, CRC and host SPI need it; utilisation is 42 % even at 32 words | The largest Tiny Tapeout size |
+| 40 MHz (FF), 37 MHz (SRAM) | 50 MHz | 20 ns failed setup by 1.40 ns. The SRAM's 5.29 ns clock-to-out needs 27 ns. Every protocol divider is set from `f_clk`, so firmware does not change | A few MHz of headroom lost |
+| SRAM macro for the IMEM | FF IMEM at 32 words; density tweaks | Keeps the spec's 64 words and cuts routing to under 3 h ([sram.md](sram.md)) | A power plugin and a routing obstruction |
+| Keep the FF build buildable | Delete it | The fallback if the SRAM build had failed (`configs/config_ff.json`) | Two configs to keep tested |
+| Harden only when chip inputs change | Let every push harden | `gds` runs on changes to `src`, `test`, `macro`, `info.yaml` and `docs/info.md` only, never on tags; firmware and docs pushes skip it | Nothing |
+
+## Reproduce
+
+Push to a branch and watch the run:
+
+```bash
+gh run list --repo shadow30812/tt-pex-jsc --workflow gds -L 5
+gh run watch <run-id> --repo shadow30812/tt-pex-jsc
+gh run download <run-id> --repo shadow30812/tt-pex-jsc -n GDS_logs -D gds_logs
+```
+
+In `GDS_logs`, `runs/wokwi/final/metrics.json` has every number in the table above
+(search it for `area`, `setup__ws`, `hold__ws`, `power__total`, `drc`, `lvs`). When a step fails, its
+directory (`NN-openroad-*`) holds the log and reports.
+
+Gate-level test locally, on the netlist from the `gds` artifact. This needs the IHP PDK's
+cell models under `$PDK_ROOT/ihp-sg13cmos5l`, which CI has and the local setup in [setup.md](setup.md) does not:
+
+```bash
+. ./env.sh
+cd test && cp <artifact>/tt_um_shadow30812_pex.v gate_level_netlist.v
+make GATES=yes PDK_ROOT=<path to the PDKs>
+```

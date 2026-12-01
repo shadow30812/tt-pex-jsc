@@ -1,4 +1,4 @@
-// F-ISS-1 and F-ISS-2 (guide/07): issue timing of one real engine (pex_engine, 4-word IMEM,
+// F-ISS-1 and F-ISS-2 (docs/formal.md): issue timing of one real engine (pex_engine, 4-word IMEM,
 // no CRC). Every input is free: program loads (so any instructions), configuration (divider,
 // side-set split), pins, FIFOs, IRQ flags, barrier, host writes, halt, step, breakpoints,
 // restart.

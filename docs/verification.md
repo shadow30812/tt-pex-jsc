@@ -1,9 +1,9 @@
 # Verification report
 
 This page summarises how PEX was verified, what each method found, and how to rerun it. The
-detailed record, with design choices and every failure, is in the guide:
-[05 Verification](../guide/05_verification.md), [07 Formal](../guide/07_formal.md),
-[02 Blocks](../guide/02_blocks.md), [10 Codec](../guide/10_codec.md).
+detailed record, with design choices and every failure, is in:
+[tests.md](tests.md), [formal.md](formal.md),
+[blocks.md](blocks.md), [codec.md](codec.md).
 
 ## The idea: independent answers
 
@@ -81,11 +81,11 @@ is covered by a proof.
 | 9 | L3 lockstep volume | A halted engine waiting at `sync` kept its arrival bit | spec gap, RTL and model changed | a halted engine has not arrived |
 | 10 | L4 concurrency, 1 run in 10 | The host bridge popped n + 1 RX words for an n-word read; a byte arriving just before a frame ended was lost | RTL bug | pop when the host clocks the word's first bit; F-SPI-4 rewritten from the spec |
 
-Totals: **5 RTL bugs, 5 spec gaps**, plus bench bugs (listed in the guide). Every one has a
+Totals: **5 RTL bugs, 5 spec gaps**, plus bench bugs (listed in [tests.md](tests.md)). Every one has a
 regression: the seed, a directed model test that fails on the old model, or a unit test that
 fails on the old RTL.
 
-Two lessons recorded in the guide:
+Two lessons kept:
 
 - Bug 10 had passed formal: F-SPI-4 had been written to match what the RTL did, not what
   `regs.yaml` says. The property was rewritten from the spec and then failed on the old RTL.

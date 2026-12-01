@@ -1,4 +1,4 @@
-// Formal harness for pex_clkdiv (guide/07). All inputs are free; the properties are in
+// Formal harness for pex_clkdiv (docs/formal.md). All inputs are free; the properties are in
 // pex_clkdiv.v (`ifdef FORMAL) because they need the internal counter.
 `default_nettype none
 module check_clkdiv (

@@ -6,4 +6,4 @@ Copied unchanged from [IHP-Open-PDK](https://github.com/IHP-GmbH/IHP-Open-PDK)
 
 Used only by simulation with the SRAM IMEM (`SRAM=yes` in `test/Makefile`,
 `PEX_SRAM=1` for lockstep and unit tests). Hardening uses the macro's LEF/GDS/lib, not
-these files (guide/09_handoff.md recipe F).
+these files ([docs/sram.md](../../../docs/sram.md)).

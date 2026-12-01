@@ -83,7 +83,7 @@ module pex_engine #(
     input  wire        chain_in_push,    // previous engine pushes into our TX FIFO
     input  wire [15:0] chain_in_data
 `ifdef FORMAL
-    // issue signals for formal/check_iss.sv (guide/07); formal only
+    // issue signals for formal/check_iss.sv (docs/formal.md); formal only
   , output wire [18:0] f_iss
 `endif
 );

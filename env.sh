@@ -1,5 +1,5 @@
 # env.sh -- source this from the repo root before working:  . ./env.sh
-# Activates the project's Python env (pex/, see guide/01_setup.md) and appends the
+# Activates the project's Python env (pex/, see docs/setup.md) and appends the
 # YosysHQ OSS CAD Suite (yosys, sby, smtbmc solvers) if it is installed in ~/eda.
 # System iverilog/verilator stay first on PATH.
 _PEX_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)

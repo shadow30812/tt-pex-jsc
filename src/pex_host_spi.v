@@ -58,7 +58,7 @@ module pex_host_spi #(
     input  wire        frx_empty,
     input  wire [7:0]  frx_level
 `ifdef FORMAL
-    // internal state for the invariants of formal/check_spi.sv (guide/07); formal only
+    // internal state for the invariants of formal/check_spi.sv (docs/formal.md); formal only
   , output wire [51:0] f_state
 `endif
 );

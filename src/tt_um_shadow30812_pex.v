@@ -18,7 +18,7 @@
 `endif
 // Line codec (isa.md 13) and CRC unit (isa.md 11), one bit per engine. Default: CRC in every
 // engine, no codec. PEX_CODEC adds pex_codec to every engine; PEX_CODEC1 adds it to engine 1
-// only and drops engine 1's CRC unit (the area-limited hardened variant, guide/10).
+// only and drops engine 1's CRC unit (the area-limited hardened variant, docs/codec.md).
 `ifdef PEX_CODEC1
   `define PEX_CODEC_MASK 4'b0010
   `define PEX_CRC_MASK   4'b1101

@@ -62,7 +62,7 @@ def test_directed():
 
 
 SEEDS = [random.randrange(2**32) for _ in range(int(os.environ.get("SEEDS", "4")))]
-# seeds that once found a problem, run every time (guide/05 "What lockstep has found")
+# seeds that once found a problem, run every time (docs/tests.md "What lockstep has found")
 # (seed, cycles): 700996577 needs 20000 cycles to reach its barrier; 2974239515 and 1115662597
 # a host TXFIFO write in the same cycle as a chain push (volume run 2); 530883849 a CRC width
 # change without init (volume run 3)

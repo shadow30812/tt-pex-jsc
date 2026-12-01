@@ -15,7 +15,7 @@
   "//": "Users have reported that values up to 80 worked well for them.",
   "//": "PEX: 40, not 60. Run 3 (46428739001) placed 30% utilization at 60% density, left the right edge empty and",
   "//": "overflowed Metal3 (the only horizontal routing layer, 5920 GRT overflow); the router then pushed 5 nets through",
-  "//": "the SRAMs (55 shorts). A lower target spreads cells and wires over the whole die (guide/08).",
+  "//": "the SRAMs (55 shorts). A lower target spreads cells and wires over the whole die (docs/sram.md).",
   "//": "PEX run 5: 30 (35 gave 1063 GRT overflow and 20 shorts, 60 gave 5920 and 55).",
   "PL_TARGET_DENSITY_PCT": 30,
 
@@ -35,7 +35,7 @@
   "//": "https://tinytapeout.com/faq/#how-can-i-map-an-additional-external-clock-to-one-of-the-gpios",
   "CLOCK_PORT": "clk",
 
-  "//": "======== IMEM in IHP SRAM macros (RM_IHPSG13_1P_64x16_c2, one per engine; guide/08_sram.md) ========",
+  "//": "======== IMEM in IHP SRAM macros (RM_IHPSG13_1P_64x16_c2, one per engine; docs/sram.md) ========",
   "//": "Follows TinyTapeout/ttihp-cmos5l-sram-example. Remove this block and VERILOG_DEFINES for the flip-flop IMEM.",
   "VERILOG_DEFINES": ["PEX_SRAM"],
 

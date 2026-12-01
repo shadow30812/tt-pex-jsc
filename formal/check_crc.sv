@@ -1,4 +1,4 @@
-// F-CRC-1 (guide/07): the serial CRC unit equals a combinational CRC spec for every message
+// F-CRC-1 (docs/formal.md): the serial CRC unit equals a combinational CRC spec for every message
 // of up to MAXN bits, fed in any split into 1-16 bit pieces, and every RESID.
 //
 // One run per configuration, so the spec's shifts are constants (a variable width makes the

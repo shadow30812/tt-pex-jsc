@@ -1,4 +1,4 @@
-// Formal harness for pex_fifo (guide/07). All inputs are free; the solver picks them.
+// Formal harness for pex_fifo (docs/formal.md). All inputs are free; the solver picks them.
 // F-FIFO-1 and F-FIFO-3 are inside pex_fifo.v (`ifdef FORMAL), next to the state they need.
 `default_nettype none
 module check_fifo #(parameter DEPTH = 4) (

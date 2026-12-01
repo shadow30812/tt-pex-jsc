@@ -1,4 +1,4 @@
-// Formal harness for pex_pins with 2 engines (guide/07). Every input is free.
+// Formal harness for pex_pins with 2 engines (docs/formal.md). Every input is free.
 `default_nettype none
 module check_pins (
     input wire        clk,

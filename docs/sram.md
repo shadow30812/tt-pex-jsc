@@ -1,4 +1,4 @@
-# 08 SRAM instruction memory
+# Instruction memory in an SRAM macro
 
 | File | What |
 |---|---|
@@ -13,58 +13,6 @@ State: **hardened and green.** Run 46500860635 (branch `sram-gds-d30`, commit 72
 setup slack +3.84 ns (slow corner) at 27 ns / 37 MHz, hold +0.085 ns (fast corner);
 utilization 32.5 %. Saved as branch and tag `green-sram-2026-12-01`. Merged into `main`, so
 `main` is now the SRAM build; the FF build stays one config change away (below).
-
----
-
-## Theory
-
-### Why bother
-
-Each engine's IMEM is 64 words of 16 bits: 1024 storage bits. As flip-flops that is
-1024 flops plus a 64-to-1 read multiplexer 16 bits wide, per engine. In the hardened FF
-build, about 2000 of the chip's 3800 flops are IMEM. They dominate area, the clock tree
-(fanout 3812) and, above all, routing congestion: detailed routing took 3 to 4.5 hours and
-pushed the build past GitHub's 6-hour job limit (06 / handoff). An SRAM macro stores the same
-bits in a dense array that the router treats as one block with a few dozen pins.
-
-### What a macro is
-
-A **macro** is a block someone else already laid out. The flow does not synthesize or place
-anything inside it; it only needs:
-
-- **LEF**: the outline and where the pins and blocked layers are, so placement and routing
-  can work around it;
-- **GDS**: the actual layout, merged into the final chip;
-- **Liberty (.lib)**: pin timing per corner, so STA can time paths through it;
-- **CDL / SPICE netlist**: for LVS;
-- a **Verilog blackbox** (ports only) for synthesis, and a behavioural model for simulation.
-
-IHP has no open SRAM compiler, only a set of fixed macros. `RM_IHPSG13_1P_64x16_c2` is 64 x
-16, single port: exactly one engine's IMEM.
-
-### Single port, registered read
-
-The macro has one address bus for both reads and writes. Read data appears the cycle after
-the address (a registered read), and holds when no read is enabled. That is the same
-contract as the FF IMEM, which the engine already relies on: it addresses the IMEM with the
-*next* PC so that IR is always IMEM[PC] with no fetch cycle (03).
-
-Single port means the wrapper has to share the address between the engine's fetch and the
-host's program loader:
-
-```
-A_ADDR = we ? waddr : raddr      A_WEN = we      A_REN = ~we      A_MEN = 1      A_DLY = 1
-```
-
-The host can only write an IMEM while its engine is halted (the caller gates `we`), so a
-write never steals a fetch that matters. The one visible difference: in the cycle after a
-write, the SRAM's output still holds its previous read, where the FF array would show the
-old word at the fetch address. The engine is halted, and the cycle after that both agree
-again. The unit test models this difference exactly, and lockstep (which compares every pad
-every cycle against the golden model) sees no difference at all.
-
-`A_DLY` selects an internal timing option; IHP's model stops the simulation unless it is 1.
-With `IMEM_DEPTH` below 64, the unused high address bits are 0.
 
 ---
 
@@ -227,13 +175,13 @@ the die edges, no net has to cross one.
 
 ### Switching back to flip-flops
 
-`main` builds the SRAM. For the FF IMEM, `guide/config_ff.json` is the last FF
-configuration (from `main` before the merge, 42b10f3): `cp guide/config_ff.json src/config.json`,
+`main` builds the SRAM. For the FF IMEM, `configs/config_ff.json` is the last FF
+configuration (from `main` before the merge, 42b10f3): `cp configs/config_ff.json src/config.json`,
 and set `info.yaml` `clock_hz` to 40000000. It differs from the SRAM config in `CLOCK_PERIOD`
 (25), `PL_TARGET_DENSITY_PCT` (60), `PDN_VPITCH` (50), and has none of `VERILOG_DEFINES`, `meta`,
 `MACROS`, `PDN_MACRO_CONNECTIONS`, `ROUTING_OBSTRUCTIONS`, `PDN_CFG`, `PDN_VOFFSET`,
 `PDN_VSPACING`, `EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER`, `ERROR_ON_PDN_VIOLATIONS`,
 `ERROR_ON_ILLEGAL_OVERLAPS`, `RUN_MAGIC_DRC`. The FF build with 64 words routes for longer than
-GitHub's 6 h limit (page 06); the 32-word FF build (`exp-imem32`) passed. In simulation
+GitHub's 6 h limit ([hardening.md](hardening.md)); the 32-word FF build (`exp-imem32`) passed. In simulation
 nothing changes: the chip tests and lockstep run FF by default and SRAM with `SRAM=yes` /
 `PEX_SRAM=1`.

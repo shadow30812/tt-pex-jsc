@@ -1,11 +1,11 @@
-# 01 Setup
+# Setup
 
 ## What you need
 
 | Tool | Version used | Why | Where it comes from |
 |---|---|---|---|
 | Icarus Verilog | 13.0 | Simulator for cocotb tests (same as the template CI) | distro package (`dnf`/`apt install iverilog`) |
-| Verilator | 5.030 | Lint now, fast long random runs later | distro package |
+| Verilator | 5.030 | Lint, and the lockstep runs | distro package |
 | Yosys | 0.68 (OSS CAD Suite) | Lint read, quick synthesis, formal front end | YosysHQ OSS CAD Suite, unpacked in `~/eda/oss-cad-suite` |
 | Python | 3.12 | cocotb, the model, the assembler, generators | system |
 | uv | 0.12 | Creates the pinned Python env | <https://docs.astral.sh/uv/> |
@@ -34,17 +34,17 @@ UV_LINK_MODE=copy uv pip install --python pex -r test/requirements-lock.txt
    the two `uv` lines.
 
 3. Every session: `. ./env.sh` from the repo root.
-4. Check: `cd test && make` should end with `TESTS=1 PASS=1`.
+4. Check: `cd sw && python -m pytest -q tests` (model) and `cd test && make` (chip tests) should pass.
 
 ## CI
 
-Three workflows run on every push:
-
-| Workflow | What it does |
-|---|---|
-| `pex` (ours) | regs.yaml generated files up to date, Verilator/Yosys lint, unit tests |
-| `test` (template) | `test/test.py` on RTL with Icarus |
-| `gds` (template) | LibreLane hardening, Tiny Tapeout precheck, gate-level test, layout viewer |
+| Workflow | When | What it does |
+|---|---|---|
+| `pex` | every push | regs.yaml generated files up to date, Verilator/Yosys lint, block unit tests, model tests, lockstep (four builds); job `formal` runs the proofs |
+| `test` (template) | every push | the cocotb chip tests on RTL with Icarus |
+| `docs` (template) | every push | Tiny Tapeout's datasheet check of `docs/info.md` |
+| `gds` (template) | chip inputs change | LibreLane hardening, Tiny Tapeout precheck, gate-level test, layout viewer |
+| `pages` | playground or model change, after each green `gds` on `main` | the browser playground and the 3D layout viewer on GitHub Pages |
 
 Read results from the terminal:
 
@@ -53,7 +53,3 @@ gh run list --repo shadow30812/tt-pex-jsc --limit 5
 gh run view <run-id> --repo shadow30812/tt-pex-jsc --log-failed
 gh run download <run-id> --repo shadow30812/tt-pex-jsc -n unit-results
 ```
-
-## Next
-
-[02 Infrastructure blocks](02_blocks.md).

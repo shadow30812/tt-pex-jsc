@@ -1,4 +1,4 @@
-// F-RST-1 (guide/07): after reset, no pad is driven until the host writes PIN_OWNER.
+// F-RST-1 (docs/formal.md): after reset, no pad is driven until the host writes PIN_OWNER.
 // The real pex_csr (register file) drives the real pex_pins, wired exactly as in
 // tt_um_shadow30812_pex.v. The register write bus, the engines' pin outputs and directions,
 // and the pad inputs are all free; the host may write any other register (GPIO_OE,

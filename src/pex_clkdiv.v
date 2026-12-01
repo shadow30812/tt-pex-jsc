@@ -38,7 +38,7 @@ module pex_clkdiv (
   end
 
 `ifdef FORMAL
-  // Checked by formal/clkdiv.sby (guide/07). Not synthesized.
+  // Checked by formal/clkdiv.sby (docs/formal.md). Not synthesized.
   // f_gap counts enabled cycles since the last tick. A window starts at a tick and is
   // "clean" while INT and FRAC keep the values they had at that tick.
   reg        f_seen  = 1'b0;            // a tick since the last reset/restart

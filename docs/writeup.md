@@ -51,7 +51,7 @@ Each engine has X and Y registers, input and output shift registers with automat
 pull, 4-word FIFOs each way, a timer with prescaler, 8 IRQ flags shared by both engines and
 the host, a barrier to start engines together, and debug (halt, single step, breakpoint,
 trap on reserved encodings). The blocks are walked through in
-[guide/02_blocks.md](../guide/02_blocks.md) and [guide/03_engine.md](../guide/03_engine.md).
+[blocks.md](blocks.md) and [engine.md](engine.md).
 
 Two helpers do per-bit work that firmware cannot do fast enough:
 
@@ -59,7 +59,7 @@ Two helpers do per-bit work that firmware cannot do fast enough:
   CRC-16 USB, CCITT, CAN and SMBus, or a custom polynomial.
 - **Line codec** (engine 1): NRZ, NRZI and Manchester coding, bit stuffing, sync-pattern hunt,
   clock recovery and differential pairs. With it, engine 1 sends and receives USB low-speed
-  packets; [guide/10_codec.md](../guide/10_codec.md) covers its design.
+  packets; [codec.md](codec.md) covers its design.
 
 ## 3. Instruction set and toolchain
 
@@ -228,7 +228,7 @@ USB 2.0, NEC and Wiegand descriptions and the WS2812, DHT22, TM1637 and HD44780 
 ## 5. Physical design
 
 The chip is hardened with LibreLane on GitHub Actions for IHP SG13CMOS5L
-([guide/06_hardening.md](../guide/06_hardening.md)).
+([hardening.md](hardening.md)).
 
 | | Submitted build (codec in engine 1, SRAM program memories) |
 |---|---|
@@ -244,7 +244,7 @@ Three hardening problems shaped the chip:
 1. **Program memory as flip-flops was too big.** About 2000 of the first build's 3800 flops
    were the two 64-word program memories. Routing took 3 to 4.5 hours and the build ran past
    GitHub's 6-hour job limit. IHP's 64x16 SRAM macro holds the same bits as one block with a
-   few dozen pins ([guide/08_sram.md](../guide/08_sram.md)). The flip-flop build is kept and
+   few dozen pins ([sram.md](sram.md)). The flip-flop build is kept and
    tested as a fallback.
 2. **Metal3 is the only horizontal routing layer** above the cells in this process, so
    horizontal wires run out first. Placing the macros in the bottom corners, away from the
@@ -253,7 +253,7 @@ Three hardening problems shaped the chip:
 3. **Four engines, or the codec in both engines, did not fit.** Four engines are 35,669 cells
    in generic Yosys (+89 %), 29,607 even without CRC units. The codec in both engines (+30 %)
    failed global routing twice. The codec in engine 1 only, with engine 1's CRC unit removed,
-   is +7 % and routes cleanly ([guide/10_codec.md](../guide/10_codec.md)).
+   is +7 % and routes cleanly ([codec.md](codec.md)).
 
 When a layout passed, that exact commit was saved on its own branch and tag with its
 artifacts before anything else changed, so a later failure could never lose a green chip.
@@ -315,7 +315,7 @@ mistakes the AI made, with what caught each one.
 - **Two engines, 64 instructions each, 4-word FIFOs.** Enough for every protocol here; a
   USB low-speed device needs both engines (59 + 22 words).
 - **Bit rates up to a few MHz** at a 37 MHz clock. USB full speed and 10BASE-T are out of
-  reach (guide 10 has the arithmetic).
+  reach (docs/codec.md has the arithmetic).
 - **One codec and one CRC unit**, in different engines.
 - **The host must be present** to load programs after every reset.
 - **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is

@@ -24,3 +24,7 @@ test/lockstep/sim_build_*/
 ai_bundle/
 test/coverage/**/*.dat
 test/mutation/wt/
+
+# private notes, kept on disk only
+guide/
+theory/

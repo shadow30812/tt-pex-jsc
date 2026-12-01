@@ -54,7 +54,7 @@ module pex_fifo #(
   end
 
 `ifdef FORMAL
-  // Checked by formal/fifo.sby (guide/07). Not synthesized.
+  // Checked by formal/fifo.sby (docs/formal.md). Not synthesized.
   // F-FIFO-1: level stays in [0, DEPTH]
   always @(*) if (!rst) assert (level <= DEPTH);
 

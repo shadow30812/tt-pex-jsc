@@ -1,8 +1,7 @@
 # How AI was used
 
-The competition welcomes AI-assisted design and asks entrants to describe it. This is an
-account of how PEX was built with an AI assistant (Anthropic's Claude, through Claude Code),
-what it did well, where it went wrong, and the method that kept its output checkable.
+PEX was built with an AI assistant (Anthropic's Claude, through Claude Code). This page says
+who did what, the method that kept the assistant's output checkable, and where it went wrong.
 
 ## Who did what
 
@@ -14,9 +13,9 @@ what it did well, where it went wrong, and the method that kept its output check
 | Hardening | Chose the SRAM IMEM, the codec in one engine, which layout to submit | Ran and diagnosed the LibreLane campaigns on GitHub Actions; read the logs |
 | Verification verdicts | Final say when the RTL, model and spec disagreed | Proposed the verdict with evidence from the spec |
 
-The author knew digital design from coursework but had not built a full Verilog project
-alone before; the guide (`guide/`) was written alongside the work so that every result can be
-reproduced and the project continued without AI.
+The author came to PEX with digital design coursework and RTL projects of their own. The
+detailed records in `docs/` were written alongside the work, so every result can be reproduced
+and the project continued without the assistant.
 
 ## The method
 
@@ -30,13 +29,13 @@ other because the same mind wrote both. The method was built around that risk:
    single author would likely have filled the same way on both sides, and so never noticed.
 2. **Independent answer keys** for protocols: third-party cocotb bus models, and reference
    models written from the standards (USB 2.0, NEC), not from the firmware.
-3. **Nothing is claimed without a command.** Every number in the README and guide has a
+3. **Nothing is claimed without a command.** Every number in the README and `docs/` has a
    command next to it, and results are taken from tool output, not from the assistant's
    summary.
 4. **Snapshots before changes.** When a layout passed, that exact commit was saved on its own
    branch and tag, with its artifacts downloaded, before any further work.
-5. **A handoff page kept current after every step** (`guide/09_handoff.md`), so the work
-   never depends on one chat session.
+5. **A written state kept current after every step**, so the work never depended on one chat
+   session.
 
 ## Where the AI went wrong, and what caught it
 
@@ -53,4 +52,4 @@ other because the same mind wrote both. The method was built around that risk:
 The assistant made it possible for one person to build a chip with a cycle-exact golden
 model, random lockstep, formal proofs and a hardened SRAM layout in days. It did not remove
 the need for judgment: most of the author's time went into decisions (what to build, what to
-cut, which result to trust) and into checking. The commit history and the guide record both.
+cut, which result to trust) and into checking. The commit history and `docs/` record both.

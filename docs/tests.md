@@ -1,55 +1,17 @@
-# 05 Verification
+# Verification details: lockstep and protocol tests
 
-Levels (plan section 9):
+Levels:
 
 | Level | What | Where | State |
 |---|---|---|---|
-| L1 | Each infrastructure block against a small Python reference | `test/unit` ([02](02_blocks.md)) | done |
-| L2 | Model directed tests: every opcode, timing rule and corner case | `sw/tests` ([04](04_model.md)) | done (model side) |
-| L3 | Random lockstep: RTL against the model, random programs | `test/lockstep` | running clean |
+| L1 | Each infrastructure block against a small Python reference | `test/unit` ([blocks](blocks.md)) | done |
+| L2 | Model directed tests: every opcode, timing rule and corner case | `sw/tests` ([model](model.md)) | done (model side) |
+| L3 | Random lockstep: RTL against the model, random programs | `test/lockstep` | clean; in CI on every push |
 | L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py`, `test/test_reset.py` | UART TX, SPI controller, I2C write (ACK and NACK); 6 concurrent pairs incl. full-duplex UART and controller-vs-target SPI and I2C on one chip; I2C under 50 ns glitches with PIN_FILT; reset mid-transfer and reload |
-| L5 | Gate level: L4 smoke test on the hardened netlist | `gds` workflow | with hardening (06) |
-| F | Formal properties | page 07 | planned |
+| L5 | Gate level: L4 smoke test on the hardened netlist | `gds` workflow | passes on the submitted layout ([hardening.md](hardening.md)) |
+| F | Formal properties | [formal.md](formal.md) | proven; in CI |
 
 ---
-
-## Theory: random lockstep
-
-Directed tests check the cases someone thought of. **Constrained-random** testing generates
-legal but arbitrary programs, configurations and traffic, so it reaches combinations nobody
-listed: a side-set during a blocked `pull` while the host writes IRQ_FLAGS. Random stimulus
-needs an automatic answer key, and the golden model provides it.
-
-**Lockstep** means the two run cycle by cycle and are compared as they go, rather than only
-at the end. The first difference is caught on the cycle it happens, with the instruction
-that caused it, instead of thousands of cycles later as wrong output data.
-
-How `test/lockstep/lockstep.py` does it:
-
-1. The model's cycle 0 is the first cycle the RTL's synchronized reset is low. Every cycle
-   the bench checks the RTL's `tstamp` equals the model's cycle count, so it can never
-   silently slip out of step.
-2. All host traffic goes through the real SPI bridge on the RTL. The bench watches the
-   bridge's internal strobes (register write/read, program load, FIFO push/pop) and makes the
-   same access on the model *in the same cycle*. The model does not need to model SPI.
-3. Every cycle it compares the pads (`uo_out[7:1]`, `uio_out`, `uio_oe`) and which engines
-   retired an instruction. The cycle after each retirement it compares the architectural
-   state (`pc x y isr osr isr_cnt osr_cnt flag`).
-4. Programs (`progs.py`) contain only legal encodings, 4–32 words, padded to the full IMEM
-   with `jmp 0`. Configs, pin owners, open-drain, IRQ enables, dividers and pad inputs are
-   random.
-5. Random programs often block for good (a `wait` on a flag nobody sets, a `sync` whose
-   partner never arrives, `halt`). When an engine has not retired for 1500 cycles, the host
-   **recovers** it: halt, sometimes load a new program and config, PC = 0, maybe X, restart,
-   clear STATUS, run. This keeps engines busy and puts halt, register writes while halted,
-   restart and program reload (the plan's reset-reload test) under lockstep too.
-6. At the end it logs `COVERAGE`: retirements per opcode. Without recovery, some seeds retired
-   only 7 instructions; with it, 2,500–6,000 per seed, and every opcode class except CODEC
-   (which traps unless the codec is built) retires across a handful of seeds. With
-   `PEX_CODEC=1` the bench builds the codec, adds codec instructions and links, and also
-   compares the codec's state every cycle (page [10](10_codec.md#tests)).
-
-Because the bench reads RTL internals, it only runs on RTL, never at gate level.
 
 ### Design choices
 
@@ -59,7 +21,7 @@ Because the bench reads RTL internals, it only runs on RTL, never at gate level.
 | Compare every cycle | Compare only final FIFO data | Points at the first wrong cycle and instruction | The model must be cycle-exact (it is) |
 | Random seeds by default, fixed with `SEED=` | Fixed seed list | Every CI run explores new cases; any failure replays exactly | A rare bug can show up on one CI run and not the next (the seed is in the log) |
 
-## What lockstep has found so far
+## What lockstep has found
 
 | # | Found | Verdict | Fix |
 |---|---|---|---|
@@ -70,7 +32,7 @@ Because the bench reads RTL internals, it only runs on RTL, never at gate level.
 
 | 5 | Seeds 201–204 (after adding host recovery): RTL divider one tick ahead of the model after a `CTRL.restart` | **spec gap, RTL changed** | The generated register block made w1s triggers (restart, div_restart) registered pulses, so they acted one edge after the write; every other host write acts at its own edge. isa.md 9 now says all effects of a host write land at the write's edge, and `gen.py` emits w1s pulses combinationally |
 | 6 | Volume run, seed 700996577 (cycle 25224 of 20000-cycle seeds): engine 0 `sync 0b0011`, engine 1 `sync 0b0101` (names engine 2, which does not exist). The model released both, the RTL only engine 0 | **spec gap, model changed** | isa.md 8 said "all of them are released" without saying whose mask counts. Decided: an engine is released only when every engine in its own mask has arrived, so a retired `sync m` guarantees all of m arrived; the RTL already did this. Model test `test_sync_named_by_another_mask_waits_for_its_own` (fails on the old model); the seed is now a regression (20000 cycles) |
-| 7 | Codec lockstep (`PEX_CODEC=1`): a blocked `out codec` ORed undefined data into the codec's TX buffer | **RTL bug** | Page [10](10_codec.md#tests) |
+| 7 | Codec lockstep (`PEX_CODEC=1`): a blocked `out codec` ORed undefined data into the codec's TX buffer | **RTL bug** | Page [codec](codec.md#tests) |
 | 8 | Volume run 2, seeds 2974239515 (`mov y, status`: RTL TX level 1, model 2) and 1115662597 (engine 1's `pull` stalled in the RTL only) | **RTL bug** | A TX FIFO has two writers: the host and the previous engine's `push` with chain. The RTL FIFO had one push port (`chain_in_push \| h_txfifo_we`, chained data chosen), so a host word written in the same cycle as a chained push was lost. `pex_fifo` now has a second port `push2` (the host): the chained word goes in first, then the host's if there is room once that edge's pop and push are counted, as the model and spec_questions Q22 already said. Formal F-FIFO-1..3 extended to both ports; unit bench drives both; both seeds are regressions |
 | 9 | Volume run 3, seed 530883849: `mov osr, ::crc` gave 0x0100 in the RTL, 0x2110 in the model (CRC result 0x0001 vs 0x1021) | **spec gap, model changed** | CRC-16/CCITT left R = 0x1021, then the parity preset (W = 1) ran without `crc init`. The RTL ignores R's bits at or above W in `result` and `check`; the model used the whole R. isa.md 11 now says so (and to `crc init` after a configuration change); model test `test_width_change_without_init_hides_upper_bits` fails on the old model; the seed is a regression |
 | 10 | Volume run 4, seeds 4271486750 and 4166433136 (1460 seeds, 7.85M retirements, both the same cause): engine 0's `sync` naming engine 1 retired in the model, stalled in the RTL | **spec gap, RTL and model changed** | Engine 1 was waiting at `sync 0b1110` (names engines that do not exist) when the bench's recovery halted it and loaded a new program. Both sides kept engine 1's arrival bit through the halt, so it counted for engine 0. But the RTL takes the mask from the current instruction, so the new IMEM word changed engine 1's mask and released it; the model had latched the mask. isa.md 8 now says a halted or disabled engine has not arrived (its bit clears; it arrives again when the `sync` is re-attempted on resume); a release already granted is kept. RTL: `sync_arrived = sync_arr & running`, cleared while not running. Model test `test_sync_halted_engine_has_not_arrived` fails on the old model; both seeds are regressions |
@@ -97,7 +59,7 @@ timing bug reproducible.
 Why the formal proof did not catch it: F-SPI-4 was written to match what the RTL did ("a pop
 after the level byte and after each word") instead of what `regs.yaml` says (n words read, n
 words popped). The property has been rewritten from the spec and fails on the old RTL (bounded
-counterexample at depth 80). Lesson kept in 07: write every property from `docs/`, never from
+counterexample at depth 80). Lesson kept ([formal.md](formal.md)): write every property from `docs/`, never from
 the RTL.
 
 Bug 4 is the kind lockstep exists for. Lint was clean (every operand really was 5 bits), the
@@ -115,13 +77,6 @@ SEEDS=10 CYCLES=20000 python -m pytest -q               # longer
 SEED=7 CYCLES=6000 python -m pytest -q -s -k one        # replay one seed; -s shows "N retirements compared"
 ```
 
-## Next
-
-- Coverage: count which opcodes and blocking cases actually retired across seeds, and bias
-  the generator towards those that rarely do (deadlock-prone programs retire little).
-- L4 more firmware on the chip: UART RX (needs a UART source model driving G8), SPI and I2C
-  reads.
-
 ## L4: SPI controller against an independent target
 
 `test_spi_controller` in `test/test.py` loads `sw/firmware/spi_ctrl_m0` (written and assembled
@@ -134,7 +89,7 @@ engine's RX FIFO gets the echo). It passed on the first run at 3.125 MHz SCK.
 The bench needed G8 as its own 1-bit reg so a bus model can drive it: `tb.v` now has `g8` and
 `ui_hi[7:4]`.
 
-## L4: SPI peripheral, clocked by an independent controller (stretch 1)
+## L4: SPI peripheral, clocked by an independent controller
 
 `sw/firmware/spi_periph_m0.pex` makes an engine an SPI **peripheral** (target): mode 0, MSB
 first, 8-bit bytes, any number of bytes per chip-select frame. The external controller drives
@@ -167,7 +122,7 @@ engine's RX FIFO must hold the MOSI bytes and the controller must read the queue
 It passed on the chip on the first run. `tb.v` gained 1-bit regs `g9` and `g10` (ORed into
 `ui_in`) so a bus model can drive them.
 
-## L4: I2C target, driven by an independent controller (stretch 1)
+## L4: I2C target, driven by an independent controller
 
 `sw/firmware/i2c_target.pex` makes an engine an I2C **target** with a 7-bit address (the
 host's first TX word): write and read transactions, repeated START, and clock stretching.
@@ -223,7 +178,7 @@ The test checks both outcomes:
 
 The bench-driven inputs on `uio` are now called `uio_drv` (lockstep randomizes them).
 
-## L4: two protocols at once (pairwise concurrency, plan 14.7)
+## L4: two protocols at once (pairwise concurrency)
 
 `test/test_pairs.py` runs two protocols on the two engines at the same time, each against
 its own `cocotbext` model, while a third coroutine makes random host reads (ID, TSTAMP must
@@ -240,7 +195,7 @@ keep counting, STATUS, engine PCs) on the same SPI bridge:
 | `i2c_arbitration` | I2C write (G0 SDA, G1 SCL) | I2C write moved to G6 SDA, G7 SCL, racing for the same bus and target |
 | `bridge_uart_spi` | UART RX on G8, 250 kbaud, `chain_out` set | SPI controller (G14 SCK, G15 MOSI, G9 MISO, G16 CS), autopush off |
 
-`spi_ctrl_periph` and `i2c_ctrl_target` are plan 14.7's controller-versus-target tests: both ends of the bus are PEX
+`spi_ctrl_periph` and `i2c_ctrl_target` are's controller-versus-target tests: both ends of the bus are PEX
 firmware, and the bench is only wires (one cycle each way; for I2C each line is the AND of
 both pins' drives). The I2C target is re-assembled with its pins moved (`asm()` in the test
 replaces its `.config` line), because its pin-change event watches 8 pins from `in_base`:
@@ -249,7 +204,7 @@ directions of every byte (the controller gets the peripheral's queued reply, the
 receives the controller's byte); the I2C test also checks that a write to another address is
 NACKed.
 
-**Glitch injection** (`test.py::test_i2c_glitch`, plan 14.7): I2C fast mode must ignore
+**Glitch injection** (`test.py::test_i2c_glitch`: I2C fast mode must ignore
 spikes under 50 ns. The bench pulls SDA or SCL low for 2 cycles (50 ns at 40 MHz) about once
 every 6 us while `cocotbext-i2c` writes 4 bytes at 400 kHz to the I2C target, then reads 2
 back without spikes (the bench controller has no filter of its own). With `PIN_FILT` length
@@ -303,7 +258,7 @@ SEED=123 make                        # replay the random host traffic of one run
 The pair tests are in `COCOTB_TEST_MODULES`, so the `gds` workflow also runs them on the
 hardened netlist.
 
-## L4: reset in the middle of a transfer, then reload (plan 14.7)
+## L4: reset in the middle of a transfer, then reload
 
 `test/test_reset.py`. Each round both engines send UART bytes (engine A on G13, engine B open
 drain on G2), the host drives G3 as a GPIO, and random host reads share the SPI bridge. At a
@@ -311,7 +266,7 @@ random cycle, and at a random point inside the clock period (rst_n is asynchrono
 goes low for 1-29 cycles, often in the middle of a host SPI frame. Then:
 
 1. From the second clock edge after rst_n falls until the host writes PIN_OWNER, a monitor
-   checks every cycle that `uio_oe = 0` and `uo_out[7:2] = 0` (the plan's F-RST-1, by
+   checks every cycle that `uio_oe = 0` and `uo_out[7:2] = 0` (F-RST-1, by
    simulation). This covers the reset itself, the quiet time after it, and the whole boot
    sequence up to and including enabling and running the engines.
 2. ID reads back, CTRL, IRQ_EN and all PIN_OWNER registers read 0.
@@ -324,7 +279,7 @@ cycles checked with no pad driven, both final streams intact, 14 s on RTL.
 
 **Mutation check.** With the reset of `PIN_OWNER0` removed from `pex_csr.v`, the test fails
 at its first check (25 µs). Gate-level simulation starts every flop at X, so a flop without
-a reset fails check 1 or 2 there in the same way. This stands in for the plan's random
+a reset fails check 1 or 2 there in the same way. This stands in for a random
 initial values (Verilator `--x-initial unique`), which the Icarus bench can't do.
 
 ```bash

@@ -36,7 +36,7 @@ each shell).
 | Twelve protocols as firmware, each tested against a model written by someone else or from the datasheet; the hardest is a USB low-speed device that has to answer within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test` (28 chip tests) |
 | Both ends of a bus on one chip: SPI controller against SPI peripheral, I2C controller against I2C target, two I2C controllers in arbitration, and a UART-to-SPI bridge that needs no host (`chain_out`) | `test/test_pairs.py` | `make -C test COCOTB_TEST_MODULES=test_pairs` |
 | A golden model written without access to the RTL, from `docs/` only (two separate AI sessions; see [docs/ai_use.md](docs/ai_use.md)). Lockstep comparison over 45.2 M retired instructions found 5 RTL bugs and 5 spec gaps | [docs/verification.md](docs/verification.md) | `cd test/lockstep && python -m pytest -q -k regression` |
-| Formal: k-induction on the pads, FIFOs, divider, host bridge and issue timing; a BMC retirement checker comparing each instruction with the ISA spec | [guide/07](guide/07_formal.md) | `sh formal/run.sh` |
+| Formal: k-induction on the pads, FIFOs, divider, host bridge and issue timing; a BMC retirement checker comparing each instruction with the ISA spec | [docs/formal.md](docs/formal.md) | `sh formal/run.sh` |
 | Mutation testing of the tests: 28 of the 29 mutants that can fail are killed; the survivors are listed with reasons | [test/mutation/results_1.md](test/mutation/results_1.md) | `python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4` (hours) |
 | The playground source: `driver.py` reuses the test setups, `build.sh` copies `sw/` | [playground/](playground/) | `sh playground/build.sh && python3 -m http.server -d playground/_site` |
 | Layout on 8x4 tiles with two SRAM macros: DRC/LVS/antenna 0, +1.43 ns setup slack, gate-level tests pass | [release v1.0-submission](../../releases/tag/v1.0-submission) | the `gds` workflow on any push |
@@ -44,12 +44,6 @@ each shell).
 Not done: no silicon yet; I2C does not detect a bus that is already busy; four engines do not
 fit in 8x4 tiles; 10BASE-T and USB full speed are out of reach at 37 MHz
 ([Status and limits](#status-and-limits)).
-
-New to chip design? [theory/](theory/src/index.md) teaches everything PEX uses, from
-transistors to the ASIC flow, verification and the protocols, in 19 chapters for a reader who
-knows basic digital logic and Verilog. To read on a phone: [theory/pex_theory.pdf](theory/pex_theory.pdf) (dark) or
-[theory/pex_theory_light.pdf](theory/pex_theory_light.pdf) (light)
-(`python3 theory/build.py` makes the HTML version in `theory/html/`, `--pdf` the PDFs).
 
 ## Highlights
 
@@ -146,8 +140,8 @@ cd sw && ../pex/bin/python -m pexasm firmware/uart_tx.pex -o firmware/uart_tx.he
 
 `pexasm` writes the program words and the register settings; `pexsim` (the golden model) runs
 them cycle by cycle; the host loads them into the chip over SPI. A new protocol is a new
-`.pex` file: see the recipe in [guide/09_handoff.md](guide/09_handoff.md) and the worked
-example in [docs/case_study.md](docs/case_study.md).
+`.pex` file: see "Adding a protocol" in [sw/README.md](sw/README.md) and the worked example in
+[docs/case_study.md](docs/case_study.md).
 
 ## Pins
 
@@ -177,8 +171,10 @@ cd test/lockstep && python -m pytest -q -k regression   # RTL vs model lockstep
 cd formal && ./run.sh                               # k-induction proofs
 ```
 
-Tools, versions and every other result are in the guide: [guide/README.md](guide/README.md)
-(setup, blocks, engine, model, verification, hardening, formal, SRAM, codec, handoff).
+Tools and versions: [docs/setup.md](docs/setup.md). The design and every result in detail:
+[blocks](docs/blocks.md), [engine](docs/engine.md), [model](docs/model.md),
+[verification](docs/tests.md), [formal](docs/formal.md), [hardening](docs/hardening.md),
+[SRAM](docs/sram.md), [codec](docs/codec.md).
 
 ## Repository
 
@@ -188,8 +184,8 @@ src/         RTL (Verilog 2005); pex_csr.v is generated from docs/regs.yaml
 sw/pexsim    golden model        sw/pexasm   assembler        sw/firmware  protocol programs
 sw/tests     model, assembler and firmware tests, protocol reference models
 test/        cocotb chip tests (RTL and gate level), unit tests, random lockstep
-formal/      SymbiYosys proofs   guide/      the build-and-verification guide
-theory/      beginner's theory book (Markdown sources, HTML build)
+formal/      SymbiYosys proofs   configs/    alternative LibreLane configs (flip-flop IMEM, no codec)
+playground/  the model in the browser (Pyodide)
 ```
 
 ## How this was built, and the use of AI
@@ -204,9 +200,10 @@ this repository is backed by a command that reproduces it. Details, including wh
 
 ## Status and limits
 
-- Two engines (four did not fit 8x4 with the SRAM macros; numbers in guide 09).
+- Two engines. Four would be about 35 700 cells (+89 %, generic Yosys), more than the
+  24 600-cell build that already failed routing on 8x4.
 - 64 instructions per engine; protocols up to a few MHz of bit rate (37 MHz clock). 10BASE-T
-  and USB full speed are out of reach and the reasons are written down in guide 10.
+  and USB full speed are out of reach and the reasons are written down in [docs/codec.md](docs/codec.md).
 - The line codec is in engine 1 only and the CRC unit in engine 0 only, to fit the area.
 - Not yet on silicon: Tiny Tapeout chips arrive after the shuttle; the bring-up plan is in
   [docs/bringup.md](docs/bringup.md).
