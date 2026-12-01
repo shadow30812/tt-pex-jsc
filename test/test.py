@@ -21,6 +21,8 @@ test_usb_dev: the USB low-speed device firmware (sw/firmware/usb_dev + usb_crc, 
 answers a reference USB host within the turnaround time, with the host CPU on the SPI bridge.
 test_ws2812: sw/firmware/ws2812 drives 8 addressable LEDs; every pulse is checked against the
 datasheet windows by sw/tests/ws2812_ref.py.
+test_wiegand: sw/firmware/wiegand_tx sends an H10301 card and a 40-bit frame to wiegand_rx on
+the other engine through the bench's cable; the pads are checked by sw/tests/wiegand_ref.py.
 All of them use only the pins, so they work at gate level."""
 import os
 import random
@@ -778,3 +780,62 @@ async def test_ws2812(dut):
     assert ref.colours(frames[0]) == leds
     dut._log.info("WS2812: 8 LEDs, every pulse inside the datasheet windows")
 
+
+
+@cocotb.test()
+async def test_wiegand(dut):
+    """Wiegand (access-control readers): sw/firmware/wiegand_tx on engine 0 (DATA0/DATA1 on
+    G17/G18) wired by the bench to wiegand_rx on engine 1 (G9/G10). The pads are also decoded by
+    sw/tests/wiegand_ref.py (written from the interface): a 26-bit H10301 card and a 40-bit
+    frame, 6-tick pulses, both lines never low together. One tick per cycle; frame gap 600
+    cycles, RX end-of-frame timeout 300."""
+    import sys
+    from cocotb.triggers import FallingEdge
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in ("../sw/firmware", "../sw/tests"):
+        sys.path.insert(0, os.path.join(here, p))
+    import wiegand_ref as ref
+    import wiegand_rx_config as RXP
+    import wiegand_tx_config as TXP
+
+    await reset(dut)
+    pex = Pex(dut)
+    dut.g9.value = 1
+    dut.g10.value = 1
+    await pex.load(0, TXP.WORDS)
+    await pex.configure(0, {**TXP.CONFIG, "CLKDIV_INT": 1, "TMR_RELOAD0": 600})
+    await pex.load(1, RXP.WORDS)
+    await pex.configure(1, {**RXP.CONFIG, "CLKDIV_INT": 1, "TMR_RELOAD0": 300})
+    await pex.set_owner(17, 2)
+    await pex.set_owner(18, 2)
+    await pex.enable(0b0011)
+    await pex.run(1)
+    await pex.run(0)
+
+    pads = []
+
+    async def cable():
+        while True:
+            await FallingEdge(dut.clk)
+            o = int(dut.uo_out.value)
+            d0, d1 = o >> 6 & 1, o >> 7 & 1
+            pads.append((d0, d1))
+            dut.g9.value, dut.g10.value = d0, d1
+    task = cocotb.start_soon(cable())
+
+    frames = [ref.h10301(0x7B, 0x3039), [int(b) for b in f"{0x5A3C_96E1_F0:040b}"]]
+    for f in frames:
+        await pex.send(0, ref.tx_words(f))
+        await ClockCycles(dut.clk, len(f) * 104 + 900)
+        want = ref.rx_words(f)
+        level, got = await pex.pop(1, len(want))
+        dut._log.info(f"Wiegand: {len(f)} bits, RX FIFO {[hex(w) for w in got]}")
+        assert got == want, "wiegand_rx words"
+        flags = await pex.read(R.IRQ_FLAGS) & 3
+        assert flags == 3, f"IRQ_FLAGS {flags:#x}: want frame received (0) and frame sent (1)"
+        await pex.write(R.IRQ_FLAGS, 3)
+    task.cancel()
+    bits, widths, _ = ref.decode(pads)
+    assert bits == frames[0] + frames[1] and set(widths) == {6}, "pads against the reference"
+    assert ref.h10301_ok(bits[:26])
+    dut._log.info("Wiegand: H10301 card and a 40-bit frame sent and received")

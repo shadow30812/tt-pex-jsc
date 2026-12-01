@@ -148,9 +148,20 @@ latches the LEDs.
 
 ![WS2812 waveform](figures/ws2812.svg)
 
+**Wiegand.** The interface of access-control card readers: two lines, idle high, and each bit
+is a short low pulse on DATA0 (a 0) or DATA1 (a 1). `wiegand_tx` (15 words) sends any length
+with 60 us pulses every 1.04 ms. `wiegand_rx` (19 words) waits for the IN-window change event,
+and at the start of a pulse DATA0's level *is* the bit, so one `in pins, 1` decodes it; the
+timer's WAIT timeout ends the frame when the pulses stop. The receiver takes reader waveforms
+with random pulse widths (20-100 us) and spaces (0.2-2 ms) in frames of 26 (H10301 cards, parity
+checked by the host), 32, 34 and 37 bits (`sw/tests/test_wiegand.py`, chip test
+`test_wiegand`).
+
+![Wiegand waveform](figures/wiegand.svg)
+
 Every protocol is checked against a model the firmware author did not write: third-party
 cocotb bus models for UART, SPI and I2C, and reference encoders and decoders written from the
-USB 2.0 and NEC descriptions and the WS2812 datasheet (README, protocol table).
+USB 2.0, NEC and Wiegand descriptions and the WS2812 datasheet (README, protocol table).
 
 ## 5. Physical design
 
@@ -237,5 +248,6 @@ mistakes the AI made, with what caught each one.
 - **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is
   [bringup.md](bringup.md); the host driver is tested only against the model.
 
-Next: enumeration with a real PC for the USB device, Wiegand and other case-study candidates, more demos
+Next: enumeration with a real PC for the USB device, more case-study protocols (DHT22, TM1637,
+HD44780, SDI-12), more demos
 (a logic analyser, SWD), and silicon bring-up when the chips arrive.

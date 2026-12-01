@@ -1,0 +1,35 @@
+; Wiegand transmitter: PEX plays a card reader (protocol case study, docs/writeup.md).
+;
+; Wiegand has two lines, DATA0 and DATA1, both high when idle. Each bit is a short low pulse on
+; one of them: DATA0 for a 0, DATA1 for a 1. Readers use pulses of 20-100 us, 200 us to 20 ms
+; apart (typically 50 us every 1-2 ms); a frame ends when the pulses stop.
+; One tick = 10 us here: CLKDIV_INT = fclk * 10e-6 (40 MHz: 400). Pulse 60 us, one bit every
+; 1.04 ms (both paths take 104 ticks).
+;
+; Input (TX FIFO): n - 1 (n = number of bits), then the bits, 16 per word, first bit in bit 15;
+; the last word holds the remaining bits from bit 15 down (the rest of it is ignored: the next
+; frame starts with an explicit pull).
+; After the frame the lines stay idle for TMR_RELOAD0 * (TMR_PRESCALE + 1) cycles (the frame
+; gap, e.g. 25 ms: RELOAD0 1000, PRESCALE 999 at 40 MHz), then IRQ flag 1 says "sent".
+;
+; Register setup (engine e): PIN_OWNER[G17], [G18] = 2 + e (uo_out[6] = DATA0, uo_out[7] =
+; DATA1, through open-collector drivers to the 5 V lines); CLKDIV_INT as above.
+.program wiegand_tx
+.config set_base=17 set_count=2 out_shift=left autopull=1 pull_thresh=16
+        set   pins, 3              ; both lines idle high
+.wrap_target
+        pull                       ; n - 1
+        out   x, 16
+bit:    out   y, 1                 ; next bit, first bit first
+        jmp   !y, zero
+        set   pins, 1        [4]   ; DATA1 low: a 1
+        jmp   rel
+zero:   set   pins, 2        [5]   ; DATA0 low: a 0 (same 6 ticks as the 1 path)
+rel:    set   pins, 3              ; release
+        set   y, 30                ; space: 31 x 3 = 93 ticks, bit period 104 ticks
+gap:    jmp   y--, gap       [2]
+        jmp   x--, bit
+        tmr   reload0              ; frame gap
+        wait  1 event timer
+        irq   set 1                ; frame sent
+.wrap

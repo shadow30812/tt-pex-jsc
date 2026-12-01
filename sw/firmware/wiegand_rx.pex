@@ -1,0 +1,38 @@
+; Wiegand receiver: PEX plays the access controller (protocol case study, docs/writeup.md).
+;
+; DATA0 = G9 (ui_in[4]), DATA1 = G10 (ui_in[5]), both high when idle; a low pulse on DATA0 is a
+; 0, on DATA1 a 1 (wiegand_tx.pex). Any length up to 255 bits: the frame ends when no pulse
+; comes for TMR_RELOAD0 * (TMR_PRESCALE + 1) cycles (e.g. 25 ms: RELOAD0 1000, PRESCALE 999 at
+; 40 MHz; it must be longer than the longest gap between bits).
+;
+; The pin-change event watches the whole IN window G9-G16, so G11-G16 must stay still while a
+; frame comes in (unused, or inputs that do not move). At a pulse's start, DATA0's level is the
+; bit itself: DATA0 low means 0, and DATA0 high (so DATA1 is the low one) means 1.
+;
+; Output (RX FIFO): the bits 16 per word, first bit in bit 15 of the first word; then the last
+; n mod 16 bits right-aligned in one word (0 if n is a multiple of 16); then n. IRQ flag 0 =
+; frame received (the host reads the words; the last one is n).
+; Register setup: PIN_FILT for G9, G10 (optional, rejects glitches); TMR_RELOAD0, TMR_PRESCALE.
+.program wiegand_rx
+.config in_base=9 in_shift=left autopush=1 push_thresh=16
+        wait  1 pin 0              ; synchronizers read 0 after reset: wait for idle high
+        wait  1 pin 1
+.wrap_target
+        set   y, 0                 ; bit count
+        snap                       ; both lines high
+        wait  1 event change       ; first pulse (timer stopped: no timeout)
+bit:    tmr   stop
+        in    pins, 1              ; DATA0's level = the bit
+        add   y, 1
+        wait  1 pin 0              ; end of the pulse
+        wait  1 pin 1
+        snap
+        tmr   reload0              ; frame-end timeout
+        wait  1 event change       ; the next pulse, or FLAG = 1 on timeout
+        jmpf  flag, done
+        jmp   bit
+done:   push                       ; the last n mod 16 bits
+        mov   isr, y
+        push                       ; n
+        irq   set 0
+.wrap

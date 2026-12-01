@@ -16,6 +16,7 @@ import nec_ref  # noqa: E402
 import test_codec as U  # noqa: E402
 import test_e2e as E  # noqa: E402
 import test_nec as N  # noqa: E402
+import test_wiegand as WG  # noqa: E402
 import test_ws2812 as WS  # noqa: E402
 from helpers import firmware, go, install, owner, setup  # noqa: E402
 from pexsim import Chip  # noqa: E402
@@ -158,7 +159,18 @@ def ws2812():
         "0 = short high", [("G14 DATA", wave)], s - 20, s + 50 * 16, unit="us", scale=1 / 40)
 
 
+def wiegand():
+    # one cycle per tick here; on the chip a tick is 10 us (CLKDIV_INT = fclk * 10e-6)
+    bits = WG.h10301(0x7B, 0x3039)
+    pads, _ = WG.run_tx([bits], 26 * 104 + 800)
+    s = pads.index((1, 1))
+    svg("wiegand.svg", "Wiegand (wiegand_tx): H10301 card, facility 123, first 8 bits "
+        f"{''.join(map(str, bits[:8]))}; a low pulse on DATA0 = 0, on DATA1 = 1",
+        [("G17 DATA0", [p[0] for p in pads]), ("G18 DATA1", [p[1] for p in pads])],
+        s, s + 8 * 104 + 20, unit="ms", scale=0.01)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for f in (uart, spi, i2c, usb, nec, ws2812):
+    for f in (uart, spi, i2c, usb, nec, ws2812, wiegand):
         f()
