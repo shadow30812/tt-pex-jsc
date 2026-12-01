@@ -186,6 +186,8 @@ program's clkdiv.
 | `i2c_write.pex` | SDA = G0, SCL = G1, both open-drain. START, address, any number of data bytes, STOP; clock stretching via `wait 1 pin 1`; ACK check via `jmpf pin`; arbitration (SDA read back after every bit). A NACK raises IRQ 0, lost arbitration IRQ 1. TX words = byte << 8 \| last << 7. |
 
 | `logic_analyzer.pex` | Watches the IN window (8 pins from `in_base`); CLKDIV 1. Each change gives two RX words: TSTAMP, then the levels in [7:0]; the first record is the starting levels. TSTAMP is 4 cycles after the pad change. 5 words. |
+| `ps2_rx.pex` | PS/2 receiver (keyboard or mouse to host): CLK = G8, DATA = G9 (`in_base`). CLKDIV 1: the program waits for CLK edges, so any tick rate works. Each RX word holds one 11-bit frame in [15:5]: byte = (word >> 6) & 0xFF, start bit 5, parity bit 14 (odd), stop bit 15; the host checks them. 4 words. |
+| `ps2_rx_resync.pex` | `ps2_rx` plus a clock timeout: a CLK phase longer than TMR_RELOAD0 · (TMR_PRESCALE + 1) cycles (1 ms at 37 MHz in `.config`) drops the partial frame and raises IRQ 0; no timeout between frames. Same RX words. 17 words. |
 | `jtag.pex` | JTAG controller: TMS = G13, TDI = G14, TCK = G15 (side-set), TDO = G8. One TCK per (TMS, TDI) pair, TDO read back every TCK; TCK = fclk / (14 · CLKDIV). TX word = 8 pairs, pair k in bits [2k+1:2k]; RX word = their 8 TDO bits in [15:8]. TAP states, IR lengths and chains are host software: `host/pex_jtag.py`. 3 words. |
 
 `tests/test_e2e.py` runs the first four on the model: UART TX decoded from the pin waveform at the
@@ -195,7 +197,7 @@ loopback, and I2C against a bus-level target model, with ACK, NACK and clock str
 ## In the browser
 
 `playground/` runs `pexsim` and `pexasm` unchanged under Pyodide (they need only the standard
-library). `playground/driver.py` holds six scenarios (five protocols and the logic analyzer), each the pin setup and bus model of a
+library). `playground/driver.py` holds seven scenarios (six protocols and the logic analyzer), each the pin setup and bus model of a
 test here; `sh playground/build.sh` copies this directory's packages and firmware into
 `playground/_site`, and the `pages` workflow publishes it at
 https://shadow30812.github.io/tt-pex-jsc/playground/ (the 3D layout viewer stays at the root).

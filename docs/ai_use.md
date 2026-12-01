@@ -9,7 +9,8 @@ who did what, the method that kept the assistant's output checkable, and where i
 |---|---|---|
 | Goal, scope, plan | Owned the plan (architecture choice, tiers, verification levels, the case-study rule); chose between alternatives at every decision point | Drafted options with costs; explained theory |
 | Specification (`docs/`) | Approved every ISA decision (D1-D15) and spec answer before code relied on it | Drafted the ISA, register map and the 39 spec questions |
-| RTL, model, assembler, firmware, tests, formal, CI | Reviewed, ran, asked for changes | Wrote nearly all of the code |
+| RTL, model, assembler, firmware, tests, formal, CI | Reviewed, ran, asked for changes and corrected some parts| Wrote most of the code |
+| PS/2 receiver (`ps2_rx.pex`) | Wrote the firmware, from the PS/2 frame format and the ISA, then ran and committed it | Wrote the keyboard model it was checked against beforehand (`ps2_ref.py`), then the tests, the timeout variant and the playground scenario |
 | Hardening | Chose the SRAM IMEM, the codec in one engine, which layout to submit | Ran and diagnosed the LibreLane campaigns on GitHub Actions; read the logs |
 | Verification verdicts | Final say when the RTL, model and spec disagreed | Proposed the verdict with evidence from the spec |
 

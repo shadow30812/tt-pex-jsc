@@ -26,7 +26,7 @@ keys, none of them derived from the RTL:
 | Level | What | Where | Result |
 |---|---|---|---|
 | L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block against Python references, random stimulus | `test/unit` | 7/7 groups |
-| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 448 tests |
+| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 471 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
 | L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with 50 ns spikes on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 28/28 chip tests (FF build; CI runs every build) |
 | C coverage, mutation | Verilator coverage; 40 source mutants | `test/coverage`, `test/mutation` | 78.9 % lines/branches; 28/37 mutants killed, 28/29 that can fail (section below) |

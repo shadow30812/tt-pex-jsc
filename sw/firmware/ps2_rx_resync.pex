@@ -1,0 +1,34 @@
+; PS/2 receiver with a clock timeout: ps2_rx.pex plus resynchronisation. If CLK stops for
+; longer than the timeout in the middle of a frame (device unplugged, glitch, a bit missed),
+; the partial frame is dropped, IRQ flag 0 is raised, and the next frame is received normally.
+;
+; Register setup (engine e):
+;   PINCTRL0.in_base = DATA    (the .config below uses CLK = G8 = ui_in[3], DATA = G9 = ui_in[4])
+;   CLKDIV 1 (the program waits for edges, the timer counts cycles).
+;   Timeout = TMR_RELOAD0 * (TMR_PRESCALE + 1) cycles for each half period of CLK: the .config
+;   below gives 1 ms at 37 MHz (RELOAD0 1000, PRESCALE 36). It must be longer than the longest
+;   CLK phase (50 us) and is not used between frames, so the line may idle for any time.
+;   RX word: as ps2_rx.pex (byte = (word >> 6) & 0xFF; start bit 5, parity bit 14, stop bit 15).
+;   IRQ flag 0 = a partial frame was dropped (the host clears it).
+.program ps2_rx_resync
+.config in_base=9 in_shift=right autopush=1 push_thresh=11
+.config tmr_reload0=1000 tmr_prescale=36
+        wait  1 gpio 8               ; synchronizers read 0 after reset: wait for CLK idle high
+.wrap_target
+start:  mov   isr, null              ; isr_cnt = 0: drop the bits of a cut-off frame
+        set   x, 9                   ; 10 more bits after the start bit
+        wait  0 gpio 8               ; start bit: no timeout while the line idles
+        in    pins, 1
+bit:    tmr   reload0                ; CLK must rise within the timeout ...
+        wait  1 gpio 8               ; ... else this WAIT retires with FLAG = 1
+        jmpf  flag, lost
+        tmr   reload0                ; and fall again within the timeout
+        wait  0 gpio 8
+        jmpf  flag, lost
+        in    pins, 1                ; the 11th bit autopushes the frame
+        jmp   x--, bit
+        tmr   stop                   ; between frames: no timeout
+        wait  1 gpio 8               ; end of the stop bit
+.wrap
+lost:   irq   set 0                  ; frame dropped
+        jmp   start
