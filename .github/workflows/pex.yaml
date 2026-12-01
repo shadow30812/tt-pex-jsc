@@ -46,7 +46,7 @@ jobs:
       - name: SRAM IMEM, chip tests (IHP macro behavioural model)
         run: |
           cd test && make SRAM=yes
-          ! grep -q failure results.xml
+          ! grep -q "<failure\|<error" results.xml
 
       - name: SRAM IMEM, random lockstep (2 fresh seeds + regressions)
         run: cd test/lockstep && PEX_SRAM=1 SEEDS=2 CYCLES=6000 python -m pytest -q
@@ -54,7 +54,7 @@ jobs:
       - name: Line codec build, chip tests (incl. USB low speed TX + RX)
         run: |
           cd test && make CODEC=yes
-          ! grep -q failure results.xml
+          ! grep -q "<failure\|<error" results.xml
 
       - name: Line codec build, random lockstep (2 fresh seeds, codec programs and links)
         run: cd test/lockstep && PEX_CODEC=1 SEEDS=2 CYCLES=20000 python -m pytest -q -k random
@@ -62,7 +62,7 @@ jobs:
       - name: Codec in engine 1 only, no CRC in engine 1 (PEX_CODEC1, SRAM), chip tests
         run: |
           cd test && make SRAM=yes CODEC1=yes
-          ! grep -q failure results.xml
+          ! grep -q "<failure\|<error" results.xml
 
       - name: Codec in engine 1 only (PEX_CODEC1, SRAM), random lockstep (2 fresh seeds)
         run: cd test/lockstep && PEX_CODEC1=1 PEX_SRAM=1 SEEDS=2 CYCLES=20000 python -m pytest -q -k random
