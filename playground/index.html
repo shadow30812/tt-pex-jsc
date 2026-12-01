@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEX Playground</title>
+<style>
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1f; --muted: #5f6368; --line: #d9d9d4;
+  --accent: #1f5fa8; --wave: #1f5fa8; --ok: #1e7b3a; --bad: #b3261e; --code: #f1f1ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171a; --panel: #1e2125; --ink: #e8e8e6; --muted: #a0a4a8; --line: #33373c;
+    --accent: #7fb0ff; --wave: #7fb0ff; --ok: #6fcf8a; --bad: #ff8a80; --code: #24282d;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171a; --panel: #1e2125; --ink: #e8e8e6; --muted: #a0a4a8; --line: #33373c;
+  --accent: #7fb0ff; --wave: #7fb0ff; --ok: #6fcf8a; --bad: #ff8a80; --code: #24282d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 22px; margin: 4px 0 2px; }
+.sub { color: var(--muted); margin: 0 0 14px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+label { font-size: 13px; color: var(--muted); display: block; margin: 6px 0 3px; }
+select, input, button, textarea { font: inherit; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+.row > div { flex: 1 1 140px; min-width: 0; }
+select, input { width: 100%; }
+textarea { width: 100%; height: 380px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  background: var(--code); resize: vertical; white-space: pre; overflow: auto; tab-size: 8; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+#status { font-size: 13px; color: var(--muted); min-height: 20px; }
+#result .ok { color: var(--ok); font-weight: 600; }
+#result .bad { color: var(--bad); font-weight: 600; }
+pre { background: var(--code); padding: 8px; border-radius: 6px; overflow-x: auto;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; margin: 6px 0; }
+#wave { width: 100%; overflow-x: auto; }
+#wave svg { display: block; }
+.zoom { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.zoom input[type=range] { flex: 1; }
+table { border-collapse: collapse; font: 12px ui-monospace, Menlo, Consolas, monospace; width: 100%; }
+td { padding: 1px 6px; border-bottom: 1px solid var(--line); white-space: pre; }
+.scroll { max-height: 260px; overflow: auto; }
+a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>PEX Playground</h1>
+  <p class="sub">The golden model (<code>pexsim</code>) and assembler (<code>pexasm</code>) of the
+    <a href="https://github.com/shadow30812/tt-pex-jsc">PEX protocol-emulator chip</a>, running in
+    your browser with Pyodide. Pick a protocol, edit its firmware, press Run: the pins below are
+    what the chip would drive, cycle by cycle at 40 MHz.</p>
+  <div class="grid">
+    <section class="panel">
+      <div class="row">
+        <div><label for="scn">Protocol</label><select id="scn"></select></div>
+        <div><label for="data">Bytes to send</label><input id="data"></div>
+        <div style="flex:0 1 110px"><label for="cyc">Cycles</label><input id="cyc" type="number" min="50" max="200000"></div>
+      </div>
+      <p class="note" id="note"></p>
+      <label for="src">Firmware (.pex)</label>
+      <textarea id="src" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="primary" id="run" disabled>Run</button>
+        <button id="reset" disabled>Reset firmware</button>
+        <span id="status">Loading Python...</span>
+      </div>
+    </section>
+    <section class="panel">
+      <div id="result"><p class="note">Results appear here.</p></div>
+    </section>
+  </div>
+  <section class="panel" style="margin-top:14px">
+    <div class="zoom"><span>Zoom</span><input id="zoom" type="range" min="1" max="40" value="1"><span id="span"></span></div>
+    <div id="wave"></div>
+  </section>
+  <p class="note">Try: in <code>uart_tx</code> change <code>set x, 7</code> to <code>set x, 6</code>
+    (seven data bits) and watch the decoder fail; shorten the start bit from <code>[3]</code> to
+    <code>[2]</code> and see that a mid-bit sampler still copes; or misspell an instruction.
+    Ctrl+Enter runs.
+    Source: <a href="https://github.com/shadow30812/tt-pex-jsc/tree/main/sw">sw/</a>,
+    ISA: <a href="https://github.com/shadow30812/tt-pex-jsc/blob/main/docs/isa.md">docs/isa.md</a>.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+<script>
+let py, scenarios = [], last = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+
+async function boot() {
+  py = await loadPyodide();
+  $("status").textContent = "Loading the model...";
+  const files = await (await fetch("py/files.json")).json();
+  for (const f of files) {
+    const dir = "/home/pyodide/py/" + f.split("/").slice(0, -1).join("/");
+    py.FS.mkdirTree(dir);
+    py.FS.writeFile("/home/pyodide/py/" + f, await (await fetch("py/" + f)).text());
+  }
+  py.FS.writeFile("/home/pyodide/driver.py", await (await fetch("driver.py")).text());
+  py.runPython("import sys; sys.path[:0] = ['/home/pyodide', '/home/pyodide/py']; import driver");
+  scenarios = JSON.parse(py.runPython("driver.scenario_list()"));
+  for (const s of scenarios) $("scn").add(new Option(s.title + "  (" + s.id + ")", s.id));
+  pick();
+  $("run").disabled = $("reset").disabled = false;
+  $("status").textContent = "Ready.";
+  run();
+}
+
+function pick() {
+  const s = scenarios.find(s => s.id === $("scn").value);
+  $("src").value = s.source; $("data").value = s.data; $("cyc").value = s.cycles;
+  $("note").textContent = s.note;
+}
+
+function run() {
+  $("status").textContent = "Running...";
+  setTimeout(() => {
+    const t0 = performance.now();
+    const f = py.globals.get("driver").run;
+    const r = JSON.parse(f($("scn").value, $("src").value, $("data").value, +$("cyc").value));
+    f.destroy();
+    $("status").textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(2)} s.`;
+    show(r);
+  }, 20);
+}
+
+function show(r) {
+  let h = "";
+  if (!r.ok) {
+    h += `<p class="bad">Did not assemble or run</p><pre>${esc(r.errors.join("\n"))}</pre>`;
+    $("result").innerHTML = h; $("wave").innerHTML = ""; last = null; return;
+  }
+  h += `<p class="${r.match ? "ok" : "bad"}">${r.match ? "Pins match the bytes sent" : "Pins do NOT match the bytes sent"}</p>`;
+  h += `<pre>sent:    ${esc(r.sent)}\n${esc(r.decoded)}</pre>`;
+  h += `<p class="note">${r.retired} instructions retired in ${r.cycles} cycles. Engine 0 at the end: ` +
+       Object.entries(r.state).map(([k, v]) => `${k}=${v}`).join(", ") + `</p>`;
+  if (r.warnings.length) h += `<pre>${esc(r.warnings.join("\n"))}</pre>`;
+  h += `<label>Program (${r.listing.length} of 64 words)</label><div class="scroll"><table>` +
+       r.listing.map(l => `<tr><td>${l.addr}</td><td>${l.word}</td><td>${esc(l.src)}</td></tr>`).join("") +
+       `</table></div>`;
+  h += `<label>Config from .config / .side_set</label><pre>${esc(Object.entries(r.config).map(([k, v]) => k + " = " + v).join("\n"))}</pre>`;
+  if (r.timing) h += `<label>Timing report</label><pre>${esc(r.timing)}</pre>`;
+  $("result").innerHTML = h;
+  last = r; draw();
+}
+
+function draw() {
+  if (!last) return;
+  const css = getComputedStyle(document.documentElement);
+  const wv = css.getPropertyValue("--wave"), mu = css.getPropertyValue("--muted"), ln = css.getPropertyValue("--line");
+  const names = Object.keys(last.traces), N = last.cycles;
+  const box = $("wave").clientWidth || 900, left = 90, rowh = 44, top = 8;
+  const W = Math.max(box, Math.round((box - left) * +$("zoom").value) + left);
+  const k = (W - left - 10) / N, H = top + rowh * names.length + 26;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="ui-monospace,monospace" font-size="12">`;
+  names.forEach((n, r) => {
+    const y0 = top + r * rowh, hi = y0 + 8, lo = y0 + 32;
+    s += `<text x="6" y="${y0 + 24}" fill="${mu}">${esc(n)}</text>`;
+    const tr = last.traces[n]; let pts = [];
+    tr.forEach(([t, v], i) => {
+      const x = (left + t * k).toFixed(1), y = v ? hi : lo;
+      if (i) pts.push(`${x},${tr[i - 1][1] ? hi : lo}`);
+      pts.push(`${x},${y}`);
+    });
+    if (tr.length) pts.push(`${(left + N * k).toFixed(1)},${tr[tr.length - 1][1] ? hi : lo}`);
+    s += `<polyline points="${pts.join(" ")}" fill="none" stroke="${wv}" stroke-width="1.5"/>`;
+  });
+  const ya = top + rowh * names.length + 4;
+  s += `<line x1="${left}" y1="${ya}" x2="${W - 10}" y2="${ya}" stroke="${ln}"/>`;
+  const step = [1, 2, 5].flatMap(m => [1, 10, 100, 1000, 10000, 100000].map(e => m * e)).sort((a, b) => a - b)
+    .find(v => v * k >= 70) || 100000;
+  for (let t = 0; t <= N; t += step) {
+    const x = left + t * k;
+    s += `<line x1="${x}" y1="${ya}" x2="${x}" y2="${ya + 4}" stroke="${mu}"/><text x="${x}" y="${ya + 17}" fill="${mu}" text-anchor="middle">${t}</text>`;
+  }
+  s += `<text x="6" y="${ya + 17}" fill="${mu}">cycles</text></svg>`;
+  $("wave").innerHTML = s;
+  $("span").textContent = `${N} cycles = ${(N / 40).toFixed(1)} us at 40 MHz`;
+}
+
+$("scn").onchange = () => { pick(); run(); };
+$("reset").onclick = pick;
+$("run").onclick = run;
+$("zoom").oninput = draw;
+window.addEventListener("resize", draw);
+$("src").addEventListener("keydown", e => {
+  if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "\t"); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") run();
+});
+boot().catch(e => { $("status").textContent = "Failed to load: " + e; });
+</script>
+</body>
+</html>

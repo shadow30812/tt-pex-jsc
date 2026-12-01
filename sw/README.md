@@ -188,6 +188,15 @@ program's clkdiv.
 right baud (including a fractional divider), TX into RX through `CTRL.loopback`, SPI through
 loopback, and I2C against a bus-level target model, with ACK, NACK and clock stretching.
 
+## In the browser
+
+`playground/` runs `pexsim` and `pexasm` unchanged under Pyodide (they need only the standard
+library). `playground/driver.py` holds five scenarios, each the pin setup and bus model of a
+test here; `sh playground/build.sh` copies this directory's packages and firmware into
+`playground/_site`, and the `pages` workflow publishes it at
+https://shadow30812.github.io/tt-pex-jsc/playground/ (the 3D layout viewer stays at the root).
+Local check without a browser: `cd playground && python3 driver.py`.
+
 ## Adding a protocol program
 
 1. Write `firmware/<name>.pex`. In the header, give the pins it expects, the PIN_OWNER, PIN_OD

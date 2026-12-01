@@ -112,6 +112,11 @@ for each ACK (the low SDA at the ninth SCL pulse of each byte). START is SDA fal
 is high; STOP is SDA rising while SCL is high. The controller reads SDA back after every bit, so two
 PEX controllers on one bus settle who goes first by I2C arbitration (`test_pairs.i2c_arbitration`).
 
+**Bridges without the host.** `SHIFTCTRL.chain_out` sends one engine's received words straight
+to the next engine's TX FIFO. With it, the unchanged `uart_rx` and `spi_ctrl_m0` programs form a
+UART-to-SPI bridge: bytes from G8 leave on G14/G15 with no host access at all
+(`test_pairs.bridge_uart_spi`, 32 bytes, 0 host frames).
+
 ![I2C waveform](figures/i2c_write.svg)
 
 **USB low speed.** The firmware only feeds bytes; the codec does NRZI, bit stuffing and the

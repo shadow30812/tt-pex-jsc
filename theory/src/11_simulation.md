@@ -1,5 +1,5 @@
 # Simulators and cocotb
-<!-- summary: How an HDL simulator works (events, delta cycles, 4-state logic and X), event-driven versus compiled simulators (Icarus and Verilator), waveforms, and cocotb: writing testbenches in Python with coroutines, triggers and bus models, on RTL and on the gate-level netlist. -->
+<!-- summary: How an HDL simulator works (events, delta cycles, 4-state logic and X), event-driven versus compiled simulators (Icarus and Verilator), waveforms, and cocotb: writing testbenches in Python with coroutines, triggers and bus models, on RTL and on the gate-level netlist; and the golden model running in a browser (Pyodide, the PEX playground). -->
 
 Chapter 10 described what a testbench does. This chapter is about the machinery that runs it:
 the simulator, and **cocotb**, the Python framework PEX's testbenches are written in.
@@ -172,6 +172,28 @@ delay) and `SIM`. Because `tb.v` only touches the top-level ports, nothing in th
 Tests that read internal signals (like lockstep) cannot run at gate level, since synthesis
 renames or removes internal signals.
 
+## A model in the browser
+
+A *golden model* (chapter 10) is usually a program on the engineer's own machine. PEX's model,
+`pexsim`, and assembler, `pexasm`, are plain Python with no packages beyond the standard
+library, so they also run in a web browser through **Pyodide**: the CPython interpreter
+compiled to **WebAssembly**, a portable instruction format every modern browser can execute
+at close to native speed. The page downloads the interpreter once (a few megabytes), then the
+model's source files, and calls them like any Python module. Nothing runs on a server: the
+page is static files, which is why GitHub Pages can host it.
+
+The PEX playground (`playground/`, served at the repository's GitHub Pages address under
+`/playground/`) does what the tests do. It assembles the firmware text from an editor box,
+sets up the pins and a bus model taken from a test in `sw/tests` (a UART decoder, an I2C
+target that ACKs, MOSI looped back to MISO, a WS2812 pulse decoder), steps the chip cycle by
+cycle and draws every pad as a waveform. An edit to the firmware shows up on the pins: change
+the bit count of the UART loop and the decoder reports wrong bytes. A thousand cycles take
+under a tenth of a second, fast enough to experiment by trial.
+
+What it is not: the RTL. The playground runs the model, which agrees with the RTL every cycle
+in the lockstep regressions (chapter 10), so its waveforms are what the chip would do, but it
+cannot show a bug the model shares with the hardware.
+
 ## Summary
 
 - A simulator advances an event queue; delta cycles and non-blocking assignment make
@@ -181,5 +203,7 @@ renames or removes internal signals.
   each other.
 - cocotb writes testbenches as Python coroutines that await simulator triggers, with BFMs for
   common protocols; the same test runs on RTL and on the gate-level netlist.
+- A pure-Python model runs unchanged in a browser through Pyodide (Python on WebAssembly):
+  the PEX playground assembles firmware and draws the pins with no server.
 
 Next: [Coverage and mutation testing](12_coverage.md).

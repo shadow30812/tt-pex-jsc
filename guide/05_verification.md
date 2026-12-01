@@ -238,6 +238,7 @@ keep counting, STATUS, engine PCs) on the same SPI bridge:
 | `spi_ctrl_periph` | SPI peripheral (G8 MOSI, G9 SCK, G10 CS, G13 MISO) | SPI controller at f/20 (G14 SCK, G15 MOSI, G11 MISO, G16 CS) clocking engine 0 |
 | `i2c_ctrl_target` | I2C write (G0 SDA, G1 SCL) | I2C target moved to G6 SDA, G7 SCL, on the same open-drain bus |
 | `i2c_arbitration` | I2C write (G0 SDA, G1 SCL) | I2C write moved to G6 SDA, G7 SCL, racing for the same bus and target |
+| `bridge_uart_spi` | UART RX on G8, 250 kbaud, `chain_out` set | SPI controller (G14 SCK, G15 MOSI, G9 MISO, G16 CS), autopush off |
 
 `spi_ctrl_periph` and `i2c_ctrl_target` are plan 14.7's controller-versus-target tests: both ends of the bus are PEX
 firmware, and the bench is only wires (one cycle each way; for I2C each line is the AND of
@@ -266,6 +267,16 @@ byte. The model tests (`sw/tests/test_e2e.py`) also start the second controller 
 late. Not covered: a controller that starts while another transfer is already running
 (`i2c_write` does not watch for a START it did not make), so the host retries after the
 other transfer's STOP.
+
+**Bridge with the host idle** (`test_pairs.bridge_uart_spi`): a UART-to-SPI bridge from the
+two unchanged programs `uart_rx` and `spi_ctrl_m0`, by configuration only. Engine 0's
+`SHIFTCTRL.chain_out` sends each received byte to engine 1's TX FIFO instead of its own RX
+FIFO; engine 1's autopush is off, so the MISO bits it shifts in are dropped instead of filling
+an RX FIFO nobody reads (which would stall it). The host sets CS_N low once, then makes no SPI
+frame at all (a coroutine counts falling edges of the host's `cs_n`: 0) while 32 random bytes
+cross; a mode 0 receiver on G14/G15 gets all 32 in order. The bench drives the UART line high
+before engine 0 starts: a low idle line read as a start bit garbled the first 7 bytes until the
+receiver fell back into frame.
 
 A pass means more than "each protocol works": the engines share the pin block, the
 register file and the host bridge, and none of them disturbs the other's bit timing.

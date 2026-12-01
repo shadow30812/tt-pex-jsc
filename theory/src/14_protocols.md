@@ -1,5 +1,5 @@
 # Serial protocols
-<!-- summary: Every pin-level protocol PEX speaks, from first principles: synchronous and asynchronous links, push-pull and open drain, UART, SPI (modes, controller and peripheral, PEX's own host link), I2C (START/STOP, ACK, clock stretching, arbitration), NEC infrared with its carrier, WS2812 LEDs, Wiegand, the DHT22 one-wire sensor, the TM1637 display bus, the HD44780 parallel LCD bus and SDI-12 (half duplex, negative logic, break), each with the PEX firmware and its waveform. -->
+<!-- summary: Every pin-level protocol PEX speaks, from first principles: synchronous and asynchronous links, push-pull and open drain, UART, SPI (modes, controller and peripheral, PEX's own host link), I2C (START/STOP, ACK, clock stretching, arbitration), NEC infrared with its carrier, WS2812 LEDs, Wiegand, the DHT22 one-wire sensor, the TM1637 display bus, the HD44780 parallel LCD bus SDI-12 (half duplex, negative logic, break) and bridges between protocols, each with the PEX firmware and its waveform. -->
 
 A **protocol** is an agreement about what voltages on which wires mean, and when. This chapter
 covers every pin-level protocol PEX implements, in the order a beginner should meet them.
@@ -360,6 +360,28 @@ loggers. It packs several new ideas into one wire:
 > IRQ 5. The tests run it against a sensor model written from the specification, including two
 > sensors on one line, a missing sensor and a sensor 2 % off in bit rate.
 
+## Bridges: one protocol in, another out
+
+A *bridge* (or protocol converter) takes data off one bus and puts it on another, for example a
+UART-to-SPI bridge that lets a PC's serial port talk to an SPI flash chip. The data path is just
+a queue between a receiver and a transmitter, but two things decide whether it works:
+
+- **Who moves the bytes.** If a CPU must read every received byte and write it to the
+  transmitter, the bridge is only as fast and as steady as that CPU's attention. A hardware path
+  from receiver to transmitter takes the CPU out of the loop.
+- **Rate matching.** The two sides run at different speeds. A queue (FIFO) absorbs bursts, and
+  the slower side sets the long-run rate. When the output side is slower, the queue fills and
+  the input side must stall or drop data; when it is faster, the transmitter waits for data.
+
+> **In PEX** `SHIFTCTRL.chain_out` sends an engine's pushed words to the next engine's TX FIFO
+> instead of its own RX FIFO. With it set on engine 0, the unchanged `uart_rx` and
+> `spi_ctrl_m0` programs form a UART-to-SPI bridge: each byte received on G8 is shifted out on
+> G14/G15 with no host access at all. Engine 1's autopush is turned off so the bits it reads on
+> MISO are dropped instead of filling an RX FIFO nobody empties (a full FIFO would stall it).
+> At 250 kbaud in (25 kbyte/s) and 2.5 Mbit/s out the SPI side is ten times faster, so the queue never fills.
+> The chip test `test_pairs.bridge_uart_spi` sends 32 random bytes and counts the host's SPI
+> frames during the transfer: zero.
+
 ## Choosing pins and checking margins
 
 Every protocol above reaches the pad through PEX's fixed latencies: an output written by an
@@ -382,5 +404,8 @@ ticks per instruction so bit times can be checked on paper (chapter 9).
 | TM1637 | CLK, DIO | Synchronous, ~100 kHz | Open drain | LSB first, ACK per byte | `tm1637` |
 | HD44780 | D4-D7, RS, E | Parallel, latched on E falling | Push-pull | Two nibbles per byte | `hd44780` |
 | SDI-12 | 1, half duplex | 1200 baud 7E1, break to wake | Negative logic, released to answer | ASCII, even parity | `sdi12` |
+
+A bridge chains a receiver into a transmitter through a FIFO; in PEX, `chain_out` does this
+without the host (`uart_rx` into `spi_ctrl_m0`).
 
 Next: [Line coding, CRC and USB](15_usb_crc.md).

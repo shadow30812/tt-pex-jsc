@@ -14,6 +14,7 @@ pass also shows that the engines don't disturb each other's timing.
              on the same chip, one open-drain bus (the bench ANDs the two pin pairs)
   i2c_arbitration  two I2C controllers (engine 0 G0/G1, engine 1 G6/G7) race on one bus:
              the one sending a 1 against a 0 loses, lets go and raises IRQ 1
+  bridge_uart_spi  UART RX (engine 0) chained straight into SPI (engine 1), host idle
 
 spi_ctrl_periph and i2c_ctrl_target are the controller-versus-target tests of plan 14.7: both ends of the bus are
 PEX firmware, so neither side's timing is borrowed from a bus model.
@@ -391,3 +392,55 @@ async def i2c_arbitration(dut):
     assert await race([TARGET << 1, 0x01, 0x5A], [TARGET << 1, 0x01, 0x3C]) == bytes([0x01, 0x3C])
     assert await race([(TARGET + 1) << 1, 0x11, 0x22], [TARGET << 1, 0x33]) == bytes([0x33])
     b.cancel()
+
+
+@cocotb.test()
+async def bridge_uart_spi(dut):
+    """A protocol bridge with the host idle: bytes arriving on UART RX (engine 0, G8) leave on
+    SPI (engine 1, SCK G14, MOSI G15) without passing through the host. Both programs are the
+    unchanged sw/firmware/uart_rx and spi_ctrl_m0; the only difference from the other tests is
+    configuration: engine 0's SHIFTCTRL.chain_out makes its autopush go to engine 1's TX FIFO
+    instead of its own RX FIFO, and engine 1's autopush is off (nobody reads what MISO
+    returns). The host sets CS_N low once and then makes no SPI access at all while 32 random
+    bytes cross the bridge; a mode 0 receiver on the pins checks every byte, MSB first."""
+    from cocotb.triggers import FallingEdge, RisingEdge
+    pex = await begin(dut)
+    uart = UartSource(dut.g8, baud=RX_BAUD, bits=8)   # line idles high before engine 0 starts
+    await setup_uart_rx(pex, 0)
+    await pex.configure(0, {"SHIFTCTRL": UART_RX_CFG["SHIFTCTRL"] | 1 << 14})     # chain_out
+    await setup_spi(pex, 1)
+    await pex.configure(1, {"SHIFTCTRL": 0x0288,     # autopush off
+                            "PINCTRL0": (1 << 10) | (MOSI_PIN << 5) | 9})  # MISO from G9, not G8
+    await start_engines(pex, [(SCK_PIN, 3), (MOSI_PIN, 3), (CS_PIN, 1)])
+    await pex.write(R.GPIO_OUT_HI, 0)                 # CS_N low, once
+    dut.g9.value = 0
+
+    got, host_frames = [], 0
+
+    async def spi_rx():
+        bits = []
+        while True:
+            await RisingEdge(dut.g14)
+            if int(dut.g16.value) == 0:
+                bits.append(int(dut.g15.value))
+                if len(bits) == 8:
+                    got.append(sum(b << (7 - i) for i, b in enumerate(bits)))
+                    bits = []
+
+    async def host_watch():
+        nonlocal host_frames
+        while True:
+            await FallingEdge(dut.cs_n)
+            host_frames += 1
+
+    r = random.Random(7)
+    msg = data(r, 32)
+    rx = cocotb.start_soon(spi_rx())
+    hw = cocotb.start_soon(host_watch())
+    await uart.write(bytes(msg))
+    await ClockCycles(dut.clk, len(msg) * 10 * (40_000_000 // RX_BAUD) + 20_000)
+    rx.cancel()
+    hw.cancel()
+    dut._log.info(f"bridge: UART in {msg.hex()}, SPI out {bytes(got).hex()}, host frames {host_frames}")
+    assert bytes(got) == msg, "every byte crosses the bridge, in order"
+    assert host_frames == 0, "the host stayed idle"

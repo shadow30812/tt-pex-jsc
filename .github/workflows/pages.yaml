@@ -1,0 +1,79 @@
+name: pages
+# GitHub Pages serves two things: the Tiny Tapeout 3D viewer at the root (what the gds
+# workflow's viewer job deploys) and the PEX playground at /playground/ (pexsim + pexasm in the
+# browser, playground/). Pages holds one deployment, so the viewer job alone would remove the
+# playground: this workflow rebuilds both, on playground or model changes and again after every
+# gds run on main, from the latest successful gds run's layout.
+on:
+  push:
+    branches: [main]
+    paths: ['playground/**', 'sw/pexsim/**', 'sw/pexasm/**', 'sw/firmware/**', '.github/workflows/pages.yaml']
+  workflow_run:
+    workflows: [gds]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}playground/
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build the playground
+        run: |
+          sh playground/build.sh
+          mkdir -p site
+          cp -r playground/_site site/playground
+
+      - name: Viewer files from the latest green gds run on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow gds.yaml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "layout from gds run $RUN"
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n tt_submission -D sub
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n gds_render -D site
+          cp sub/tt_submission/*.gds site/tinytapeout.gds
+          cp sub/tt_submission/*.oas site/tinytapeout.oas
+          PDK=$(jq -r '.PDK' sub/tt_submission/pdk.json)
+          cat > site/index.html << EOF
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Redirecting to 3D Viewer...</title>
+          </head>
+          <body>
+            <p>Opening the 3D viewer. The PEX playground is at <a href="playground/">playground/</a>.</p>
+            <script>
+              location.href = "https://gds-viewer.tinytapeout.com/?pdk=${PDK}&model=" + encodeURIComponent(location.href + '/tinytapeout.oas');
+            </script>
+          </body>
+          </html>
+          EOF
+          ls -la site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}

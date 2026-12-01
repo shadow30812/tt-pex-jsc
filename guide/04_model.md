@@ -60,6 +60,7 @@ be a slow drift in a UART, is a build error with the lines involved.
 | Model in plain Python, stdlib only | C++ model, Verilator-compiled RTL as the model | Readable by anyone, no build, runs anywhere; easy to edit by hand when the ISA changes | ~100× slower than C++ (doesn't matter at test sizes) |
 | Model written blind, from the spec | Same author as the RTL | Independent errors, so disagreements are real signals | Spec holes surface as mismatches that need a decision |
 | Separate hand-written encoder in the model tests | Use pexasm in the opcode tests | Opcode tests don't depend on the assembler being right | Two encoders to keep in step (only if the ISA changes) |
+| Playground: the model in the browser (Pyodide, `playground/`, published by the `pages` workflow at `/playground/`) | A hosted server running the model; a JavaScript port; recorded waveforms only | Stdlib-only Python runs unchanged in WebAssembly, so there is one model, no server and nothing to keep in sync; GitHub Pages hosts static files | First load downloads ~10 MB of Pyodide; Pages holds one site, so the `pages` workflow also rebuilds the gds viewer page after each gds run |
 | Timing checker inside the assembler | Separate lint tool; simulate and measure | Errors appear at build time, with line numbers | Can't follow computed jumps (`out pc`, `mov pc`): an error when `.period` is set |
 
 ---
@@ -75,6 +76,10 @@ cd sw
 
 The second command prints each instruction's ticks and every checked path. Change a delay
 in a copy of `uart_tx.pex` by one and watch the checker reject it.
+
+The browser playground: `sh playground/build.sh && python3 -m http.server -d playground/_site 8000`,
+then open http://localhost:8000 (or `cd playground && python3 driver.py` for a text check of
+all five scenarios).
 
 ## Next
 
