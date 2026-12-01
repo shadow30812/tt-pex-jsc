@@ -93,8 +93,10 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
      lockstep), chip test `test_usb_ls` (TX decoded by the reference USB decoder, RX from a
      reference waveform), codec lockstep comparing 27 codec registers every cycle; in CI.
      Found 1 RTL bug on the way (a blocked `out codec` corrupted the TX buffer) ([10](10_codec.md)).
-   - [ ] Decide whether the codec goes on the chip: +~2,460 generic cells per engine; needs
-     the SRAM build's area. If yes, add `pex_codec.v` to `info.yaml` and define `PEX_CODEC`.
+   - [ ] Decide whether the codec goes on the chip. Tried 2026-12-01 on branches `sram-codec`
+     (density 45) and `sram-codec-d50`: both failed routing (Metal3 overflow, 44 / 24 DRC) at
+     41.7 % utilisation, so it needs a cut elsewhere first (options in
+     [10](10_codec.md#next)). Main stays codec-free.
    - [ ] USB low-speed device firmware (packet layer; the SPI host does enumeration logic,
      the engine NAKs until data is loaded).
    - Not built: 10BASE-T and USB full speed (sampling, host-link throughput, analog; reasons in

@@ -186,6 +186,18 @@ cd sw && python -m pytest -q tests/test_codec.py
 
 1. USB low-speed device firmware: token decode (CRC-5), NAK until loaded, DATA0/1 toggle,
    ACK after a good CRC-16; model test against a reference USB host, then a chip test.
-2. Decide whether `HAS_CODEC = 1` goes on the chip (needs the SRAM build's area; +5,000
-   cells for 2 engines). If yes: add `pex_codec.v` to `info.yaml`, set the define in the top,
-   and run the full hardening.
+2. Decide whether `HAS_CODEC = 1` goes on the chip. **Tried on 2026-12-01 and it does not fit
+   as is.** Branches `sram-codec` and `sram-codec-d50` put the codec in both engines on top of
+   the green SRAM build (macros in the corners, `pex_codec.v` in `info.yaml`, define
+   `PEX_CODEC`). Yosys went from 18,959 to 24,587 cells (+30 %) and utilisation to 41.7 %:
+
+   | Branch | Density | gds run | Result |
+   |---|---|---|---|
+   | `sram-codec` | 45 | 46534493592 | Failed: global-routing Metal3 overflow 11,452, 44 DRC after detailed routing (timing met) |
+   | `sram-codec-d50` | 50 | 46534501119 | Failed: 24 routing DRC |
+
+   Same cause as the SRAM runs 2-4 (guide 08): Metal3 is the only horizontal layer, and the
+   extra cells overflow it. To get the codec on the chip something else must shrink, for
+   example the codec in one engine only (about half the cells), no CRC unit in the engine
+   that has the codec, or a smaller TX/RX FIFO. Each is a feature trade-off for the owner to
+   decide, then one gds run per variant. The hardened build stays without the codec.
