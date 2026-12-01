@@ -184,14 +184,16 @@ program's clkdiv.
 | `i2c_target.pex` | I2C target: SDA = G0, SCL = G1, open drain. First TX word = own 7-bit address. Writes go to RX ([7:0]), reads come from TX (byte << 8); repeated START; holds SCL low while a FIFO is full/empty. CLKDIV 1; SCL phases >= 8 cycles. 61 words. |
 | `i2c_write.pex` | SDA = G0, SCL = G1, both open-drain. START, address, any number of data bytes, STOP; clock stretching via `wait 1 pin 1`; ACK check via `jmpf pin`; arbitration (SDA read back after every bit). A NACK raises IRQ 0, lost arbitration IRQ 1. TX words = byte << 8 \| last << 7. |
 
-`tests/test_e2e.py` runs all four on the model: UART TX decoded from the pin waveform at the
+| `logic_analyzer.pex` | Watches the IN window (8 pins from `in_base`); CLKDIV 1. Each change gives two RX words: TSTAMP, then the levels in [7:0]; the first record is the starting levels. TSTAMP is 4 cycles after the pad change. 5 words. |
+
+`tests/test_e2e.py` runs the first four on the model: UART TX decoded from the pin waveform at the
 right baud (including a fractional divider), TX into RX through `CTRL.loopback`, SPI through
 loopback, and I2C against a bus-level target model, with ACK, NACK and clock stretching.
 
 ## In the browser
 
 `playground/` runs `pexsim` and `pexasm` unchanged under Pyodide (they need only the standard
-library). `playground/driver.py` holds five scenarios, each the pin setup and bus model of a
+library). `playground/driver.py` holds six scenarios (five protocols and the logic analyzer), each the pin setup and bus model of a
 test here; `sh playground/build.sh` copies this directory's packages and firmware into
 `playground/_site`, and the `pages` workflow publishes it at
 https://shadow30812.github.io/tt-pex-jsc/playground/ (the 3D layout viewer stays at the root).

@@ -220,6 +220,29 @@ def run_ws2812(prog, data, cycles):
         gb[:len(data)] == data
 
 
+def run_la(prog, data, cycles):
+    c = Chip()
+    install(c, 0, prog, CLKDIV_INT=1, PINCTRL0=R.pinctrl0(in_base=8))
+    lv, sent, words, waves = 0b111, [], [], {f"G{8 + i}": [] for i in range(3)}
+    for t in range(cycles):
+        k = (t - 40) // 60
+        if t >= 40 and (t - 40) % 60 == 0 and k < len(data):
+            lv = data[k] & 7
+            sent.append(lv)
+        for i in range(3):
+            waves[f"G{8 + i}"].append(lv >> i & 1)
+        c.step(lv << 3 | 0b11000000, 0)               # G11, G12 held high
+        while c.engines[0].rx.q:
+            words.append(c.read_reg(R.eng(0, "RXFIFO")))
+    rec = [(words[i], words[i + 1]) for i in range(0, len(words) - 1, 2)]
+    t0 = rec[0][0] if rec else 0
+    text = "records (cycles after the first, G10..G8): " + ", ".join(
+        f"+{(s - t0) & 0xFFFF}:{v & 7:03b}" for s, v in rec)
+    got = [v & 7 for _, v in rec[1:]]
+    want = [v for i, v in enumerate(sent) if v != ([0b111] + sent)[i]]   # only real changes
+    return c, waves, text, got == want
+
+
 SCENARIOS = {
     "uart_tx": dict(title="UART transmitter", firmware="uart_tx", run=run_uart_tx,
                     data="Hi PEX", cycles=1000,
@@ -236,6 +259,9 @@ SCENARIOS = {
     "ws2812": dict(title="WS2812 LEDs", firmware="ws2812", run=run_ws2812,
                    data="0xFF 0x00 0x80", cycles=1400,
                    note="One LED: G, R, B, MSB first, 8 MHz ticks (CLKDIV 5 at 40 MHz). A 1 is a long high pulse."),
+    "logic_analyzer": dict(title="Logic analyzer", firmware="logic_analyzer", run=run_la,
+                           data="6 4 5 1 3 7 2", cycles=520,
+                           note="The page sets G8..G10 to each value below (bits 2..0 = G10..G8) every 60 cycles; the engine records (TSTAMP, levels) for every change. Watch the time stamps: exactly 60 cycles apart."),
 }
 
 

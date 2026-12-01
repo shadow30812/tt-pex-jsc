@@ -79,7 +79,7 @@ in a copy of `uart_tx.pex` by one and watch the checker reject it.
 
 The browser playground: `sh playground/build.sh && python3 -m http.server -d playground/_site 8000`,
 then open http://localhost:8000 (or `cd playground && python3 driver.py` for a text check of
-all five scenarios).
+all six scenarios).
 
 ## Next
 

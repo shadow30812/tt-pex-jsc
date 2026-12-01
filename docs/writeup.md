@@ -292,6 +292,15 @@ carrier, with repeat codes and the 108 ms frame period, and a receiver tolerant 
 tests and a chip test on every build. The log, the obstacles and where the architecture got in
 the way are in [case_study.md](case_study.md).
 
+The same instruction set also turned the chip into an instrument. `logic_analyzer.pex` is five
+instructions: wait for any of 8 pins to change (the pin-change event), take the new levels as
+the reference (`snap`), push the 16-bit time stamp, push the levels. Every record is 4 cycles
+after the pad change, so differences between records are exact to the cycle, and a change can
+be recorded twice in a race but never lost or wrong; a host that falls behind sees gaps, not
+errors. On the model it records an I2C write made by the other engine on the same chip and
+decodes the bytes from the record (`sw/tests/test_logic_analyzer.py`, chip test
+`test_logic_analyzer`).
+
 ## 8. How AI was used
 
 PEX was built by one person with an AI assistant (Claude Code) over four days, after a

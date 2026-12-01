@@ -185,7 +185,7 @@ page is static files, which is why GitHub Pages can host it.
 The PEX playground (`playground/`, served at the repository's GitHub Pages address under
 `/playground/`) does what the tests do. It assembles the firmware text from an editor box,
 sets up the pins and a bus model taken from a test in `sw/tests` (a UART decoder, an I2C
-target that ACKs, MOSI looped back to MISO, a WS2812 pulse decoder), steps the chip cycle by
+target that ACKs, MOSI looped back to MISO, a WS2812 pulse decoder, pin changes for the logic analyzer), steps the chip cycle by
 cycle and draws every pad as a waveform. An edit to the firmware shows up on the pins: change
 the bit count of the UART loop and the decoder reports wrong bytes. A thousand cycles take
 under a tenth of a second, fast enough to experiment by trial.

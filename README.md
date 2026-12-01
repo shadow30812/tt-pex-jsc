@@ -33,12 +33,12 @@ Commands run from the repository root after the setup in [Running the tests](#ru
 | What is new here | Evidence | Check it yourself |
 |---|---|---|
 | **A protocol nobody planned for, added after the freeze.** NEC infrared, picked at random, written as firmware on the frozen RTL in about 20 minutes, carrier included | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
-| **Twelve protocols as firmware**, each checked against a model written by someone else or from the datasheet, from UART to a USB low-speed device that answers within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test` (27 chip tests) |
+| **Twelve protocols as firmware**, each checked against a model written by someone else or from the datasheet, from UART to a USB low-speed device that answers within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test` (28 chip tests) |
 | **Both ends of a bus on one chip**: SPI controller clocking SPI peripheral, I2C controller writing to I2C target, two I2C controllers racing for one bus (arbitration), and a UART-to-SPI bridge that runs with the host idle (`chain_out`) | `test/test_pairs.py` | `make -C test COCOTB_TEST_MODULES=test_pairs` |
 | **A golden model the RTL author never saw.** The spec in `docs/` was the only channel between two separate AI sessions, so the model could disagree with the hardware; 45.2 M lockstep retirements, 5 RTL bugs and 5 spec gaps found | [docs/verification.md](docs/verification.md), [docs/ai_use.md](docs/ai_use.md) | `cd test/lockstep && python -m pytest -q -k regression` |
 | **Formal**: k-induction proofs of the pads, FIFOs, divider, host bridge and issue timing, plus an ISA retirement checker that compares every instruction's effect with the spec for any program | [guide/07](guide/07_formal.md) | `sh formal/run.sh` |
 | **Tests that are themselves tested**: mutation testing kills 28 of the 29 mutants that can fail; every survivor explained | [test/mutation/results_1.md](test/mutation/results_1.md) | `python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4` (hours) |
-| **Edit the firmware yourself**: the model and assembler run in the browser; five protocols with their bus models, waveform and decoder | [playground](https://shadow30812.github.io/tt-pex-jsc/playground/) (`playground/`) | `sh playground/build.sh && python3 -m http.server -d playground/_site` |
+| **Edit the firmware yourself**: the model and assembler run in the browser; five protocols and the logic analyzer, with their bus models, waveform and decoder | [playground](https://shadow30812.github.io/tt-pex-jsc/playground/) (`playground/`) | `sh playground/build.sh && python3 -m http.server -d playground/_site` |
 | **Green layout** on 8x4 tiles with two SRAM macros: DRC/LVS/antenna 0, +1.43 ns setup slack, gate-level tests 26/26 | [release v1.0-submission](../../releases/tag/v1.0-submission) | the `gds` workflow on any push |
 
 Not done, honestly: no silicon yet; I2C does not detect a bus that is already busy; four
@@ -73,6 +73,11 @@ knows basic digital logic and Verilog. To read on a phone: [theory/pex_theory.pd
   | HD44780 character LCD (4-bit bus, initialisation by instruction, busy times by timing) | `hd44780` | HD44780 controller model from the datasheet (E timing, setup/hold, every busy time) |
   | SDI-12 data recorder (1200 baud 7E1, negative logic, one half-duplex line, break + marking, answer timeout) | `sdi12` | SDI-12 sensor model from the specification (timing windows, parity, standby, two sensors) |
   | Wiegand card reader and controller (DATA0/DATA1 pulses, any length, H10301 26-bit cards) | `wiegand_tx`, `wiegand_rx` | reference reader waveforms (random 20-100 us pulses, 0.2-2 ms spaces) and decoder |
+
+  Beyond the protocols, **a logic analyzer in 5 instructions** (`logic_analyzer`): every change
+  on 8 pins comes back as (time stamp, levels), exact to the cycle, so the chip can watch and
+  decode a bus, including one driven by its other engine (`test_logic_analyzer`; on the model it
+  decodes an I2C write it sniffs on the same chip).
 
 - **Hardened and green**: DRC, LVS and antenna clean, setup slack +1.43 ns at the slow corner
   (27 ns clock), hold +0.109 ns, 33.5 % utilisation, 5.2 mW. The gate-level netlist passes the
@@ -167,7 +172,7 @@ UV_LINK_MODE=copy uv pip install --python pex -r test/requirements-lock.txt
 . ./env.sh                                          # every shell; needs iverilog, verilator, yosys
 make -C test                                        # chip tests, flip-flop IMEM build
 make -C test SRAM=yes CODEC1=yes                    # chip tests, the submitted build
-cd sw && ../pex/bin/python -m pytest -q tests       # golden model, assembler, firmware (443)
+cd sw && ../pex/bin/python -m pytest -q tests       # golden model, assembler, firmware (448)
 cd test/lockstep && python -m pytest -q -k regression   # RTL vs model lockstep
 cd formal && ./run.sh                               # k-induction proofs
 ```

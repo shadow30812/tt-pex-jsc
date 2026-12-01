@@ -1,5 +1,5 @@
 # Serial protocols
-<!-- summary: Every pin-level protocol PEX speaks, from first principles: synchronous and asynchronous links, push-pull and open drain, UART, SPI (modes, controller and peripheral, PEX's own host link), I2C (START/STOP, ACK, clock stretching, arbitration), NEC infrared with its carrier, WS2812 LEDs, Wiegand, the DHT22 one-wire sensor, the TM1637 display bus, the HD44780 parallel LCD bus SDI-12 (half duplex, negative logic, break) and bridges between protocols, each with the PEX firmware and its waveform. -->
+<!-- summary: Every pin-level protocol PEX speaks, from first principles: synchronous and asynchronous links, push-pull and open drain, UART, SPI (modes, controller and peripheral, PEX's own host link), I2C (START/STOP, ACK, clock stretching, arbitration), NEC infrared with its carrier, WS2812 LEDs, Wiegand, the DHT22 one-wire sensor, the TM1637 display bus, the HD44780 parallel LCD bus SDI-12 (half duplex, negative logic, break) bridges between protocols and a logic analyzer, each with the PEX firmware and its waveform. -->
 
 A **protocol** is an agreement about what voltages on which wires mean, and when. This chapter
 covers every pin-level protocol PEX implements, in the order a beginner should meet them.
@@ -382,6 +382,26 @@ a queue between a receiver and a transmitter, but two things decide whether it w
 > The chip test `test_pairs.bridge_uart_spi` sends 32 random bytes and counts the host's SPI
 > frames during the transfer: zero.
 
+## Logic analyzers
+
+A *logic analyzer* records digital signals so a person can look at them later: which pins
+changed, to what, and when. Bench instruments sample every pin at a fixed rate and store
+everything; a cheaper method, *transition timing*, stores only the changes, each with a time
+stamp from a free-running counter. For buses that are idle most of the time this needs far
+less memory, and the time resolution is one counter tick however long the capture. Its limit
+is the rate of changes: when they come faster than records can be stored, some are merged or
+lost. A protocol *decoder* then turns the record back into bytes (for I2C: a START is SDA
+falling while SCL is high, a bit is SDA at each SCL rise).
+
+> **In PEX** `logic_analyzer.pex` is five instructions: wait for the pin-change event (any
+> of 8 pins differs from the `snap` reference), take the new levels as the reference, push
+> TSTAMP, push the levels. Every record is 4 cycles after the pad change, so differences are
+> exact to the cycle. If a pin moves between `snap` and the read, the next wait fires at once:
+> a change can be recorded twice, never lost. A host that falls behind blocks the engine and
+> then sees a gap, not a wrong record. The chip test checks 30 random changes to the cycle;
+> on the model the second engine records an I2C write made by the first and the test decodes
+> the bytes from the record.
+
 ## Choosing pins and checking margins
 
 Every protocol above reaches the pad through PEX's fixed latencies: an output written by an
@@ -406,6 +426,7 @@ ticks per instruction so bit times can be checked on paper (chapter 9).
 | SDI-12 | 1, half duplex | 1200 baud 7E1, break to wake | Negative logic, released to answer | ASCII, even parity | `sdi12` |
 
 A bridge chains a receiver into a transmitter through a FIFO; in PEX, `chain_out` does this
-without the host (`uart_rx` into `spi_ctrl_m0`).
+without the host (`uart_rx` into `spi_ctrl_m0`). A logic analyzer stores (time stamp, levels)
+per change; `logic_analyzer` does it in five instructions.
 
 Next: [Line coding, CRC and USB](15_usb_crc.md).

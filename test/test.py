@@ -32,7 +32,10 @@ for the 4-bit bus by instruction and writes text on both lines.
 test_i2c_glitch: the I2C target under 50 ns spikes on SDA and SCL, with and without PIN_FILT.
 test_sdi12: sw/firmware/sdi12 (data recorder) sends break + "0!" and "0M!" to an SDI-12
 sensor model (sw/tests/sdi12_ref.py) on one half-duplex line and reads the answers.
-All of them use only the pins, so they work at gate level."""
+test_logic_analyzer: sw/firmware/logic_analyzer records every change on G8..G15 with its
+TSTAMP; random changes on G8-G10 come back in order, time differences exact to the cycle.
+All of them use only the pins, so they work at gate level.
+"""
 import os
 import random
 
@@ -1142,3 +1145,65 @@ async def test_i2c_glitch(dut):
         assert await run(True, seed), f"seed {seed}: spikes got through the filter"
     assert not all([await run(False, seed) for seed in (1, 2, 3)]), \
         "without the filter the spikes should break at least one run"
+
+
+@cocotb.test()
+async def test_logic_analyzer(dut):
+    """Logic analyzer: sw/firmware/logic_analyzer on engine 0 watches G8..G15 and records
+    (TSTAMP, levels) for every change. The bench toggles G8, G9 and G10 at random times
+    20-75 us apart while the host drains the RX FIFO; every change must come back with its
+    levels, and the differences between time stamps must equal the bench's, to the cycle."""
+    import sys
+    from cocotb.triggers import FallingEdge
+    from cocotb.utils import get_sim_time
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../sw/firmware"))
+    import logic_analyzer_config as P
+
+    await reset(dut)
+    dut.g8.value = dut.g9.value = dut.g10.value = 1
+    pex = Pex(dut)
+    await pex.load(0, P.WORDS)
+    await pex.configure(0, {**P.CONFIG, "CLKDIV_INT": 1, "PINCTRL0": 8})  # in_base G8
+    await pex.enable(0b0001)
+    await pex.run(0)
+
+    rng = random.Random(4)
+    pins = [dut.g8, dut.g9, dut.g10]
+    lv, sent = 0b111, []
+    done = False
+
+    async def bench():
+        nonlocal lv, done
+        await ClockCycles(dut.clk, 2000)
+        for _ in range(30):
+            await ClockCycles(dut.clk, rng.randrange(800, 3000))
+            await FallingEdge(dut.clk)
+            lv ^= 1 << rng.randrange(3)
+            for i, p in enumerate(pins):
+                p.value = lv >> i & 1
+            sent.append((int(get_sim_time("ns") // CLK_NS), lv))   # falling edge: k + 0.5 cycles
+        await ClockCycles(dut.clk, 2000)
+        done = True
+    task = cocotb.start_soon(bench())
+
+    words = []
+    while not done:
+        n = (await pex.eread(0, "FIFO_STAT")) >> 4 & 0xF
+        if n:
+            words += (await pex.pop(0, n))[1]
+    await task
+    rec = [(words[i], words[i + 1]) for i in range(0, len(words) - 1, 2)]
+    high = {v >> 3 for _, v in rec}
+    dut._log.info(f"logic analyzer: {len(sent)} changes sent, {len(rec)} records, "
+                  f"first {[(hex(s), bin(v)) for s, v in rec[:3]]}")
+    assert len(high) == 1, "G11..G15 did not move"
+    assert rec[0][1] & 7 == 0b111, "first record = starting levels"
+    assert [v & 7 for _, v in rec[1:]] == [v for _, v in sent], "every change, in order"
+    stamps, hi = [], 0
+    for k, (s, _) in enumerate(rec[1:]):
+        if k and s < rec[k][0]:
+            hi += 1 << 16
+        stamps.append(hi + s)
+    got_t, want_t = [s - stamps[0] for s in stamps], [t - sent[0][0] for t, _ in sent]
+    dut._log.info(f"time stamp differences minus bench: {[g - w for g, w in zip(got_t, want_t)]}")
+    assert got_t == want_t, "exact times"

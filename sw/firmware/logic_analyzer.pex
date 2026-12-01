@@ -1,0 +1,35 @@
+; Logic analyzer: records every change on 8 pins with its time stamp, for the host to read.
+;
+; The engine watches the IN window G[in_base]..G[in_base + 7]. Whenever any of the 8 levels
+; differs from the last recorded ones, it pushes two words to the RX FIFO:
+;   word 0: TSTAMP[15:0], the chip's free-running cycle counter, at the change
+;   word 1: the 8 levels in bits [7:0] (bit i = G[in_base + i]), bits [15:8] = 0
+; The first record, right after start, is the starting levels.
+;
+; Time: the engine sees a pad 2 cycles late, and WAIT and SNAP take one cycle each, so the
+; TSTAMP of a record is 4 cycles after the pad changed, and its levels are the pads 1 cycle
+; before that TSTAMP. The offset is the same for every record, so the differences between
+; records are exact. TSTAMP wraps every 65536 cycles (1.6 ms at 40 MHz): the host unwraps it
+; by reading often enough.
+; Run at CLKDIV 1 (one tick a cycle): the loop is 5 instructions, so changes closer than
+; 5 cycles (125 ns at 40 MHz) are merged into one record of the later levels.
+;
+; Full FIFO: if the host falls behind, IN blocks. Nothing is corrupted: when there is room
+; again the engine records the levels of that moment, so the host sees fewer, later records
+; (a gap), never wrong ones. The 4-word RX FIFO holds 2 records.
+;
+; Race: SNAP takes the new reference the tick after WAIT saw the change, and IN reads the pins
+; one tick later. If a pin moves between the two, the recorded levels differ from the
+; reference, so the next WAIT fires at once and records again: a change is never lost, at
+; worst recorded twice.
+;
+; Register setup (engine e): PINCTRL0.in_base = first pin; CLKDIV_INT 1.
+.program logic_analyzer
+.config in_shift=left autopush=1 push_thresh=16
+.wrap_target
+        wait  1 event change       ; window != snap (snap is 0 after reset)
+        snap                       ; the new levels become the reference
+        in    tstamp, 16           ; autopush: word 0, time of the change
+        in    pins, 8              ; levels in [7:0]
+        push                       ; word 1
+.wrap
