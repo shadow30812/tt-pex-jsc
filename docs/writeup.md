@@ -184,9 +184,24 @@ brightness, uses fixed-address mode, and reports a missing display as NACKs
 
 ![TM1637 waveform](figures/tm1637.svg)
 
+**HD44780 character LCD.** The controller behind almost every 16x2 text display, on its 4-bit
+write-only bus (D4-D7, RS, E; R/W tied low). `hd44780` (17 words) takes one FIFO word per
+instruction or character: both nibbles with their RS bit, a single-nibble flag for the
+initialisation steps, and a long-wait flag. E is on side-set, the LCD latches on E falling,
+and data stays put for two ticks before and after. Instead of reading the busy flag (which
+needs R/W and an input on a 5 V part), the engine waits 40 us after each write, or 4.2 ms
+when the word says so (clear, home, the first initialisation step). Against an HD44780 model
+written from the datasheet (8-bit mode at power on, 4-bit after the function set, figure 24's
+initialisation by instruction, E pulse width, setup and hold, and every busy time), it runs
+the full initialisation and writes both lines; the model reports a clear sent without the long
+wait, and a host that skips the 15 ms after power on (`sw/tests/test_hd44780.py`, chip test
+`test_hd44780`).
+
+![HD44780 waveform](figures/hd44780.svg)
+
 Every protocol is checked against a model the firmware author did not write: third-party
 cocotb bus models for UART, SPI and I2C, and reference encoders and decoders written from the
-USB 2.0, NEC and Wiegand descriptions and the WS2812, DHT22 and TM1637 datasheets (README, protocol table).
+USB 2.0, NEC and Wiegand descriptions and the WS2812, DHT22, TM1637 and HD44780 datasheets (README, protocol table).
 
 ## 5. Physical design
 
@@ -273,6 +288,6 @@ mistakes the AI made, with what caught each one.
 - **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is
   [bringup.md](bringup.md); the host driver is tested only against the model.
 
-Next: enumeration with a real PC for the USB device, more case-study protocols (HD44780,
-SDI-12), more demos
+Next: enumeration with a real PC for the USB device, more case-study protocols
+(SDI-12), more demos
 (a logic analyser, SWD), and silicon bring-up when the chips arrive.

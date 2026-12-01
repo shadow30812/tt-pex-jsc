@@ -1,0 +1,36 @@
+; HD44780 character LCD in 4-bit mode, write only (protocol case study, docs/writeup.md).
+;
+; Pins: D4-D7 = G13-G16 (uo_out[2..5]), RS = G17 (uo_out[6]), E = G18 (uo_out[7]) on side-set;
+; R/W tied to ground. The LCD latches RS and D4-D7 on the falling edge of E.
+; One tick = 1 us: CLKDIV_INT = fclk * 1e-6 (40 MHz: 40). Data and RS settle 1 us before E
+; rises, E is high for 1 us (the HD44780 needs 450 ns) and they stay 1 us after E falls.
+;
+; Input (TX FIFO), one word per instruction or character:
+;   [3:0] first nibble (D7-D4: the high nibble of a byte), [4] RS for it,
+;   [8:5] second nibble (the low nibble), [9] RS for it,
+;   [10] 1 = send the first nibble only (4-bit initialisation),
+;   [11] 1 = wait 4.2 ms afterwards instead of 40 us (clear and home take 1.52 ms; the first
+;        initialisation step needs 4.1 ms).
+; A byte b with RS r is (b >> 4) | r << 4 | (b & 15) << 5 | r << 9.
+.program hd44780
+.side_set 1                        ; E = G18
+.config ss_base=18 out_base=13 out_count=5 out_shift=right
+.wrap_target
+        pull             side 0
+        out   pins, 5    side 0     ; first nibble and RS
+        nop              side 1     ; E high
+        nop              side 0     ; E falls: the LCD latches; data held
+        out   x, 5       side 0     ; second nibble and RS
+        out   y, 1       side 0
+        jmp   !y, two    side 0
+        jmp   delay      side 0     ; single nibble
+two:    mov   pins, x    side 0
+        nop              side 1
+        nop              side 0
+delay:  out   y, 1       side 0     ; long wait?
+        set   x, 19      side 0     ; 20 x 2 ticks = 40 us (instructions take 37 us)
+        jmp   !y, wait   side 0
+        ldx   0x08       side 0
+        ldx   0x34       side 0     ; 2100 x 2 ticks = 4.2 ms
+wait:   jmp   x--, wait  side 0 [1]
+.wrap

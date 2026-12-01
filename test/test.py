@@ -27,6 +27,8 @@ test_dht22: sw/firmware/dht22 reads a DHT22 sensor model (sw/tests/dht22_ref.py)
 open-drain line: two readings, then no sensor.
 test_tm1637: sw/firmware/tm1637 writes "1234" to a TM1637 display-driver model
 (sw/tests/tm1637_ref.py) on two open-drain wires.
+test_hd44780: sw/firmware/hd44780 initialises an HD44780 LCD model (sw/tests/hd44780_ref.py)
+for the 4-bit bus by instruction and writes text on both lines.
 All of them use only the pins, so they work at gate level."""
 import os
 import random
@@ -947,3 +949,47 @@ async def test_tm1637(dut):
     assert got == [0, 0, 0], "every byte acknowledged"
     assert await pex.read(R.IRQ_FLAGS) & 8, "IRQ flag 3 at each STOP"
     await pex.write(R.IRQ_FLAGS, 8)
+
+
+@cocotb.test()
+async def test_hd44780(dut):
+    """HD44780 character LCD on a 4-bit write-only bus: sw/firmware/hd44780 on engine 0 runs
+    the datasheet's initialisation by instruction (figure 24: 0x3, 0x3, 0x3, 0x2 with 4.1 ms
+    and 100 us waits), sets 2 lines, display on, entry mode, clears, and writes one word on
+    each line. The HD44780 model (sw/tests/hd44780_ref.py, from the datasheet) checks every
+    E pulse, data setup and hold, and every busy time. D4-D7 = G13-G16, RS = G17, E = G18.
+    One tick per cycle; the LCD was powered up long before (no 15 ms wait in simulation)."""
+    import sys
+    from cocotb.triggers import FallingEdge
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in ("../sw/firmware", "../sw/tests"):
+        sys.path.insert(0, os.path.join(here, p))
+    import hd44780_config as P
+    import hd44780_ref as ref
+
+    await reset(dut)
+    pex = Pex(dut)
+    await pex.load(0, P.WORDS)
+    await pex.configure(0, {**P.CONFIG, "CLKDIV_INT": 1})
+    for g in range(13, 19):
+        await pex.set_owner(g, 2)
+    await pex.enable(0b0001)
+    await pex.run(0)
+    lcd = ref.HD44780()
+    lcd.busy_until = 0
+
+    async def cable():
+        while True:
+            await FallingEdge(dut.clk)
+            o = int(dut.uo_out.value)
+            lcd.step(o >> 6 & 1, o >> 2 & 15, o >> 7 & 1)
+    task = cocotb.start_soon(cable())
+
+    await pex.send(0, ref.INIT + ref.text("PEX") + ref.text("on TT", line=1))
+    await ClockCycles(dut.clk, 1000)
+    task.cancel()
+    dut._log.info(f"HD44780: line 1 {lcd.text(0)!r}, line 2 {lcd.text(1)!r}, "
+                  f"{len(lcd.log)} writes, errors {lcd.errors[:3]}")
+    assert lcd.errors == []
+    assert lcd.four_bit and lcd.lines == 2 and lcd.display
+    assert lcd.text(0).rstrip() == "PEX" and lcd.text(1).rstrip() == "on TT"

@@ -17,6 +17,8 @@ import test_codec as U  # noqa: E402
 import test_e2e as E  # noqa: E402
 import test_nec as N  # noqa: E402
 import test_dht22 as DH  # noqa: E402
+import test_hd44780 as LCD  # noqa: E402
+from hd44780_ref import word  # noqa: E402
 import test_tm1637 as TM  # noqa: E402
 import test_wiegand as WG  # noqa: E402
 import test_ws2812 as WS  # noqa: E402
@@ -193,7 +195,17 @@ def tm1637():
         s, s + 140, unit="us", scale=1)
 
 
+def hd44780():
+    # one tick = 1 us; the LCD latches each nibble on E falling
+    _, wave = LCD.run([word(ord("P"), rs=1)], power_on=0)
+    s = wave.index(next(w for w in wave if w[2])) - 4
+    sig = [("G17 RS", [w[0] for w in wave]), ("G18 E", [w[2] for w in wave])]
+    sig += [(f"G{13 + k} D{4 + k}", [(w[1] >> k) & 1 for w in wave]) for k in range(4)]
+    svg("hd44780.svg", "HD44780 (hd44780): 'P' = 0x50 as two nibbles, RS high, then 40 us wait",
+        sig, s, s + 60, unit="us", scale=1)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for f in (uart, spi, i2c, usb, nec, ws2812, wiegand, dht22, tm1637):
+    for f in (uart, spi, i2c, usb, nec, ws2812, wiegand, dht22, tm1637, hd44780):
         f()

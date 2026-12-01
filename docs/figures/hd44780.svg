@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 350" width="960" height="350" font-family="monospace" font-size="13">
+<rect width="960" height="350" fill="white"/>
+<text x="10" y="22" font-size="15" font-weight="bold">HD44780 (hd44780): 'P' = 0x50 as two nibbles, RS high, then 40 us wait</text>
+<text x="10" y="65">G17 RS</text>
+<polyline points="110.0,72 151.5,72 151.5,48 940.0,48" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="10" y="111">G18 E</text>
+<polyline points="110.0,118 165.3,118 165.3,94 179.2,94 179.2,118 248.3,118 248.3,94 262.2,94 262.2,118 940.0,118" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="10" y="157">G13 D4</text>
+<polyline points="110.0,164 151.5,164 151.5,140 234.5,140 234.5,164 940.0,164" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="10" y="203">G14 D5</text>
+<polyline points="110.0,210 940.0,210" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="10" y="249">G15 D6</text>
+<polyline points="110.0,256 151.5,256 151.5,232 234.5,232 234.5,256 940.0,256" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="10" y="295">G16 D7</text>
+<polyline points="110.0,302 940.0,302" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<line x1="110" y1="322" x2="940" y2="322" stroke="#888"/>
+<line x1="110.0" y1="322" x2="110.0" y2="327" stroke="#888"/>
+<text x="110.0" y="341" text-anchor="middle" fill="#555">0</text>
+<line x1="248.3" y1="322" x2="248.3" y2="327" stroke="#888"/>
+<text x="248.3" y="341" text-anchor="middle" fill="#555">10</text>
+<line x1="386.7" y1="322" x2="386.7" y2="327" stroke="#888"/>
+<text x="386.7" y="341" text-anchor="middle" fill="#555">20</text>
+<line x1="525.0" y1="322" x2="525.0" y2="327" stroke="#888"/>
+<text x="525.0" y="341" text-anchor="middle" fill="#555">30</text>
+<line x1="663.3" y1="322" x2="663.3" y2="327" stroke="#888"/>
+<text x="663.3" y="341" text-anchor="middle" fill="#555">40</text>
+<line x1="801.7" y1="322" x2="801.7" y2="327" stroke="#888"/>
+<text x="801.7" y="341" text-anchor="middle" fill="#555">50</text>
+<line x1="940.0" y1="322" x2="940.0" y2="327" stroke="#888"/>
+<text x="940.0" y="341" text-anchor="middle" fill="#555">60</text>
+<text x="10" y="341" fill="#555">us</text>
+</svg>
