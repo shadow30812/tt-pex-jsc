@@ -17,6 +17,8 @@ test_i2c_write: runs sw/firmware/i2c_write on engine 0 against an independent I2
 (cocotbext-i2c) on an open-drain bus modelled in tb.v; checks ACK and NACK.
 test_nec_ir: the flexibility case study (docs/case_study.md): NEC infrared TX with its own
 38 kHz carrier and RX, firmware only, against the reference in sw/tests/nec_ref.py.
+test_usb_dev: the USB low-speed device firmware (sw/firmware/usb_dev + usb_crc, codec builds)
+answers a reference USB host within the turnaround time, with the host CPU on the SPI bridge.
 test_ws2812: sw/firmware/ws2812 drives 8 addressable LEDs; every pulse is checked against the
 datasheet windows by sw/tests/ws2812_ref.py.
 All of them use only the pins, so they work at gate level."""
@@ -500,6 +502,160 @@ async def test_usb_ls(dut):
     assert got == pkt[1:]
     stat = await pex.eread(erx, "CDC_STAT")
     assert stat >> 13 & 7 == 0, f"receiver error bits, CDC_STAT {stat:#06x}"
+
+
+@cocotb.test()
+async def test_usb_dev(dut):
+    """USB low-speed device firmware (sw/firmware/usb_dev.pex on the codec engine, usb_crc.pex on
+    the CRC engine; skipped unless engine 1 has the codec and engine 0 the CRC unit, as on the
+    PEX_CODEC1 chip). D+/D- on G2/G3, one shared pair: the bench is the USB host of
+    sw/tests/test_usb_dev.py (USB 2.0 chapter 8) and a host CPU over the real SPI bridge that
+    drains engine 0's RX FIFO and feeds engine 1's TX FIFO. A control read: SETUP + DATA0 ->
+    ACK, IN -> NAK, IN -> DATA1 with the queued answer, OUT + zero-length DATA1 -> ACK; every
+    answer 2 to 7.5 bit times after the host's end of packet."""
+    import sys
+    from cocotb.triggers import FallingEdge
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in ("../sw", "../sw/tests"):
+        sys.path.insert(0, os.path.join(here, p))
+    import test_codec as U
+    import test_usb_dev as D
+    from helpers import firmware
+
+    await reset(dut)
+    pex = Pex(dut)
+    await pex.ewrite(1, "CDC_CTRL", 1)
+    codec1 = await pex.eread(1, "CDC_CTRL")
+    await pex.ewrite(1, "CDC_CTRL", 0)
+    await pex.ewrite(0, "CRC_POLY_LO", 0x1234)
+    crc0 = await pex.eread(0, "CRC_POLY_LO")
+    if not codec1 or crc0 != 0x1234:
+        dut._log.info("needs the codec in engine 1 and the CRC unit in engine 0: skipped")
+        return
+    period = 0x01AB / 16
+    dp_pin = 2
+    crc_fw, dev_fw = firmware("usb_crc"), firmware("usb_dev")
+    await pex.load(0, crc_fw.words)
+    await pex.configure(0, {**crc_fw.config, "CLKDIV_INT": 1})
+    await pex.load(1, dev_fw.words)
+    await pex.configure(1, {**dev_fw.config, "CLKDIV_INT": 1, "CDC_CTRL": U.USB_CTRL,
+                            "CDC_BITP": 0x01AB, "CDC_PINS": dp_pin, "CDC_SYNC": 0x8000,
+                            "CDC_SMASK": 0xFF00})
+    for pin, code in ((dp_pin, 3), (dp_pin + 1, 3), (D.VERDICT, 2)):
+        await pex.set_owner(pin, code)
+
+    # the cable: the device drives when uio_oe says so, else the host's queue, else idle J
+    host_q, bus = [], []
+
+    async def cable():
+        while True:
+            await FallingEdge(dut.clk)
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            drive = host_q.pop(0) if host_q else None
+            dev = (oe >> dp_pin) & 1
+            assert not (drive and dev), "host and device both drive the cable"
+            if drive:
+                level = drive
+            elif dev:
+                level = ((out >> dp_pin) & 1, (out >> (dp_pin + 1)) & 1)
+            else:
+                level = U.LS["J"]
+            bus.append((level, dev))
+            dut.uio_drv.value = 0xF3 | level[0] << 2 | level[1] << 3
+    cocotb.start_soon(cable())
+
+    class HostCpu:
+        """Drains engine 0 (one word per frame; the next frame's err bit says whether that
+        pop found the FIFO empty, since 0x0000 is also a valid byte) and feeds engine 1."""
+        def __init__(self):
+            self.pending, self.rx, self.feed, self.stop = None, [], [], False
+
+        def settle(self, status):
+            if self.pending is not None and not status & 4:
+                self.rx.append(self.pending)
+            self.pending = None
+
+        async def loop(self):
+            while not self.stop:
+                if self.feed:               # a packet streams out at 2 bytes per 10.7 us:
+                    status, (stat,) = await pex.spi.read(R.eng(1, R.E_FIFO_STAT), 1)
+                    self.settle(status)         # top the FIFO up in one frame, feed first
+                    k = min(4 - (stat & 0xF), len(self.feed))
+                    if k:
+                        self.settle((await pex.spi.fifo_tx(1, self.feed[:k]))[0])
+                        del self.feed[:k]
+                    continue
+                status, level, words = await pex.spi.fifo_rx(0, 1)
+                self.settle(status)
+                self.pending = words[0]
+            self.settle(await pex.spi.status())
+
+    cpu = HostCpu()
+    await pex.enable(0b0011)
+    await pex.run(0)
+    await pex.run(1)
+    loop = cocotb.start_soon(cpu.loop())
+
+    async def send(pkt):
+        syms = U.usb_symbols(bytes([U.SYNC]) + pkt)
+        wave = U.usb_wave(syms, period)
+        n = int((len(syms) - 1) * period)            # the EOP's J is the pull-up's
+        host_q.extend(wave[:n])
+        start = len(bus)
+        while host_q:
+            await FallingEdge(dut.clk)
+        return start + n
+
+    async def reply(end, bits=16):
+        await ClockCycles(dut.clk, int(bits * period))
+        seg = [lv for lv, _ in bus[end:]]
+        k = next((i for i, s in enumerate(seg) if s == U.LS["K"]), None)
+        if k is None:
+            return None, None
+        quiet = 0
+        while quiet < 2 * period:
+            await FallingEdge(dut.clk)
+            quiet = 0 if bus[-1][1] else quiet + 1
+        data, eop = U.usb_decode([lv for lv, _ in bus[end:]], period)
+        assert eop and data[0] == U.SYNC
+        return data[1:], k / period
+
+    def ok(ta):
+        return 2.0 <= ta <= 7.5
+
+    await ClockCycles(dut.clk, 500)
+    assert (await reply(await send(D.token("SETUP"))))[0] is None
+    pkt, ta = await reply(await send(D.data_packet("DATA0", D.GET_DESCRIPTOR)))
+    dut._log.info(f"SETUP data -> {pkt.hex() if pkt else pkt} after {ta} bit times")
+    assert pkt == bytes([D.PID["ACK"]]) and ok(ta)
+    pkt, ta = await reply(await send(D.token("IN")))
+    assert pkt == bytes([D.PID["NAK"]]) and ok(ta), (pkt, ta)
+    answer = D.data_packet("DATA1", D.DEVICE_DESC)
+    body = answer[1:]
+    cpu.feed += [answer[0] | (len(body) - 1) << 8] + [
+        body[i] | (body[i + 1] << 8 if i + 1 < len(body) else 0) for i in range(0, len(body), 2)]
+    await ClockCycles(dut.clk, int(10 * period))
+    pkt, ta = await reply(await send(D.token("IN")))
+    dut._log.info(f"IN -> {pkt.hex() if pkt else pkt} after {ta} bit times")
+    assert pkt == answer and ok(ta)
+    assert (await reply(await send(bytes([D.PID["ACK"]]))))[0] is None
+    assert (await reply(await send(D.token("OUT"))))[0] is None
+    pkt, ta = await reply(await send(D.data_packet("DATA1", [])))
+    assert pkt == bytes([D.PID["ACK"]]) and ok(ta)
+    await ClockCycles(dut.clk, 2000)
+    cpu.stop = True
+    await loop
+    pkts, cur = [], []
+    for w in cpu.rx:
+        if w == D.MARK:
+            pkts.append(bytes([cur[0] >> 8]) + bytes(cur[1:]))
+            cur = []
+        else:
+            cur.append(w)
+    want = [D.token("SETUP"), D.data_packet("DATA0", D.GET_DESCRIPTOR), D.token("IN"),
+            D.token("IN"), bytes([D.PID["ACK"]]), D.token("OUT"), D.data_packet("DATA1", [])]
+    dut._log.info(f"host CPU received {len(pkts)} packets")
+    assert pkts == want, [p.hex() for p in pkts]
 
 
 @cocotb.test()

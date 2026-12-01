@@ -1,0 +1,88 @@
+; USB low-speed device, line side (engine with the line codec: engine 1 on the PEX_CODEC1 chip).
+; Runs with usb_crc.pex on the other engine, which checks CRC-16 and passes bytes to the host.
+;
+; This engine does what has to happen within USB's turnaround time (7.5 bit times, 5 us),
+; which the host behind the SPI bridge is too slow for:
+;   - every received packet goes byte by byte to the CRC engine (push chain), then an end
+;     marker word 0xFFFF;
+;   - after a DATA0/DATA1 packet it waits for the CRC engine's verdict (IRQ 4, then the
+;     level of virtual pin G19) and answers ACK if the CRC-16 was good, nothing otherwise;
+;   - after an IN token it sends the packet the host left in the TX FIFO, or NAK if the TX
+;     FIFO is empty;
+;   - other packets (SETUP and OUT tokens, handshakes) get no answer, as USB requires.
+; Everything else (descriptors, addresses, DATA0/1 toggle, which PID to answer with) is the
+; host's job, at its own speed: a USB host retries an IN that got NAK.
+;
+; Response packet in the TX FIFO, two bytes per word, low byte first:
+;   word 0 = PID | (n - 1) << 8, where n = bytes after the PID (data + 2 CRC bytes, n >= 2);
+;   then the n bytes, two per word (an odd last byte is in the low half; the high half is ignored).
+; The host must keep the FIFO fed while the packet goes out (4 words = 8 bytes = 43 us ahead).
+;
+; Register setup (engine e = the codec engine):
+;   CDC_CTRL 0x015B, CDC_BITP 0x01AB (40 MHz) or 0x0180 (36 MHz), CDC_PINS = D+ pin (D- is the
+;   next pin), CDC_SYNC 0x8000, CDC_SMASK 0xFF00 (isa.md 13.7); PIN_OWNER[D+], [D-] = 2 + e;
+;   SHIFTCTRL.chain_out = 0 (push chain is explicit); CLKDIV_INT 1. External 1.5 kOhm D- pull-up.
+;   The CRC engine owns G19 (usb_crc.pex).
+.program usb_dev
+.config in_shift=right out_shift=right autopull=1 pull_thresh=16 push_thresh=8 jmp_pin=19
+.wrap_target
+top:    codec hunt                 ; wait for a start edge and SYNC
+        in    codec, 8             ; PID
+        jmpf  flag, top            ; no byte after SYNC: ignore
+        mov   x, ><isr             ; X = PID
+        push  chain                ; PID to the CRC engine
+        set   y, 3
+        and   y, x
+        sub   y, 3                 ; PID[1:0] = 11: DATA0 or DATA1
+        jmpf  flag, data
+        set   y, 15
+        and   y, x
+        sub   y, 9                 ; PID[3:0] = 1001: IN token
+        jmpf  flag, intok
+fwd:    in    codec, 8             ; any other packet: pass it on, no answer
+        jmpf  flag, fend
+        push  chain
+        jmp   fwd
+fend:   mov   isr, !null           ; end marker 0xFFFF
+        push  chain
+        jmp   top
+data:   irq   clear 4              ; the verdict for this packet is still to come
+dloop:  in    codec, 8
+        jmpf  flag, dend
+        push  chain
+        jmp   dloop
+dend:   mov   isr, !null
+        push  chain
+        irq   take 4               ; wait for the CRC engine's verdict
+        jmpf  pin, ack             ; G19 high: CRC-16 good
+        jmp   top                  ; bad packet: stay silent, the host will retry
+ack:    ldx   0xD2                 ; X = ACK << 8 | SYNC
+        ldx   0x80
+        set   y, 0                 ; handshake only
+        jmp   turn
+intok:  in    codec, 8             ; address, endpoint, CRC-5: pass on
+        jmpf  flag, iend
+        push  chain
+        jmp   intok
+iend:   mov   isr, !null
+        push  chain
+        ldx   0x5A                 ; X = NAK << 8 | SYNC, used if nothing is waiting
+        ldx   0x80
+        set   y, 1                 ; send the host's packet if there is one
+turn:   wait  0 event se0          ; the end of packet's SE0 is over
+        tmr   start 60             ; then about 2.3 bit times (USB: 2 to 7.5)
+        wait  1 event timer
+        mov   osr, x
+        out   codec, 8             ; SYNC
+        jmp   !y, hs
+        pull  noblock              ; the host's packet, if any
+        jmpf  flag, hs             ; empty: NAK
+        out   codec, 8             ; PID
+        out   x, 8                 ; n - 1
+pl:     out   codec, 8             ; autopull refills OSR every two bytes
+        jmp   x--, pl
+        jmp   tail
+hs:     out   codec, 8             ; the handshake PID (still in OSR after SYNC)
+tail:   codec eop
+        wait  1 event txidle
+.wrap

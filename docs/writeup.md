@@ -119,6 +119,20 @@ alternating start is the SYNC field.
 
 ![USB low-speed waveform](figures/usb_ls_tx.svg)
 
+**USB low-speed device.** A device must answer within 7.5 bit times (5 us) of the host's end
+of packet, too fast for a host CPU behind SPI. So both engines share the job
+(`sw/firmware/usb_dev.pex`, `usb_crc.pex`): engine 1 (the codec) receives every packet and
+chains its bytes to engine 0; engine 0 (the CRC unit) passes them to the host CPU and checks
+the CRC-16 of data packets, reporting the verdict on virtual pin G19 and IRQ flag 4. Engine 1
+then answers on its own: ACK for a good DATA packet, nothing for a bad one, and for an IN token
+the packet the host CPU queued in its TX FIFO, or NAK if there is none. The host CPU handles
+descriptors, addresses and the DATA0/1 toggle at its own pace, because a USB host retries an
+IN that got NAK. The two programs use 59 and 22 of their 64 words. Against a reference USB host
+written from USB 2.0 chapter 8, a control read (SETUP and DATA0, IN, OUT with a zero-length
+status) gets every answer 2.5 bit times after the host's end of packet (USB allows 2 to 7.5),
+at 36 and 40 MHz and with the host's clock 1.5 % off (`sw/tests/test_usb_dev.py`, chip test
+`test_usb_dev`). Not done yet: a full enumeration with a real PC.
+
 **NEC infrared.** The engine makes its own 38 kHz carrier with side-set and sends a 9 ms
 leader burst, a 4.5 ms space, 32 bits coded by space length and a stop burst. The lower
 trace is what an IR receiver module outputs (active low).
@@ -215,7 +229,7 @@ mistakes the AI made, with what caught each one.
 ## 9. Limits and next steps
 
 - **Two engines, 64 instructions each, 4-word FIFOs.** Enough for every protocol here; a
-  USB low-speed device stack will be tight.
+  USB low-speed device needs both engines (59 + 22 words).
 - **Bit rates up to a few MHz** at a 37 MHz clock. USB full speed and 10BASE-T are out of
   reach (guide 10 has the arithmetic).
 - **One codec and one CRC unit**, in different engines.
@@ -223,5 +237,5 @@ mistakes the AI made, with what caught each one.
 - **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is
   [bringup.md](bringup.md); the host driver is tested only against the model.
 
-Next: a USB low-speed device in firmware, Wiegand and other case-study candidates, more demos
+Next: enumeration with a real PC for the USB device, Wiegand and other case-study candidates, more demos
 (a logic analyser, SWD), and silicon bring-up when the chips arrive.

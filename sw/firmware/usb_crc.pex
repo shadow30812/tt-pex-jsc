@@ -1,0 +1,39 @@
+; USB low-speed device, CRC side (engine with the CRC unit: engine 0 on the PEX_CODEC1 chip).
+; Runs with usb_dev.pex, which chains every received byte here.
+;
+; Input (TX FIFO, from usb_dev's push chain): the PID in bits [15:8], then each byte in bits
+; [15:8], then the end marker 0xFFFF.
+; Output to the host (RX FIFO): the PID word as received (PID << 8), each further byte as
+; 0x00bb, then 0xFFFF. The host checks token CRC-5s itself; it has time, tokens need no answer
+; from it.
+; Verdict for usb_dev: CRC-16 over every byte after the PID (data and the CRC itself) leaves
+; the USB residue 0x800D exactly when the packet is intact (isa.md 11, preset 1). The result
+; goes on virtual pin G19 (1 = good), then IRQ flag 4 tells usb_dev to look.
+;
+; Register setup: PIN_OWNER[G19] = 2 + e; CLKDIV_INT 1.
+.program usb_crc
+.config in_shift=right out_shift=right set_base=19 set_count=1
+        crc   preset crc16_usb
+.wrap_target
+pkt:    crc   init
+        pull                       ; PID
+        mov   isr, osr
+        push
+byte:   pull
+        mov   osr, ><osr           ; byte to [7:0]; the marker stays 0xFFFF
+        mov   x, osr
+        shr   x, 8
+        jmp   !x, feed             ; high byte 0: a data byte
+        mov   isr, osr             ; end marker to the host
+        push
+        crc   check                ; FLAG = CRC register == residue (waits for the queue)
+        jmpf  flag, good
+        set   pins, 0        [3]   ; G19 settles (2-cycle synchronizer) before the IRQ
+        jmp   done
+good:   set   pins, 1        [3]
+done:   irq   set 4
+.wrap
+feed:   mov   isr, osr
+        push
+        out   null, 8, crc         ; LSB first, as on the wire
+        jmp   byte

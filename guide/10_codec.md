@@ -184,8 +184,10 @@ cd sw && python -m pytest -q tests/test_codec.py
 
 ## Next
 
-1. USB low-speed device firmware: token decode (CRC-5), NAK until loaded, DATA0/1 toggle,
-   ACK after a good CRC-16; model test against a reference USB host, then a chip test.
+1. ~~USB low-speed device firmware~~ done 2026-12-01: `sw/firmware/usb_dev.pex` (codec
+   engine) + `usb_crc.pex` (CRC engine); ACK after a good CRC-16, NAK until the host CPU has
+   queued an answer, DATA0/1 toggle and token CRC-5 on the host CPU. Model test
+   `sw/tests/test_usb_dev.py` against a reference USB host, chip test `test_usb_dev`.
 2. Decide whether `HAS_CODEC = 1` goes on the chip. **Tried on 2026-12-01 and it does not fit
    as is.** Branches `sram-codec` and `sram-codec-d50` put the codec in both engines on top of
    the green SRAM build (macros in the corners, `pex_codec.v` in `info.yaml`, define
