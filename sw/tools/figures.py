@@ -108,9 +108,10 @@ def i2c():
     c = Chip()
     install(c, 0, firmware("i2c_write"))
     c.write_reg(R.GLOBAL["PIN_OD"], 0b11)
+    c.step(0, 0b11)                                # the first instruction releases both lines
     owner(c, 0, 2)
     owner(c, 1, 2)
-    for w in [0xA0 << 8, 0x5A << 8]:
+    for w in [0xA0 << 8, 0x5A << 8 | 0x80]:
         c.write_reg(R.eng(0, "TXFIFO"), w)
     sda_w, scl_w = [], []
     for cyc in range(3000):
