@@ -12,8 +12,10 @@ pass also shows that the engines don't disturb each other's timing.
              chip, the bench wiring G14/G15/G16 -> G9/G8/G10 and MISO G13 -> G11
   i2c_ctrl_target  I2C controller (engine 0, G0/G1) writes to I2C target (engine 1, G6/G7)
              on the same chip, one open-drain bus (the bench ANDs the two pin pairs)
+  i2c_arbitration  two I2C controllers (engine 0 G0/G1, engine 1 G6/G7) race on one bus:
+             the one sending a 1 against a 0 loses, lets go and raises IRQ 1
 
-The last two are the controller-versus-target tests of plan 14.7: both ends of the bus are
+spi_ctrl_periph and i2c_ctrl_target are the controller-versus-target tests of plan 14.7: both ends of the bus are
 PEX firmware, so neither side's timing is borrowed from a bus model.
 
 SEED=<n> fixes the host traffic and the data; the seed is in the log. Pins only, so they
@@ -335,4 +337,57 @@ async def i2c_ctrl_target(dut):
 
     r = random.Random(6)
     await run_pair(dut, pex, [stream(data(r, 3))])
+    b.cancel()
+
+
+@cocotb.test()
+async def i2c_arbitration(dut):
+    """Two I2C controllers on one bus: engine 0 runs i2c_write on G0/G1, engine 1 runs it moved
+    to G6/G7, and the bench joins the pairs (and the cocotbext-i2c target) into one open-drain
+    bus. Both transfers are queued while the engines are disabled and start on the same CTRL
+    write. Same address, data 0x5A against 0x3C: engine 0 sends a 1 where engine 1 sends a 0,
+    so engine 0 must lose arbitration (IRQ 1), let go of the bus and drop its last byte, and
+    the target must receive engine 1's transfer intact. Then a loss in the address byte."""
+    pex = await begin(dut)
+    target = I2cRecorder(sda=dut.sda, sda_o=dut.sda_dev, scl=dut.scl, scl_o=dut.scl_dev,
+                         addr=TARGET)
+    words, cfg = asm("i2c_write", "in_base=0 out_base=0 out_count=1 set_base=0 set_count=1 "
+                     "ss_base=1 jmp_pin=0", "in_base=6 out_base=6 out_count=1 set_base=6 "
+                     "set_count=1 ss_base=7 jmp_pin=6")
+    dut.uio_drv.value = 0xFF
+    await setup_i2c(pex)
+    await pex.load(1, words)
+    await pex.configure(1, {**cfg, "CLKDIV_INT": I2C_DIV})
+    await pex.write(R.PIN_OD, 0b11000011)
+    await start_engines(pex, [(0, 2), (1, 2), (6, 3), (7, 3)])
+
+    async def bus():
+        from cocotb.triggers import FallingEdge
+        while True:
+            await FallingEdge(dut.clk)
+            oe = int(dut.uio_oe.value)
+            sda = int(not (oe & 1 or oe >> 6 & 1)) & int(dut.sda_dev.value)
+            scl = int(not (oe >> 1 & 1 or oe >> 7 & 1)) & int(dut.scl_dev.value)
+            dut.uio_drv.value = 0b00111100 | (sda * 0b01000001) | (scl * 0b10000010)
+    b = cocotb.start_soon(bus())
+
+    async def race(a_bytes, b_bytes):
+        target.written = []
+        await pex.enable(0)
+        await pex.push(0, [x << 8 for x in a_bytes[:-1]] + [a_bytes[-1] << 8 | 0x80])
+        await pex.push(1, [x << 8 for x in b_bytes[:-1]] + [b_bytes[-1] << 8 | 0x80])
+        await pex.enable(0b0011)
+        await ClockCycles(dut.clk, 4 * 9 * 12 * I2C_DIV)
+        dut._log.info(f"I2C race {bytes(a_bytes).hex()} vs {bytes(b_bytes).hex()}: target got "
+                      f"{bytes(target.written).hex()}")
+        assert (await pex.read(R.IRQ_FLAGS)) == 0b10, "engine 0 lost arbitration, no NACK"
+        for e in (0, 1):
+            assert await pex.eread(e, "PC") == 1, "back at pull block"
+            assert (await pex.eread(e, "FIFO_STAT")) & 0xF == 0, "rest of the transfer dropped"
+        assert int(dut.sda.value) == 1 and int(dut.scl.value) == 1, "bus released"
+        await pex.write(R.IRQ_FLAGS, 0b10)
+        return bytes(target.written)
+
+    assert await race([TARGET << 1, 0x01, 0x5A], [TARGET << 1, 0x01, 0x3C]) == bytes([0x01, 0x3C])
+    assert await race([(TARGET + 1) << 1, 0x11, 0x22], [TARGET << 1, 0x33]) == bytes([0x33])
     b.cancel()

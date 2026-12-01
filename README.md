@@ -38,7 +38,7 @@ knows basic digital logic and Verilog. To read on a phone: [theory/pex_theory.pd
   |---|---|---|
   | UART TX and RX (8N1, +-3 % baud) | `uart_tx`, `uart_rx` | `cocotbext-uart` |
   | SPI controller and peripheral (mode 0) | `spi_ctrl_m0`, `spi_periph_m0` | `cocotbext-spi` |
-  | I2C controller write and target (repeated START, clock stretching) | `i2c_write`, `i2c_target` | `cocotbext-i2c` on an open-drain bus |
+  | I2C controller write and target (repeated START, clock stretching, multi-controller arbitration) | `i2c_write`, `i2c_target` | `cocotbext-i2c` on an open-drain bus; two PEX controllers racing |
   | USB low speed, TX and RX (NRZI, bit stuffing, SYNC/EOP) | in `test_codec.py` | reference USB 2.0 encoder/decoder |
   | USB low-speed device: ACK/NAK/DATA within the 7.5-bit turnaround, CRC-16 checked on chip | `usb_dev` + `usb_crc` (both engines) | reference USB host (USB 2.0 chapter 8) |
   | NEC infrared TX (own carrier) and RX, repeat codes | `nec_tx`, `nec_rx` | reference NEC model |
@@ -141,7 +141,7 @@ UV_LINK_MODE=copy uv pip install --python pex -r test/requirements-lock.txt
 . ./env.sh                                          # every shell; needs iverilog, verilator, yosys
 make -C test                                        # chip tests, flip-flop IMEM build
 make -C test SRAM=yes CODEC1=yes                    # chip tests, the submitted build
-cd sw && ../pex/bin/python -m pytest -q tests       # golden model, assembler, firmware (438)
+cd sw && ../pex/bin/python -m pytest -q tests       # golden model, assembler, firmware (443)
 cd test/lockstep && python -m pytest -q -k regression   # RTL vs model lockstep
 cd formal && ./run.sh                               # k-induction proofs
 ```

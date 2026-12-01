@@ -193,7 +193,7 @@ def run_i2c(target, words, cycles=3000):
 
 def test_i2c_write_two_bytes_acked():
     t = I2CTarget(0x50)
-    c, _ = run_i2c(t, [0xA0 << 8, 0x5A << 8])
+    c, _ = run_i2c(t, [0xA0 << 8, 0x5A << 8 | 0x80])
     assert t.bytes == [0xA0, 0x5A]
     assert [e for e, _ in t.events] == ["S", "P"]
     assert c.read_reg(R.GLOBAL["IRQ_FLAGS"]) == 0
@@ -202,7 +202,7 @@ def test_i2c_write_two_bytes_acked():
 
 def test_i2c_nack_raises_irq_and_stops():
     t = I2CTarget(0x51)                          # wrong address: no ACK
-    c, _ = run_i2c(t, [0xA0 << 8, 0x5A << 8])
+    c, _ = run_i2c(t, [0xA0 << 8, 0x5A << 8 | 0x80])
     assert t.bytes == [0xA0]
     assert c.read_reg(R.GLOBAL["IRQ_FLAGS"]) & 1
     assert [e for e, _ in t.events] == ["S", "P"]
@@ -210,12 +210,79 @@ def test_i2c_nack_raises_irq_and_stops():
 
 def test_i2c_clock_stretching():
     t = I2CTarget(0x50, stretch_after_bits=11, stretch=200)
-    c, scl = run_i2c(t, [0xA0 << 8, 0x5A << 8], cycles=4000)
+    c, scl = run_i2c(t, [0xA0 << 8, 0x5A << 8 | 0x80], cycles=4000)
     assert t.bytes == [0xA0, 0x5A] and [e for e, _ in t.events] == ["S", "P"]
     s = t.stretch_log[0]
     assert scl[s + 1: s + 199] == [0] * 198      # held low by the target, not by the chip
     lows = [n for n in _run_lengths(scl) if n[0] == 0]
     assert max(n[1] for n in lows) >= 200
+
+
+def test_i2c_write_three_bytes():
+    t = I2CTarget(0x50)
+    c, _ = run_i2c(t, [0xA0 << 8, 0x01 << 8, 0x5A << 8 | 0x80], cycles=4000)
+    assert t.bytes == [0xA0, 0x01, 0x5A] and [e for e, _ in t.events] == ["S", "P"]
+    assert c.read_reg(R.GLOBAL["IRQ_FLAGS"]) == 0 and c.engines[0].pc == 1
+
+
+def i2c_controller(words):
+    c = Chip()
+    install(c, 0, firmware("i2c_write"))
+    c.write_reg(R.GLOBAL["PIN_OD"], 0b11)
+    c.step(0, 0b11)                                # the first instruction releases both lines
+    owner(c, 0, 2)
+    owner(c, 1, 2)
+    for w in words:
+        c.write_reg(R.eng(0, "TXFIFO"), w)
+    return c
+
+
+def run_two(words_a, words_b, delay_b=0, cycles=4000):
+    """Two chips, each running i2c_write, on one open-drain bus with a target at 0x50.
+    Controller B starts delay_b cycles later. Returns (target, A, B, cycles A drove SDA low
+    after it raised IRQ 1)."""
+    t = I2CTarget(0x50)
+    a, b = i2c_controller(words_a), None
+    late = 0
+    for cyc in range(cycles):
+        if cyc == delay_b:
+            b = i2c_controller(words_b)
+        chips = [a] + ([b] if b else [])
+        drv = [[(c.pins.uio_out >> i) & 1 if (c.pins.uio_oe >> i) & 1 else 1 for i in (0, 1)]
+               for c in chips]
+        sda = min(d[0] for d in drv) & t.sda_drive
+        scl = min(d[1] for d in drv) & t.scl_drive
+        t.update(scl, sda, cyc)
+        sda = min(d[0] for d in drv) & t.sda_drive
+        scl = min(d[1] for d in drv) & t.scl_drive
+        if a.read_reg(R.GLOBAL["IRQ_FLAGS"]) & 2 and not drv[0][0]:
+            late += 1
+        for c in chips:
+            c.step(0, sda | scl << 1)
+    return t, a, b, late
+
+
+@pytest.mark.parametrize("delay_b", [0, 1, 3])
+def test_i2c_arbitration_lost_in_data(delay_b):
+    """Same address, different data: 0x5A = 0101 1010 and 0x3C = 0011 1100 differ first at
+    bit 6, where A sends 1 and B sends 0. A must notice, let go of the bus at once, raise IRQ 1
+    and drop its last byte; B's transfer must arrive intact, as if A had never been there."""
+    t, a, b, late = run_two([0xA0 << 8, 0x01 << 8, 0x5A << 8 | 0x80],
+                            [0xA0 << 8, 0x01 << 8, 0x3C << 8 | 0x80], delay_b)
+    assert t.bytes == [0xA0, 0x01, 0x3C] and [e for e, _ in t.events] == ["S", "P"]
+    assert a.read_reg(R.GLOBAL["IRQ_FLAGS"]) == 2 and b.read_reg(R.GLOBAL["IRQ_FLAGS"]) == 0
+    assert late == 0
+    assert a.engines[0].pc == 1 and b.engines[0].pc == 1
+    assert len(a.engines[0].tx) == 0
+
+
+def test_i2c_arbitration_lost_in_address():
+    """Different addresses: 0xA2 loses to 0xA0 at bit 1; the loser drops both data bytes."""
+    t, a, b, late = run_two([0xA2 << 8, 0x11 << 8, 0x22 << 8 | 0x80],
+                            [0xA0 << 8, 0x33 << 8 | 0x80])
+    assert t.bytes == [0xA0, 0x33] and late == 0
+    assert a.read_reg(R.GLOBAL["IRQ_FLAGS"]) == 2 and len(a.engines[0].tx) == 0
+    assert a.engines[0].pc == 1
 
 
 def _run_lengths(wave):

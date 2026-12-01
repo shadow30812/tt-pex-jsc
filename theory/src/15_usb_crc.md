@@ -1,5 +1,5 @@
 # Line coding, CRC and USB
-<!-- summary: How a link with no clock wire stays in sync: NRZ, NRZI, Manchester, bit stuffing, sync patterns and clock recovery; differential signalling; how CRCs detect errors and how a shift-register LFSR computes them; and USB low speed as the case that needs all of it, with PEX's codec and CRC unit. -->
+<!-- summary: How a link with no clock wire stays in sync: NRZ, NRZI, Manchester, bit stuffing, sync patterns and clock recovery; differential signalling; how CRCs detect errors and how a shift-register LFSR computes them; and USB low speed as the case that needs all of it, with PEX's codec and CRC unit, up to a USB device that answers within the 7.5-bit turnaround. -->
 
 UART (chapter 14) works without a clock wire because frames are short: the receiver resyncs on
 every start bit, and 10 bits of clock error are tolerable. Faster links with long packets cannot
@@ -150,8 +150,35 @@ toggling, which is protocol logic in firmware.
 > `IN codec`. The codec's bit period is in sixteenths of a cycle: at 37 MHz a USB low-speed bit is
 > 24.67 cycles, and the nearest sixteenth is well inside ±1.5 %. `test_usb_ls` sends and receives
 > low-speed packets checked by reference encoders and decoders written from the USB 2.0
-> specification (`sw/tests/test_codec.py`). A full USB device stack in 64 instructions is listed
-> as future work.
+> specification (`sw/tests/test_codec.py`).
+
+### A USB device: answering in time
+
+A device must answer the host within the **turnaround** window: between 2 and 7.5 bit times after
+the host's end of packet, about 5 µs at low speed. A host microcontroller behind an SPI link
+needs longer than that just to read one FIFO word, so the time-critical answers must come from
+the engines themselves. The protocol work splits by urgency:
+
+| Who | What | How fast |
+|---|---|---|
+| Engine 1 (line codec) | Receive every packet; send ACK, NAK or the queued data packet | Within 7.5 bit times |
+| Engine 0 (CRC unit) | Check the CRC-16 of each data packet, pass the bytes to the host | Before engine 1 must answer |
+| Host CPU | Descriptors, addresses, DATA0/DATA1 toggle, what to queue next | Any time: a NAKed IN is retried |
+
+The trick that makes the slow host acceptable is that USB **retries**: if the device has nothing
+ready for an IN token it answers NAK, and the host asks again later. So the engines only ever
+need to answer *something* correct immediately; the host CPU fills in the content at its own
+pace.
+
+> **In PEX** `usb_dev.pex` (engine 1, 59 of 64 words) receives each packet with the codec and
+> chains its bytes to engine 0 through the inter-engine FIFO link; `usb_crc.pex` (engine 0, 22
+> words) passes them to the host and checks the CRC-16, reporting the verdict on a virtual pin
+> that engine 1 reads. Engine 1 then ACKs a good DATA packet, stays silent for a bad one (as USB
+> requires), and answers an IN with the host's queued packet or NAK. Against a reference USB
+> host written from USB 2.0 chapter 8, a control read (SETUP, DATA0, IN, zero-length OUT status)
+> gets every answer 2.5 bit times after the host's end of packet, also with the host's clock
+> 1.5 % off (`sw/tests/test_usb_dev.py`, chip test `test_usb_dev`). A full enumeration with a
+> real PC is still to be done on silicon.
 
 > **Note** USB full speed (12 Mbit/s) and 10BASE-T Ethernet (10 Mbit/s Manchester) are out of
 > reach at a 40 MHz-class clock: a full-speed bit is about 3.3 cycles, so ±1 cycle of
@@ -167,5 +194,7 @@ toggling, which is protocol logic in firmware.
 - A CRC is the remainder of polynomial division over GF(2), computed by an LFSR one bit per clock.
 - USB low speed combines all of it; PEX's codec and CRC unit do the per-bit work, firmware does
   the packets.
+- A USB device must answer within 7.5 bit times; PEX's two engines answer on their own and leave
+  everything that can be retried to the host CPU.
 
 Next: [The engineering workflow](16_workflow.md).

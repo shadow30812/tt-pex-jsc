@@ -237,8 +237,9 @@ keep counting, STATUS, engine PCs) on the same SPI bridge:
 | `uart_full` | UART TX on G13, 1 Mbaud | UART RX on G8, 250 kbaud, at the same time |
 | `spi_ctrl_periph` | SPI peripheral (G8 MOSI, G9 SCK, G10 CS, G13 MISO) | SPI controller at f/20 (G14 SCK, G15 MOSI, G11 MISO, G16 CS) clocking engine 0 |
 | `i2c_ctrl_target` | I2C write (G0 SDA, G1 SCL) | I2C target moved to G6 SDA, G7 SCL, on the same open-drain bus |
+| `i2c_arbitration` | I2C write (G0 SDA, G1 SCL) | I2C write moved to G6 SDA, G7 SCL, racing for the same bus and target |
 
-The last two are plan 14.7's controller-versus-target tests: both ends of the bus are PEX
+`spi_ctrl_periph` and `i2c_ctrl_target` are plan 14.7's controller-versus-target tests: both ends of the bus are PEX
 firmware, and the bench is only wires (one cycle each way; for I2C each line is the AND of
 both pins' drives). The I2C target is re-assembled with its pins moved (`asm()` in the test
 replaces its `.config` line), because its pin-change event watches 8 pins from `in_base`:
@@ -253,8 +254,18 @@ every 6 us while `cocotbext-i2c` writes 4 bytes at 400 kHz to the I2C target, th
 back without spikes (the bench controller has no filter of its own). With `PIN_FILT` length
 3 on G0/G1 all three seeds are exact after 21-31 spikes each; with the filter off all three
 fail (NACKs, lost bytes), so the spikes do reach the engine and the filter is what stops
-them. Not covered: arbitration loss. `i2c_write` does not read back SDA while sending, so it
-cannot detect a second controller; multi-controller I2C would need that firmware change.
+them.
+
+**Arbitration** (`test_pairs.i2c_arbitration`): `i2c_write` reads SDA back while SCL is high
+after every bit; a 1 sent but read as 0 means another controller won. Both engines run
+`i2c_write` (engine 1 moved to G6/G7) with both transfers queued while the engines are
+disabled, then started on one CTRL write. Same address with data 0x5A against 0x3C: engine 0
+loses at the second data bit, raises IRQ 1, releases the bus and drops its last byte, and the
+`cocotbext-i2c` target receives engine 1's bytes intact. A second race loses in the address
+byte. The model tests (`sw/tests/test_e2e.py`) also start the second controller 1 and 3 cycles
+late. Not covered: a controller that starts while another transfer is already running
+(`i2c_write` does not watch for a START it did not make), so the host retries after the
+other transfer's STOP.
 
 A pass means more than "each protocol works": the engines share the pin block, the
 register file and the host bridge, and none of them disturbs the other's bit timing.

@@ -109,7 +109,8 @@ clock edges cost no extra instructions.
 
 **I2C.** Open drain: the engine only pulls low or lets go, and the target model pulls SDA low
 for each ACK (the low SDA at the ninth SCL pulse of each byte). START is SDA falling while SCL
-is high; STOP is SDA rising while SCL is high.
+is high; STOP is SDA rising while SCL is high. The controller reads SDA back after every bit, so two
+PEX controllers on one bus settle who goes first by I2C arbitration (`test_pairs.i2c_arbitration`).
 
 ![I2C waveform](figures/i2c_write.svg)
 

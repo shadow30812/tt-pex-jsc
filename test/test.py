@@ -356,11 +356,13 @@ async def test_i2c_target(dut):
 
 
 # i2c_write (sw/firmware/i2c_write.pex, built by pexasm), engine 0:
-# SDA = G0 = uio[0], SCL = G1 = uio[1], both open drain; TX words: address byte, data byte
-I2C_WRITE = [0x7C01, 0x5CA0, 0x7F00, 0x7B41, 0x7827, 0x4B01, 0xFC00, 0x20A1, 0xF300, 0x0885,
-             0x7B01, 0xFC00, 0x20A1, 0x1392, 0x08D0, 0x0815, 0x58A0, 0x0804, 0xC800, 0x1815,
-             0x5880, 0x7B00, 0xFF00, 0x7F01]
-I2C_CFG = {"WRAP": 0x0057, "EXECCTRL": 0x000A, "SHIFTCTRL": 0x0080,
+# SDA = G0 = uio[0], SCL = G1 = uio[1], both open drain; TX words: (byte << 8) | (last << 7)
+I2C_WRITE = [0x7C01, 0x5CA0, 0x7F00, 0xFB00, 0x7827, 0x4841, 0x6A02, 0xFC00, 0x20A1, 0x118C,
+             0x110D, 0x0021, 0xF100, 0x0885, 0x7B01, 0xFC00, 0x20A1, 0x4041, 0x1297, 0x1815,
+             0x081E, 0x58A0, 0x0804, 0xC800, 0x181A, 0x081E, 0x58A0, 0x4868, 0x4841, 0x181A,
+             0x7B00, 0xFF00, 0x7F01, 0x7C01, 0xC001, 0x00A5, 0x0027, 0x4061, 0x0023, 0x4041,
+             0x102A, 0x0001, 0x50A0, 0x4068, 0x0027]
+I2C_CFG = {"WRAP": 0x0060, "EXECCTRL": 0x000A, "SHIFTCTRL": 0x0080,
            "PINCTRL0": 0x0400, "PINCTRL1": 0x0120}
 I2C_DIV = 11                     # ~11 ticks per bit: about 300 kHz at 40 MHz
 TARGET = 0x50
@@ -389,7 +391,7 @@ async def i2c_setup(pex):
 
 
 async def i2c_transfer(dut, pex, addr_byte, data_byte):
-    await pex.push(0, [addr_byte << 8, data_byte << 8])
+    await pex.push(0, [addr_byte << 8, data_byte << 8 | 0x80])
     await ClockCycles(dut.clk, 2 * 9 * 12 * I2C_DIV + 2000)
     # back at "pull block" (PC 1) with nothing left to send, bus idle
     assert await pex.eread(0, "PC") == 1

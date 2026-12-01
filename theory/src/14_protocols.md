@@ -1,5 +1,5 @@
 # Serial protocols
-<!-- summary: Every pin-level protocol PEX speaks, from first principles: synchronous and asynchronous links, push-pull and open drain, UART, SPI (modes, controller and peripheral, PEX's own host link), I2C (START/STOP, ACK, clock stretching), NEC infrared with its carrier, and WS2812 LEDs, each with the PEX firmware and its waveform. -->
+<!-- summary: Every pin-level protocol PEX speaks, from first principles: synchronous and asynchronous links, push-pull and open drain, UART, SPI (modes, controller and peripheral, PEX's own host link), I2C (START/STOP, ACK, clock stretching, arbitration), NEC infrared with its carrier, WS2812 LEDs, Wiegand, the DHT22 one-wire sensor, the TM1637 display bus, the HD44780 parallel LCD bus and SDI-12 (half duplex, negative logic, break), each with the PEX firmware and its waveform. -->
 
 A **protocol** is an agreement about what voltages on which wires mean, and when. This chapter
 covers every pin-level protocol PEX implements, in the order a beginner should meet them.
@@ -174,9 +174,26 @@ controller that only drives SCL and never reads it back breaks with a stretching
 Standard speeds are 100 kHz (standard mode) and 400 kHz (fast mode), slow because of the
 pull-up rise time.
 
-> **In PEX** `i2c_write.pex` is a controller: START, address byte, data byte, STOP, with ACK
-> checks (a NACK raises IRQ flag 0 and sends STOP) and clock stretching (`wait 1 pin 1` after
-> every release of SCL, waiting for SCL to really be high). `i2c_target.pex` is a target with a
+### Arbitration: two controllers at once
+
+I2C allows several controllers on one bus. If two start at the same moment, neither knows about
+the other. Open drain settles it without any extra wire: a 0 (pulled low) always beats a 1
+(released). Each controller **reads SDA back** while SCL is high after every bit it sends. A
+controller that released SDA (sent a 1) but sees it low knows that someone else sent a 0: it has
+**lost arbitration**, and it must let go of the bus at once and try again after the winner's
+STOP. The winner never notices: every bit it sent is on the wire as sent, so the target receives
+its transfer intact. Two controllers writing the same bytes to the same address never collide
+at all.
+
+> **In PEX** `i2c_write.pex` is a controller: START, the address byte and any number of data
+> bytes (one FIFO word each, with a last-byte flag), STOP, with ACK checks (a NACK raises IRQ
+> flag 0 and sends STOP), clock stretching (`wait 1 pin 1` after every release of SCL, waiting
+> for SCL to really be high) and arbitration: each bit goes to SDA from register Y, and after SCL
+> rises a `jmpf pin` and a `jmpf !y` compare the line with the bit sent; a lost bit releases both
+> lines, raises IRQ flag 1 and drops the rest of the transfer. The chip test `i2c_arbitration`
+> runs two copies of the firmware, one per engine, on one bus. It does not detect a bus that is
+> already busy (a START seen from another controller), so the host should retry only after the
+> other transfer's STOP. `i2c_target.pex` is a target with a
 > 7-bit address, writes and reads, repeated START, and clock stretching while its FIFOs are full
 > or empty. It detects STOP and repeated START with the pin-change event (`sys snap` plus a
 > `wait` for any change of the snapshot). The tests use `cocotbext-i2c`, and `test_i2c_target`
@@ -241,6 +258,108 @@ When the line stays low long enough, every LED **latches** its 24 bits and shows
 > the datasheet only; it rejects any pulse outside the windows, and the tests pass at 25, 37 and
 > 50 MHz. Real LEDs need 5 V logic, so the bring-up plan uses a 74AHCT125 level shifter.
 
+## Wiegand card readers
+
+Access-control card readers (the box next to an office door) talk to the door controller over
+**Wiegand**: two wires, DATA0 and DATA1, both idle high. Each bit is a short **low pulse**
+(typically 50 µs) on DATA0 for a 0 or on DATA1 for a 1, with about 1 ms between pulses. There is
+no clock and no length field: the frame ends when the pulses stop. The common 26-bit card format
+(H10301) is an even-parity bit, an 8-bit facility code, a 16-bit card number and an odd-parity
+bit.
+
+![Wiegand waveform](../../docs/figures/wiegand.svg)
+
+> **In PEX** `wiegand_tx.pex` (15 words) sends any number of bits. `wiegand_rx.pex` (19 words)
+> waits for the IN-window change event (any of the two lines changing), and at the start of a
+> pulse DATA0's level *is* the bit, so one `in pins, 1` decodes it. A WAIT with a timer timeout
+> ends the frame when the pulses stop. The tests use reader waveforms with random pulse widths
+> (20-100 µs) and gaps (0.2-2 ms) in frames of 26 to 37 bits.
+
+## DHT22: one wire, both directions
+
+Some sensors use **one open-drain line for everything**. The DHT22 (AM2302) temperature and
+humidity sensor sleeps until the controller pulls the line low for at least 1 ms. When the
+controller lets go, the sensor answers: 80 µs low, 80 µs high, then 40 bits. Every bit starts
+with 50 µs low; the **length of the following high pulse** is the value (26-28 µs for 0, 70 µs
+for 1). The 40 bits are humidity (16), temperature (16, sign in the top bit) and a checksum
+(the low byte of the sum of the other four bytes).
+
+Reading a pulse-width code needs only one decision per bit: wait for the line to rise, wait a
+fixed time between the two lengths (here 46 µs), and sample. A high line means a long pulse, a 1.
+
+![DHT22 waveform](../../docs/figures/dht22.svg)
+
+> **In PEX** `dht22.pex` (28 words) makes the start pulse, then waits for the line to go high
+> before looking for the answer: at one tick per clock cycle the engine would otherwise see its
+> own start pulse still arriving through the 2-cycle input synchroniser (chapter 5); the chip
+> test found this, and the model bench now passes the line back one cycle late, as a board does.
+> A WAIT timeout returns 0xFFFF if no sensor answers.
+
+## TM1637: an I2C-like display bus
+
+The TM1637 drives the cheap 4-digit 7-segment LED modules. Its two wires, CLK and DIO, are open
+drain like I2C, and START and STOP are the same (DIO changing while CLK is high), but there are
+**no addresses** (one chip per bus) and bytes go **LSB first**. The chip ACKs each byte by pulling
+DIO low during the ninth clock. A display update is three transactions: a data command
+(0x40, auto-increment), an address command (0xC0) followed by the segment bytes, and a display
+command (0x88 + brightness).
+
+![TM1637 waveform](../../docs/figures/tm1637.svg)
+
+> **In PEX** `tm1637.pex` (25 words) puts CLK on side-set, so each clock edge is free, and takes
+> one FIFO word per byte with START and STOP flags. DIO changes only while CLK is low, so a data
+> bit can never look like a START or STOP; the ACK bits of a transaction come back to the host at
+> its STOP, so a missing display shows up as NACKs.
+
+## HD44780: a parallel bus
+
+Not every bus is serial. The **HD44780** controller behind almost every 16x2 character LCD has
+an 8-bit **parallel** data bus plus three control lines: **RS** (0 = instruction, 1 =
+character), **R/W** and **E** (enable). The LCD **latches the data on the falling edge of E**, so
+the rules are setup and hold times around that edge, and a minimum E pulse width. To save pins
+the bus can run in **4-bit mode**: each byte is sent as two nibbles on D4-D7, high nibble first.
+
+The controller is slow: after each instruction it is **busy** for 37 µs (most instructions) or
+1.52 ms (clear display, return home), and it ignores anything sent while busy. It can report
+this through a busy flag, but reading it needs R/W and an input pin, so many designs simply wait
+the datasheet times instead. At power on the controller is in 8-bit mode, and the datasheet's
+**initialisation by instruction** (three "function set 8-bit" nibbles with waits of 4.1 ms and
+100 µs, then "function set 4-bit") brings it into 4-bit mode from any state.
+
+![HD44780 waveform](../../docs/figures/hd44780.svg)
+
+> **In PEX** `hd44780.pex` (17 words) takes one FIFO word per instruction or character: both
+> nibbles with their RS bit, a single-nibble flag for the initialisation steps, and a long-wait
+> flag. E is on side-set, data stays put for two ticks before and after E falls, and the engine
+> waits 40 µs (or 4.2 ms when the word says so) after each write instead of reading the busy
+> flag. The reference model checks every one of those times.
+
+## SDI-12: half duplex, negative logic
+
+**SDI-12** connects environmental sensors (soil moisture, water level, weather) to field data
+loggers. It packs several new ideas into one wire:
+
+- **Half duplex**: the data recorder and up to ten sensors share one line, taking turns. Whoever
+  is not talking must **let go of the line** (switch its pin to input), or the other side's
+  answer is lost.
+- **Negative logic**: a 1 (and the idle state, called **marking**) is the *low* voltage, a 0
+  the high voltage. It is the UART frame from the start of this chapter (1200 baud, 7 data bits,
+  **even parity**, 1 stop bit) with the levels inverted.
+- **Parity**: the extra bit makes the number of 1s in the character even, so any single wrong
+  bit is detected (two wrong bits are not).
+- **Break**: sensors sleep to save battery. The recorder wakes them with a **break**, the line
+  held high (spacing) for at least 12 ms, then at least 8.33 ms of marking, then a command such
+  as `0M!` ("sensor 0, start a measurement"). The addressed sensor answers 8.33 to 15 ms after
+  the command's last character; the others go back to sleep.
+
+![SDI-12 waveform](../../docs/figures/sdi12.svg)
+
+> **In PEX** `sdi12.pex` (33 words) is the recorder. The pin's inversion bit (PIN_INV) makes the
+> negative logic on transmit, and `mov isr, !isr` inverts on receive. After the last character
+> `set pindirs, 0` releases the line, and a timer timeout ends the answer with a 0x0000 word and
+> IRQ 5. The tests run it against a sensor model written from the specification, including two
+> sensors on one line, a missing sensor and a sensor 2 % off in bit rate.
+
 ## Choosing pins and checking margins
 
 Every protocol above reaches the pad through PEX's fixed latencies: an output written by an
@@ -255,8 +374,13 @@ ticks per instruction so bit times can be checked on paper (chapter 9).
 |---|---|---|---|---|---|
 | UART | 1 per direction | Asynchronous, agreed rate | Push-pull | LSB first, start/stop bits | `uart_tx`, `uart_rx` |
 | SPI | SCK, MOSI, MISO, CS_N | Synchronous, controller clock | Push-pull | MSB first, full duplex | `spi_ctrl_m0`, `spi_periph_m0`, host link |
-| I2C | SCL, SDA | Synchronous, stretchable | Open drain + pull-ups | MSB first, ACK per byte | `i2c_write`, `i2c_target` |
+| I2C | SCL, SDA | Synchronous, stretchable, multi-controller | Open drain + pull-ups | MSB first, ACK per byte | `i2c_write`, `i2c_target` |
 | NEC IR | 1 (light) | Pulse distance, unit 562.5 µs | 38 kHz carrier | LSB first, 32 bits | `nec_tx`, `nec_rx` |
 | WS2812 | 1 | Pulse width, 1.25 µs bits | Push-pull | GRB, MSB first | `ws2812` |
+| Wiegand | DATA0, DATA1 | One low pulse per bit, ~1 ms apart | Open collector, pull-ups | 26-37 bits, parity | `wiegand_tx`, `wiegand_rx` |
+| DHT22 | 1, both directions | Pulse width, 26 or 70 µs | Open drain | 40 bits, checksum | `dht22` |
+| TM1637 | CLK, DIO | Synchronous, ~100 kHz | Open drain | LSB first, ACK per byte | `tm1637` |
+| HD44780 | D4-D7, RS, E | Parallel, latched on E falling | Push-pull | Two nibbles per byte | `hd44780` |
+| SDI-12 | 1, half duplex | 1200 baud 7E1, break to wake | Negative logic, released to answer | ASCII, even parity | `sdi12` |
 
 Next: [Line coding, CRC and USB](15_usb_crc.md).
