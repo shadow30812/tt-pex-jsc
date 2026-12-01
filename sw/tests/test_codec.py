@@ -9,7 +9,7 @@ import random
 
 import pytest
 
-from helpers import (CRC, IN, IRQ, JMP, JMPF, NOP, OUT, PULL, PUSH, SYS, WAIT, W, go,
+from helpers import (CRC, IN, IRQ, JMP, JMPF, MOV, NOP, OUT, PULL, PUSH, SYS, WAIT, W, go,
                      owner, setup)
 from pexsim import Chip
 from pexsim import regs as R
@@ -295,6 +295,70 @@ def test_codec_absent_traps():
         setup([w], chip=c)
         c.run(4)
         assert c.engines[0].trapped, hex(w)
+
+
+def codec1_chip():
+    """The hardened codec variant (isa.md build parameters): codec and no CRC unit in engine 1,
+    CRC and no codec in engine 0."""
+    return Chip(n_engines=2, imem_depth=64, fifo_depth=4, has_codec=[False, True],
+                has_crc=[True, False])
+
+
+def test_codec1_per_engine_features():
+    # engine 0: codec instructions trap, CRC works
+    for w in (CODEC(0), IN(4, 8), OUT(4, 8), WAIT(1, 3, 3)):
+        c = codec1_chip()
+        setup([w], e=0, chip=c)
+        c.run(4)
+        assert c.engines[0].trapped, hex(w)
+    c = codec1_chip()
+    setup([CRC(3, 1), CRC(0), NOP()], e=0, chip=c)
+    c.run(6)
+    assert not c.engines[0].trapped and c.read_reg(R.eng(0, "CRC_CFG")) != 0
+    # engine 1: every CRC use traps (crc op, in/out ... crc, mov from crc), the codec works
+    for w in (CRC(0), CRC(1, 8), CRC(2), CRC(3, 1), IN(1, 8, crc=1), OUT(1, 8, crc=1),
+              MOV(1, 0, 5)):
+        c = codec1_chip()
+        setup([w], e=1, chip=c)
+        c.run(4)
+        assert c.engines[1].trapped, hex(w)
+    c = codec1_chip()
+    setup([CODEC(0), IN(1, 8), OUT(1, 8), MOV(1, 0, 4), NOP()], e=1, chip=c)
+    c.run(12)
+    assert not c.engines[1].trapped
+    # engine 1's CRC registers read 0 and ignore writes; its codec registers are there
+    for name in ("CRC_CFG", "CRC_POLY_LO", "CRC_POLY_HI", "CRC_RESID_LO", "CRC_RESID_HI"):
+        c.write_reg(R.eng(1, name), 0x1234)
+        assert c.read_reg(R.eng(1, name)) == 0, name
+    assert c.read_reg(R.eng(1, "CRC_RESULT")) == 0
+    c.write_reg(R.eng(1, "CDC_BITP"), 0x01AB)
+    assert c.read_reg(R.eng(1, "CDC_BITP")) == 0x01AB
+    c.write_reg(R.eng(0, "CDC_BITP"), 0x01AB)
+    assert c.read_reg(R.eng(0, "CDC_BITP")) == 0
+
+
+def test_codec1_usb_on_engine_1():
+    """USB low speed with the codec in engine 1 only: engine 1 transmits a packet that the
+    reference decoder reads, then receives a reference packet (both-engine build: the tests
+    above)."""
+    period = 26.6875
+    pkt = bytes([SYNC, 0xC3, 0x00, 0xFF, 0x7E])
+    c = codec1_chip()
+    setup(TX_PROG, e=1, chip=c, start=False, SHIFTCTRL=SHIFT_R)
+    usb_codec(c, 1, period)
+    owner(c, DP, 3)                                  # owner code 3 = engine 1 (regs.yaml)
+    owner(c, DM, 3)
+    go(c, 1)
+    wave, _ = run(c, int(period * 80), feed=pkt, e_tx=1)
+    data, eop = usb_decode(wave, period)
+    assert data == pkt and eop and not c.engines[1].trapped
+    rx = bytes([SYNC, 0x2D, 0x00, 0x10])
+    assert c.load(1, RX_ONCE)
+    c.write_reg(R.eng(1, "PC"), 0)
+    go(c, 1)
+    wave = [LS["J"]] * 50 + usb_wave(usb_symbols(rx), period)
+    _, got = run(c, len(wave) + 200, wave_in=wave, e_rx=1)
+    assert bytes(got) == rx[1:]
 
 
 # ------------------------------------------------------------------ other line codes

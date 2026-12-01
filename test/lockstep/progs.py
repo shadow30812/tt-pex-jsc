@@ -6,18 +6,25 @@ and a deadlock is not a failure as long as RTL and model agree on it."""
 import os
 import random
 
-# PEX_CODEC=1: the line codec is built (isa.md 13); programs use it and engines configure it
-CODEC = os.environ.get("PEX_CODEC") == "1"
+# PEX_CODEC=1: the line codec is built into every engine (isa.md 13); programs use it and
+# engines configure it. PEX_CODEC1=1: codec in engine 1 only, and engine 1 has no CRC unit
+# (the PEX_CODEC1 RTL build). Programs only use what their engine has.
+CODEC1 = os.environ.get("PEX_CODEC1") == "1"
+CODEC = os.environ.get("PEX_CODEC") == "1" or CODEC1
+HAS_CODEC = [CODEC and (not CODEC1 or e == 1) for e in range(4)]
+HAS_CRC = [not (CODEC1 and e == 1) for e in range(4)]
 
 
 def ds(rng):
     return rng.randrange(16)
 
 
-def insn(rng, n, op=None):
-    """One legal instruction for a program of length n."""
+def insn(rng, n, op=None, codec=CODEC, crc=True):
+    """One legal instruction for a program of length n, for an engine with or without the
+    codec and the CRC unit. With both defaults the random sequence is the one older seeds used."""
     if op is None:
-        op = rng.choices(range(16), weights=[6, 4, 4, 8, 8, 6, 6, 6, 3, 3, 6, 3, 4, 3, 5 if CODEC else 0, 4])[0]
+        op = rng.choices(range(16), weights=[6, 4, 4, 8, 8, 6, 6, 6, 3, 3, 6, 3 if crc else 0, 4, 3,
+                                             5 if codec else 0, 4])[0]
     d = ds(rng) << 8
     a = rng.randrange(n)
     if op == 0x0:
@@ -27,22 +34,25 @@ def insn(rng, n, op=None):
     if op == 0x2:
         src = rng.randrange(4)
         idx = {0: rng.randrange(24), 1: rng.randrange(24), 2: rng.randrange(8),
-               3: rng.randrange(9 if CODEC else 3)}[src]
+               3: rng.randrange(9 if codec else 3)}[src]
         return 0x2000 | d | (rng.randrange(2) << 7) | (src << 5) | idx
     if op == 0x3:
-        src = rng.choice([0, 1, 2, 3, 5, 6, 7] + [4, 4, 4] * CODEC)
-        return 0x3000 | d | (src << 5) | (int(rng.random() < 0.2) << 4) | rng.randrange(16)
+        src = rng.choice([0, 1, 2, 3, 5, 6, 7] + [4, 4, 4] * codec)
+        return 0x3000 | d | (src << 5) | (int(rng.random() < 0.2 and crc) << 4) | rng.randrange(16)
     if op == 0x4:
         dst = rng.choice(([0, 1, 2, 3, 5, 6, 7] if rng.random() < 0.1 else [0, 1, 2, 3, 5, 7])
-                         + [4, 4, 4] * CODEC)
-        return 0x4000 | d | (dst << 5) | (int(rng.random() < 0.2) << 4) | rng.randrange(16)
+                         + [4, 4, 4] * codec)
+        return 0x4000 | d | (dst << 5) | (int(rng.random() < 0.2 and crc) << 4) | rng.randrange(16)
     if op == 0x5:
         pull = rng.randrange(2)
         chain = 0 if pull else int(rng.random() < 0.2)
         return 0x5000 | d | (pull << 7) | (rng.randrange(2) << 6) | (rng.randrange(2) << 5) | (chain << 4)
     if op == 0x6:
         dst = rng.choice([0, 1, 2, 3, 5, 6, 7] + ([4] if rng.random() < 0.1 else []))
-        return 0x6000 | d | (dst << 5) | (rng.randrange(4) << 3) | rng.randrange(8)
+        mop, src = rng.randrange(4), rng.randrange(8)
+        if src == 5 and not crc:                    # CRC result: status instead
+            src = 4
+        return 0x6000 | d | (dst << 5) | (mop << 3) | src
     if op == 0x7:
         return 0x7000 | d | (rng.randrange(5) << 5) | rng.randrange(32)
     if op in (0x8, 0x9):
@@ -68,12 +78,12 @@ def insn(rng, n, op=None):
     return 0xF000 | d | (c << 5) | arg
 
 
-def program(rng, n=None):
+def program(rng, n=None, e=0):
     n = n or rng.randrange(4, 33)
-    return [insn(rng, n) for _ in range(n)]
+    return [insn(rng, n, codec=HAS_CODEC[e], crc=HAS_CRC[e]) for _ in range(n)]
 
 
-def engine_cfg(rng, n):
+def engine_cfg(rng, n, e=0):
     top = rng.randrange(n)
     bottom = rng.randrange(top + 1)
     ssc = rng.randrange(5)
@@ -89,7 +99,7 @@ def engine_cfg(rng, n):
         "TMR_RELOAD0": rng.randrange(1, 40),
         "TMR_RELOAD1": rng.randrange(0, 200),
         "TMR_PRESCALE": rng.choice([0, 0, 1, 3]),
-        **(codec_cfg(rng) if CODEC else {}),
+        **(codec_cfg(rng) if HAS_CODEC[e] else {}),
     }
 
 
@@ -129,7 +139,7 @@ def codec_pair(rng):
           0x0001]                                         # 3: jmp 1
     cfgs = []
     for e, img in enumerate((tx, rx)):
-        c = engine_cfg(rng, len(img))
+        c = engine_cfg(rng, len(img), e)
         c["CLKDIV_INT"], c["CLKDIV_FRAC"] = 1, 0
         c["WRAP"] = len(img) - 1
         c["EXECCTRL"] &= ~7                               # no side-set

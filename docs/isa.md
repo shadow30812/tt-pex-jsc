@@ -8,7 +8,11 @@ Status: **draft for review**. Every choice that differs from, or pins down, the 
 (`PEX Practical Plan.html`, sections 4–9) is marked **[Dn]** and listed in section 12.
 
 Core build parameters: `N_ENGINES = 2`, `IMEM_DEPTH = 64`, `FIFO_DEPTH = 4`,
-`HAS_CODEC = 0`, `HAS_CRC = 1`. Everything marked *(codec)* traps when `HAS_CODEC = 0`.
+`HAS_CODEC = 0`, `HAS_CRC = 1`. `HAS_CODEC` and `HAS_CRC` are set per engine. On an engine
+with `HAS_CODEC = 0`, everything marked *(codec)* traps and the CDC_* registers read 0. On an
+engine with `HAS_CRC = 0`, the CRC instruction (5.12), `in`/`out` with `crc` = 1 and
+`mov ..., crc` trap, and the CRC_* registers read 0 and ignore writes (Q39). Build variant
+`PEX_CODEC1`: engine 1 has the codec and no CRC unit, engine 0 has the CRC unit and no codec.
 
 ---
 

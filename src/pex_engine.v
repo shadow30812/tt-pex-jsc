@@ -233,7 +233,9 @@ module pex_engine #(
     assign crc_room = 5'd0;  assign crc_busy = 1'b0;  assign crc_match = 1'b0;
     assign crc_result = 16'd0;  assign crc_cfg_rd = 16'd0;
     assign crc_poly_rd = 32'd0;  assign crc_resid_rd = 32'd0;
-    wire _unused_crc = &{1'b0, crc_feed, crc_init, crc_preset, crc_bits, crc_n, ir[2:0]};
+    wire _unused_crc = &{1'b0, crc_feed, crc_init, crc_preset, crc_bits, crc_n, ir[2:0],
+                         h_crc_cfg_we, h_crc_poly_lo_we, h_crc_poly_hi_we,
+                         h_crc_resid_lo_we, h_crc_resid_hi_we};
   end endgenerate
 
   // ------------------------------------------------------------------ divider and run state

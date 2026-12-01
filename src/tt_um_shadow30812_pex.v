@@ -16,11 +16,18 @@
 `else
   `define PEX_IMEM_IMPL "FF"
 `endif
-// Line codec (isa.md 13): not built by default; define PEX_CODEC to add pex_codec to every engine.
-`ifdef PEX_CODEC
-  `define PEX_HAS_CODEC 1
+// Line codec (isa.md 13) and CRC unit (isa.md 11), one bit per engine. Default: CRC in every
+// engine, no codec. PEX_CODEC adds pex_codec to every engine; PEX_CODEC1 adds it to engine 1
+// only and drops engine 1's CRC unit (the area-limited hardened variant, guide/10).
+`ifdef PEX_CODEC1
+  `define PEX_CODEC_MASK 4'b0010
+  `define PEX_CRC_MASK   4'b1101
+`elsif PEX_CODEC
+  `define PEX_CODEC_MASK 4'b1111
+  `define PEX_CRC_MASK   4'b1111
 `else
-  `define PEX_HAS_CODEC 0
+  `define PEX_CODEC_MASK 4'b0000
+  `define PEX_CRC_MASK   4'b1111
 `endif
 
 module tt_um_shadow30812_pex #(
@@ -28,7 +35,8 @@ module tt_um_shadow30812_pex #(
     parameter IMEM_DEPTH = 64,
     parameter IMEM_IMPL  = `PEX_IMEM_IMPL,
     parameter FIFO_DEPTH = 4,
-    parameter HAS_CODEC  = `PEX_HAS_CODEC
+    parameter [3:0] CODEC_MASK = `PEX_CODEC_MASK,   // bit e: engine e has the line codec
+    parameter [3:0] CRC_MASK   = `PEX_CRC_MASK      // bit e: engine e has the CRC unit
 ) (
     input  wire [7:0] ui_in,
     output wire [7:0] uo_out,
@@ -192,7 +200,7 @@ module tt_um_shadow30812_pex #(
     localparam integer NX = (e + 1) % N_ENG;              // chain target
     localparam integer PV = (e + N_ENG - 1) % N_ENG;      // chain source
     pex_engine #(.ENG(e), .IMEM_DEPTH(IMEM_DEPTH), .IMEM_IMPL(IMEM_IMPL),
-                 .FIFO_DEPTH(FIFO_DEPTH), .HAS_CRC(1), .HAS_CODEC(HAS_CODEC)) u_eng (
+                 .FIFO_DEPTH(FIFO_DEPTH), .HAS_CRC(CRC_MASK[e]), .HAS_CODEC(CODEC_MASK[e])) u_eng (
         .clk(clk), .rst(rst),
         .en(en_v[e]), .restart(p_CTRL_restart[e]), .div_restart(p_CTRL_div_restart),
         .cfg_clkdiv_int(e_CLKDIV_INT[16*e +: 16]), .cfg_clkdiv_frac(e_CLKDIV_FRAC[16*e +: 16]),

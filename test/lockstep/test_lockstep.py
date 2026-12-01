@@ -21,7 +21,9 @@ SRAM = os.environ.get("PEX_SRAM") == "1"
 IP = HERE.parent / "ip" / "ihp_sram"
 # PEX_CODEC=1: line codec built into every engine (isa.md 13); programs use it (progs.py)
 CODEC = os.environ.get("PEX_CODEC") == "1"
-BUILD = HERE / ("sim_build" + ("_sram" if SRAM else "") + ("_codec" if CODEC else ""))
+# PEX_CODEC1=1: codec in engine 1 only, no CRC unit in engine 1 (the area-limited variant)
+CODEC1 = os.environ.get("PEX_CODEC1") == "1"
+BUILD = HERE / ("sim_build" + ("_sram" if SRAM else "") + ("_codec1" if CODEC1 else "_codec" if CODEC else ""))
 
 
 def build():
@@ -30,7 +32,7 @@ def build():
     runner.build(sources=[SRC / s for s in SOURCES] + extra + [HERE.parent / "tb.v"], hdl_toplevel="tb",
                  build_dir=BUILD, timescale=("1ns", "1ps"), build_args=["-g2012"],
                  defines={**({"PEX_SRAM": 1, "FUNCTIONAL": 1} if SRAM else {}),
-                          **({"PEX_CODEC": 1} if CODEC else {})})
+                          **({"PEX_CODEC1": 1} if CODEC1 else {"PEX_CODEC": 1} if CODEC else {})})
     return runner
 
 
@@ -39,7 +41,7 @@ def run_seed(seed, cycles=None):
     xml = runner.test(hdl_toplevel="tb", test_module="lockstep", test_dir=HERE, build_dir=BUILD,
                       results_xml=str(BUILD / f"results_{seed}.xml"),
                       extra_env={"SEED": str(seed), "CYCLES": str(cycles or os.environ.get("CYCLES", "6000")),
-                                 "PEX_CODEC": "1" if CODEC else ""})
+                                 "PEX_CODEC": "1" if CODEC else "", "PEX_CODEC1": "1" if CODEC1 else ""})
     from cocotb_tools.check_results import get_results
     _, fails = get_results(xml)
     assert fails == 0, f"lockstep mismatch, replay with SEED={seed}"

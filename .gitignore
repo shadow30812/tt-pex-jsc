@@ -20,4 +20,5 @@ test/lockstep/sim_build_sram/
 test/lockstep/*.xml
 sw/tests/_out/
 test/lockstep/sim_build_codec/
+test/lockstep/sim_build_*/
 ai_bundle/

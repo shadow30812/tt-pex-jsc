@@ -199,5 +199,49 @@ cd sw && python -m pytest -q tests/test_codec.py
    Same cause as the SRAM runs 2-4 (guide 08): Metal3 is the only horizontal layer, and the
    extra cells overflow it. To get the codec on the chip something else must shrink, for
    example the codec in one engine only (about half the cells), no CRC unit in the engine
-   that has the codec, or a smaller TX/RX FIFO. Each is a feature trade-off for the owner to
-   decide, then one gds run per variant. The hardened build stays without the codec.
+   that has the codec, or a smaller TX/RX FIFO. Each is a feature trade-off.
+
+   **Chosen next (2026-12-01): build variant `PEX_CODEC1`.** The codec goes in engine 1 only,
+   and engine 1 loses its CRC unit. Engine 0 keeps the CRC and has no codec. See "One-engine
+   codec build" below. Two gds runs try it (branches `sram-codec1` and `sram-codec1-corner`).
+   Until one passes, the hardened build stays without the codec.
+
+### One-engine codec build (`PEX_CODEC1`)
+
+Generic Yosys cell counts (same script for each, SRAM IMEM):
+
+| Build | Cells | vs green |
+|---|---|---|
+| Green build (no codec) | 18,870 | |
+| `PEX_CODEC1`: codec in engine 1, no CRC in engine 1 | 20,193 | +7 % |
+| `PEX_CODEC`: codec in both engines (failed routing twice) | 24,587 | +30 % |
+
+What changed:
+
+- `src/tt_um_shadow30812_pex.v`: `CODEC_MASK` and `CRC_MASK` parameters (one bit per engine)
+  replace the single `HAS_CODEC`. The defines `PEX_CODEC` (both engines) and `PEX_CODEC1`
+  set them. Without either, the build is the green one, gate for gate.
+- `pex_engine.v` already handled `HAS_CRC = 0`. Spec: isa.md build parameters and
+  spec_questions Q39. CRC instructions trap, and CRC_* registers read 0.
+- Model: `pexsim.Chip(has_codec=[False, True], has_crc=[True, False])`. Two new model tests
+  in `sw/tests/test_codec.py`: per-engine traps and registers, and USB transmit + receive on
+  engine 1.
+- Chip test `test_usb_ls` finds which engines have the codec. With only engine 1, engine 1
+  sends a packet on G0/G1 (checked by the reference decoder), then is reloaded and receives
+  the reference waveform on G2/G3. Run it with `make SRAM=yes CODEC1=yes`.
+- Lockstep `PEX_CODEC1=1`: each engine's random programs use only what that engine has.
+  There are no engine-to-engine link seeds, because only one engine has a codec.
+
+| Choice | Alternatives | Why | Cost |
+|---|---|---|---|
+| Codec in engine 1 | Engine 0 | Engine 0 keeps the CRC, and the existing firmware and examples use engine 0 first | Codec programs must be loaded into engine 1 |
+| Drop the CRC from the codec engine | Keep both units in one engine | It saves area in the same place the codec adds it | USB firmware must get CRC-5/CRC-16 another way: chain the bytes to engine 0's CRC (`push chain`), or have the host check them |
+| Trap without the CRC | Silent no-op | A wrong CRC with no warning is worse than a halted engine | none |
+
+Reproduce:
+
+```bash
+cd test && make SRAM=yes CODEC1=yes          # 12 chip tests, test_usb_ls on engine 1
+cd test/lockstep && PEX_CODEC1=1 PEX_SRAM=1 SEEDS=12 CYCLES=20000 python -m pytest -q -k random
+cd sw && python -m pytest -q tests/test_codec.py -k codec1
+```

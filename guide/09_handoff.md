@@ -10,7 +10,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
 
 ## State right now
 
-*Last updated 2026-12-01 ~04:00 local: **SRAM build GREEN and on `main`** (run 46500860635, `sram-gds-d30`, density 30: setup +3.84 ns, hold +0.085 ns; snapshot branch + tag `green-sram-2026-12-01`, artifacts in `JSC/green_snapshots/` on the laptop). A second layout, macros in the corners, also passed (`green-sram-corner-2026-12-01`, backup: setup only +0.46 ns). `main` c420129 (merge + info.md at 37 MHz): pex, test, docs green; **its gds run 46520384439 is green too** (gds, precheck, gl_test; same metrics): c420129 is the submission candidate, saved as branch + tag `green-main-2026-12-01`. Lockstep volume finished: 45.2 M retirements, last two chunks clean on the final RTL. FF config kept in `guide/config_ff.json`. Earlier: chunk 4 found a barrier spec gap (halted engine at `sync`), fixed (#10).**SRAM build GREEN** (run 46500860635, `sram-gds-d30`, density 30: gds, precheck, gl_test, viewer pass; setup +3.84 ns, hold +0.085 ns). Snapshot: branch + tag `green-sram-2026-12-01` (72018dc), all artifacts in `JSC/green_snapshots/green-sram-2026-12-01` (outside the repo, on the laptop). Merged into `main`, which now builds the SRAM; FF config kept in `guide/config_ff.json`. Lockstep: chunk 5 (SRAM build, final RTL) clean, 10.03 M; total 35.2 M; chunk 6 (FF) running. Earlier: chunk 4 found a barrier spec gap (halted engine at `sync`), fixed in RTL and model (#10).*
+*Last updated 2026-12-01 ~11:30 local: **SRAM build green, and on `main`.** `main` c420129 is the submission candidate: gds run 46520384439 passed gds, precheck and gl_test, with setup +3.84 ns and hold +0.085 ns at 27 ns. Snapshot: branch + tag `green-main-2026-12-01`. A submission bundle is in `JSC/submission_c420129/` on the laptop (GDS, checks, datasheet, docs, source). A backup layout with the macros in the corners also passed (`green-sram-corner-2026-12-01`). Lockstep volume is finished: 45.2 M retirements. **In progress:** codec in engine 1 only, with engine 1's CRC removed (`PEX_CODEC1`). Hardening runs on branches `sram-codec1` and `sram-codec1-corner`. Losing branches deleted 2026-12-01: `exp-density`, `sram-imem`, `sram-gds`, `sram-gds-d35/-d50/-d30/-left/-corner`, `sram-codec`, `sram-codec-d50`. Their commits are kept in `JSC/green_snapshots/deleted_branches_2026-12-01.bundle` (`git fetch <bundle> <branch>:<branch>` restores one). The pages below still name them as history.*
 
 | Area | State | Evidence |
 |---|---|---|
@@ -58,7 +58,10 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
    - [x] UART RX on the chip: runs in `test_pairs.uart_full`.
    - [x] I2C target (`sw/firmware/i2c_target.pex`): write, read, repeated START, clock
      stretching; model tests and chip test `test_i2c_target` pass ([05](05_verification.md#l4-i2c-target-driven-by-an-independent-controller-stretch-1)).
-   - [ ] 4 engines: wait for the SRAM build's area numbers.
+   - [ ] 4 engines: not feasible on 8x4 as the engine stands (2026-12-01). Generic Yosys:
+     4 engines 35,669 cells (+89 %), and 29,607 even with no CRC units. That is more than the
+     24,587-cell codec build that already failed routing. It would need a much smaller engine
+     (for example a 32-word IMEM, 2-deep FIFOs, no CRC and no timer) and a new gds campaign.
 10. [x] Lockstep volume toward 10 M retirements: `test/lockstep/volume.py`, **run from a git
     worktree at a fixed commit** (see its docstring; an edit during a run changed what later
     seeds tested and produced 45 false failures). Chunk 1 (worktree at 2c1806d, 2026-11-30):
@@ -93,10 +96,12 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
      lockstep), chip test `test_usb_ls` (TX decoded by the reference USB decoder, RX from a
      reference waveform), codec lockstep comparing 27 codec registers every cycle; in CI.
      Found 1 RTL bug on the way (a blocked `out codec` corrupted the TX buffer) ([10](10_codec.md)).
-   - [ ] Decide whether the codec goes on the chip. Tried 2026-12-01 on branches `sram-codec`
-     (density 45) and `sram-codec-d50`: both failed routing (Metal3 overflow, 44 / 24 DRC) at
-     41.7 % utilisation, so it needs a cut elsewhere first (options in
-     [10](10_codec.md#next)). Main stays codec-free.
+   - [ ] Codec on the chip. Codec in both engines failed routing twice (2026-12-01: Metal3
+     overflow, 44 and 24 DRC, 41.7 % utilisation). Owner's choice: codec in engine 1 only and
+     no CRC unit in engine 1 (`PEX_CODEC1`, +7 % cells). It passes the chip tests and
+     lockstep. Hardening runs on branches `sram-codec1` (main's placement, density 30) and
+     `sram-codec1-corner` (macros in the corners, density 35). If one is green: snapshot it,
+     then merge. Main stays codec-free until then ([10](10_codec.md#one-engine-codec-build-pex_codec1)).
    - [ ] USB low-speed device firmware (packet layer; the SPI host does enumeration logic,
      the engine NAKs until data is loaded).
    - Not built: 10BASE-T and USB full speed (sampling, host-link throughput, analog; reasons in

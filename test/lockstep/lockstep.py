@@ -94,7 +94,7 @@ class Mirror:
             m.retired = [r for r in m.retired if r["cycle"] >= self.cycle]
             # 1b. codec state at the start of this cycle
             if CODEC:
-                for e in range(N_ENG):
+                for e in [k for k in range(N_ENG) if progs.HAS_CODEC[k]]:
                     cdc = self.engine(e).g_codec.u_codec
                     raw = {k: getattr(cdc, k).value for k in CDC_STATE}
                     if not all(v.is_resolvable for v in raw.values()):
@@ -121,7 +121,7 @@ class Mirror:
                     me = m.engines[e]
                     self.log.info(f"dbg c{self.cycle} e{e} pc={me.pc} halt={me.dbg_halt} run={me.running} "
                                   f"tx={len(me.tx.q) if hasattr(me.tx, 'q') else me.tx} osr_cnt={me.osr_cnt} "
-                                  f"cdc={me.codec.stat() if me.codec else None:#x}")
+                                  f"cdc={f'{me.codec.stat():#x}' if me.codec else None}")
             # 2. step the model through this cycle and compare pads
             out = m.step(i(self.dut.ui_in), i(self.dut.uio_in))
             exp = (out["uo_out"] >> 1, out["uio_out"], out["uio_oe"])
@@ -200,7 +200,8 @@ async def random_lockstep(dut):
     dut.cs_n.value = 1
     dut.mosi.value = 0
     dut.rst_n.value = 0
-    model = pexsim.Chip(n_engines=N_ENG, imem_depth=64, fifo_depth=4, has_codec=CODEC)
+    model = pexsim.Chip(n_engines=N_ENG, imem_depth=64, fifo_depth=4,
+                        has_codec=progs.HAS_CODEC[:N_ENG], has_crc=progs.HAS_CRC[:N_ENG])
     mirror = Mirror(dut, model, dut._log)
     await ClockCycles(dut.clk, 5)
     cocotb.start_soon(mirror.run())           # waits for the synchronized reset to fall
@@ -211,15 +212,15 @@ async def random_lockstep(dut):
     pex = Pex(dut)
     images = []
     link = None
-    if CODEC and rng.random() < 0.7:                  # engine 0 -> engine 1 codec link
+    if all(progs.HAS_CODEC[:2]) and rng.random() < 0.7:   # engine 0 -> engine 1 codec link
         pair, pair_cfg, link_pin, link_n = progs.codec_pair(rng)
         link = (link_pin, link_n)
         dut._log.info(f"codec link on pin {link_pin} ({link_n} pins)")
     for e in range(N_ENG):
-        img = pair[e] if link else progs.program(rng)
+        img = pair[e] if link else progs.program(rng, e=e)
         images.append(img)
         img = img + [0x0000] * (64 - len(img))   # IMEM is undefined until written (isa.md 2)
-        cfg = pair_cfg[e] if link else progs.engine_cfg(rng, len(img))
+        cfg = pair_cfg[e] if link else progs.engine_cfg(rng, len(img), e)
         dut._log.info(f"engine {e} cfg: " + " ".join(f"{k}={v:#x}" for k, v in cfg.items()))
         await pex.load(e, img)
         await pex.configure(e, cfg)
@@ -245,8 +246,8 @@ async def random_lockstep(dut):
         sometimes load a new program and config (reset-reload), PC = 0, restart, run."""
         await pex.ewrite(e, "DBG", 1)
         if rng.random() < 0.5:
-            img = progs.program(rng)
-            cfg = progs.engine_cfg(rng, len(img))
+            img = progs.program(rng, e=e)
+            cfg = progs.engine_cfg(rng, len(img), e)
             await pex.load(e, img + [0x0000] * (64 - len(img)))
             await pex.configure(e, cfg)
             dut._log.info(f"engine {e} reload: " + " ".join(f"{w:04x}" for w in img))

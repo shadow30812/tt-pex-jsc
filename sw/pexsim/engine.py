@@ -73,7 +73,7 @@ class Fifo:
 
 
 class Engine:
-    def __init__(self, chip, idx, imem_depth, fifo_depth, has_codec=False):
+    def __init__(self, chip, idx, imem_depth, fifo_depth, has_codec=False, has_crc=True):
         self.chip = chip
         self.idx = idx
         self.imem_depth = imem_depth
@@ -81,7 +81,8 @@ class Engine:
         self.imem = [0] * imem_depth          # IMEM is "undefined" at reset; model uses 0
         self.tx = Fifo(fifo_depth)
         self.rx = Fifo(fifo_depth)
-        self.crc = CrcUnit()
+        self.crc = CrcUnit()                  # idle (never fed) when has_crc is False
+        self.has_crc = has_crc
         self.codec = Codec() if has_codec else None
         # host configuration registers
         self.clkdiv_int = 1
@@ -275,12 +276,19 @@ class Engine:
         elif op == 3:
             if (a >> 5) == 4 and not self.codec:
                 raise Trap("codec source")
+            if (a >> 4) & 1 and not self.has_crc:
+                raise Trap("crc feed without CRC unit")
         elif op == 4:
             if (a >> 5) == 4 and not self.codec:
                 raise Trap("codec destination")
+            if (a >> 4) & 1 and not self.has_crc:
+                raise Trap("crc feed without CRC unit")
         elif op == 5:
             if a & 0x0F or (a >> 7) and (a >> 4) & 1:
                 raise Trap("push/pull reserved bits")
+        elif op == 6:
+            if (a & 7) == 5 and not self.has_crc:
+                raise Trap("mov from crc without CRC unit")
         elif op == 7:
             if (a >> 5) >= 5:
                 raise Trap("set destination")
@@ -289,7 +297,7 @@ class Engine:
                 raise Trap("alu arg must be 0")
         elif op == 0xB:
             cop, arg = a >> 5, a & 31
-            if cop >= 4 or cop == 1 and not 1 <= arg <= 16:
+            if cop >= 4 or cop == 1 and not 1 <= arg <= 16 or not self.has_crc:
                 raise Trap("crc op")
         elif op == 0xC:
             if a & 0x18:

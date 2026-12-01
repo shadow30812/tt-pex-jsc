@@ -246,3 +246,12 @@ lands in ISR[15:8]. The firmware comments spell this out.
 **Q38. regs.yaml access legend.**
 TXFIFO uses `access: wo`, which the legend does not define (modelled as write-only, reads 0).
 STATUS is `ro` with `w1c` fields (modelled as w1c on those fields).
+
+**Q39. An engine without a CRC unit (`HAS_CRC = 0`).**
+Decided 2026-12-01 for the `PEX_CODEC1` build (codec in engine 1, which drops its CRC unit to
+save area). Every instruction that would use the unit traps: `crc init|feed|check|preset`,
+`in`/`out` with `crc` = 1, and `mov ..., crc`. A trap, not a silent no-op, because firmware
+that expects a CRC would otherwise compute a wrong result without any sign. The CRC_*
+registers read 0 and ignore writes, so the host can tell which engines have a unit (write
+CRC_CFG, read it back), the same way CDC_CTRL reads 0 without a codec. The RTL already
+behaved this way (`HAS_CRC` in `pex_engine.v`); the model gained `has_crc` to match.

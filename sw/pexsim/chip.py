@@ -6,13 +6,18 @@ from .pins import Pins
 
 
 class Chip:
-    def __init__(self, n_engines=2, imem_depth=64, fifo_depth=4, has_codec=False):
+    def __init__(self, n_engines=2, imem_depth=64, fifo_depth=4, has_codec=False, has_crc=True):
+        """has_codec / has_crc: one bool for every engine, or a list with one per engine
+        (isa.md build parameters: the hardened codec variant has the codec and no CRC in
+        engine 1 only)."""
         assert 1 <= n_engines <= 4 and imem_depth & (imem_depth - 1) == 0 and imem_depth <= 64
         self.n_engines = n_engines
         self.imem_depth = imem_depth
         self.fifo_depth = fifo_depth
-        self.has_codec = has_codec
-        self.engines = [Engine(self, e, imem_depth, fifo_depth, has_codec)
+        per = lambda v: list(v) if isinstance(v, (list, tuple)) else [v] * n_engines
+        self.has_codec = per(has_codec)
+        self.has_crc = per(has_crc)
+        self.engines = [Engine(self, e, imem_depth, fifo_depth, self.has_codec[e], self.has_crc[e])
                         for e in range(n_engines)]
         self.pins = Pins(n_engines)
         self.ctrl_en = 0                # 4 bits
@@ -163,13 +168,14 @@ class Chip:
             "TXFIFO": lambda: 0,
             "RXFIFO": e.rx.host_pop,
             "FIFO_STAT": lambda: len(e.tx) | len(e.rx) << 4 | e.flag << 8 | e.isr_cnt << 9,
-            "CRC_CFG": lambda: c.cfg,
-            "CRC_POLY_LO": lambda: c.poly & 0xFFFF,
-            "CRC_POLY_HI": lambda: c.poly >> 16,
-            "CRC_RESID_LO": lambda: c.resid & 0xFFFF,
-            "CRC_RESID_HI": lambda: c.resid >> 16,
-            "CRC_RESULT": c.result,
         }
+        if e.has_crc:                   # without a CRC unit the CRC_* registers read 0
+            table.update({"CRC_CFG": lambda: c.cfg,
+                          "CRC_POLY_LO": lambda: c.poly & 0xFFFF,
+                          "CRC_POLY_HI": lambda: c.poly >> 16,
+                          "CRC_RESID_LO": lambda: c.resid & 0xFFFF,
+                          "CRC_RESID_HI": lambda: c.resid >> 16,
+                          "CRC_RESULT": c.result})
         k = e.codec
         if k:
             table.update({"CDC_CTRL": lambda: k.ctrl, "CDC_BITP": lambda: k.bitp,
@@ -272,6 +278,8 @@ class Chip:
             e.tmr_prescale = v
         elif name == "TXFIFO":
             e.tx.host_push(v)
+        elif name and name.startswith("CRC_") and not e.has_crc:
+            pass                        # no CRC unit: writes are ignored
         elif name == "CRC_CFG":
             e.crc.cfg = v & R.CRC_CFG_MASK
         elif name == "CRC_POLY_LO":

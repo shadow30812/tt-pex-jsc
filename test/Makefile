@@ -57,6 +57,11 @@ ifeq ($(CODEC),yes)
 SIM_BUILD       := $(SIM_BUILD)_codec
 COMPILE_ARGS    += -DPEX_CODEC
 endif
+# CODEC1=yes: the line codec in engine 1 only, and no CRC unit in engine 1 (guide/10)
+ifeq ($(CODEC1),yes)
+SIM_BUILD       := $(SIM_BUILD)_codec1
+COMPILE_ARGS    += -DPEX_CODEC1
+endif
 
 COMPILE_ARGS 		+= -I$(SRC_DIR)
 
