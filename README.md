@@ -18,6 +18,8 @@ the hardened layout) is open source under Apache-2.0.
 *The hardened layout (8x4 tiles, 1724 x 711 um). The two orange blocks in the bottom corners
 are the IHP SRAM macros that hold each engine's 64-instruction program.*
 
+The design story, with waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
+
 ## Highlights
 
 - **Flexibility shown, not claimed.** After the hardware was frozen, a protocol was picked at

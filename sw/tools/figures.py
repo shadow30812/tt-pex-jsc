@@ -1,0 +1,155 @@
+"""Waveform figures for the write-up, simulated on the golden model (pexsim) running the real
+firmware. Writes SVG files to docs/figures/. No plotting library needed.
+
+    cd sw && ../pex/bin/python tools/figures.py
+
+Every figure is the pad waveform of a test in sw/tests, so it shows what those tests check.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(HERE, "..", "tests")]
+OUT = os.path.join(HERE, "..", "..", "docs", "figures")
+
+import nec_ref  # noqa: E402
+import test_codec as U  # noqa: E402
+import test_e2e as E  # noqa: E402
+import test_nec as N  # noqa: E402
+from helpers import firmware, go, install, owner, setup  # noqa: E402
+from pexsim import Chip  # noqa: E402
+from pexsim import regs as R  # noqa: E402
+
+
+def svg(path, title, signals, t0=0, t1=None, unit="cycles", scale=1.0, notes=()):
+    """signals: [(name, [0/1 per sample])]; draws samples t0..t1 as digital traces."""
+    t1 = t1 or max(len(s) for _, s in signals)
+    W, left, rowh, top = 960, 110, 46, 40
+    H = top + rowh * len(signals) + 34
+    k = (W - left - 20) / (t1 - t0)
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" '
+         f'height="{H}" font-family="monospace" font-size="13">',
+         f'<rect width="{W}" height="{H}" fill="white"/>',
+         f'<text x="10" y="22" font-size="15" font-weight="bold">{title}</text>']
+    for r, (name, s) in enumerate(signals):
+        y0 = top + r * rowh
+        hi, lo = y0 + 8, y0 + 32
+        o.append(f'<text x="10" y="{y0 + 25}">{name}</text>')
+        pts, prev = [], None
+        for t in range(t0, min(t1, len(s))):
+            y = hi if s[t] else lo
+            x = left + (t - t0) * k
+            if y != prev:
+                if prev is not None:
+                    pts.append(f"{x:.1f},{prev}")
+                pts.append(f"{x:.1f},{y}")
+                prev = y
+        pts.append(f"{left + (min(t1, len(s)) - t0) * k:.1f},{prev}")
+        o.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="#1f5fa8" '
+                 f'stroke-width="1.6"/>')
+    ya = top + rowh * len(signals) + 6
+    o.append(f'<line x1="{left}" y1="{ya}" x2="{W - 20}" y2="{ya}" stroke="#888"/>')
+    span = (t1 - t0) * scale                         # axis from 0 at t0, in `unit`
+    step = min(m * 10 ** e for e in range(-3, 7) for m in (1, 2, 5) if m * 10 ** e * 7 >= span)
+    for i in range(int(span / step) + 1):
+        x = left + i * step / scale * k
+        o.append(f'<line x1="{x:.1f}" y1="{ya}" x2="{x:.1f}" y2="{ya + 5}" stroke="#888"/>')
+        o.append(f'<text x="{x:.1f}" y="{ya + 19}" text-anchor="middle" fill="#555">'
+                 f'{i * step:g}</text>')
+    o.append(f'<text x="10" y="{ya + 19}" fill="#555">{unit}</text>')
+    for x, text in notes:
+        xs = left + (x - t0) * k
+        o.append(f'<text x="{xs:.1f}" y="{top - 6}" fill="#a33" text-anchor="middle">{text}</text>')
+    o.append("</svg>")
+    with open(os.path.join(OUT, path), "w") as f:
+        f.write("\n".join(o))
+    print("wrote", path)
+
+
+def uart():
+    c = E.uart_tx_chip(3)
+    wave = E.run_feeding(c, b"", 20, wave_bit=2) + E.run_feeding(c, b"P", 200, wave_bit=2)
+    s = wave.index(0, 20)                           # start bit
+    svg("uart_tx.svg", "UART TX (uart_tx): byte 0x50, 8N1, 12 cycles a bit",
+        [("G13 TX", wave)], s - 12, s + 12 * 11,
+        notes=[(s + 6, "start"), (s + 12 * 5 + 6, "b4=1"), (s + 12 * 7 + 6, "b6=1"),
+               (s + 12 * 9 + 6, "stop")])
+
+
+def spi():
+    # setup of test_e2e.test_spi_ctrl_loopback: SCK = G13, MOSI = G14, 4 ticks x 2 cycles a bit
+    c = Chip()
+    install(c, 0, firmware("spi_ctrl_m0"), CLKDIV_INT=2,
+            PINCTRL0=R.pinctrl0(in_base=8, out_base=14, out_count=1),
+            PINCTRL1=R.pinctrl1(ss_base=13))
+    owner(c, 13, 2)
+    owner(c, 14, 2)
+    sck, mosi = [], []
+    data = [0xA5 << 8]
+    for _ in range(90):
+        if data:
+            c.write_reg(R.eng(0, "TXFIFO"), data.pop())
+        o = c.step(0, 0)
+        sck.append(o["uo_out"] >> 2 & 1)
+        mosi.append(o["uo_out"] >> 3 & 1)
+    svg("spi_ctrl.svg", "SPI controller, mode 0 (spi_ctrl_m0): byte 0xA5, MSB first", [("G13 SCK", sck), ("G14 MOSI", mosi)], 0, 80)
+
+
+def i2c():
+    # test_e2e.run_i2c, also recording SDA
+    t = E.I2CTarget(0x50)
+    c = Chip()
+    install(c, 0, firmware("i2c_write"))
+    c.write_reg(R.GLOBAL["PIN_OD"], 0b11)
+    owner(c, 0, 2)
+    owner(c, 1, 2)
+    for w in [0xA0 << 8, 0x5A << 8]:
+        c.write_reg(R.eng(0, "TXFIFO"), w)
+    sda_w, scl_w = [], []
+    for cyc in range(3000):
+        p = c.pins
+        drv = [(p.uio_out >> i) & 1 if (p.uio_oe >> i) & 1 else 1 for i in (0, 1)]
+        t.update(drv[1] & t.scl_drive, drv[0] & t.sda_drive, cyc)
+        sda, scl = drv[0] & t.sda_drive, drv[1] & t.scl_drive
+        sda_w.append(sda)
+        scl_w.append(scl)
+        c.step(0, sda | scl << 1)
+    assert t.bytes == [0xA0, 0x5A]
+    end = max(i for i in range(len(sda_w)) if not (sda_w[i] and scl_w[i])) + 40
+    svg("i2c_write.svg", "I2C write (i2c_write): START, 0xA0, ACK, 0x5A, ACK, STOP", [("G0 SDA", sda_w), ("G1 SCL", scl_w)], 3, end)
+
+
+def usb():
+    period = 26.6875
+    pkt = bytes([U.SYNC, 0xC3, 0x00, 0xFF])
+    c = U.codec_chip()
+    setup(U.TX_PROG, chip=c, start=False, SHIFTCTRL=U.SHIFT_R)
+    U.usb_codec(c, 0, period)
+    owner(c, U.DP, 2)
+    owner(c, U.DM, 2)
+    go(c, 0)
+    wave, _ = U.run(c, int(period * 45), feed=pkt)
+    dp = [w[0] for w in wave]
+    dm = [w[1] for w in wave]
+    s = dp.index(0) - 10 if 0 in dp else 0
+    svg("usb_ls_tx.svg", "USB low speed TX via the line codec (40 MHz): SYNC, 0xC3, 0x00, 0xFF, EOP", [("D+", dp), ("D-", dm)], s, len(dp),
+        unit="us", scale=1 / 40)
+
+
+def nec():
+    c = N.tx_chip(period=0)
+    pad, _ = N.run_tx(c, [(0x04, 0x08)], 160 * 64)
+    env = nec_ref.demodulate(pad, 3)
+    rx = [1 - v for v in env]
+    first = pad.index(1)
+    tick_ms = 1e3 / (3 * nec_ref.CARRIER_HZ)
+    svg("nec_frame.svg", "NEC IR frame (nec_tx): addr 0x04, cmd 0x08; LED pad and IR receiver output", [("G14 LED", pad), ("receiver", rx)],
+        first - 200, first + 140 * 64, unit="ms", scale=tick_ms)
+    svg("nec_carrier.svg", "NEC carrier, zoomed: 38 kHz, 1/3 duty, from side-set", [("G14 LED", pad)], first - 10, first + 40,
+        unit="us", scale=tick_ms * 1e3)
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    for f in (uart, spi, i2c, usb, nec):
+        f()

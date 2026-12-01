@@ -1,0 +1,216 @@
+# PEX write-up
+
+This is the design story of PEX in one place: the problem, the choices and what they cost, what
+the chip does on its pins, how it was checked and where it falls short. The detail lives in the
+documents it links to; every number here comes from one of them, with the command that
+reproduces it.
+
+1. [The problem](#1-the-problem)
+2. [Architecture, and why](#2-architecture-and-why)
+3. [Instruction set and toolchain](#3-instruction-set-and-toolchain)
+4. [Protocols on the pins](#4-protocols-on-the-pins)
+5. [Physical design](#5-physical-design)
+6. [Verification](#6-verification)
+7. [Flexibility after the freeze](#7-flexibility-after-the-freeze)
+8. [How AI was used](#8-how-ai-was-used)
+9. [Limits and next steps](#9-limits-and-next-steps)
+
+## 1. The problem
+
+A protocol emulator has to talk to devices whose protocols were not known when the chip was
+made. Fixed protocol blocks (a UART, an SPI master) are small and fast but can only do what
+they were built for. A CPU can do anything in software, but bit-banging from a CPU has timing
+jitter from interrupts, branches and memory, and on a Tiny Tapeout tile there is no room for a
+CPU fast enough to hide it.
+
+The target, then: **timing that is exact to the clock cycle, like hardware, with behaviour
+that is loaded after power-up, like software**, in 8x4 Tiny Tapeout tiles of a 130 nm process.
+
+## 2. Architecture, and why
+
+![Layout](figures/layout.png)
+
+*The hardened chip: 1724 x 711 um. The orange blocks in the bottom corners are the two SRAM
+program memories.*
+
+PEX is two **engines**: small processors whose only job is to move bits between pins and
+FIFOs on time. A host microcontroller loads their programs and moves data over an SPI link. A
+pin subsystem decides who drives each of the 24 protocol pins.
+
+| Choice | Alternatives | Why | Cost |
+|---|---|---|---|
+| Programmable I/O engines in the style of the RP2040's PIO | Fixed protocol blocks; a small CPU | Exact timing and field-loadable behaviour at once; the PIO model is proven and familiar to firmware writers | Each protocol needs firmware; per-bit work (CRC, NRZI) needs hardware helpers |
+| Every instruction takes 1 + D ticks, no stalls except explicit waits | Pipelined core with hazards | Timing is known when the program is assembled; the assembler prints it | No instruction-level parallelism |
+| Fractional clock divider (16.8 bits) per engine | Integer divider | Standard baud rates from any board clock (37 MHz / 115200 is not an integer) | Up to one cycle of jitter per tick, bounded and tested |
+| Host loads programs over SPI | Programs in ROM | New protocols after tape-out, which is the point of the competition | The chip does nothing without a host |
+| Pin ownership: no pad is driven until the host assigns an owner | Engines drive their configured pins directly | A wrong program cannot short a pin before it is handed over; formally proven (F-RST-1) | One register write per pin at setup |
+| Two engines | One; four | Two protocols at once, or both ends of a link; four did not fit (section 5) | Two links at a time |
+| CRC unit in engine 0, line codec in engine 1 | Both units in both engines | Both engines with both units did not route on 8x4 (section 5) | USB firmware gets its CRC from engine 0 or the host |
+
+Each engine has X and Y registers, input and output shift registers with automatic push and
+pull, 4-word FIFOs each way, a timer with prescaler, 8 IRQ flags shared by both engines and
+the host, a barrier to start engines together, and debug (halt, single step, breakpoint,
+trap on reserved encodings). The blocks are walked through in
+[guide/02_blocks.md](../guide/02_blocks.md) and [guide/03_engine.md](../guide/03_engine.md).
+
+Two helpers do per-bit work that firmware cannot do fast enough:
+
+- **CRC unit** (engine 0): serial CRC fed by IN/OUT as bits pass, with presets for CRC-5 and
+  CRC-16 USB, CCITT, CAN and SMBus, or a custom polynomial.
+- **Line codec** (engine 1): NRZ, NRZI and Manchester coding, bit stuffing, sync-pattern hunt,
+  clock recovery and differential pairs. With it, engine 1 sends and receives USB low-speed
+  packets; [guide/10_codec.md](../guide/10_codec.md) covers its design.
+
+## 3. Instruction set and toolchain
+
+The ISA ([isa.md](isa.md)) has 16 opcodes in 16-bit words. JMP and JMPF branch on X/Y,
+pins, flags and X != Y; WAIT blocks on a pin level, a pin change, an IRQ flag, the timer or a
+FIFO; IN/OUT/PUSH/PULL/MOV/SET move data; LDX/LDY load 16-bit constants in two halves; ALU,
+CRC, IRQ, TMR, CODEC and SYS cover the rest. A delay field and an optional **side-set**
+(drive a pin in the same tick as the instruction) are in every word, which is how a 5
+instruction loop produces a UART frame with every edge on time.
+
+Sixteen decisions changed or tightened the original plan (D1-D16 in isa.md), each with a
+reason. Examples:
+
+- **D7, autopull on demand.** OUT refills the shift register only when it runs dry, so a
+  program never reads the FIFO behind the author's back.
+- **D11, the timer counts cycles, not ticks.** Protocol timeouts are in real time, whatever
+  the engine's divider.
+- **D14, host SPI clock at most fclk/8.** The plan said fclk/4, but a 2-flop synchroniser,
+  edge detection and an output register need about four cycles per half period.
+
+The software around the chip:
+
+| Tool | What it is |
+|---|---|
+| `pexasm` | Assembler: `.pex` source to program words, register settings and a timing listing |
+| `pexsim` | Golden model, cycle exact, written from the spec only |
+| `sw/firmware/*.pex` | UART TX/RX, SPI controller and peripheral, I2C write and target, NEC TX/RX |
+| `sw/host/pex_host.py` | Host driver for the RP2350 (MicroPython) and CPython, tested against `pexsim` |
+
+## 4. Protocols on the pins
+
+Each figure is the pin waveform of the real firmware running on the golden model, made by
+`sw/tools/figures.py` from the same setup as a test in `sw/tests`. The same firmware passes
+the chip tests on the RTL and on the gate-level netlist. The time axis is in clock cycles
+unless marked.
+
+**UART.** `uart_tx` is five instructions: idle high, start bit, eight data bits LSB first,
+stop bit. Here the engine divides the clock by 3, and a bit is four ticks.
+
+![UART TX waveform](figures/uart_tx.svg)
+
+**SPI controller, mode 0.** Three instructions, one per phase: drive MOSI with SCK low,
+raise SCK, sample MISO one tick later while SCK is still high. Side-set drives SCK, so the
+clock edges cost no extra instructions.
+
+![SPI waveform](figures/spi_ctrl.svg)
+
+**I2C.** Open drain: the engine only pulls low or lets go, and the target model pulls SDA low
+for each ACK (the low SDA at the ninth SCL pulse of each byte). START is SDA falling while SCL
+is high; STOP is SDA rising while SCL is high.
+
+![I2C waveform](figures/i2c_write.svg)
+
+**USB low speed.** The firmware only feeds bytes; the codec does NRZI, bit stuffing and the
+end of packet (both lines low for two bits, then J), and lets go of the bus after it. The
+alternating start is the SYNC field.
+
+![USB low-speed waveform](figures/usb_ls_tx.svg)
+
+**NEC infrared.** The engine makes its own 38 kHz carrier with side-set and sends a 9 ms
+leader burst, a 4.5 ms space, 32 bits coded by space length and a stop burst. The lower
+trace is what an IR receiver module outputs (active low).
+
+![NEC frame](figures/nec_frame.svg)
+
+![NEC carrier](figures/nec_carrier.svg)
+
+Every protocol is checked against a model the firmware author did not write: third-party
+cocotb bus models for UART, SPI and I2C, and reference encoders and decoders written from the
+USB 2.0 and NEC descriptions (README, protocol table).
+
+## 5. Physical design
+
+The chip is hardened with LibreLane on GitHub Actions for IHP SG13CMOS5L
+([guide/06_hardening.md](../guide/06_hardening.md)).
+
+| | Submitted build (codec in engine 1, SRAM program memories) |
+|---|---|
+| Size | 8x4 tiles, 1724 x 711 um |
+| Clock | 37 MHz (27 ns), setup slack +1.43 ns at the slow corner |
+| Hold slack | +0.109 ns |
+| Utilisation | 33.5 % |
+| Power | 5.2 mW |
+| DRC, LVS, antenna | clean |
+
+Three hardening problems shaped the chip:
+
+1. **Program memory as flip-flops was too big.** About 2000 of the first build's 3800 flops
+   were the two 64-word program memories. Routing took 3 to 4.5 hours and the build ran past
+   GitHub's 6-hour job limit. IHP's 64x16 SRAM macro holds the same bits as one block with a
+   few dozen pins ([guide/08_sram.md](../guide/08_sram.md)). The flip-flop build is kept and
+   tested as a fallback.
+2. **Metal3 is the only horizontal routing layer** above the cells in this process, so
+   horizontal wires run out first. Placing the macros in the bottom corners, away from the
+   cell rows, left the middle of the chip free and raised setup slack from +0.32 ns to
+   +1.43 ns (same netlist).
+3. **Four engines, or the codec in both engines, did not fit.** Four engines are 35,669 cells
+   in generic Yosys (+89 %), 29,607 even without CRC units. The codec in both engines (+30 %)
+   failed global routing twice. The codec in engine 1 only, with engine 1's CRC unit removed,
+   is +7 % and routes cleanly ([guide/10_codec.md](../guide/10_codec.md)).
+
+When a layout passed, that exact commit was saved on its own branch and tag with its
+artifacts before anything else changed, so a later failure could never lose a green chip.
+
+## 6. Verification
+
+The full report is [verification.md](verification.md). In short:
+
+- **An independent golden model.** `pexsim` was written from `docs/` by a session that
+  never saw the RTL. When RTL and model disagreed, the spec settled it. That is how 5 RTL bugs
+  and 5 spec gaps were found.
+- **Random lockstep.** Random legal programs run on the RTL and the model at once, compared
+  every cycle: 45.2 million retired instructions over 8687 seeds, clean.
+- **Formal.** 17 k-induction properties over the FIFOs, pins, divider, host bridge and issue
+  timing (SymbiYosys).
+- **Protocol tests** against third-party bus models: 13 chip tests on four builds (flip-flop
+  and SRAM program memory, codec in one or both engines) and on the gate-level netlist.
+- **A second simulator.** The chip tests and lockstep also pass under Verilator, which
+  measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip
+  tests and lockstep together (FIFOs 100 %, host bridge 95 %, engine 77 %).
+
+## 7. Flexibility after the freeze
+
+The competition asks whether the chip can do protocols it was not designed for. With the
+hardware frozen, a protocol was picked at random (by a rule written down in advance) from six
+the design had never seen: **NEC infrared**. Its reference model was written from the
+protocol description first, then the firmware: a transmitter that makes its own 38 kHz
+carrier, with repeat codes and the 108 ms frame period, and a receiver tolerant to -20 % to
++25 % timing error. It took about 20 minutes, needed no hardware change, and passes 12 model
+tests and a chip test on every build. The log, the obstacles and where the architecture got in
+the way are in [case_study.md](case_study.md).
+
+## 8. How AI was used
+
+PEX was built by one person with an AI assistant (Claude Code) over four days, after a
+written plan. The method was built around the main risk of AI-written hardware: a design and
+its tests agreeing with each other because one mind wrote both. The spec was the only channel
+between the RTL and the model, protocols were checked against models nobody on the project
+wrote, and every claim has a command. [ai_use.md](ai_use.md) has who did what and the
+mistakes the AI made, with what caught each one.
+
+## 9. Limits and next steps
+
+- **Two engines, 64 instructions each, 4-word FIFOs.** Enough for every protocol here; a
+  USB low-speed device stack will be tight.
+- **Bit rates up to a few MHz** at a 37 MHz clock. USB full speed and 10BASE-T are out of
+  reach (guide 10 has the arithmetic).
+- **One codec and one CRC unit**, in different engines.
+- **The host must be present** to load programs after every reset.
+- **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is
+  [bringup.md](bringup.md); the host driver is tested only against the model.
+
+Next: a USB low-speed device in firmware, Wiegand and other case-study candidates, more demos
+(WS2812 LEDs, a logic analyser, SWD), and silicon bring-up when the chips arrive.
