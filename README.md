@@ -201,6 +201,8 @@ Tools and versions: [docs/setup.md](docs/setup.md). The design and every result 
 
 ## Repository
 
+Every file with a one-line description: [TREE.md](TREE.md).
+
 ```
 docs/        specification (isa.md, regs.yaml, spec_questions.md), datasheet page, case study
 src/         RTL (Verilog 2005); pex_csr.v is generated from docs/regs.yaml

@@ -1,0 +1,91 @@
+# Repository tree
+
+Every tracked file, grouped by folder, with what it is. Start from [README.md](README.md);
+the short write-up is [docs/summary.md](docs/summary.md).
+
+```
+pex/
+├── README.md                     overview, the PIO comparison, where to look, how to run the tests
+├── TREE.md                       this file
+├── LICENSE                       Apache-2.0
+├── info.yaml                     Tiny Tapeout project description: title, pinout, 8x4 tiles, clock
+├── env.sh                        activates the Python env and adds the formal tools; . ./env.sh in every shell
+├── librelane_plugin_sram_pdn.py  LibreLane plugin: power stripes over the SRAM macros
+├── odb_stripes.py                the OpenROAD step that plugin runs (from Ken Pettit's PRISM entry)
+│
+├── src/                          the chip (Verilog 2005)
+│   ├── tt_um_shadow30812_pex.v   top level: host bridge, two engines, pin subsystem
+│   ├── pex_engine.v              one engine: issue, delay, side-set, shift registers, timer, ALU
+│   ├── pex_imem.v                64-word program memory: SRAM macro or flip-flops
+│   ├── pex_fifo.v                4-word TX/RX FIFOs
+│   ├── pex_clkdiv.v              fractional clock divider (16.8)
+│   ├── pex_crc.v                 serial CRC unit (engine 0)
+│   ├── pex_codec.v               line codec: NRZI, Manchester, bit stuffing, SYNC hunt (engine 1)
+│   ├── pex_pins.v                pin ownership, open drain, synchronizers, glitch filters
+│   ├── pex_host_spi.v            SPI bridge from the host
+│   ├── pex_csr.v                 register file, generated from docs/regs.yaml
+│   ├── pex_reset_sync.v          reset synchronizer
+│   ├── sram_bb.v                 black-box declaration of the IHP SRAM macro for synthesis
+│   ├── config.json               LibreLane configuration of the submitted build
+│   └── pdn_cfg.tcl               power grid script without the per-macro grid
+│
+├── macro/RM_IHPSG13_1P_64x16_c2/ IHP's 64x16 SRAM macro: GDS, LEF, timing libraries
+├── configs/                      other LibreLane configs: flip-flop memory, SRAM without the codec
+│
+├── docs/                         specification and records
+│   ├── summary.md                the design in four pages
+│   ├── writeup.md                the full design story, with a waveform per protocol
+│   ├── isa.md                    instruction set and timing (the spec everything is checked against)
+│   ├── regs.yaml, regs.md        register map (source and generated page)
+│   ├── spec_questions.md         39 places where the spec had to choose
+│   ├── case_study.md             NEC infrared added after the freeze
+│   ├── verification.md           how it was checked, and what that found
+│   ├── tests.md, model.md        the test suites; the golden model
+│   ├── formal.md                 the formal proofs
+│   ├── blocks.md, engine.md      the RTL block by block
+│   ├── hardening.md, sram.md     the layout runs; the SRAM program memory
+│   ├── codec.md                  the line codec
+│   ├── bringup.md                plan for the first silicon
+│   ├── setup.md                  tools and versions
+│   ├── ai_use.md                 how AI was used
+│   ├── info.md                   Tiny Tapeout datasheet page
+│   └── figures/                  layout picture and protocol waveforms
+│
+├── sw/                           software around the chip
+│   ├── README.md                 the firmware list and how to add a protocol
+│   ├── pexasm/                   assembler: .pex -> program words, register settings, timing listing
+│   ├── pexsim/                   golden model, cycle exact, written from docs/ only
+│   ├── firmware/                 *.pex programs, with the assembled .hex and _config.py beside each
+│   ├── host/                     host drivers: pex_host.py (RP2350 or PC), board_tt.py (demo
+│   │                             board), pex_jtag.py (JTAG scans)
+│   ├── regs/                     gen.py (regs.yaml -> pex_csr.v, regs.md, pex_regs.py)
+│   ├── tools/figures.py          draws the waveforms in docs/figures
+│   └── tests/                    471 model tests: test_*.py, and *_ref.py reference models
+│                                 written from each protocol's standard
+│
+├── test/                         tests of the RTL and the gate-level netlist (cocotb)
+│   ├── Makefile, tb.v            `make -C test` (options SRAM=yes CODEC1=yes GATES=yes)
+│   ├── test.py                   chip-level protocol tests
+│   ├── test_pairs.py             both ends of a bus on one chip, bridges, arbitration
+│   ├── test_host.py              host bridge errors
+│   ├── test_reset.py             reset and reload
+│   ├── pexhost.py, spi_host.py   host driver and SPI bus model used by the tests
+│   ├── unit/                     unit tests of single blocks
+│   ├── lockstep/                 RTL against the golden model every cycle (random and directed)
+│   ├── mutation/                 mutation testing script and results
+│   ├── coverage/                 Verilator coverage summary
+│   └── ip/ihp_sram/              IHP's behavioural SRAM model for simulation
+│
+├── formal/                       SymbiYosys proofs: *.sby with check_*.sv, run.sh runs them all
+├── playground/                   the golden model in the browser (Pyodide); build.sh, driver.py
+│
+├── .github/workflows/
+│   ├── gds.yaml                  hardening, precheck, gate-level tests, layout viewer
+│   ├── test.yaml                 chip tests on the RTL
+│   ├── pex.yaml                  lint, unit and model tests, lockstep, SRAM and codec chip tests, formal
+│   ├── docs.yaml                 Tiny Tapeout datasheet build
+│   ├── pages.yaml                playground and layout viewer on GitHub Pages
+│   └── fpga.yaml                 FPGA bitstream (from the Tiny Tapeout template)
+├── .devcontainer/                container setup from the Tiny Tapeout template
+└── .vscode/                      editor settings
+```
