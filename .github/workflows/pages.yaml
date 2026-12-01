@@ -75,6 +75,11 @@ jobs:
           path: site
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
+      # deploy-pages looks the artifact up by name; right after the upload the lookup can
+      # come back empty ("No artifacts named ... were found"), so give the listing time to catch up
+      - name: Wait for the artifact to be listed
+        run: sleep 30
+
       - id: deploy
         uses: actions/deploy-pages@v4
         with:

@@ -1,5 +1,7 @@
 # PEX write-up
 
+A four-page version is [summary.md](summary.md).
+
 This is the design story of PEX in one place: the problem, the choices and what they cost, what
 the chip does on its pins, how it was checked and where it falls short. The detail lives in the
 documents it links to; every number here comes from one of them, with the command that
@@ -86,7 +88,7 @@ The software around the chip:
 |---|---|
 | `pexasm` | Assembler: `.pex` source to program words, register settings and a timing listing |
 | `pexsim` | Golden model, cycle exact, written from the spec only |
-| `sw/firmware/*.pex` | UART TX/RX, SPI controller and peripheral, I2C write and target, NEC TX/RX |
+| `sw/firmware/*.pex` | Fourteen protocols and the logic analyzer (the table in the [README](../README.md#highlights)) |
 | `sw/host/pex_host.py` | Host driver for the RP2350 (MicroPython) and CPython, tested against `pexsim` |
 
 ## 4. Protocols on the pins
@@ -269,8 +271,8 @@ The full report is [verification.md](verification.md). In short:
   every cycle: 45.2 million retired instructions over 8687 seeds, clean.
 - **Formal.** 17 k-induction properties over the FIFOs, pins, divider, host bridge and issue
   timing (SymbiYosys).
-- **Protocol tests** against third-party bus models: 14 chip tests on four builds (flip-flop
-  and SRAM program memory, codec in one or both engines) and on the gate-level netlist.
+- **Protocol tests** against third-party bus models and reference models written from the
+  standards: 28 chip tests, passing on the RTL and on the gate-level netlist, and 471 model tests.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip
   tests and lockstep together (FIFOs 100 %, host bridge 95 %, engine 77 %).
@@ -321,5 +323,5 @@ mistakes the AI made, with what caught each one.
 - **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is
   [bringup.md](bringup.md); the host driver is tested only against the model.
 
-Next: enumeration with a real PC for the USB device, more demos
-(a logic analyser, SWD), and silicon bring-up when the chips arrive.
+Next: enumeration with a real PC for the USB device, an SWD demo, and silicon bring-up when
+the chips arrive.

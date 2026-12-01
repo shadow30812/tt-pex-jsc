@@ -18,11 +18,32 @@ the hardened layout) is open source under Apache-2.0.
 *The hardened layout (8x4 tiles, 1724 x 711 um). The two orange blocks in the bottom corners
 are the IHP SRAM macros that hold each engine's 64-instruction program.*
 
-The design story, with waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
+The design in four pages: [docs/summary.md](docs/summary.md). The full design story, with
+waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
 
 There is also a [browser playground](https://shadow30812.github.io/tt-pex-jsc/playground/):
 the golden model and assembler from `sw/` running under Pyodide, with the pin setup of six
 protocol tests and the logic analyzer. Edit a firmware file, run it, look at the pins.
+
+## What PEX does that a PIO cannot
+
+PEX starts from the RP2040's PIO (small engines, side-set, autopush and autopull, delays
+exact to the cycle) and moves into the engines the jobs a PIO hands back to the CPU or a DMA
+channel. On PEX the host sits behind a slow SPI link, so anything with a deadline has to
+happen on the chip.
+
+| A PIO state machine (RP2040) | PEX engine | What it makes possible |
+|---|---|---|
+| No CRC or line-coding hardware: CRC, NRZI and bit stuffing beyond simple cases are CPU work | A CRC unit fed by IN/OUT as bits pass (USB, CCITT, CAN, SMBus, custom), and a line codec (NRZI, Manchester, bit stuffing, SYNC hunt, clock recovery) | A USB low-speed device that answers ACK, NAK or DATA 2.5 bit times after the host's packet, with the CRC-16 checked on chip ([write-up 4](docs/writeup.md#4-protocols-on-the-pins)) |
+| No timer: delays up to 31 cycles, longer waits are counted loops, and a WAIT can hang forever | A timer with prescaler; any WAIT gives up when it expires and sets FLAG | Receivers that recover from a cut-off frame (`ps2_rx_resync`, 17 words) and answer timeouts (`sdi12`) without the host |
+| One engine's received words reach another engine only through the CPU or DMA | `chain_out` sends them straight into the next engine's TX FIFO; virtual pins G19-G23 and shared IRQ flags link the engines | A UART-to-SPI bridge with 0 host frames; the two-engine USB device |
+| 5-bit constants; X/Y can only be decremented and compared | 16-bit constants (LDX/LDY), an ALU (add, subtract, xor, and, shifts), a `sync` barrier | Counts above 31 without setup from the host (HD44780's 4.2 ms wait, DHT22's bit timing) and bit counting for any Wiegand length |
+| No way to read the time | IN from a free-running cycle counter, WAIT on any change of 8 pins | A logic analyzer in 5 instructions: every change on 8 pins with its time stamp, exact to the cycle |
+| Open drain emulated with pin directions; no input filter | Open drain per pin in hardware, glitch filter per pin (2, 3 or 7 cycles), pin ownership checked by a formal proof | I2C with glitch injection and multi-controller arbitration |
+| No breakpoints or single step | Halt, single step, breakpoint, trap on reserved encodings | Firmware debugged over SPI on the real chip |
+
+Where a PIO is ahead: an RP2040 has 8 state machines at up to 133 MHz; PEX has 2 engines at
+37 MHz with 64 instructions each.
 
 ## Where to look
 
@@ -67,8 +88,8 @@ fit in 8x4 tiles; 10BASE-T and USB full speed are out of reach at 37 MHz
   | HD44780 character LCD (4-bit bus, initialisation by instruction, busy times by timing) | `hd44780` | HD44780 controller model from the datasheet (E timing, setup/hold, every busy time) |
   | SDI-12 data recorder (1200 baud 7E1, negative logic, one half-duplex line, break + marking, answer timeout) | `sdi12` | SDI-12 sensor model from the specification (timing windows, parity, standby, two sensors) |
   | Wiegand card reader and controller (DATA0/DATA1 pulses, any length, H10301 26-bit cards) | `wiegand_tx`, `wiegand_rx` | reference reader waveforms (random 20-100 us pulses, 0.2-2 ms spaces) and decoder |
-| JTAG controller (TAP reset, IR/DR scans, chains; TCK bit pump with the TAP logic in host software) | `jtag` + `sw/host/pex_jtag.py` | IEEE 1149.1 TAP model, chains of up to three TAPs (model tests) |
-| PS/2 keyboard receiver (device-clocked, odd parity; a variant with a clock timeout resynchronises after a cut-off frame) | `ps2_rx`, `ps2_rx_resync` | keyboard model from the PS/2 spec: scan code set 2, 10-16.7 kHz clock (model tests) |
+  | JTAG controller (TAP reset, IR/DR scans, chains; TCK bit pump with the TAP logic in host software) | `jtag` + `sw/host/pex_jtag.py` | IEEE 1149.1 TAP model, chains of up to three TAPs (model tests) |
+  | PS/2 keyboard receiver (device-clocked, odd parity; a variant with a clock timeout resynchronises after a cut-off frame) | `ps2_rx`, `ps2_rx_resync` | keyboard model from the PS/2 spec: scan code set 2, 10-16.7 kHz clock (model tests) |
 
   Beyond the protocols, **a logic analyzer in 5 instructions** (`logic_analyzer`): every change
   on 8 pins comes back as (time stamp, levels), exact to the cycle, so the chip can watch and

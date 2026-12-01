@@ -1,26 +1,14 @@
 # How AI was used
 
-PEX was built with an AI assistant (Anthropic's Claude, through Claude Code). This page says
-who did what, the method that kept the assistant's output checkable, and where it went wrong.
+PEX was built by one person with an AI assistant (Anthropic's Claude, through Claude Code),
+which the competition allows. The interesting part is not the tool but the flow around it:
+AI makes code cheap and confident, so the flow was designed to catch the assistant's mistakes
+rather than trust its output. This page describes that flow first, then who did what, then
+where the assistant went wrong and which part of the flow caught it.
 
-## Who did what
+## The method: keeping AI output checkable
 
-| | Author | AI assistant |
-|---|---|---|
-| Goal, scope, plan | Owned the plan (architecture choice, tiers, verification levels, the case-study rule); chose between alternatives at every decision point | Drafted options with costs; explained theory |
-| Specification (`docs/`) | Approved every ISA decision (D1-D15) and spec answer before code relied on it | Drafted the ISA, register map and the 39 spec questions |
-| RTL, model, assembler, firmware, tests, formal, CI | Reviewed, ran, asked for changes and corrected some parts| Wrote most of the code |
-| PS/2 receiver (`ps2_rx.pex`) | Wrote the firmware, from the PS/2 frame format and the ISA, then ran and committed it | Wrote the keyboard model it was checked against beforehand (`ps2_ref.py`), then the tests, the timeout variant and the playground scenario |
-| Hardening | Chose the SRAM IMEM, the codec in one engine, which layout to submit | Ran and diagnosed the LibreLane campaigns on GitHub Actions; read the logs |
-| Verification verdicts | Final say when the RTL, model and spec disagreed | Proposed the verdict with evidence from the spec |
-
-The author came to PEX with digital design coursework and RTL projects of their own. The
-detailed records in `docs/` were written alongside the work, so every result can be reproduced
-and the project continued without the assistant.
-
-## The method
-
-AI makes code cheap and confident. The risk is a design and its tests that agree with each
+The risk with AI-written hardware is a design and its tests that agree with each
 other because the same mind wrote both. The method was built around that risk:
 
 1. **Spec first, and the spec is the only channel.** The RTL and the golden model were written
@@ -37,6 +25,26 @@ other because the same mind wrote both. The method was built around that risk:
    branch and tag, with its artifacts downloaded, before any further work.
 5. **A written state kept current after every step**, so the work never depended on one chat
    session.
+
+Measured by what it found: the separation in point 1 exposed 5 RTL bugs and 5 spec gaps
+([verification.md](verification.md)). The mistakes in the table at the end of this page were
+each caught by an outside check (a test, a reference model, a rerun, the CI run list), not by
+the assistant reviewing its own work.
+
+## Who did what
+
+| | Author | AI assistant |
+|---|---|---|
+| Goal, scope, plan | Owned the plan (architecture choice, tiers, verification levels, the case-study rule); chose between alternatives at every decision point | Drafted options with costs; explained theory |
+| Specification (`docs/`) | Approved every ISA decision (D1-D15) and spec answer before code relied on it | Drafted the ISA, register map and the 39 spec questions |
+| RTL, model, assembler, firmware, tests, formal, CI | Reviewed, ran, asked for changes and corrected some parts| Wrote most of the code |
+| Usability check of the ISA: PS/2 receiver (`ps2_rx.pex`) | Wrote a new protocol's firmware without help, from the PS/2 frame format and `docs/isa.md` alone, as a test that someone other than the ISA's drafter can program the chip. It was correct on the first run and matched an answer key written separately | Wrote the answer key and the keyboard model before seeing the firmware (`ps2_ref.py`), then the tests, a timeout variant and the playground scenario |
+| Hardening | Chose the SRAM IMEM, the codec in one engine, which layout to submit | Ran and diagnosed the LibreLane campaigns on GitHub Actions; read the logs |
+| Verification verdicts | Final say when the RTL, model and spec disagreed | Proposed the verdict with evidence from the spec |
+
+The author came to PEX with digital design coursework and RTL projects of their own. The
+detailed records in `docs/` were written alongside the work, so every result can be reproduced
+and the project continued without the assistant.
 
 ## Where the AI went wrong, and what caught it
 
