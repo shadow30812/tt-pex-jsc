@@ -27,6 +27,9 @@ select, input, button { font: 13px var(--mono); color: var(--ink); background: v
 button { cursor: pointer; } button:active { background: var(--rule); }
 button:disabled { color: var(--dim); cursor: default; }
 #status { margin-left: auto; color: var(--dim); }
+#boot { margin: 0 0 8px; padding: 7px 10px; font: 13px var(--mono); background: #fff3c4; color: #3d3000; border: 1px solid #c9a400; }
+#boot.done { display: none; } #boot b { font-weight: bold; }
+@media (prefers-color-scheme: dark) { #boot { background: #3a3000; color: #ffe07a; border-color: #8a7000; } }
 .cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; }
 @media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } #status { margin-left: 0; width: 100%; } }
 .pane { border: 1px solid var(--rule); background: var(--pane); min-width: 0; }
@@ -59,8 +62,9 @@ button:disabled { color: var(--dim); cursor: default; }
     <label for="cyc">cycles</label><input id="cyc" type="number" min="50" max="200000">
     <button id="run" disabled>run</button>
     <button id="reset" disabled>revert</button>
-    <span id="status">loading python ...</span>
+    <span id="status"></span>
   </div>
+  <div id="boot"><b>Loading Python in the browser</b> <span id="bootstep">(1/2: runtime, about 10 MB, first visit only)</span> <span id="bootsec"></span><br>The output below is the shipped program's result, computed when the site was built. You can read and edit the program now; <b>run</b> works once loading finishes.</div>
   <div class="cols">
     <div class="pane">
       <div class="ph"><span id="fname">-</span><span>ctrl+enter = run</span></div>
@@ -83,26 +87,42 @@ button:disabled { color: var(--dim); cursor: default; }
 </div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
 <script>
-let py, scenarios = [], last = null, errLines = new Set();
+let py, scenarios = [], prerun = {}, last = null, errLines = new Set();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
 
 async function boot() {
+  const t0 = performance.now();
+  const tick = setInterval(() => { $("bootsec").textContent = ((performance.now() - t0) / 1000).toFixed(0) + " s"; }, 500);
+  // shipped results first, so the page is useful while Python downloads
+  try {
+    const pre = await (await fetch("prerun.json")).json();
+    scenarios = pre.scenarios; prerun = pre.results;
+    for (const s of scenarios) $("scn").add(new Option(s.id, s.id));
+    pick();
+    $("reset").disabled = false;
+  } catch (e) { /* older build without prerun.json: wait for Python */ }
+  const files = fetch("py/files.json").then(r => r.json()).then(fs => Promise.all(
+    fs.map(f => fetch("py/" + f).then(r => r.text()).then(t => [f, t]))));
+  const drv = fetch("driver.py").then(r => r.text());
   py = await loadPyodide();
-  $("status").textContent = "loading model ...";
-  const files = await (await fetch("py/files.json")).json();
-  for (const f of files) {
+  $("bootstep").textContent = "(2/2: model and assembler)";
+  for (const [f, t] of await files) {
     py.FS.mkdirTree("/home/pyodide/py/" + f.split("/").slice(0, -1).join("/"));
-    py.FS.writeFile("/home/pyodide/py/" + f, await (await fetch("py/" + f)).text());
+    py.FS.writeFile("/home/pyodide/py/" + f, t);
   }
-  py.FS.writeFile("/home/pyodide/driver.py", await (await fetch("driver.py")).text());
+  py.FS.writeFile("/home/pyodide/driver.py", await drv);
   py.runPython("import sys; sys.path[:0] = ['/home/pyodide', '/home/pyodide/py']; import driver");
-  scenarios = JSON.parse(py.runPython("driver.scenario_list()"));
-  for (const s of scenarios) $("scn").add(new Option(s.id, s.id));
-  pick();
+  if (!scenarios.length) {
+    scenarios = JSON.parse(py.runPython("driver.scenario_list()"));
+    for (const s of scenarios) $("scn").add(new Option(s.id, s.id));
+    pick();
+  }
+  clearInterval(tick);
+  $("boot").classList.add("done");
   $("run").disabled = $("reset").disabled = false;
-  $("status").textContent = "ready";
-  run();
+  $("status").textContent = `python ready (${((performance.now() - t0) / 1000).toFixed(1)} s)`;
+  if (!prerun[$("scn").value]) run();
 }
 
 function pick() {
@@ -113,6 +133,7 @@ function pick() {
   $("setup").title = s.note;
   errLines = new Set(); gutter();
   $("log").innerHTML = `<span class="c"># ${esc(s.note)}</span>\n`;
+  if (prerun[s.id]) show(prerun[s.id]);
 }
 
 function gutter() {
@@ -124,6 +145,7 @@ function gutter() {
 }
 
 function run() {
+  if (!py) { $("status").textContent = "python is still loading"; return; }
   $("status").textContent = "running ...";
   setTimeout(() => {
     const t0 = performance.now();
@@ -212,7 +234,7 @@ $("src").addEventListener("keydown", e => {
   if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "\t"); }
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); }
 });
-boot().catch(e => { $("status").textContent = "failed to load: " + e; });
+boot().catch(e => { $("bootstep").textContent = "failed: " + e + " (reload the page to retry)"; });
 </script>
 </body>
 </html>

@@ -12,4 +12,10 @@ cp ../sw/pexasm/*.py _site/py/pexasm/
 cp ../sw/firmware/*.pex _site/py/firmware/
 (cd _site/py && find . -type f ! -name files.json | sed 's|^\./||' | sort | python3 -c \
   'import json,sys; print(json.dumps([l.strip() for l in sys.stdin]))' > files.json)
+# Results of every scenario as shipped, so the page shows output before Python has loaded
+(cd _site && python3 -c 'import json, driver
+print(json.dumps({"scenarios": json.loads(driver.scenario_list()),
+  "results": {s["id"]: json.loads(driver.run(s["id"], s["source"], s["data"], s["cycles"]))
+              for s in json.loads(driver.scenario_list())}}))' > prerun.json)
+rm -rf _site/__pycache__ _site/py/*/__pycache__
 echo "built playground/_site ($(find _site -type f | wc -l) files)"
