@@ -117,3 +117,33 @@ def test_bitbang_xfer_mode0():
 def test_clkdiv():
     assert pex_host.clkdiv(37e6, 3 * 38e3) == (324, 144)
     assert pex_host.clkdiv(40e6, 4 * 1e6) == (10, 0)
+
+
+def test_board_demo_ws2812():
+    # board_tt.demo_ws2812 as the board would run it (SDK modules stubbed), pad recorded
+    import types
+    import ws2812_ref
+    for m in ("ttboard", "ttboard.demoboard", "ttboard.mode"):
+        sys.modules.setdefault(m, types.ModuleType(m))
+    sys.modules["ttboard.demoboard"].DemoBoard = None
+    sys.modules["ttboard.mode"].RPMode = None
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "firmware"))
+    import board_tt
+
+    c = Chip()
+    pad = []
+    link = FakeLink(c)
+
+    def tick(nbytes):
+        for _ in range(64 * nbytes):
+            pad.append(c.step(0, 0)["uo_out"] >> 3 & 1)
+    link.tick = tick
+    h = pex_host.PexHost(link.xfer)
+    h.fclk = 32e6
+    leds = [(32, 0, 0), (0, 0xA5, 32)]
+    board_tt.demo_ws2812(h, leds)
+    tick(40)                                     # 80 us: the last bits, then the latch
+    frames = ws2812_ref.decode(pad, 1e9 / h.fclk)
+    assert [ws2812_ref.colours(f) for f in frames] == [leds]
+    with pytest.raises(ValueError):
+        board_tt.demo_ws2812(h, leds * 2)

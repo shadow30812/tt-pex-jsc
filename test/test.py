@@ -17,6 +17,8 @@ test_i2c_write: runs sw/firmware/i2c_write on engine 0 against an independent I2
 (cocotbext-i2c) on an open-drain bus modelled in tb.v; checks ACK and NACK.
 test_nec_ir: the flexibility case study (docs/case_study.md): NEC infrared TX with its own
 38 kHz carrier and RX, firmware only, against the reference in sw/tests/nec_ref.py.
+test_ws2812: sw/firmware/ws2812 drives 8 addressable LEDs; every pulse is checked against the
+datasheet windows by sw/tests/ws2812_ref.py.
 All of them use only the pins, so they work at gate level."""
 import os
 import random
@@ -568,3 +570,55 @@ async def test_nec_ir(dut):
     assert await pex.read(R.IRQ_FLAGS) & 3 == 2, "a reference repeat code raises IRQ 1"
     task.cancel()
     dut._log.info("NEC: 2 frames sent and received, repeat code detected")
+
+
+@cocotb.test()
+async def test_ws2812(dut):
+    """WS2812 LEDs: sw/firmware/ws2812 on engine 0, data on G14, 8 MHz ticks (CLKDIV 5 at
+    40 MHz). The bench records the pad and sw/tests/ws2812_ref.py (written from the datasheet)
+    checks every high pulse and low gap, then decodes the colours. The bench host refills the
+    FIFO with one multi-word frame per poll, so the line never pauses mid-frame."""
+    import sys
+    from cocotb.triggers import FallingEdge
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in ("../sw/firmware", "../sw/tests"):
+        sys.path.insert(0, os.path.join(here, p))
+    import ws2812_config as P
+    import ws2812_ref as ref
+
+    await reset(dut)
+    pex = Pex(dut)
+    await pex.load(0, P.WORDS)
+    await pex.configure(0, {**P.CONFIG, "CLKDIV_INT": 5, "PINCTRL1": 14 << 8})  # side-set base G14
+    await pex.set_owner(14, 2)
+    await pex.enable(0b0001)
+    await pex.run(0)
+
+    pad = []
+
+    async def bench():
+        while True:
+            await FallingEdge(dut.clk)
+            pad.append(int(dut.uo_out.value) >> 3 & 1)
+    task = cocotb.start_soon(bench())
+
+    rng = random.Random(2812)
+    leds = [(255, 0, 0), (0, 255, 0), (0, 0, 255)] + [
+        tuple(rng.randrange(256) for _ in range(3)) for _ in range(5)]
+    words = []
+    for r, g, b in leds:
+        v = g << 16 | r << 8 | b
+        words += [(v >> 12) << 4, (v & 0xFFF) << 4]
+    while words:
+        free = 4 - ((await pex.eread(0, "FIFO_STAT")) & 0xF)
+        if free:
+            await pex.push(0, words[:free])
+            words = words[free:]
+    await ClockCycles(dut.clk, 2 * 40 * 60 + 3000)       # last words out, then a 60 us latch
+    task.cancel()
+    frames = ref.decode(pad, CLK_NS)
+    dut._log.info(f"WS2812: {len(frames)} frame(s), {sum(map(len, frames))} bits")
+    assert len(frames) == 1, "one frame: the line never paused long enough to latch"
+    assert ref.colours(frames[0]) == leds
+    dut._log.info("WS2812: 8 LEDs, every pulse inside the datasheet windows")
+

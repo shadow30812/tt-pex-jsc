@@ -26,9 +26,9 @@ keys, none of them derived from the RTL:
 | Level | What | Where | Result |
 |---|---|---|---|
 | L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block against Python references, random stimulus | `test/unit` | 7/7 groups |
-| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 385 tests |
+| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 391 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
-| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic; reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 13/13 chip tests on every build |
+| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic; reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 14/14 chip tests on every build |
 | L5 gate level | `test/test.py` on the hardened netlist | `gds` workflow (`gl_test`) | pass |
 | F formal | k-induction (unbounded) and BMC with SymbiYosys | `formal/` | 17 properties hold, each mutation-checked |
 

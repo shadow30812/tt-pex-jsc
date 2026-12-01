@@ -10,6 +10,7 @@ for path in sys.argv[1:]:
         if not line.startswith("C '"):
             continue
         key, cnt = line[3:].rsplit("' ", 1)
+        key = key.replace("/test/../src/", "/src/")      # chip and lockstep builds spell it differently
         hits[key] = hits.get(key, 0) + int(cnt)
 tot = collections.defaultdict(lambda: [0, 0, 0, 0])
 for key, cnt in hits.items():

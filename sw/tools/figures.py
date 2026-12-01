@@ -16,6 +16,7 @@ import nec_ref  # noqa: E402
 import test_codec as U  # noqa: E402
 import test_e2e as E  # noqa: E402
 import test_nec as N  # noqa: E402
+import test_ws2812 as WS  # noqa: E402
 from helpers import firmware, go, install, owner, setup  # noqa: E402
 from pexsim import Chip  # noqa: E402
 from pexsim import regs as R  # noqa: E402
@@ -149,7 +150,15 @@ def nec():
         unit="us", scale=tick_ms * 1e3)
 
 
+def ws2812():
+    fclk = 40e6
+    wave = WS.run(WS.chip(fclk), [[(0x80, 0xFF, 0x00)]], fclk, gap_us=10)
+    s = wave.index(1)
+    svg("ws2812.svg", "WS2812 (ws2812, 4 instructions): G=0xFF then R=0x80; 1 = long high, "
+        "0 = short high", [("G14 DATA", wave)], s - 20, s + 50 * 16, unit="us", scale=1 / 40)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for f in (uart, spi, i2c, usb, nec):
+    for f in (uart, spi, i2c, usb, nec, ws2812):
         f()

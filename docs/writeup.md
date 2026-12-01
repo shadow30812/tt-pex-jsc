@@ -127,9 +127,16 @@ trace is what an IR receiver module outputs (active low).
 
 ![NEC carrier](figures/nec_carrier.svg)
 
+**WS2812 LEDs.** Four instructions. Each bit is a high pulse whose length is the value
+(375 ns for 0, 875 ns for 1, in a 1.25 us bit), checked against the datasheet windows of
++-150 ns at 25, 37 and 50 MHz. When the FIFO runs dry the line stays low, which is what
+latches the LEDs.
+
+![WS2812 waveform](figures/ws2812.svg)
+
 Every protocol is checked against a model the firmware author did not write: third-party
 cocotb bus models for UART, SPI and I2C, and reference encoders and decoders written from the
-USB 2.0 and NEC descriptions (README, protocol table).
+USB 2.0 and NEC descriptions and the WS2812 datasheet (README, protocol table).
 
 ## 5. Physical design
 
@@ -175,7 +182,7 @@ The full report is [verification.md](verification.md). In short:
   every cycle: 45.2 million retired instructions over 8687 seeds, clean.
 - **Formal.** 17 k-induction properties over the FIFOs, pins, divider, host bridge and issue
   timing (SymbiYosys).
-- **Protocol tests** against third-party bus models: 13 chip tests on four builds (flip-flop
+- **Protocol tests** against third-party bus models: 14 chip tests on four builds (flip-flop
   and SRAM program memory, codec in one or both engines) and on the gate-level netlist.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip
@@ -213,4 +220,4 @@ mistakes the AI made, with what caught each one.
   [bringup.md](bringup.md); the host driver is tested only against the model.
 
 Next: a USB low-speed device in firmware, Wiegand and other case-study candidates, more demos
-(WS2812 LEDs, a logic analyser, SWD), and silicon bring-up when the chips arrive.
+(a logic analyser, SWD), and silicon bring-up when the chips arrive.

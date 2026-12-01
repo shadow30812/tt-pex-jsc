@@ -77,6 +77,33 @@ def demo_nec_tx(pex, addr=0x00, cmd=0x45):
     pex.send(0, [addr | (~addr & 0xFF) << 8, cmd | (~cmd & 0xFF) << 8])
 
 
+def ws2812_words(leds):
+    """[(r, g, b)] -> TX words for sw/firmware/ws2812: G R B, 12 bits per word in [15:4]."""
+    out = []
+    for r, g, b in leds:
+        v = g << 16 | r << 8 | b
+        out += [(v >> 12) << 4, (v & 0xFFF) << 4]
+    return out
+
+
+def demo_ws2812(pex, leds=((32, 0, 0), (0, 0, 32))):
+    """WS2812 LEDs on G14 = uo_out[3] (5 V strips need a 3.3 V to 5 V buffer on the data line).
+    The firmware needs 8 MHz ticks, so use a project clock that is a multiple of 8 MHz (24, 32
+    or 40 MHz); other clocks add up to one cycle of jitter per edge. A line pause over 50 us
+    latches the LEDs, and a bit-banged host is far too slow to refill the FIFO in time, so
+    this loads up to 4 words (2 LEDs) before starting the engine. Longer strips need a host
+    SPI of a few Mbit/s (hardware or PIO SPI) that streams with pex.send()."""
+    import ws2812_config as P
+    words = ws2812_words(leds)
+    if len(words) > 4:
+        raise ValueError("2 LEDs at most with a bit-banged host; see the docstring")
+    i, f = pex_host.clkdiv(pex.fclk, 8_000_000)
+    pex.install(0, P.WORDS, P.CONFIG, pins=[14], run=False, CLKDIV_INT=i, CLKDIV_FRAC=f,
+                PINCTRL1=14 << 8)
+    pex.push(0, words)
+    pex.run(0)
+
+
 def demo_nec_rx(pex, frames=1, pin=0):
     """NEC receiver reading an IR receiver module (TSOP38238) on G<pin>. The default is
     G0 = uio[0] on the bidirectional Pmod: in ASIC_RP_CONTROL mode the RP2350 drives ui_in,

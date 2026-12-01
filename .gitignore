@@ -22,5 +22,5 @@ sw/tests/_out/
 test/lockstep/sim_build_codec/
 test/lockstep/sim_build_*/
 ai_bundle/
-test/coverage/*.dat
+test/coverage/**/*.dat
 test/mutation/wt/

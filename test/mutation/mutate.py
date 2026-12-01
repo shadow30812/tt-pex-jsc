@@ -39,9 +39,16 @@ def candidates():
     for f in FILES:
         with open(os.path.join(ROOT, f)) as fh:
             lines = fh.read().split("\n")
+        formal = 0
         for i, line in enumerate(lines):
             code = line.split("//")[0]
             s = code.strip()
+            if re.match(r"`ifdef\s+FORMAL", s):        # formal-only code is not the design
+                formal = 1
+            elif formal and s.startswith("`endif"):
+                formal = 0
+            if formal:
+                continue
             if not s or s.startswith(("`", "module", "input", "output", "parameter",
                                       "localparam", "wire", "reg", "integer")):
                 continue
@@ -60,26 +67,29 @@ def run(cmd, cwd, timeout):
 
 
 TESTS = {
-    "chip": "make -C test SIM_BUILD=sim_build/mut 2>&1 | tail -3 | grep -q 'FAIL=0'",
+    "chip": "cd test && make SIM_BUILD=sim_build/mut 2>&1 | grep -q ' FAIL=0 SKIP=0 '",
     "lockstep": "cd test/lockstep && python -m pytest -q -x -k regression >/dev/null",
 }
 
 
 def one(k, mut, tests, base):
-    f, i, a, b, rep = mut
+    f, i, a, b, rep = mut or (None,) * 5
     wt = tempfile.mkdtemp(prefix=f"mut{k}_", dir=base)
     try:
         subprocess.run(["git", "worktree", "add", "-q", "--detach", wt, "HEAD"], cwd=ROOT,
                        check=True)
-        path = os.path.join(wt, f)
-        with open(path) as fh:
-            lines = fh.read().split("\n")
-        orig = lines[i]
-        lines[i] = orig[:a] + rep + orig[b:]
-        with open(path, "w") as fh:
-            fh.write("\n".join(lines))
-        desc = f"{f}:{i + 1}: `{orig.strip()}` -> `{lines[i].strip()}`"
-        rc, _ = run("verilator --lint-only -Wno-fatal -Isrc -DPEX_SRAM -DSIM src/*.v "
+        if mut is None:                              # control: no mutation
+            desc = "control (unmutated)"
+        else:
+            path = os.path.join(wt, f)
+            with open(path) as fh:
+                lines = fh.read().split("\n")
+            orig = lines[i]
+            lines[i] = orig[:a] + rep + orig[b:]
+            with open(path, "w") as fh:
+                fh.write("\n".join(lines))
+            desc = f"{f}:{i + 1}: `{orig.strip()}` -> `{lines[i].strip()}`"
+        rc, _ = run("verilator --lint-only -Wno-fatal -Isrc src/*.v "
                     "--top-module tt_um_shadow30812_pex -Wno-lint -Wno-style "
                     "2>/dev/null", wt, 120)
         if rc:
@@ -87,7 +97,7 @@ def one(k, mut, tests, base):
         t0 = time.time()
         for name in tests:
             try:
-                rc, _ = run(TESTS[name], wt, 1800)
+                rc, _ = run(TESTS[name], wt, 600)   # control: ~90 s; a hang is a kill
             except subprocess.TimeoutExpired:
                 rc = "timeout"
             if rc:
@@ -111,6 +121,10 @@ def main():
     rng = random.Random(args.seed)
     picks = rng.sample(cands, min(args.n, len(cands)))
     print(f"{len(cands)} candidate mutations, running {len(picks)} (seed {args.seed})")
+    ctl = one("control", None, tests, args.dir)
+    print(f"[control] {ctl[1]}  ({ctl[3]:.0f} s)", flush=True)
+    if ctl[1] != "survived":
+        sys.exit("the unmutated design fails the tests: fix the harness first")
     res = []
     with ThreadPoolExecutor(args.jobs) as ex:
         for r in ex.map(lambda km: one(km[0], km[1], tests, args.dir), enumerate(picks)):

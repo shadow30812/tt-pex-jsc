@@ -248,7 +248,7 @@ What changed:
 Reproduce:
 
 ```bash
-cd test && make SRAM=yes CODEC1=yes          # 12 chip tests, test_usb_ls on engine 1
+cd test && make SRAM=yes CODEC1=yes          # 14 chip tests, test_usb_ls on engine 1
 cd test/lockstep && PEX_CODEC1=1 PEX_SRAM=1 SEEDS=12 CYCLES=20000 python -m pytest -q -k random
 cd sw && python -m pytest -q tests/test_codec.py -k codec1
 ```

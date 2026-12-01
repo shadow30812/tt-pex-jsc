@@ -22,7 +22,7 @@ generated `sw/firmware/*_config.py` of the programs you want (each holds `WORDS`
 | 5 | Program load | `load()` a program to each engine, then read `PC`/`X` after single steps (`DBG.step`) | steps follow the listing | IMEM (SRAM macro): try a different program; the flip-flop build is not on this chip |
 | 6 | Self-test, no wiring | `board_tt.demo_uart_loopback(pex)`: uart_tx (engine 0) into uart_rx (engine 1) through `CTRL.loopback` | message comes back | engines, FIFOs or divider: compare with `pexsim` on the same program |
 | 7 | Clock sweep | repeat step 6 at 10, 20, 30, 37, 40, 45 MHz | record the highest passing clock | expected to pass at 37 MHz (slow-corner sign-off at 27 ns) |
-| 8 | Protocols on real parts | UART to a USB-UART adapter; SPI flash (read JEDEC ID); I2C EEPROM with 4.7 kOhm pull-ups (open drain); NEC: `demo_nec_tx` into an IR LED, `demo_nec_rx` from a TSOP38238 on uio[0] and a TV remote; USB low speed on engine 1 (G0/G1 with 1.5 kOhm D- pull-up, 3.3 V) | each works | capture with a logic analyzer and compare with the simulated waveform of the same test |
+| 8 | Protocols on real parts | UART to a USB-UART adapter; SPI flash (read JEDEC ID); I2C EEPROM with 4.7 kOhm pull-ups (open drain); NEC: `demo_nec_tx` into an IR LED, `demo_nec_rx` from a TSOP38238 on uio[0] and a TV remote; USB low speed on engine 1 (G0/G1 with 1.5 kOhm D- pull-up, 3.3 V); WS2812: `demo_ws2812` at a project clock that is a multiple of 8 MHz (2 LEDs with the bit-banged host) | each works | capture with a logic analyzer and compare with the simulated waveform of the same test |
 
 ## External parts
 
@@ -35,6 +35,7 @@ All demo-board I/O is 3.3 V.
 | NEC infrared | IR LED with an NPN transistor and series resistor on uo[3]; TSOP38238 (3.3 V) on uio[0] |
 | USB low speed | 1.5 kOhm pull-up from D- to 3.3 V; series resistors on D+/D- |
 | SPI | any 3.3 V SPI flash or the bus device under test |
+| WS2812 LEDs | a 3.3 V to 5 V buffer (74AHCT125) on uo[3] for 5 V strips; 300-500 Ohm series resistor |
 
 ## Notes
 

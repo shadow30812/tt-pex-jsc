@@ -1,0 +1,24 @@
+; WS2812 / WS2812B addressable LEDs ("NeoPixel"): one data line, 800 kbit/s, each bit a high
+; pulse whose length is the value. 24 bits per LED (G, R, B, MSB first); the first LED keeps
+; the first 24 bits and passes the rest on. A low line for more than 50 us (280 us on newer
+; parts) latches the colours.
+;
+; 10 ticks per bit at an 8 MHz tick (125 ns):
+;   0: 3 ticks high (375 ns), 7 low (875 ns)     datasheet T0H 400 +-150, T0L 850 +-150 ns
+;   1: 7 ticks high (875 ns), 3 low (375 ns)     datasheet T1H 800 +-150, T1L 450 +-150 ns
+;
+; Register setup (engine e):
+;   PINCTRL1.ss_base = DATA pin; PIN_OWNER[DATA] = 2 + e
+;   CLKDIV for 8 MHz ticks: at 37 MHz INT 4, FRAC 160 (4.625 cycles; jitter under one cycle)
+;   Host writes 12 bits per TX word, in bits [15:4]: two words per LED, so no padding.
+;   When the TX FIFO runs dry, OUT blocks with the line low: a pause longer than the latch
+;   time ends the frame. The 4-word FIFO holds 60 us of data, so the host must keep up.
+.program ws2812
+.side_set 1
+.config autopull=1 pull_thresh=12 out_shift=left
+.wrap_target
+bit:    out   x, 1        side 0 [2]  ; 3 ticks low (end of the previous bit)
+        jmp   !x, zero    side 1 [2]  ; 3 ticks high
+        jmp   bit         side 1 [3]  ; 1: 4 more ticks high
+zero:   nop               side 0 [3]  ; 0: 4 ticks low
+.wrap
