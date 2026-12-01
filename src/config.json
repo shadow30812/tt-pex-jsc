@@ -37,7 +37,8 @@
 
   "//": "======== IMEM in IHP SRAM macros (RM_IHPSG13_1P_64x16_c2, one per engine; guide/08_sram.md) ========",
   "//": "Follows TinyTapeout/ttihp-cmos5l-sram-example. Remove this block and VERILOG_DEFINES for the flip-flop IMEM.",
-  "VERILOG_DEFINES": ["PEX_SRAM"],
+  "//": "sram-codec1: also the line codec in engine 1 (no CRC unit there): PEX_CODEC1, guide/10.",
+  "VERILOG_DEFINES": ["PEX_SRAM", "PEX_CODEC1"],
 
   "//": "Insert the Project.ExtendPowerStripes step (librelane_plugin_sram_pdn.py) after the PDN generator.",
   "meta": {
