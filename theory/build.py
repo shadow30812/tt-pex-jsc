@@ -1,7 +1,7 @@
 """Build the theory pages: theory/src/NN_name.md -> theory/html/NN_name.html (+ index.html).
 
     python3 theory/build.py          # HTML pages, plus html/book.html (everything in one page)
-    python3 theory/build.py --pdf    # also theory/pex_theory.pdf, phone-sized (needs Chrome)
+    python3 theory/build.py --pdf    # also theory/pex_theory.pdf (dark) and pex_theory_light.pdf, phone-sized (needs Chrome)
 
 No packages needed. The Markdown subset understood here:
   # / ## / ### headings, paragraphs, - and 1. lists (one level, plus indented continuation
@@ -231,7 +231,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:.72em}
 """
 
 
-def book(nav, bodies, intro):
+def book(nav, bodies, intro, theme="dark"):
     """All chapters in one page (html/book.html), for printing. Chapter links become in-page
     anchors; heading ids get a chapter prefix so they stay unique."""
     parts = [f'<h1 class="book">PEX theory</h1><p class="summary">From transistors to a verified chip: '
@@ -245,7 +245,7 @@ def book(nav, bodies, intro):
         body = re.sub(r'href="#([^"]+)"', lambda m: f'href="#{name[:2]}-{m.group(1)}"', body)
         body = re.sub(r'href="(\d\d_\w+)\.html(#[^"]*)?"', lambda m: f'href="#{m.group(1)}"', body)
         parts.append(f'<h1 id="{name}">{num}. {title}</h1><p class="summary">{inline(summary)}</p>{body}')
-    return (f'<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">'
+    return (f'<!doctype html><html lang="en" data-theme="{theme}"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>PEX theory</title>'
             f'<style>{CSS}{PRINT_CSS}</style></head><body><main>{"".join(parts)}</main></body></html>')
 
@@ -299,11 +299,14 @@ def main():
                       nav, "index"))
     with open(os.path.join(OUT, "book.html"), "w", encoding="utf-8") as fh:
         fh.write(book(nav, bodies, intro))
+    with open(os.path.join(OUT, "book_light.html"), "w", encoding="utf-8") as fh:
+        fh.write(book(nav, bodies, intro, theme="light"))
     print(f"wrote {len(nav) + 1} pages and book.html to {os.path.relpath(OUT)}")
     if "--pdf" in sys.argv:
-        dst = os.path.join(HERE, "pex_theory.pdf")
-        pdf(os.path.join(OUT, "book.html"), dst)
-        print(f"wrote {os.path.relpath(dst)}")
+        for src, name in (("book.html", "pex_theory.pdf"), ("book_light.html", "pex_theory_light.pdf")):
+            dst = os.path.join(HERE, name)
+            pdf(os.path.join(OUT, src), dst)
+            print(f"wrote {os.path.relpath(dst)}")
 
 
 if __name__ == "__main__":

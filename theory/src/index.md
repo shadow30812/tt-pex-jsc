@@ -46,8 +46,9 @@ build needs only Python 3. The **Contents** button at the top of each page shows
 chapter list (hidden by default on phones).
 
 For reading on a phone or offline, the whole book is also one PDF,
-[`theory/pex_theory.pdf`](../../theory/pex_theory.pdf): dark theme, small pages, with a chapter
-outline. To rebuild it (needs Chrome or Chromium):
+[`theory/pex_theory.pdf`](../../theory/pex_theory.pdf) (dark theme) or
+[`theory/pex_theory_light.pdf`](../../theory/pex_theory_light.pdf) (light theme): small pages,
+with a chapter outline. To rebuild it (needs Chrome or Chromium):
 
 ```bash
 python3 theory/build.py --pdf
