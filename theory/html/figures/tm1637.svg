@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 166" width="960" height="166" font-family="monospace" font-size="13">
+<rect width="960" height="166" fill="white"/>
+<text x="10" y="22" font-size="15" font-weight="bold">TM1637 (tm1637): START, 0x40 LSB first, ACK (ninth clock), STOP</text>
+<text x="10" y="65">G2 CLK</text>
+<polyline points="110.0,48 204.9,48 204.9,72 234.5,72 234.5,48 264.1,48 264.1,72 293.8,72 293.8,48 323.4,48 323.4,72 353.1,72 353.1,48 382.7,48 382.7,72 412.4,72 412.4,48 442.0,48 442.0,72 471.6,72 471.6,48 501.3,48 501.3,72 530.9,72 530.9,48 560.6,48 560.6,72 590.2,72 590.2,48 619.9,48 619.9,72 649.5,72 649.5,48 679.1,48 679.1,72 708.8,72 708.8,48 756.2,48 756.2,72 785.9,72 785.9,48 940.0,48" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="10" y="111">G3 DIO</text>
+<polyline points="110.0,94 169.3,94 169.3,118 572.4,118 572.4,94 631.7,94 631.7,118 762.1,118 762.1,94 768.1,94 768.1,118 815.5,118 815.5,94 940.0,94" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<line x1="110" y1="138" x2="940" y2="138" stroke="#888"/>
+<line x1="110.0" y1="138" x2="110.0" y2="143" stroke="#888"/>
+<text x="110.0" y="157" text-anchor="middle" fill="#555">0</text>
+<line x1="228.6" y1="138" x2="228.6" y2="143" stroke="#888"/>
+<text x="228.6" y="157" text-anchor="middle" fill="#555">20</text>
+<line x1="347.1" y1="138" x2="347.1" y2="143" stroke="#888"/>
+<text x="347.1" y="157" text-anchor="middle" fill="#555">40</text>
+<line x1="465.7" y1="138" x2="465.7" y2="143" stroke="#888"/>
+<text x="465.7" y="157" text-anchor="middle" fill="#555">60</text>
+<line x1="584.3" y1="138" x2="584.3" y2="143" stroke="#888"/>
+<text x="584.3" y="157" text-anchor="middle" fill="#555">80</text>
+<line x1="702.9" y1="138" x2="702.9" y2="143" stroke="#888"/>
+<text x="702.9" y="157" text-anchor="middle" fill="#555">100</text>
+<line x1="821.4" y1="138" x2="821.4" y2="143" stroke="#888"/>
+<text x="821.4" y="157" text-anchor="middle" fill="#555">120</text>
+<line x1="940.0" y1="138" x2="940.0" y2="143" stroke="#888"/>
+<text x="940.0" y="157" text-anchor="middle" fill="#555">140</text>
+<text x="10" y="157" fill="#555">us</text>
+</svg>

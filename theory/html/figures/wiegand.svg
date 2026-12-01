@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 166" width="960" height="166" font-family="monospace" font-size="13">
+<rect width="960" height="166" fill="white"/>
+<text x="10" y="22" font-size="15" font-weight="bold">Wiegand (wiegand_tx): H10301 card, bits 0011 1101; DATA0 pulse = 0, DATA1 = 1</text>
+<text x="10" y="65">G17 DATA0</text>
+<polyline points="110.0,48 114.9,48 114.9,72 120.7,72 120.7,48 216.2,48 216.2,72 222.0,72 222.0,48 722.8,48 722.8,72 728.6,72 728.6,48 940.0,48" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="10" y="111">G18 DATA1</text>
+<polyline points="110.0,94 317.5,94 317.5,118 323.3,118 323.3,94 418.8,94 418.8,118 424.7,118 424.7,94 520.1,94 520.1,118 526.0,118 526.0,94 621.4,94 621.4,118 627.3,118 627.3,94 824.1,94 824.1,118 829.9,118 829.9,94 925.4,94 925.4,118 931.2,118 931.2,94 940.0,94" fill="none" stroke="#1f5fa8" stroke-width="1.6"/>
+<line x1="110" y1="138" x2="940" y2="138" stroke="#888"/>
+<line x1="110.0" y1="138" x2="110.0" y2="143" stroke="#888"/>
+<text x="110.0" y="157" text-anchor="middle" fill="#555">0</text>
+<line x1="304.8" y1="138" x2="304.8" y2="143" stroke="#888"/>
+<text x="304.8" y="157" text-anchor="middle" fill="#555">2</text>
+<line x1="499.7" y1="138" x2="499.7" y2="143" stroke="#888"/>
+<text x="499.7" y="157" text-anchor="middle" fill="#555">4</text>
+<line x1="694.5" y1="138" x2="694.5" y2="143" stroke="#888"/>
+<text x="694.5" y="157" text-anchor="middle" fill="#555">6</text>
+<line x1="889.3" y1="138" x2="889.3" y2="143" stroke="#888"/>
+<text x="889.3" y="157" text-anchor="middle" fill="#555">8</text>
+<text x="10" y="157" fill="#555">ms</text>
+</svg>
