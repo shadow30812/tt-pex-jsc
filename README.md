@@ -21,7 +21,7 @@ are the IHP SRAM macros that hold each engine's 64-instruction program.*
 The design story, with waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
 
 New to chip design? [theory/](theory/src/index.md) teaches everything PEX uses, from
-transistors to the ASIC flow, verification and the protocols, in 18 chapters for a reader who
+transistors to the ASIC flow, verification and the protocols, in 19 chapters for a reader who
 knows basic digital logic and Verilog. To read on a phone: [theory/pex_theory.pdf](theory/pex_theory.pdf) (dark) or
 [theory/pex_theory_light.pdf](theory/pex_theory_light.pdf) (light)
 (`python3 theory/build.py` makes the HTML version in `theory/html/`, `--pdf` the PDFs).
@@ -55,7 +55,8 @@ knows basic digital logic and Verilog. To read on a phone: [theory/pex_theory.pd
 - **Verified four independent ways**: a golden Python model written from the spec by a
   separate AI session that never saw the RTL, random lockstep of RTL against that model
   (45.2 million retired instructions, 8687 seeds, clean), k-induction proofs of the FIFOs,
-  pins, divider, host bridge and issue timing, and protocol tests against third-party bus
+  pins, divider, host bridge and issue timing, an ISA retirement checker (every register
+  instruction's effect against the spec, any program, bounded), and protocol tests against third-party bus
   models. Together they found 5 RTL bugs and 5 spec gaps, all fixed with regression tests
   ([docs/verification.md](docs/verification.md)).
 

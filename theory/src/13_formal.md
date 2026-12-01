@@ -1,5 +1,5 @@
 # Formal verification
-<!-- summary: Proving properties for all inputs instead of sampling them: assertions, assumptions and covers, the SAT/SMT idea, bounded model checking, k-induction and invariants, harnesses with free inputs, tracking one word through a FIFO, checking the checks, and PEX's 17 properties. -->
+<!-- summary: Proving properties for all inputs instead of sampling them: assertions, assumptions and covers, the SAT/SMT idea, bounded model checking, k-induction and invariants, harnesses with free inputs, tracking one word through a FIFO, checking the checks, and PEX's 19 properties, including an ISA retirement checker. -->
 
 Simulation, however random, tries a finite number of input sequences. **Formal verification**
 uses mathematics to check a property for **every** possible input sequence. When a proof
@@ -173,10 +173,16 @@ All proven unbounded with k-induction unless noted (`guide/07_formal.md` has eac
 | F-RST-1 | Until the host writes a `PIN_OWNER` register, no pad is driven, whatever else the host and engines do |
 | F-SPI-1..4 | The host bridge writes registers, loads programs and pushes FIFO words only on complete words of well-formed frames, with the right address and data, and pops exactly what it sends |
 | F-ISS-1..2 | On a real engine with every input free: after a retire with delay D the next attempt comes on exactly the (D+1)-th running tick; a blocked instruction retries on the very next tick |
+| F-RET-1..2 | ISA retirement checker: after every retirement, PC, X, Y, ISR, OSR, isr_cnt and FLAG are what the ISA says for that instruction, with any program (BMC, 12 cycles from reset) |
 | F-CRC-1 | The CRC unit equals a textbook long-division CRC (BMC, bounded: messages up to 24 bits) |
 
 F-ISS-1 and F-ISS-2 are the formal form of the 1 + D rule from chapter 9: the promise that
-makes cycle counting possible is proven, not just tested.
+makes cycle counting possible is proven, not just tested. F-RET-1 and F-RET-2 are the other
+half: *what* each instruction does. Like riscv-formal for RISC-V processors, the checker holds
+its own description of every instruction, written from the ISA document, and compares it with
+the real engine after each retirement, for any program the solver can invent. Two planted bugs
+(an arithmetic instead of logical shift, a decrement only on taken jumps) were caught at
+cycle 4.
 
 ## Summary
 
@@ -185,6 +191,7 @@ makes cycle counting possible is proven, not just tested.
 - BMC finds bugs up to a depth; k-induction with invariants proves properties forever.
 - `anyconst`/`anyseq` let one tracked word stand for all words.
 - Check the checks with covers and planted bugs, and write properties from the spec.
-- PEX proves 17 properties across FIFOs, pins, divider, reset, host bridge, issue timing and CRC.
+- PEX checks 19 properties across FIFOs, pins, divider, reset, host bridge, issue timing,
+  instruction effects and CRC.
 
 Next: [Serial protocols](14_protocols.md).

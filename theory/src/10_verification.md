@@ -128,7 +128,7 @@ verify at several levels, each catching different bugs:
 
 > **In PEX** L1 blocks (`test/unit`), L2 model (`sw/tests`, 391 tests), L3 lockstep
 > (`test/lockstep`), L4 protocols (`test/test.py`, `test_pairs.py`, `test_reset.py`: 14 chip
-> tests on four builds), L5 gate level (`gl_test`), and formal (`formal/`, 17 properties). The
+> tests on four builds), L5 gate level (`gl_test`), and formal (`formal/`, 19 properties). The
 > table with results is in `docs/verification.md`.
 
 ## Testing the protocols

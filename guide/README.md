@@ -9,7 +9,7 @@ January 18, 2027). It is written so that someone who has not seen the project be
 3. carry on with the plan after the last finished phase.
 
 For the background itself from zero (what synthesis, STA, DRC, LVS, coverage or k-induction
-are), read the theory book first: [theory/](../theory/src/index.md), 18 chapters.
+are), read the theory book first: [theory/](../theory/src/index.md), 19 chapters.
 
 The specification lives in `docs/` (`isa.md`, `regs.yaml`). The guide explains it; when the two
 disagree, `docs/` wins.

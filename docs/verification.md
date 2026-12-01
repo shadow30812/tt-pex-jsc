@@ -31,7 +31,7 @@ keys, none of them derived from the RTL:
 | L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip and two I2C controllers racing (arbitration); I2C with 50 ns spikes on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 26/26 chip tests (FF build; CI runs every build) |
 | C coverage, mutation | Verilator coverage; 40 source mutants | `test/coverage`, `test/mutation` | 78.9 % lines/branches; 28/37 mutants killed, 28/29 that can fail (section below) |
 | L5 gate level | `test/test.py` on the hardened netlist | `gds` workflow (`gl_test`) | pass |
-| F formal | k-induction (unbounded) and BMC with SymbiYosys | `formal/` | 17 properties hold, each mutation-checked |
+| F formal | k-induction (unbounded) and BMC with SymbiYosys | `formal/` | 19 properties hold, each mutation-checked |
 
 Formal properties, all proven unbounded unless noted: FIFO level, flags and data order (both
 push ports); a pad is driven only by its owner, open drain never drives high, outputs 0 in
@@ -39,7 +39,9 @@ reset, 2-cycle input latency; divider first tick and tick spacing for all 16-bit
 driven until PIN_OWNER is written whatever else the host does (F-RST-1); the host bridge acts
 only on complete words of well-formed frames, with the right address and data, and pops
 exactly what it sends (F-SPI-1..4); instruction issue timing of a real engine with all inputs
-free (F-ISS-1..2); the CRC unit equals long division (F-CRC-1, BMC to depth 30).
+free (F-ISS-1..2); an ISA retirement checker, the effect of every register instruction against
+isa.md section 5 with any program (F-RET-1..2, BMC to depth 12); the CRC unit equals long
+division (F-CRC-1, BMC to depth 30).
 
 ## Coverage and mutation
 

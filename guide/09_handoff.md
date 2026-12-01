@@ -63,7 +63,9 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
      injection under 50 ns with PIN_FILT (`test.py::test_i2c_glitch`) ([05](05_verification.md#l4-two-protocols-at-once-pairwise-concurrency-plan-147)).
    - [x] Mutation sample: seed 1 rerun at e111dff, 28/37 killed, 28/29 that can fail
      (`test/mutation/results_1.md`).
-   - [ ] ISA retirement checker (formal): not started; the largest item left in Stretch 1.
+   - [x] ISA retirement checker (formal): `formal/ret.sby`, `check_ret.sv`, F-RET-1..2, BMC
+     depth 12 from reset with any program; two planted bugs caught at step 4 ([07](07_formal.md#isa-retirement-checker)).
+     Not covered: WAIT, PUSH/PULL, pin/STATUS sources, autopush/autopull, osr_cnt.
    - [x] I2C arbitration loss: `i2c_write` reads SDA back after every bit (any number of bytes,
      last-byte flag); model tests for 3 start offsets and a loss in the address byte, chip test
      `test_pairs.i2c_arbitration` with one controller per engine on one bus. Not done: detecting
@@ -122,7 +124,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
      `sw/host/board_tt.py`; [docs/bringup.md](../docs/bringup.md).
    - [x] Write-up with waveform figures (`docs/writeup.md`); coverage (78.9 % lines/branches,
      58.3 % toggles) and mutation (seed 1: 21/37 killed, then 28/37 after the gap tests, 28/29 that can fail) in `docs/verification.md`; WS2812
-     demo; beginner theory book `theory/` (18 chapters, `python3 theory/build.py`).
+     demo; beginner theory book `theory/` (19 chapters, `python3 theory/build.py`).
    - [ ] Tests for the ten mutation survivors listed in `docs/verification.md` (single step,
      host error bit, timer `running` after expiry, `irq clear`, PUSH-if-full, SET trap, CRC-16/USB
      XOR, CRC feed), then rerun `mutate.py --seed 1`; more demos (logic analyzer, SWD); repo

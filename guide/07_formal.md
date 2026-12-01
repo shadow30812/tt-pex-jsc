@@ -8,8 +8,9 @@
 | `formal/rst.sby`, `check_rst.sv` | F-RST-1: the real register file driving the real pin block |
 | `formal/spi.sby`, `check_spi.sv`, and the `ifdef FORMAL` state port of `src/pex_host_spi.v` | F-SPI-1..4: the host bridge acts only on complete words of well-formed frames |
 | `formal/iss.sby`, `check_iss.sv`, and the `ifdef FORMAL` issue port of `src/pex_engine.v` | F-ISS-1..2: issue timing of one real engine |
+| `formal/ret.sby`, `check_ret.sv` | F-RET-1..2: ISA retirement checker, every retirement of one real engine against isa.md section 5 (BMC; run by hand, below) |
 | `formal/crc.sby`, `check_crc.sv` | F-CRC-1: the CRC unit against a long-division spec, every preset and a free 32-bit configuration |
-| `formal/run.sh` | Runs fifo, pins, clkdiv, rst, spi, iss; CI job `formal` runs it on every push (crc is run by hand, below) |
+| `formal/run.sh` | Runs fifo, pins, clkdiv, rst, spi, iss; CI job `formal` runs it on every push (crc and ret are run by hand, below) |
 
 ---
 
@@ -86,6 +87,8 @@ Because the solver may choose any word at any time, this covers every word.
 | F-ISS-1 | after an instruction retires with delay D, the engine attempts its successor on exactly the (D+1)-th tick on which it is running, and on none before (a halt pauses the count) | prove | holds |
 | F-ISS-2 | after a blocked attempt, the same instruction is attempted again on the very next running tick, so it completes on the first tick its condition holds | prove | holds |
 | F-SPI-4 | RX FIFO (`0xC8`\|e<<4): a frame that reads n words pops exactly n. Each word is popped when the host clocks its first bit, and only if the FIFO was not empty when that word was put on MISO | prove | holds (rewritten 2026-11-30: the first version followed the RTL, which popped n + 1, and passed; see 05 bug 6) |
+| F-RET-1 | when an instruction retires, the next cycle's PC, X, Y, ISR, OSR, isr_cnt and FLAG equal isa.md section 5 for JMP, JMPF, SET, LDX, LDY, ALU, MOV (register sources), IN (register sources, autopush off), OUT (autopull off), IRQ, TMR and SYS; registers the instruction does not name keep their values | BMC | holds to depth 12 from reset, any program and every input free (2026-12-01) |
+| F-RET-2 | in a cycle with no retirement, host register write or restart, none of those registers changes | BMC | holds to depth 12 |
 | F-CRC-1 | the CRC unit's result and residue check equal a long-division CRC spec, for every message fed in any split into 1–16-bit pieces, with init, preset and config changes at any time | BMC | holds: presets 0, 1, 2, 4, 5 for messages up to 24 bits (depth 30); preset 3 (CRC-15) up to 16 bits (depth 22); free 32-bit config (messages up to 10 bits): no counterexample through step 12, the solver did not finish step 13 within the hour (2026-11-30) |
 
 Each runs in about a second.
@@ -131,6 +134,42 @@ makes the induction one step deep.
 counts while the engine is halted (F-ISS-1), and a blocked attempt that costs one extra tick
 (F-ISS-2).
 
+### ISA retirement checker
+
+`check_ret.sv` is the formal counterpart of the lockstep tests, in the style of
+riscv-formal: for every instruction that retires, it computes what isa.md section 5 says the
+registers must become and compares that with the engine one cycle later. The expected
+effects are written from the spec, not from the RTL (an `always @(*)` case on the opcode, one
+branch per section of isa.md). The engine (64-word FF IMEM, FIFOs of 2, no CRC, no codec) is
+seen only from outside, with no new RTL port: the checker keeps a shadow copy of every program
+word the host writes and reads the instruction from it, takes `retire` and PC from the
+existing issue port, and reads X, Y, ISR, OSR, isr_cnt and FLAG through the host read ports
+(`FIFO_STAT` for the last two). Everything else is free: any program, configuration, pins,
+FIFOs, IRQ flags, host writes, halt, step, breakpoints and restart.
+
+What is checked (F-RET-1): JMP (all four conditions, the decrement on `x--`/`y--` whether or
+not the jump is taken), JMPF (Y = 0, X != Y, pin, FLAG), SET to X, Y and FLAG, LDX, LDY, all
+eight ALU operations with FLAG, MOV from X, Y, zero, ISR and OSR with all four operations into
+every destination, IN from those sources with left and right shifts and isr_cnt saturation,
+OUT into every destination with left and right shifts, and IRQ, TMR and SYS for "PC moves on,
+registers unchanged", including the wrap rule of section 4.3. F-RET-2: with no retirement, no
+host register write and no restart, no register changes. Not checked: WAIT and PUSH/PULL
+(their FLAG depends on timer and FIFO state the checker cannot see), pin and STATUS sources,
+autopush and autopull, and osr_cnt (not visible from outside; the lockstep tests compare it
+on every retirement).
+
+It is a bounded check from reset, not a proof: the shadow program and the engine's IMEM agree
+only on reachable states, so induction would need an invariant across the two memories. Depth
+12 covers a program load, a start and several retirements of any instructions; it takes about
+25 minutes (24 min on the laptop, 2026-12-01). One assumption models the host bridge: the engine is not started in the cycle
+right after a program word is written (the bridge needs a whole SPI frame for that).
+
+**Mutation check.** Two planted bugs, both caught at step 4: an ALU right shift that is
+arithmetic instead of logical, and `jmp x--` that decrements only when the jump is taken
+(isa.md D5 says always). The first run also caught a bug in the checker itself (a 5-bit
+`isr_cnt + n` that wrapped at 32), which is why a counterexample is always read before
+blaming the RTL.
+
 ### CRC: a textbook spec instead of a second LFSR
 
 `check_crc.sv` does not copy the unit's shift-register step. It keeps the message bits the
@@ -175,6 +214,7 @@ Run by hand, not in CI (about 1.5 h for all tasks, 4 in parallel): `cd formal &&
 ```bash
 . ./env.sh
 sh formal/run.sh                     # fifo, pins, clkdiv, rst, spi, iss: PASS (about 1 min)
+cd formal && sby -f ret.sby bmc      # ISA retirement checker, depth 12 (about 25 min)
 cd formal && sby -f pins.sby         # one proof with the full log; output in formal/pins/
 ```
 
@@ -187,5 +227,6 @@ are named `check_*.sv` for this reason.
 
 ## Next
 
-Possible additions after submission: a bounded check of one engine with a small IMEM (side
-effects only on retire).
+Possible additions after submission: WAIT and PUSH/PULL in the retirement checker (with a
+FIFO and timer shadow), and an induction version with an invariant tying the shadow program
+to the IMEM.
