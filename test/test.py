@@ -29,6 +29,8 @@ test_tm1637: sw/firmware/tm1637 writes "1234" to a TM1637 display-driver model
 (sw/tests/tm1637_ref.py) on two open-drain wires.
 test_hd44780: sw/firmware/hd44780 initialises an HD44780 LCD model (sw/tests/hd44780_ref.py)
 for the 4-bit bus by instruction and writes text on both lines.
+test_sdi12: sw/firmware/sdi12 (data recorder) sends break + "0!" and "0M!" to an SDI-12
+sensor model (sw/tests/sdi12_ref.py) on one half-duplex line and reads the answers.
 All of them use only the pins, so they work at gate level."""
 import os
 import random
@@ -993,3 +995,65 @@ async def test_hd44780(dut):
     assert lcd.errors == []
     assert lcd.four_bit and lcd.lines == 2 and lcd.display
     assert lcd.text(0).rstrip() == "PEX" and lcd.text(1).rstrip() == "on TT"
+
+
+@cocotb.test()
+async def test_sdi12(dut):
+    """SDI-12 data recorder: sw/firmware/sdi12 on engine 0 sends a break and "0!", then
+    "0M!", to the SDI-12 sensor model (sw/tests/sdi12_ref.py, from the SDI-12 specification)
+    on one half-duplex line, G0, with negative logic through PIN_INV. The model checks the
+    break, the marking after it, every character's parity and framing, and that the recorder
+    has let go of the line when it answers; the host reads the answers from the RX FIFO.
+    4 cycles per tick, 32 cycles per bit."""
+    import sys
+    from cocotb.triggers import FallingEdge
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in ("../sw/firmware", "../sw/tests"):
+        sys.path.insert(0, os.path.join(here, p))
+    import random as rnd
+    import sdi12_config as P
+    import sdi12_ref as ref
+
+    bit = 32
+    await reset(dut)
+    pex = Pex(dut)
+    dut.sda_dev.value = 1
+    dut.uio_drv.value = 0xFE                          # line idle: marking = low
+    await pex.load(0, P.WORDS)
+    await pex.configure(0, {**P.CONFIG, "CLKDIV_INT": 4, "TMR_RELOAD0": int(20 * 1.2 * bit)})
+    await pex.write(R.PIN_INV_LO, 1)
+    await pex.set_owner(0, 2)
+    await pex.enable(0b0001)
+    await pex.run(0)
+    sensor = ref.Sensor(bit, rnd=rnd.Random(1))
+
+    async def cable():
+        while True:
+            await FallingEdge(dut.clk)
+            drives = int(dut.uio_oe.value) & 1
+            line = int(dut.uio_out.value) & 1 if drives else 0
+            if sensor.drive is not None and not drives:
+                line = sensor.drive
+            sensor.step(line, drives)
+            dut.uio_drv.value = 0xFE | line
+    task = cocotb.start_soon(cable())
+
+    answers = []
+    for cmd, brk in [("0!", True), ("0M!", False)]:
+        await pex.send(0, ref.words(cmd, brk))
+        got = []
+        for _ in range(400):
+            if (await pex.eread(0, "FIFO_STAT")) >> 4 & 0xF:
+                _, w = await pex.pop(0, 1)
+                got += w
+                if got[-1] == 0:
+                    break
+            await ClockCycles(dut.clk, 100)
+        answers.append(ref.answer(got))
+    task.cancel()
+    dut._log.info(f"SDI-12: commands {sensor.commands}, answers {answers}, "
+                  f"errors {sensor.errors[:3]}")
+    assert sensor.errors == [] and sensor.commands == ["0!", "0M!"]
+    assert answers == [("0\r\n", True), ("00012\r\n", True)]
+    assert await pex.read(R.IRQ_FLAGS) & 32, "IRQ flag 5 at the end of each answer"
+    await pex.write(R.IRQ_FLAGS, 32)

@@ -18,6 +18,7 @@ import test_e2e as E  # noqa: E402
 import test_nec as N  # noqa: E402
 import test_dht22 as DH  # noqa: E402
 import test_hd44780 as LCD  # noqa: E402
+import test_sdi12 as SD  # noqa: E402
 from hd44780_ref import word  # noqa: E402
 import test_tm1637 as TM  # noqa: E402
 import test_wiegand as WG  # noqa: E402
@@ -205,7 +206,17 @@ def hd44780():
         sig, s, s + 60, unit="us", scale=1)
 
 
+def sdi12():
+    # 32 cycles per bit here; on the chip 1 bit = 833 us (CLKDIV = fclk / 9600)
+    tr = []
+    SD.run([("0!", True)], [SD.Sensor(SD.P, rnd=SD.random.Random(1))], trace=tr)
+    line, drv = [t[0] for t in tr], [t[1] for t in tr]
+    sig = [("G0 line", line), ("G0 oe", drv)]
+    svg("sdi12.svg", "SDI-12 (sdi12): break, marking, \"0!\", release, sensor answers \"0\" CR LF",
+        sig, 0, len(tr), unit="bits", scale=1 / SD.P)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for f in (uart, spi, i2c, usb, nec, ws2812, wiegand, dht22, tm1637, hd44780):
+    for f in (uart, spi, i2c, usb, nec, ws2812, wiegand, dht22, tm1637, hd44780, sdi12):
         f()

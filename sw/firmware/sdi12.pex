@@ -1,0 +1,57 @@
+; SDI-12 data recorder (protocol case study, docs/writeup.md): sends commands to SDI-12
+; sensors and returns their answers.
+;
+; One half-duplex data line on G0 (uio[0]) through a 3.3 V <-> 5 V buffer with a direction
+; input driven from the engine's pin direction. SDI-12 is 1200 baud, 7 data bits LSB first,
+; even parity, 1 stop bit, in negative logic: a 1 (marking, also the idle state) is the low
+; voltage, a 0 (spacing) the high one. PIN_INV[0] = 1 makes the engine's writes logical
+; (1 = marking = low line); received levels are inverted by the engine before the push.
+; One tick = 1/8 bit: CLKDIV = fclk / 9600 (37 MHz: CLKDIV_INT 3854, FRAC 0x2B).
+;
+; TX FIFO, one word per character: [0] send a break (12.5 ms spacing) and 9.2 ms marking
+; first, [1] last character of the command: release the line and receive the answer, [9:2]
+; the character with its even parity in bit 9 (the host computes it).
+; RX FIFO: each answer character as ~line in bits 15:8 (bits 14:8 the character, 15 its
+; parity bit, 7:0 = 0xFF), then 0x0000 when the line has stayed marking for
+; TMR_RELOAD0 * (TMR_PRESCALE + 1) cycles (the answer is over, or never came); IRQ flag 5.
+; The sensor must start answering within 15 ms and may pause 1.66 ms between characters, so
+; about 20 ms is a good timeout (37 MHz: RELOAD0 740, PRESCALE 999).
+;
+; Register setup (engine e): PIN_INV_LO bit 0 = 1, PIN_OWNER[G0] = 2 + e.
+.program sdi12
+.config set_base=0 set_count=1 out_base=0 out_count=1 in_base=0 out_shift=right in_shift=right
+        set   pins, 1                ; marking (line low), not driven yet
+.wrap_target
+next:   pull
+        set   pindirs, 1             ; drive the line
+        out   y, 1                   ; break first?
+        jmp   !y, char
+        set   pins, 0                ; break: spacing for 30 x 4 = 120 ticks (12.5 ms)
+        set   y, 29
+brk:    jmp   y--, brk         [3]
+        set   pins, 1                ; marking for 22 x 4 = 88 ticks (9.2 ms)
+        set   y, 21
+mark:   jmp   y--, mark        [3]
+char:   out   y, 1                   ; y = last character
+        set   pins, 0          [6]   ; start bit (spacing), 7 + 1 ticks
+        set   x, 7
+bit:    out   pins, 1          [6]   ; 7 data bits and the parity, LSB first
+        jmp   x--, bit               ; 8 ticks per bit
+        set   pins, 1          [7]   ; stop bit (marking)
+        jmp   !y, next
+        set   pindirs, 0             ; release the line (the sensor answers)
+rx:     tmr   reload0                ; answer / inter-character timeout
+        wait  1 pin 0                ; start bit: spacing = line high
+        jmpf  flag, end
+        tmr   stop
+        set   x, 7             [8]   ; first sample 12 ticks (1.5 bits) after the edge
+rbit:   in    pins, 1
+        jmp   x--, rbit        [6]
+        mov   isr, !isr              ; negative logic
+        push
+        wait  0 pin 0                ; stop bit
+        jmp   rx
+end:    mov   isr, null
+        push
+        irq   set 5
+.wrap

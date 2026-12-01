@@ -199,9 +199,25 @@ wait, and a host that skips the 15 ms after power on (`sw/tests/test_hd44780.py`
 
 ![HD44780 waveform](figures/hd44780.svg)
 
+**SDI-12 environmental sensors.** The bus of most field data loggers: one half-duplex line at
+1200 baud, 7E1, in negative logic (idle and 1 are the low voltage), where the recorder wakes
+the sensors with a break of at least 12 ms, gives them 8.33 ms of marking, sends a command
+ending in '!', then lets go of the line so the addressed sensor can answer within 15 ms.
+`sdi12` (33 words) is the recorder: one FIFO word per character with break and last flags
+(the host adds the parity bit), PIN_INV for the negative logic on transmit and `mov isr, !isr`
+on receive, the pin's direction switched by `set pindirs`, and a timer timeout that ends the
+answer with a 0x0000 word and IRQ 5. Against a sensor model written from the SDI-12
+specification (break and marking lengths, parity and framing, the 8.33 to 15 ms answer
+window with pauses between characters, standby for unaddressed sensors, and a recorder that
+still drives when the sensor answers), it runs acknowledge, identification, measurement and
+data commands, an address query, two sensors on one line, a missing sensor and a sensor 2 %
+off in bit rate (`sw/tests/test_sdi12.py`, chip test `test_sdi12`).
+
+![SDI-12 waveform](figures/sdi12.svg)
+
 Every protocol is checked against a model the firmware author did not write: third-party
 cocotb bus models for UART, SPI and I2C, and reference encoders and decoders written from the
-USB 2.0, NEC and Wiegand descriptions and the WS2812, DHT22, TM1637 and HD44780 datasheets (README, protocol table).
+USB 2.0, NEC and Wiegand descriptions and the WS2812, DHT22, TM1637 and HD44780 datasheets and the SDI-12 specification (README, protocol table).
 
 ## 5. Physical design
 
@@ -288,6 +304,5 @@ mistakes the AI made, with what caught each one.
 - **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is
   [bringup.md](bringup.md); the host driver is tested only against the model.
 
-Next: enumeration with a real PC for the USB device, more case-study protocols
-(SDI-12), more demos
+Next: enumeration with a real PC for the USB device, more demos
 (a logic analyser, SWD), and silicon bring-up when the chips arrive.
