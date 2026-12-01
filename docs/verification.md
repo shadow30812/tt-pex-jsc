@@ -28,8 +28,8 @@ keys, none of them derived from the RTL:
 | L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block against Python references, random stimulus | `test/unit` | 7/7 groups |
 | L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 438 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
-| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic; reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 14/14 chip tests on every build |
-| C coverage, mutation | Verilator coverage; 40 source mutants | `test/coverage`, `test/mutation` | 78.9 % lines/branches; 21/37 mutants killed (section below) |
+| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip; I2C with 50 ns spikes on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 25/25 chip tests (FF build; CI runs every build) |
+| C coverage, mutation | Verilator coverage; 40 source mutants | `test/coverage`, `test/mutation` | 78.9 % lines/branches; 28/37 mutants killed, 28/29 that can fail (section below) |
 | L5 gate level | `test/test.py` on the hardened netlist | `gds` workflow (`gl_test`) | pass |
 | F formal | k-induction (unbounded) and BMC with SymbiYosys | `formal/` | 17 properties hold, each mutation-checked |
 
@@ -48,21 +48,21 @@ free (F-ISS-1..2); the CRC unit equals long division (F-CRC-1, BMC to depth 30).
 points (10,539/18,092). FIFO 100 %, divider, IMEM, reset synchroniser and top level 100 %,
 host bridge 95 %, CSR 78 %, engine 77 %, pins 72 %, CRC 71 % (lines and branches).
 
-**Mutation testing** (`test/mutation/mutate.py`, seed 1, commit 0dfbe5e,
+**Mutation testing** (`test/mutation/mutate.py`, seed 1,
 [results_1.md](../test/mutation/results_1.md)): 40 of 496 candidate mutations, each in its own
-git worktree, against the chip tests and lockstep regressions of the default build. 3
-stillborn, 37 live, **21 killed (57 %)**. The 16 survivors:
+git worktree, against the chip tests and lockstep regressions of the default build. The
+first run (commit 0dfbe5e) killed 21 of 37 live mutants and named ten gaps; tests were added
+for them and the same 40 mutants were run again on commit e111dff (`--rev` pins it): 3
+stillborn, 37 live, **28 killed (76 %)**. The 9 survivors:
 
 | Survivors | Group | Mutants |
 |---|---|---|
-| 3 | Code not compiled in the default build (codec, engines without CRC) | 6, 15, 38 |
-| 2 | Equivalent (`n > 16` where n <= 16; loop bound into a nonexistent bit) | 12, 26 |
+| 3 | Code not compiled in the default build (codec, engines without CRC); the lockstep `nocrc` scenario now checks the CODEC1 engine's traps | 6, 15, 38 |
+| 5 | Equivalent: a feed of zero bits, step_done read only while stepping, a loop bound into a nonexistent bit, `n > 16` where n <= 16, an error bit always cleared before it is read | 5, 11, 12, 26, 27 |
 | 1 | Register-write auto-increment: no simulation test writes two registers in one frame; formal F-SPI-1 proves it | 14 |
-| 10 | Real gaps in the simulation checks: single step (10, 11), timer `running` after expiry (22), instruction `irq clear` (36), PUSH-if-full threshold (31), host error bit (27, 30), SET dst 5-7 trap (29), CRC-16/USB final XOR (2), CRC fed on every instruction (5) | |
 
-Of the 32 mutants that can fail in the tested build, 21 are killed (66 %). The ten gaps are the
-next tests to add (directed chip tests for debug, error bits and the timer flag; more lockstep
-regression seeds), after which the same seed is rerun.
+Of the 29 mutants that can fail in the tested build, 28 are killed (97 %), and the one left
+is covered by a proof.
 
 ## What was found, by method
 

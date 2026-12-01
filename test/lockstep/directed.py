@@ -14,6 +14,8 @@ exercises a feature that survived a mutant there.
   push      PUSH iffull exactly at the threshold, and below it (isa.md 5.7)
   set_trap  SET with destination 5, 6 and 7 traps (isa.md 5.9, 9)
   step      DBG.step over instructions with delays (isa.md 9)
+  nocrc     MOV from CRC and every CRC op trap on an engine built without a CRC unit (isa.md 5.8,
+            5.12; skipped when every engine has one)
 
 RTL-only (it reads internal signals), so it never runs at gate level."""
 import os
@@ -181,8 +183,23 @@ async def step(b):
     await b.settle(300)
 
 
+async def nocrc(b):
+    e = next((k for k in range(N_ENG) if not progs.HAS_CRC[k]), None)
+    if e is None:
+        b.dut._log.info("nocrc: every engine has a CRC unit, skipped")
+        return
+    for op in ("mov isr, crc", "crc init", "crc feed 8", "crc check", "crc preset 1"):
+        await b.program(e, f"set x, 9\n{op}\nset x, 1")
+        await b.settle()
+        st = await b.read(R.STATUS)
+        assert (st >> (8 + e)) & 1 and (st >> e) & 1, f"{op} on engine {e}: STATUS {st:#06x}"
+        assert await b.read(R.eng(e, R.E_PC)) == 1, f"{op}: trap must leave PC on it"
+        assert await b.read(R.eng(e, R.E_X)) == 9
+        await b.pex.write(R.STATUS, 0xFFFF)
+
+
 SCENARIOS = {"crc": crc, "timer": timer, "irq": irq, "push": push, "set_trap": set_trap,
-             "step": step}
+             "step": step, "nocrc": nocrc}
 
 
 @cocotb.test()

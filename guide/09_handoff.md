@@ -17,7 +17,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
 | Spec (`docs/isa.md`, `docs/regs.yaml`) | ISA v1 frozen, decisions D1–D15 | [03](03_engine.md) |
 | RTL (`src/`) | Complete for the core tier: 2 engines, host SPI, pins, CRC, IRQ, barrier, debug | lint clean, Yosys no latches |
 | Unit tests (`test/unit`) | 7/7 groups pass | [02](02_blocks.md#reproduce) |
-| Chip tests (`test/test.py`) | UART TX (engine 0) decoded by `cocotbext-uart`; SPI controller (engine 1) against `cocotbext-spi`; I2C write (engine 0, open-drain bus in `tb.v`) against `cocotbext-i2c`, ACK and NACK; **SPI peripheral** (engine 0) clocked by `cocotbext-spi` SpiMaster; **I2C target** (engine 1) driven by `cocotbext-i2c` I2cMaster, incl. repeated START and clock stretching; **NEC infrared** TX + RX (case study, `test_nec_ir`); **WS2812** LEDs against datasheet timing (`test_ws2812`); USB LS on codec builds. 14/14 on FF, SRAM, SRAM+CODEC1, CODEC (cocotb 2.1.0) | [03](03_engine.md#reproduce), [05](05_verification.md) |
+| Chip tests (`test/test.py`) | UART TX (engine 0) decoded by `cocotbext-uart`; SPI controller (engine 1) against `cocotbext-spi`; I2C write (engine 0, open-drain bus in `tb.v`) against `cocotbext-i2c`, ACK and NACK; **SPI peripheral** (engine 0) clocked by `cocotbext-spi` SpiMaster; **I2C target** (engine 1) driven by `cocotbext-i2c` I2cMaster, incl. repeated START and clock stretching; **NEC infrared** TX + RX (case study, `test_nec_ir`); **WS2812** LEDs against datasheet timing (`test_ws2812`); USB LS on codec builds. 25/25 on FF incl. pairs, reset and host tests (2026-12-01; the CI runs SRAM and SRAM+CODEC1 too) (cocotb 2.1.0) | [03](03_engine.md#reproduce), [05](05_verification.md) |
 | Golden model `sw/pexsim`, assembler `sw/pexasm`, firmware programs | Written from the spec only, by a separate agent that never saw the RTL; 438 model tests pass (incl. 21 codec, 12 NEC, 5 WS2812, 7 host driver, 5 USB device, 12 Wiegand, 12 DHT22, 4 TM1637, 5 HD44780, 8 SDI-12) | `cd sw && ../pex/bin/python -m pytest -q tests` |
 | Spec questions (`docs/spec_questions.md`) | 38 places where the spec left a choice; the model's reading is written next to each one | not yet checked against the RTL one by one |
 | Random lockstep RTL vs model (`test/lockstep`) | Clean on 20 fresh seeds + regressions, with host halt/reload/restart recovery. Found 2 RTL bugs (shift-count overflow; codec TX buffer), 2 spec gaps (w1s timing, RTL changed; barrier with differing masks, model changed), 3 bench issues; regressions 7, 113, 201, 700996577 | [05](05_verification.md#what-lockstep-has-found-so-far) |
@@ -58,6 +58,13 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
    - [x] UART RX on the chip: runs in `test_pairs.uart_full`.
    - [x] I2C target (`sw/firmware/i2c_target.pex`): write, read, repeated START, clock
      stretching; model tests and chip test `test_i2c_target` pass ([05](05_verification.md#l4-i2c-target-driven-by-an-independent-controller-stretch-1)).
+   - [x] Controller-versus-target concurrency (plan 14.7): `test_pairs.spi_ctrl_periph` and
+     `test_pairs.i2c_ctrl_target`, both ends of the bus as PEX firmware on one chip; I2C glitch
+     injection under 50 ns with PIN_FILT (`test.py::test_i2c_glitch`) ([05](05_verification.md#l4-two-protocols-at-once-pairwise-concurrency-plan-147)).
+   - [x] Mutation sample: seed 1 rerun at e111dff, 28/37 killed, 28/29 that can fail
+     (`test/mutation/results_1.md`).
+   - [ ] ISA retirement checker (formal): not started; the largest item left in Stretch 1.
+   - [ ] I2C arbitration loss: `i2c_write` would need to read back SDA while sending.
    - [ ] 4 engines: not feasible on 8x4 as the engine stands (2026-12-01). Generic Yosys:
      4 engines 35,669 cells (+89 %), and 29,607 even with no CRC units. That is more than the
      24,587-cell codec build that already failed routing. It would need a much smaller engine
@@ -97,8 +104,8 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
      reference waveform), codec lockstep comparing 27 codec registers every cycle; in CI.
      Found 1 RTL bug on the way (a blocked `out codec` corrupted the TX buffer) ([10](10_codec.md)).
    - [x] Codec on the chip (2026-12-01). Codec in both engines failed routing twice. Codec in engine 1 only, with no CRC unit in engine 1 (`PEX_CODEC1`, +7 % cells), passed on both layouts; the corner layout is on `main` (+1.43 ns setup) ([10](10_codec.md#one-engine-codec-build-pex_codec1))..
-   - [ ] USB low-speed device firmware (packet layer; the SPI host does enumeration logic,
-     the engine NAKs until data is loaded).
+   - [x] USB low-speed device firmware: `usb_dev` + `usb_crc`, against a reference USB host
+     (chip test `test_usb_dev`).
    - Not built: 10BASE-T and USB full speed (sampling, host-link throughput, analog; reasons in
      [10](10_codec.md#ethernet-and-usb-what-is-in-reach)).
 
@@ -111,7 +118,7 @@ Working with another AI assistant (e.g. Gemini)? Start it with the prompt and fi
      against the model, `sw/tests/test_host_driver.py`) with demo-board glue
      `sw/host/board_tt.py`; [docs/bringup.md](../docs/bringup.md).
    - [x] Write-up with waveform figures (`docs/writeup.md`); coverage (78.9 % lines/branches,
-     58.3 % toggles) and mutation (21/37 killed, seed 1) in `docs/verification.md`; WS2812
+     58.3 % toggles) and mutation (seed 1: 21/37 killed, then 28/37 after the gap tests, 28/29 that can fail) in `docs/verification.md`; WS2812
      demo; beginner theory book `theory/` (18 chapters, `python3 theory/build.py`).
    - [ ] Tests for the ten mutation survivors listed in `docs/verification.md` (single step,
      host error bit, timer `running` after expiry, `irq clear`, PUSH-if-full, SET trap, CRC-16/USB

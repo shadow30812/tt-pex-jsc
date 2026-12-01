@@ -29,6 +29,7 @@ test_tm1637: sw/firmware/tm1637 writes "1234" to a TM1637 display-driver model
 (sw/tests/tm1637_ref.py) on two open-drain wires.
 test_hd44780: sw/firmware/hd44780 initialises an HD44780 LCD model (sw/tests/hd44780_ref.py)
 for the 4-bit bus by instruction and writes text on both lines.
+test_i2c_glitch: the I2C target under 50 ns spikes on SDA and SCL, with and without PIN_FILT.
 test_sdi12: sw/firmware/sdi12 (data recorder) sends break + "0!" and "0M!" to an SDI-12
 sensor model (sw/tests/sdi12_ref.py) on one half-duplex line and reads the answers.
 All of them use only the pins, so they work at gate level."""
@@ -1057,3 +1058,85 @@ async def test_sdi12(dut):
     assert answers == [("0\r\n", True), ("00012\r\n", True)]
     assert await pex.read(R.IRQ_FLAGS) & 32, "IRQ flag 5 at the end of each answer"
     await pex.write(R.IRQ_FLAGS, 32)
+
+
+@cocotb.test()
+async def test_i2c_glitch(dut):
+    """Plan 14.7 glitch injection: I2C fast mode requires ignoring spikes shorter than 50 ns.
+    The I2C target (engine 1, G0/G1) is written and read by cocotbext-i2c at 400 kHz while
+    the bench pulls SDA or SCL low for 2 cycles (50 ns at 40 MHz) at random moments, about
+    once every 6 us, during a 4-byte write (the engine is the receiver; the bench's
+    controller has no filter of its own, so the spikes stop before it reads two bytes back,
+    which checks the target is still in step). With PIN_FILT length 3 on both pins every
+    transfer is exact; the same run without the filter must go wrong, which shows the spikes
+    do reach the engine."""
+    from cocotbext.i2c import I2cMaster
+    from cocotb.triggers import Timer
+    import random as rnd
+
+    async def run(filt, seed):
+        await reset(dut)
+        pex = Pex(dut)
+        dut.uio_drv.value = 0xFF
+        ctrl = I2cMaster(sda=dut.sda, sda_o=dut.sda_dev, scl=dut.scl, scl_o=dut.scl_dev,
+                         speed=400e3)
+        e = 1
+        await pex.load(e, I2C_TARGET)
+        await pex.configure(e, I2C_TARGET_CFG)
+        await pex.write(R.PIN_OD, 0b11)
+        if filt:
+            await pex.write(R.PIN_FILT0, 0b1010)      # G0, G1: L = 3 (rejects 2 cycles)
+        await pex.push(e, [I2C_TARGET_ADDR])
+        await pex.enable(1 << e)
+        await pex.run(e)
+        await pex.set_owner(0, 2 + e)
+        await pex.set_owner(1, 2 + e)
+        r = rnd.Random(seed)
+        spikes = [0]
+
+        async def glitches():
+            while True:
+                await ClockCycles(dut.clk, r.randrange(150, 350))
+                bit = r.randrange(2)
+                line = dut.scl if bit else dut.sda
+                if int(line.value):                   # a low spike on a high line
+                    dut.uio_drv.value = 0xFF ^ (1 << bit)
+                    await ClockCycles(dut.clk, 2)
+                    dut.uio_drv.value = 0xFF
+                    spikes[0] += 1
+        g = cocotb.start_soon(glitches())
+        data = [r.randrange(256) for _ in range(4)]
+        ok = True
+        try:
+            await ctrl.send_start()
+            acks = [not await ctrl.send_byte(I2C_TARGET_ADDR << 1)]
+            for b in data:
+                acks.append(not await ctrl.send_byte(b))
+            await ctrl.send_stop()
+            await ClockCycles(dut.clk, 200)
+            got = []
+            for _ in range(8):
+                if (await pex.eread(e, "FIFO_STAT")) >> 4 & 0xF:
+                    _, w = await pex.pop(e, 1)
+                    got.append(w[0] & 0xFF)
+            g.cancel()                                # the bench's controller has no
+            dut.uio_drv.value = 0xFF                  # filter: no spikes while it reads
+            await pex.push(e, [0xA5 << 8, 0x3C << 8])
+            await ctrl.send_start()
+            acks.append(not await ctrl.send_byte(I2C_TARGET_ADDR << 1 | 1))
+            back = [await ctrl.recv_byte(k == 1) for k in range(2)]
+            await ctrl.send_stop()
+            ok = acks == [True] * 6 and got == data and back == [0xA5, 0x3C]
+            dut._log.info(f"I2C glitch, filter {'on' if filt else 'off'}: {spikes[0]} spikes, "
+                          f"sent {data}, got {got}, read back {back}, ACKs {acks}")
+        except Exception as ex:                       # a confused bus may also hang or raise
+            ok = False
+            dut._log.info(f"I2C glitch, filter off: {spikes[0]} spikes, transfer failed ({ex!r})")
+        g.cancel()
+        dut.uio_drv.value = 0xFF
+        return ok
+
+    for seed in (1, 2, 3):
+        assert await run(True, seed), f"seed {seed}: spikes got through the filter"
+    assert not all([await run(False, seed) for seed in (1, 2, 3)]), \
+        "without the filter the spikes should break at least one run"

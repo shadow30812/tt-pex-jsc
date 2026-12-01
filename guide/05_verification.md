@@ -7,7 +7,7 @@ Levels (plan section 9):
 | L1 | Each infrastructure block against a small Python reference | `test/unit` ([02](02_blocks.md)) | done |
 | L2 | Model directed tests: every opcode, timing rule and corner case | `sw/tests` ([04](04_model.md)) | done (model side) |
 | L3 | Random lockstep: RTL against the model, random programs | `test/lockstep` | running clean |
-| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py`, `test/test_reset.py` | UART TX, SPI controller, I2C write (ACK and NACK); 4 concurrent pairs incl. full-duplex UART; reset mid-transfer and reload |
+| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py`, `test/test_reset.py` | UART TX, SPI controller, I2C write (ACK and NACK); 6 concurrent pairs incl. full-duplex UART and controller-vs-target SPI and I2C on one chip; I2C under 50 ns glitches with PIN_FILT; reset mid-transfer and reload |
 | L5 | Gate level: L4 smoke test on the hardened netlist | `gds` workflow | with hardening (06) |
 | F | Formal properties | page 07 | planned |
 
@@ -235,6 +235,26 @@ keep counting, STATUS, engine PCs) on the same SPI bridge:
 | `uart_i2c` | I2C write (G0 SDA, G1 SCL, open drain) | UART TX on G13 |
 | `spi_i2c` | I2C write | SPI controller |
 | `uart_full` | UART TX on G13, 1 Mbaud | UART RX on G8, 250 kbaud, at the same time |
+| `spi_ctrl_periph` | SPI peripheral (G8 MOSI, G9 SCK, G10 CS, G13 MISO) | SPI controller at f/20 (G14 SCK, G15 MOSI, G11 MISO, G16 CS) clocking engine 0 |
+| `i2c_ctrl_target` | I2C write (G0 SDA, G1 SCL) | I2C target moved to G6 SDA, G7 SCL, on the same open-drain bus |
+
+The last two are plan 14.7's controller-versus-target tests: both ends of the bus are PEX
+firmware, and the bench is only wires (one cycle each way; for I2C each line is the AND of
+both pins' drives). The I2C target is re-assembled with its pins moved (`asm()` in the test
+replaces its `.config` line), because its pin-change event watches 8 pins from `in_base`:
+on G6/G7 that window (G6-G13) leaves out the controller's G0/G1. The SPI test checks both
+directions of every byte (the controller gets the peripheral's queued reply, the peripheral
+receives the controller's byte); the I2C test also checks that a write to another address is
+NACKed.
+
+**Glitch injection** (`test.py::test_i2c_glitch`, plan 14.7): I2C fast mode must ignore
+spikes under 50 ns. The bench pulls SDA or SCL low for 2 cycles (50 ns at 40 MHz) about once
+every 6 us while `cocotbext-i2c` writes 4 bytes at 400 kHz to the I2C target, then reads 2
+back without spikes (the bench controller has no filter of its own). With `PIN_FILT` length
+3 on G0/G1 all three seeds are exact after 21-31 spikes each; with the filter off all three
+fail (NACKs, lost bytes), so the spikes do reach the engine and the filter is what stops
+them. Not covered: arbitration loss. `i2c_write` does not read back SDA while sending, so it
+cannot detect a second controller; multi-controller I2C would need that firmware change.
 
 A pass means more than "each protocol works": the engines share the pin block, the
 register file and the host bridge, and none of them disturbs the other's bit timing.

@@ -8,6 +8,13 @@ pass also shows that the engines don't disturb each other's timing.
   uart_i2c   UART TX (engine 1, G13)  +  I2C write (engine 0, G0/G1 open drain)
   spi_i2c    SPI controller (engine 1) + I2C write (engine 0)
   uart_full  UART TX (engine 0, G13)  +  UART RX (engine 1, G8), both directions at once
+  spi_ctrl_periph  SPI controller (engine 1) clocks SPI peripheral (engine 0) on the same
+             chip, the bench wiring G14/G15/G16 -> G9/G8/G10 and MISO G13 -> G11
+  i2c_ctrl_target  I2C controller (engine 0, G0/G1) writes to I2C target (engine 1, G6/G7)
+             on the same chip, one open-drain bus (the bench ANDs the two pin pairs)
+
+The last two are the controller-versus-target tests of plan 14.7: both ends of the bus are
+PEX firmware, so neither side's timing is borrowed from a bus model.
 
 SEED=<n> fixes the host traffic and the data; the seed is in the log. Pins only, so they
 also run at gate level."""
@@ -21,7 +28,7 @@ from cocotbext.spi.devices.generic import SpiSlaveLoopback
 from cocotbext.uart import UartSink, UartSource
 
 from pexhost import Pex, R
-from test import (BAUD, CS_PIN, I2C_CFG, I2C_DIV, I2C_WRITE, MOSI_PIN, MISO_PIN, SCK_PIN,
+from test import (I2C_TARGET_ADDR, SPI_PERIPH_CFG, SPI_PERIPH_M0, BAUD, CS_PIN, I2C_CFG, I2C_DIV, I2C_WRITE, MOSI_PIN, MISO_PIN, SCK_PIN,
                   SPI_CTRL_M0, SPI_DIV, TARGET, TX_PIN, UART_TX, I2cRecorder, i2c_transfer,
                   reset, uart_cfg)
 
@@ -213,3 +220,119 @@ async def uart_full(dut):
     await start_engines(pex, [(TX_PIN, 2)])
     r = random.Random(4)
     await run_pair(dut, pex, [stream_uart_tx(dut, pex, 0, data(r, 12)), stream_uart_rx(dut, pex, 1, data(r, 12))])
+
+
+def asm(name, old, new):
+    """A firmware program from sw/firmware with its .config pins moved: (words, CONFIG)."""
+    import sys
+    sw = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw")
+    sys.path.insert(0, sw)
+    from pexasm.asm import assemble
+    text = open(os.path.join(sw, "firmware", name + ".pex")).read()
+    assert old in text
+    p = assemble(text.replace(old, new))
+    return p.words, p.config
+
+
+@cocotb.test()
+async def spi_ctrl_periph(dut):
+    """Both ends of an SPI bus on one chip: engine 1 runs spi_ctrl_m0 (SCK G14, MOSI G15,
+    MISO G11, CS_N on host GPIO G16) at f/20, engine 0 runs spi_periph_m0 (MOSI G8, SCK G9,
+    CS_N G10, MISO G13). The bench is only wires (one cycle each). Each byte: the host queues
+    the peripheral's reply, the controller sends a byte and must get that reply back, and the
+    peripheral must receive the byte; random host reads run all the time."""
+    pex = await begin(dut)
+    dut.g10.value = 1
+    await pex.load(0, SPI_PERIPH_M0)
+    await pex.configure(0, SPI_PERIPH_CFG)
+    await pex.load(1, SPI_CTRL_M0)
+    await pex.configure(1, {
+        "CLKDIV_INT": 5, "WRAP": 2, "EXECCTRL": 0x0001, "SHIFTCTRL": 0x0388,
+        "PINCTRL0": (1 << 10) | (MOSI_PIN << 5) | 11, "PINCTRL1": SCK_PIN << 8})
+    await pex.write(R.GPIO_OUT_HI, 1 << (CS_PIN - 16))
+    await pex.write(R.GPIO_OE_HI, 1 << (CS_PIN - 16))
+    await start_engines(pex, [(TX_PIN, 2), (SCK_PIN, 3), (MOSI_PIN, 3), (CS_PIN, 1)])
+
+    async def wires():
+        from cocotb.triggers import FallingEdge
+        while True:
+            await FallingEdge(dut.clk)
+            o = int(dut.uo_out.value)
+            dut.g9.value = o >> 3 & 1                 # SCK  G14 -> G9
+            dut.g8.value = o >> 4 & 1                 # MOSI G15 -> G8
+            dut.g10.value = o >> 5 & 1                # CS_N G16 -> G10
+            dut.ui_hi.value = (o >> 2 & 1) << 2       # MISO G13 -> G11 (ui_in[6])
+    w = cocotb.start_soon(wires())
+
+    async def stream(msg, reply):
+        got, seen = [], []
+        for b, r in zip(msg, reply):
+            await pex.push(0, [r << 8])               # the peripheral's reply first
+            await pex.write(R.GPIO_OUT_HI, 0)         # CS_N low
+            await pex.push(1, [b << 8])
+            for _ in range(400):
+                if (await pex.eread(1, "FIFO_STAT")) >> 4 & 0xF:
+                    break
+            else:
+                assert False, "SPI controller: no RX word"
+            _, words = await pex.pop(1, 1)
+            got.append(words[0] & 0xFF)
+            await pex.write(R.GPIO_OUT_HI, 1 << (CS_PIN - 16))
+            _, words = await pex.pop(0, 1)
+            seen.append(words[0] & 0xFF)
+        dut._log.info(f"SPI: controller sent {msg.hex()}, peripheral got {bytes(seen).hex()}, "
+                      f"peripheral replied {reply.hex()}, controller got {bytes(got).hex()}")
+        assert seen == list(msg), "MOSI bytes at the peripheral engine"
+        assert got == list(reply), "MISO bytes at the controller engine"
+
+    r = random.Random(5)
+    await run_pair(dut, pex, [stream(data(r, 8), data(r, 8))])
+    w.cancel()
+
+
+@cocotb.test()
+async def i2c_ctrl_target(dut):
+    """Both ends of an I2C bus on one chip: engine 0 runs i2c_write (SDA G0, SCL G1), engine 1
+    runs i2c_target moved to SDA G6, SCL G7 (its pin-change window G6-G13 then excludes the
+    controller's pins). The bench joins the pairs into one open-drain bus: each line is the
+    AND of both pins' drives, seen one cycle later. Writes to the target's address are ACKed
+    and arrive in the target's RX FIFO, a write to another address is NACKed (IRQ 0)."""
+    pex = await begin(dut)
+    words, cfg = asm("i2c_target", "in_base=0 out_base=0 out_count=1 set_base=0 set_count=1 "
+                     "ss_base=1 jmp_pin=1", "in_base=6 out_base=6 out_count=1 set_base=6 "
+                     "set_count=1 ss_base=7 jmp_pin=7")
+    dut.uio_drv.value = 0xFF
+    await setup_i2c(pex)                              # controller, engine 0, G0/G1
+    await pex.load(1, words)
+    await pex.configure(1, {**cfg, "CLKDIV_INT": 1})
+    await pex.write(R.PIN_OD, 0b11000011)
+    await pex.push(1, [I2C_TARGET_ADDR])
+    await start_engines(pex, [(0, 2), (1, 2), (6, 3), (7, 3)])
+
+    async def bus():
+        from cocotb.triggers import FallingEdge
+        while True:
+            await FallingEdge(dut.clk)
+            oe = int(dut.uio_oe.value)
+            sda = int(not (oe & 1 or oe >> 6 & 1))
+            scl = int(not (oe >> 1 & 1 or oe >> 7 & 1))
+            dut.uio_drv.value = 0b00111100 | (sda * 0b01000001) | (scl * 0b10000010)
+    b = cocotb.start_soon(bus())
+
+    async def stream(msg):
+        for x in msg:
+            await i2c_transfer(dut, pex, I2C_TARGET_ADDR << 1, x)
+        got = []
+        for _ in range(len(msg)):
+            _, w = await pex.pop(1, 1)
+            got.append(w[0] & 0xFF)
+        dut._log.info(f"I2C: controller wrote {msg.hex()}, target engine got {bytes(got).hex()}")
+        assert got == list(msg), "bytes at the target engine"
+        assert (await pex.read(R.IRQ_FLAGS)) & 1 == 0, "every byte ACKed"
+        await i2c_transfer(dut, pex, (I2C_TARGET_ADDR ^ 1) << 1, 0x55)
+        assert (await pex.read(R.IRQ_FLAGS)) & 1, "another address is NACKed"
+        await pex.write(R.IRQ_FLAGS, 1)
+
+    r = random.Random(6)
+    await run_pair(dut, pex, [stream(data(r, 3))])
+    b.cancel()

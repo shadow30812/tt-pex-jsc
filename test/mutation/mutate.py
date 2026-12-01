@@ -123,13 +123,18 @@ def main():
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--tests", default="both")
     ap.add_argument("--dir", default=os.environ.get("TMPDIR", "/tmp"))
+    ap.add_argument("--only", type=int, nargs="+", help="run only these sample indices "
+                    "(to finish an interrupted run); prints, does not write results")
+    ap.add_argument("--rev", help="commit to mutate (default HEAD; use the interrupted "
+                    "run's commit)")
     args = ap.parse_args()
     tests = ["chip", "lockstep"] if args.tests == "both" else [args.tests]
     cands = candidates()
     rng = random.Random(args.seed)
     picks = rng.sample(cands, min(args.n, len(cands)))
     print(f"{len(cands)} candidate mutations, running {len(picks)} (seed {args.seed})")
-    rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    rev = subprocess.check_output(["git", "rev-parse", args.rev or "HEAD"], cwd=ROOT,
+                                  text=True).strip()
     print(f"commit {rev[:7]} (pinned: later commits do not change this run)")
     ctl = one("control", None, tests, args.dir, rev)
     print(f"[control] {ctl[1]}  ({ctl[3]:.0f} s)", flush=True)
@@ -137,11 +142,14 @@ def main():
         sys.exit("the unmutated design fails the tests: fix the harness first")
     res = []
     with ThreadPoolExecutor(args.jobs) as ex:              # report each mutant as it finishes
-        futs = [ex.submit(one, k, m, tests, args.dir, rev) for k, m in enumerate(picks)]
+        futs = [ex.submit(one, k, m, tests, args.dir, rev) for k, m in enumerate(picks)
+                if args.only is None or k in args.only]
         for f in as_completed(futs):
             r = f.result()
             print(f"[{r[0]:3}] {r[1]:18} {r[2]}  ({r[3]:.0f} s)", flush=True)
             res.append(r)
+    if args.only is not None:
+        sys.exit(0)
     live = [r for r in res if r[1] != "stillborn"]
     killed = [r for r in live if r[1].startswith("killed")]
     rate = 100 * len(killed) / max(1, len(live))

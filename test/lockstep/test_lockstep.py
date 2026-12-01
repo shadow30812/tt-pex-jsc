@@ -56,7 +56,8 @@ def run_seed(seed, cycles=None, module="lockstep"):
 
 
 def test_directed():
-    """directed.py: CRC presets, timer status, irq clear, push threshold, SET trap, single step"""
+    """directed.py: CRC presets, timer status, irq clear, push threshold, SET trap, single step,
+    CRC instructions trapping on an engine without a CRC unit (CODEC1 builds)"""
     run_seed("directed", module="directed")
 
 

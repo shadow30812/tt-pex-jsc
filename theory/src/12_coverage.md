@@ -120,6 +120,13 @@ must never be modified.
 > common form (debug, error reporting, the timer flag, CRC presets other than the one a test
 > needs) and that the lockstep *regressions*, a handful of fixed seeds, do not reach. They are the
 > next tests to write; the mutation run then gets repeated to confirm each is killed.
+>
+> **The rerun** (same 40 mutants, commit `e111dff`, after those tests were written): **28 of 37
+> killed**. The 9 survivors were read again: 5 equivalent, 3 not built in the tested build, 1
+> covered by formal F-SPI-1 only. 28 of the 29 that can fail are killed. Three survivors once
+> counted as gaps turned out equivalent on a closer look (a CRC feed of zero bits, an error
+> bit that a CS fall always clears first, and a single-step bit read only while stepping): reading every survivor by
+> hand is part of the method.
 
 ## Using both measures
 
@@ -140,7 +147,8 @@ Both turn a vague "we tested a lot" into a list of specific gaps.
 - Functional coverage lists the spec's situations and counts them.
 - Mutation testing plants small bugs; the kill rate measures how many the tests catch, and each
   survivor is a gap or an equivalent mutant.
-- PEX: 78.9 % line/branch and 58.3 % toggle coverage; 21 of 37 mutants killed (66 % of those that
-  can fail), with ten specific gaps in debug, timer, IRQ-clear, error-bit and CRC-preset checks.
+- PEX: 78.9 % line/branch and 58.3 % toggle coverage; 21 of 37 mutants killed at first, ten
+  specific gaps in debug, timer, IRQ-clear, error-bit and CRC-preset checks; after tests for
+  them, 28 of 37 (28 of the 29 that can fail).
 
 Next: [Formal verification](13_formal.md).
