@@ -17,7 +17,8 @@
   "//": "overflowed Metal3 (the only horizontal routing layer, 5920 GRT overflow); the router then pushed 5 nets through",
   "//": "the SRAMs (55 shorts). A lower target spreads cells and wires over the whole die (guide/08).",
   "//": "PEX run 5: 30 (35 gave 1063 GRT overflow and 20 shorts, 60 gave 5920 and 55).",
-  "PL_TARGET_DENSITY_PCT": 30,
+  "//": "sram-codec1-corner: the green corner layout (green-sram-corner-2026-12-01, density 35) plus PEX_CODEC1.",
+  "PL_TARGET_DENSITY_PCT": 35,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
@@ -51,8 +52,8 @@
   "MACROS": {
     "RM_IHPSG13_1P_64x16_c2": {
       "instances": {
-        "g_eng[0].u_eng.u_imem.g_sram.u_sram": { "location": [452.96, 3.78], "orientation": "FS" },
-        "g_eng[1].u_eng.u_imem.g_sram.u_sram": { "location": [992.48, 3.78], "orientation": "FS" }
+        "g_eng[0].u_eng.u_imem.g_sram.u_sram": { "location": [3.36, 3.78], "orientation": "FS" },
+        "g_eng[1].u_eng.u_imem.g_sram.u_sram": { "location": [1442.08, 3.78], "orientation": "FS" }
       },
       "gds": ["dir::../macro/RM_IHPSG13_1P_64x16_c2/RM_IHPSG13_1P_64x16_c2.gds"],
       "lef": ["dir::../macro/RM_IHPSG13_1P_64x16_c2/RM_IHPSG13_1P_64x16_c2.lef"],
@@ -73,7 +74,7 @@
   ],
 
   "//": "PDN: pdngen does not connect the SRAMs; ExtendPowerStripes does, so pdngen's check reports errors first.",
-  "ROUTING_OBSTRUCTIONS": ["Metal4 452.96 0 689.76 68.14", "Metal1 452.96 0 689.76 3.78", "Metal2 452.96 0 689.76 3.78", "Metal3 452.96 0 689.76 3.78", "Metal4 992.48 0 1229.28 68.14", "Metal1 992.48 0 1229.28 3.78", "Metal2 992.48 0 1229.28 3.78", "Metal3 992.48 0 1229.28 3.78"],
+  "ROUTING_OBSTRUCTIONS": ["Metal4 3.36 0 240.16 68.14", "Metal1 3.36 0 240.16 3.78", "Metal2 3.36 0 240.16 3.78", "Metal3 3.36 0 240.16 3.78", "Metal4 1442.08 0 1678.88 68.14", "Metal1 1442.08 0 1678.88 3.78", "Metal2 1442.08 0 1678.88 3.78", "Metal3 1442.08 0 1678.88 3.78"],
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
   "ERROR_ON_PDN_VIOLATIONS": 0,
