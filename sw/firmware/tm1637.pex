@@ -1,0 +1,48 @@
+; TM1637 LED display driver (protocol case study, docs/writeup.md): 4-6 digit 7-segment
+; modules on two wires, CLK and DIO, both open drain with pull-ups.
+;
+; Like I2C but LSB first and without an address: START is DIO falling while CLK is high, STOP is
+; DIO rising while CLK is high; the TM1637 samples DIO on each CLK rising edge and acknowledges
+; each byte by pulling DIO low during the ninth clock. DIO only changes while CLK is low here.
+; One tick = 1 us: CLKDIV_INT = fclk * 1e-6 (40 MHz: 40); CLK runs at 100 kHz (the TM1637
+; allows up to 250 kHz with its usual pull-ups).
+;
+; Input (TX FIFO), one word per byte: the byte in [7:0], bit 8 = START before it, bit 9 = STOP
+; after it. Output (RX FIFO) at each STOP: the ACK bits of that transaction, first byte highest,
+; 0 = acknowledged; IRQ flag 3. Example, "1234" at full brightness:
+;   0x340  (START, data command: write, auto-increment, STOP)
+;   0x1C0  (START, address 0), 0x006, 0x05B, 0x04F, 0x266 (digits, STOP)
+;   0x38F  (START, display on, brightness 7, STOP)
+;
+; Register setup (engine e): PIN_OD bits 2 and 3; start the engine before PIN_OWNER[G2], [G3]
+; = 2 + e (its first instruction releases both lines).
+.program tm1637
+.side_set 1                        ; CLK = G2
+.config ss_base=2 set_base=3 set_count=1 out_base=3 out_count=1 in_base=3 out_shift=right in_shift=left
+        set   pins, 1    side 1    ; idle: both released
+.wrap_target
+next:   pull             side 1
+        mov   x, osr     side 1
+        shr   x, 8       side 1    ; X = flags
+        set   y, 1       side 1
+        and   y, x       side 1    ; FLAG = no START
+        jmpf  flag, byte side 1
+        set   pins, 0    side 1 [4] ; START: DIO falls while CLK is high
+byte:   set   y, 7       side 1
+bit:    nop              side 0 [1] ; CLK falls
+        out   pins, 1    side 0 [2] ; DIO = next bit, LSB first, while CLK is low
+        jmp   y--, bit   side 1 [4] ; CLK high: the TM1637 samples
+        nop              side 0 [1]
+        set   pins, 1    side 0 [2] ; ninth clock: let go of DIO
+        nop              side 1 [3]
+        in    pins, 1    side 1     ; ACK (0 = acknowledged)
+        set   y, 2       side 1
+        and   y, x       side 1     ; FLAG = no STOP
+        jmpf  flag, next side 1
+        nop              side 0 [1]
+        set   pins, 0    side 0 [2] ; DIO low while CLK is low
+        nop              side 1 [4]
+        set   pins, 1    side 1 [4] ; STOP: DIO rises while CLK is high
+        push             side 1     ; this transaction's ACK bits
+        irq   set 3      side 1
+.wrap

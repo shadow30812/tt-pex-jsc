@@ -44,6 +44,7 @@ knows basic digital logic and Verilog. To read on a phone: [theory/pex_theory.pd
   | NEC infrared TX (own carrier) and RX, repeat codes | `nec_tx`, `nec_rx` | reference NEC model |
   | WS2812 addressable LEDs (800 kbit/s, pulse-width coded) | `ws2812` | reference receiver from the datasheet timing windows |
   | DHT22 / AM2302 temperature and humidity sensor (one open-drain line, pulse-width coded) | `dht22` | sensor model with the datasheet timing windows (minimum, maximum, random) |
+  | TM1637 7-segment display driver (two open-drain wires, LSB first, ACK per byte) | `tm1637` | TM1637 model and command set from the datasheet |
   | Wiegand card reader and controller (DATA0/DATA1 pulses, any length, H10301 26-bit cards) | `wiegand_tx`, `wiegand_rx` | reference reader waveforms (random 20-100 us pulses, 0.2-2 ms spaces) and decoder |
 
 - **Hardened and green**: DRC, LVS and antenna clean, setup slack +1.43 ns at the slow corner

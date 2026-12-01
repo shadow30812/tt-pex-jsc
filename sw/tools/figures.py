@@ -17,6 +17,7 @@ import test_codec as U  # noqa: E402
 import test_e2e as E  # noqa: E402
 import test_nec as N  # noqa: E402
 import test_dht22 as DH  # noqa: E402
+import test_tm1637 as TM  # noqa: E402
 import test_wiegand as WG  # noqa: E402
 import test_ws2812 as WS  # noqa: E402
 from helpers import firmware, go, install, owner, setup  # noqa: E402
@@ -183,7 +184,16 @@ def dht22():
         s - 50, s + 1000 + 600 + 16 * 120, unit="ms", scale=0.001)
 
 
+def tm1637():
+    # one cycle per tick here; on the chip a tick is 1 us (CLKDIV_INT = fclk * 1e-6)
+    _, _, _, wave = TM.run(TM.driver(), [[0x40]])
+    s = wave.index((1, 0)) - 10                         # just before START
+    svg("tm1637.svg", "TM1637 (tm1637): START, 0x40 LSB first, ACK (ninth clock), STOP",
+        [("G2 CLK", [w[0] for w in wave]), ("G3 DIO", [w[1] for w in wave])],
+        s, s + 140, unit="us", scale=1)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for f in (uart, spi, i2c, usb, nec, ws2812, wiegand, dht22):
+    for f in (uart, spi, i2c, usb, nec, ws2812, wiegand, dht22, tm1637):
         f()

@@ -25,6 +25,8 @@ test_wiegand: sw/firmware/wiegand_tx sends an H10301 card and a 40-bit frame to 
 the other engine through the bench's cable; the pads are checked by sw/tests/wiegand_ref.py.
 test_dht22: sw/firmware/dht22 reads a DHT22 sensor model (sw/tests/dht22_ref.py) on an
 open-drain line: two readings, then no sensor.
+test_tm1637: sw/firmware/tm1637 writes "1234" to a TM1637 display-driver model
+(sw/tests/tm1637_ref.py) on two open-drain wires.
 All of them use only the pins, so they work at gate level."""
 import os
 import random
@@ -895,3 +897,53 @@ async def test_dht22(dut):
         await pex.write(R.IRQ_FLAGS, 4)
     task.cancel()
     dut._log.info("DHT22: 65.2 %RH 35.1 C, 47.3 %RH -10.1 C, and no sensor")
+
+
+@cocotb.test()
+async def test_tm1637(dut):
+    """TM1637 7-segment display driver: sw/firmware/tm1637 on engine 0 writes "1234" at full
+    brightness to a TM1637 model (sw/tests/tm1637_ref.py, from the datasheet) on two open-drain
+    wires, CLK = G2 and DIO = G3 (wired-AND in the bench). Every byte must be acknowledged and
+    no START or STOP may appear inside a byte. One tick per cycle."""
+    import sys
+    from cocotb.triggers import FallingEdge
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in ("../sw/firmware", "../sw/tests"):
+        sys.path.insert(0, os.path.join(here, p))
+    import tm1637_config as P
+    import tm1637_ref as ref
+
+    await reset(dut)
+    pex = Pex(dut)
+    dut.uio_drv.value = 0xFF
+    await pex.load(0, P.WORDS)
+    await pex.configure(0, {**P.CONFIG, "CLKDIV_INT": 1})
+    await pex.write(R.PIN_OD, 0b1100)
+    await pex.enable(0b0001)
+    await pex.run(0)                                  # releases both lines first ...
+    await pex.set_owner(2, 2)                         # ... then takes the pins
+    await pex.set_owner(3, 2)
+    tm = ref.TM1637()
+
+    async def cable():
+        while True:
+            await FallingEdge(dut.clk)
+            oe = int(dut.uio_oe.value)
+            clk = 0 if oe >> 2 & 1 else 1
+            dio = (0 if oe >> 3 & 1 else 1) & tm.drive
+            tm.step(clk, dio)
+            dut.uio_drv.value = 0xF3 | clk << 2 | dio << 3
+    task = cocotb.start_soon(cable())
+
+    show = [[0x40], [0xC0] + [ref.FONT[d] for d in (1, 2, 3, 4)], [0x8F]]
+    await pex.send(0, ref.words(show))
+    await ClockCycles(dut.clk, 140 * 7 + 400)
+    level, got = await pex.pop(0, 3)
+    task.cancel()
+    dut._log.info(f"TM1637: RAM {[hex(b) for b in tm.ram]}, on {tm.on}, brightness "
+                  f"{tm.brightness}, ACK words {got}")
+    assert tm.errors == [] and tm.log == show
+    assert tm.ram[:4] == [ref.FONT[d] for d in (1, 2, 3, 4)] and tm.on and tm.brightness == 7
+    assert got == [0, 0, 0], "every byte acknowledged"
+    assert await pex.read(R.IRQ_FLAGS) & 8, "IRQ flag 3 at each STOP"
+    await pex.write(R.IRQ_FLAGS, 8)

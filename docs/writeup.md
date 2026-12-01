@@ -172,9 +172,21 @@ model bench passes the line back one cycle late, as a board does.
 
 ![DHT22 waveform](figures/dht22.svg)
 
+**TM1637 display driver.** The chip on most cheap 4-digit LED modules: two open-drain wires
+like I2C, but bytes go LSB first and there is no address. `tm1637` (25 words) puts CLK on
+side-set, so each clock edge is free, and takes one FIFO word per byte with START and STOP
+flags in bits 8 and 9; at each STOP it returns that transaction's ACK bits. DIO changes only
+while CLK is low, so a data edge can never look like a START or STOP. Against a TM1637 model
+written from the datasheet (start/stop detection, ACK from the eighth clock's falling edge to
+the ninth's, data, address and display-control commands), it writes "1234" at full
+brightness, uses fixed-address mode, and reports a missing display as NACKs
+(`sw/tests/test_tm1637.py`, chip test `test_tm1637`).
+
+![TM1637 waveform](figures/tm1637.svg)
+
 Every protocol is checked against a model the firmware author did not write: third-party
 cocotb bus models for UART, SPI and I2C, and reference encoders and decoders written from the
-USB 2.0, NEC and Wiegand descriptions and the WS2812 and DHT22 datasheets (README, protocol table).
+USB 2.0, NEC and Wiegand descriptions and the WS2812, DHT22 and TM1637 datasheets (README, protocol table).
 
 ## 5. Physical design
 
@@ -261,6 +273,6 @@ mistakes the AI made, with what caught each one.
 - **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is
   [bringup.md](bringup.md); the host driver is tested only against the model.
 
-Next: enumeration with a real PC for the USB device, more case-study protocols (TM1637,
-HD44780, SDI-12), more demos
+Next: enumeration with a real PC for the USB device, more case-study protocols (HD44780,
+SDI-12), more demos
 (a logic analyser, SWD), and silicon bring-up when the chips arrive.
