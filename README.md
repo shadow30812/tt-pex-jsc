@@ -20,29 +20,29 @@ are the IHP SRAM macros that hold each engine's 64-instruction program.*
 
 The design story, with waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
 
-**Try it in a browser, nothing to install:** the [PEX playground](https://shadow30812.github.io/tt-pex-jsc/playground/)
-runs the golden model and assembler in your browser (Pyodide). Pick a protocol, edit its
-firmware, press Run and see the pins.
+There is also a [browser playground](https://shadow30812.github.io/tt-pex-jsc/playground/):
+the golden model and assembler from `sw/` running under Pyodide, with the pin setup of five
+protocol tests and the logic analyzer. Edit a firmware file, run it, look at the pins.
 
-## Judges' tour (2 minutes)
+## Where to look
 
-Commands run from the repository root after the setup in [Running the tests](#running-the-tests)
-(`. ./env.sh` in each shell).
+If you only have a few minutes, these are the parts I would check. Commands run from the
+repository root after the setup in [Running the tests](#running-the-tests) (`. ./env.sh` in
+each shell).
 
-
-| What is new here | Evidence | Check it yourself |
+| What | Where | Command |
 |---|---|---|
-| **A protocol nobody planned for, added after the freeze.** NEC infrared, picked at random, written as firmware on the frozen RTL in about 20 minutes, carrier included | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
-| **Twelve protocols as firmware**, each checked against a model written by someone else or from the datasheet, from UART to a USB low-speed device that answers within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test` (28 chip tests) |
-| **Both ends of a bus on one chip**: SPI controller clocking SPI peripheral, I2C controller writing to I2C target, two I2C controllers racing for one bus (arbitration), and a UART-to-SPI bridge that runs with the host idle (`chain_out`) | `test/test_pairs.py` | `make -C test COCOTB_TEST_MODULES=test_pairs` |
-| **A golden model the RTL author never saw.** The spec in `docs/` was the only channel between two separate AI sessions, so the model could disagree with the hardware; 45.2 M lockstep retirements, 5 RTL bugs and 5 spec gaps found | [docs/verification.md](docs/verification.md), [docs/ai_use.md](docs/ai_use.md) | `cd test/lockstep && python -m pytest -q -k regression` |
-| **Formal**: k-induction proofs of the pads, FIFOs, divider, host bridge and issue timing, plus an ISA retirement checker that compares every instruction's effect with the spec for any program | [guide/07](guide/07_formal.md) | `sh formal/run.sh` |
-| **Tests that are themselves tested**: mutation testing kills 28 of the 29 mutants that can fail; every survivor explained | [test/mutation/results_1.md](test/mutation/results_1.md) | `python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4` (hours) |
-| **Edit the firmware yourself**: the model and assembler run in the browser; five protocols and the logic analyzer, with their bus models, waveform and decoder | [playground](https://shadow30812.github.io/tt-pex-jsc/playground/) (`playground/`) | `sh playground/build.sh && python3 -m http.server -d playground/_site` |
-| **Green layout** on 8x4 tiles with two SRAM macros: DRC/LVS/antenna 0, +1.43 ns setup slack, gate-level tests 26/26 | [release v1.0-submission](../../releases/tag/v1.0-submission) | the `gds` workflow on any push |
+| A protocol added after the RTL was frozen: NEC infrared, picked at random from a list written beforehand, done as firmware in about 20 minutes, 38 kHz carrier included | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
+| Twelve protocols as firmware, each tested against a model written by someone else or from the datasheet; the hardest is a USB low-speed device that has to answer within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test` (28 chip tests) |
+| Both ends of a bus on one chip: SPI controller against SPI peripheral, I2C controller against I2C target, two I2C controllers in arbitration, and a UART-to-SPI bridge that needs no host (`chain_out`) | `test/test_pairs.py` | `make -C test COCOTB_TEST_MODULES=test_pairs` |
+| A golden model written without access to the RTL, from `docs/` only (two separate AI sessions; see [docs/ai_use.md](docs/ai_use.md)). Lockstep comparison over 45.2 M retired instructions found 5 RTL bugs and 5 spec gaps | [docs/verification.md](docs/verification.md) | `cd test/lockstep && python -m pytest -q -k regression` |
+| Formal: k-induction on the pads, FIFOs, divider, host bridge and issue timing; a BMC retirement checker comparing each instruction with the ISA spec | [guide/07](guide/07_formal.md) | `sh formal/run.sh` |
+| Mutation testing of the tests: 28 of the 29 mutants that can fail are killed; the survivors are listed with reasons | [test/mutation/results_1.md](test/mutation/results_1.md) | `python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4` (hours) |
+| The playground source: `driver.py` reuses the test setups, `build.sh` copies `sw/` | [playground/](playground/) | `sh playground/build.sh && python3 -m http.server -d playground/_site` |
+| Layout on 8x4 tiles with two SRAM macros: DRC/LVS/antenna 0, +1.43 ns setup slack, gate-level tests pass | [release v1.0-submission](../../releases/tag/v1.0-submission) | the `gds` workflow on any push |
 
-Not done, honestly: no silicon yet; I2C does not detect a bus that is already busy; four
-engines do not fit 8x4; 10BASE-T and USB full speed are out of reach at 37 MHz
+Not done: no silicon yet; I2C does not detect a bus that is already busy; four engines do not
+fit in 8x4 tiles; 10BASE-T and USB full speed are out of reach at 37 MHz
 ([Status and limits](#status-and-limits)).
 
 New to chip design? [theory/](theory/src/index.md) teaches everything PEX uses, from
@@ -53,7 +53,7 @@ knows basic digital logic and Verilog. To read on a phone: [theory/pex_theory.pd
 
 ## Highlights
 
-- **Flexibility shown, not claimed.** After the hardware was frozen, a protocol was picked at
+- **Flexibility test.** After the hardware was frozen, a protocol was picked at
   random from a list of six the design had never seen (NEC infrared) and implemented as
   firmware only, with the 38 kHz carrier generated by the engine, in about 20 minutes:
   [docs/case_study.md](docs/case_study.md).

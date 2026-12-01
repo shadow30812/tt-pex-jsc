@@ -3,203 +3,216 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PEX Playground</title>
+<title>pex playground</title>
 <style>
 :root {
-  --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1f; --muted: #5f6368; --line: #d9d9d4;
-  --accent: #1f5fa8; --wave: #1f5fa8; --ok: #1e7b3a; --bad: #b3261e; --code: #f1f1ee;
+  --bg: #ececea; --pane: #fbfbf9; --ink: #111; --dim: #666; --rule: #a9a9a4;
+  --mono: "DejaVu Sans Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --scope: #050805; --trace: #39d353; --trace2: #f0c419; --grid: #1a2a1a; --err: #b00020; --okc: #0a7a2a;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #15171a; --panel: #1e2125; --ink: #e8e8e6; --muted: #a0a4a8; --line: #33373c;
-    --accent: #7fb0ff; --wave: #7fb0ff; --ok: #6fcf8a; --bad: #ff8a80; --code: #24282d;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #15171a; --panel: #1e2125; --ink: #e8e8e6; --muted: #a0a4a8; --line: #33373c;
-  --accent: #7fb0ff; --wave: #7fb0ff; --ok: #6fcf8a; --bad: #ff8a80; --code: #24282d;
+  :root { --bg: #1b1b1a; --pane: #232322; --ink: #ddd; --dim: #999; --rule: #4a4a47; --err: #ff6e6e; --okc: #5bd17a; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink);
-  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 1200px; margin: 0 auto; padding: 16px; }
-h1 { font-size: 22px; margin: 4px 0 2px; }
-.sub { color: var(--muted); margin: 0 0 14px; }
-.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
-@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
-label { font-size: 13px; color: var(--muted); display: block; margin: 6px 0 3px; }
-select, input, button, textarea { font: inherit; color: var(--ink); background: var(--panel);
-  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
-.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
-.row > div { flex: 1 1 140px; min-width: 0; }
-select, input { width: 100%; }
-textarea { width: 100%; height: 380px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace;
-  background: var(--code); resize: vertical; white-space: pre; overflow: auto; tab-size: 8; }
-button { cursor: pointer; }
-button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
-button:disabled { opacity: .5; cursor: default; }
-.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
-#status { font-size: 13px; color: var(--muted); min-height: 20px; }
-#result .ok { color: var(--ok); font-weight: 600; }
-#result .bad { color: var(--bad); font-weight: 600; }
-pre { background: var(--code); padding: 8px; border-radius: 6px; overflow-x: auto;
-  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; margin: 6px 0; }
-#wave { width: 100%; overflow-x: auto; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 Arial, Helvetica, sans-serif; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 10px 12px 24px; }
+.top { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; border-bottom: 1px solid var(--rule); padding-bottom: 6px; }
+.top b { font: bold 16px var(--mono); }
+.top span { color: var(--dim); font-size: 13px; }
+.top a { color: inherit; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; font: 13px var(--mono); }
+.bar label { color: var(--dim); }
+select, input, button { font: 13px var(--mono); color: var(--ink); background: var(--pane); border: 1px solid var(--rule); border-radius: 0; padding: 3px 6px; }
+#data { width: 16em; } #cyc { width: 7em; }
+button { cursor: pointer; } button:active { background: var(--rule); }
+button:disabled { color: var(--dim); cursor: default; }
+#status { margin-left: auto; color: var(--dim); }
+.cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } #status { margin-left: 0; width: 100%; } }
+.pane { border: 1px solid var(--rule); background: var(--pane); min-width: 0; }
+.ph { font: 12px var(--mono); color: var(--dim); border-bottom: 1px solid var(--rule); padding: 2px 6px; display: flex; justify-content: space-between; gap: 8px; }
+.ed { display: flex; height: 420px; }
+#gut { margin: 0; padding: 6px 6px 6px 4px; text-align: right; color: var(--dim); font: 12.5px/1.45 var(--mono); overflow: hidden; user-select: none; border-right: 1px solid var(--rule); min-width: 3.2em; white-space: pre; }
+#gut .e { color: #fff; background: var(--err); }
+#src { flex: 1; border: 0; margin: 0; padding: 6px; font: 12.5px/1.45 var(--mono); resize: none; outline: none; white-space: pre; overflow: auto; tab-size: 8; background: var(--pane); color: var(--ink); min-width: 0; }
+#log { margin: 0; padding: 6px; font: 12.5px/1.45 var(--mono); white-space: pre; overflow: auto; height: 420px; }
+#log .c { color: var(--dim); } #log .ok { color: var(--okc); } #log .bad { color: var(--err); }
+.scope { margin-top: 8px; background: var(--scope); border: 1px solid var(--rule); }
+.scope .ph { background: #111; color: #8a8; border-color: #333; }
+#wave { overflow-x: auto; position: relative; }
 #wave svg { display: block; }
-.zoom { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
-.zoom input[type=range] { flex: 1; }
-table { border-collapse: collapse; font: 12px ui-monospace, Menlo, Consolas, monospace; width: 100%; }
-td { padding: 1px 6px; border-bottom: 1px solid var(--line); white-space: pre; }
-.scroll { max-height: 260px; overflow: auto; }
-a { color: var(--accent); }
+.note { color: var(--dim); font-size: 13px; margin: 8px 0 0; }
+.note code, .top code { font: 12.5px var(--mono); }
 </style>
 </head>
 <body>
-<main>
-  <h1>PEX Playground</h1>
-  <p class="sub">The golden model (<code>pexsim</code>) and assembler (<code>pexasm</code>) of the
-    <a href="https://github.com/shadow30812/tt-pex-jsc">PEX protocol-emulator chip</a>, running in
-    your browser with Pyodide. Pick a protocol, edit its firmware, press Run: the pins below are
-    what the chip would drive, cycle by cycle at 40 MHz.</p>
-  <div class="grid">
-    <section class="panel">
-      <div class="row">
-        <div><label for="scn">Protocol</label><select id="scn"></select></div>
-        <div><label for="data">Bytes to send</label><input id="data"></div>
-        <div style="flex:0 1 110px"><label for="cyc">Cycles</label><input id="cyc" type="number" min="50" max="200000"></div>
-      </div>
-      <p class="note" id="note"></p>
-      <label for="src">Firmware (.pex)</label>
-      <textarea id="src" spellcheck="false"></textarea>
-      <div class="row" style="margin-top:8px">
-        <button class="primary" id="run" disabled>Run</button>
-        <button id="reset" disabled>Reset firmware</button>
-        <span id="status">Loading Python...</span>
-      </div>
-    </section>
-    <section class="panel">
-      <div id="result"><p class="note">Results appear here.</p></div>
-    </section>
+<div class="wrap">
+  <div class="top">
+    <b>pex playground</b>
+    <span><code>sw/pexsim</code> and <code>sw/pexasm</code> from
+      <a href="https://github.com/shadow30812/tt-pex-jsc">tt-pex-jsc</a>, unmodified, running under Pyodide.
+      Clock is 40 MHz; one column of the trace is one cycle.</span>
   </div>
-  <section class="panel" style="margin-top:14px">
-    <div class="zoom"><span>Zoom</span><input id="zoom" type="range" min="1" max="40" value="1"><span id="span"></span></div>
+  <div class="bar">
+    <label for="scn">program</label><select id="scn"></select>
+    <label for="data">bytes</label><input id="data" title="hex (0xA5 0x3C) or text">
+    <label for="cyc">cycles</label><input id="cyc" type="number" min="50" max="200000">
+    <button id="run" disabled>run</button>
+    <button id="reset" disabled>revert</button>
+    <span id="status">loading python ...</span>
+  </div>
+  <div class="cols">
+    <div class="pane">
+      <div class="ph"><span id="fname">-</span><span>ctrl+enter = run</span></div>
+      <div class="ed"><pre id="gut">1</pre><textarea id="src" spellcheck="false" autocomplete="off"></textarea></div>
+    </div>
+    <div class="pane">
+      <div class="ph"><span>output</span><span id="setup"></span></div>
+      <pre id="log"></pre>
+    </div>
+  </div>
+  <div class="scope">
+    <div class="ph"><span id="cur">cursor: -</span><span>zoom <input id="zoom" type="range" min="1" max="40" value="1" style="vertical-align:middle;width:140px"></span></div>
     <div id="wave"></div>
-  </section>
-  <p class="note">Try: in <code>uart_tx</code> change <code>set x, 7</code> to <code>set x, 6</code>
-    (seven data bits) and watch the decoder fail; shorten the start bit from <code>[3]</code> to
-    <code>[2]</code> and see that a mid-bit sampler still copes; or misspell an instruction.
-    Ctrl+Enter runs.
-    Source: <a href="https://github.com/shadow30812/tt-pex-jsc/tree/main/sw">sw/</a>,
+  </div>
+  <p class="note">Things to try: in <code>uart_tx</code>, <code>set x, 7</code> &rarr; <code>set x, 6</code>
+    sends 7 data bits and the decoder gets wrong bytes; <code>[3]</code> &rarr; <code>[2]</code> on the start bit
+    still decodes (the receiver samples mid-bit). The pin setup of each program comes from the matching
+    test in <code>sw/tests</code>; see <code>playground/driver.py</code>.
     ISA: <a href="https://github.com/shadow30812/tt-pex-jsc/blob/main/docs/isa.md">docs/isa.md</a>.</p>
-</main>
+</div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
 <script>
-let py, scenarios = [], last = null;
+let py, scenarios = [], last = null, errLines = new Set();
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
 
 async function boot() {
   py = await loadPyodide();
-  $("status").textContent = "Loading the model...";
+  $("status").textContent = "loading model ...";
   const files = await (await fetch("py/files.json")).json();
   for (const f of files) {
-    const dir = "/home/pyodide/py/" + f.split("/").slice(0, -1).join("/");
-    py.FS.mkdirTree(dir);
+    py.FS.mkdirTree("/home/pyodide/py/" + f.split("/").slice(0, -1).join("/"));
     py.FS.writeFile("/home/pyodide/py/" + f, await (await fetch("py/" + f)).text());
   }
   py.FS.writeFile("/home/pyodide/driver.py", await (await fetch("driver.py")).text());
   py.runPython("import sys; sys.path[:0] = ['/home/pyodide', '/home/pyodide/py']; import driver");
   scenarios = JSON.parse(py.runPython("driver.scenario_list()"));
-  for (const s of scenarios) $("scn").add(new Option(s.title + "  (" + s.id + ")", s.id));
+  for (const s of scenarios) $("scn").add(new Option(s.id, s.id));
   pick();
   $("run").disabled = $("reset").disabled = false;
-  $("status").textContent = "Ready.";
+  $("status").textContent = "ready";
   run();
 }
 
 function pick() {
   const s = scenarios.find(s => s.id === $("scn").value);
   $("src").value = s.source; $("data").value = s.data; $("cyc").value = s.cycles;
-  $("note").textContent = s.note;
+  $("fname").textContent = "sw/firmware/" + s.id + ".pex";
+  $("setup").textContent = "";
+  $("setup").title = s.note;
+  errLines = new Set(); gutter();
+  $("log").innerHTML = `<span class="c"># ${esc(s.note)}</span>\n`;
+}
+
+function gutter() {
+  const n = $("src").value.split("\n").length;
+  let g = "";
+  for (let i = 1; i <= n; i++) g += (errLines.has(i) ? `<span class="e">${i}</span>` : i) + "\n";
+  $("gut").innerHTML = g;
+  $("gut").scrollTop = $("src").scrollTop;
 }
 
 function run() {
-  $("status").textContent = "Running...";
+  $("status").textContent = "running ...";
   setTimeout(() => {
     const t0 = performance.now();
     const f = py.globals.get("driver").run;
     const r = JSON.parse(f($("scn").value, $("src").value, $("data").value, +$("cyc").value));
     f.destroy();
-    $("status").textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(2)} s.`;
+    $("status").textContent = `${((performance.now() - t0) / 1000).toFixed(2)} s`;
     show(r);
-  }, 20);
+  }, 10);
 }
 
 function show(r) {
-  let h = "";
+  const s = scenarios.find(s => s.id === $("scn").value);
+  let h = `<span class="c"># ${esc(s.note)}</span>\n<span class="c">$ pexasm ${s.id}.pex</span>\n`;
+  errLines = new Set();
   if (!r.ok) {
-    h += `<p class="bad">Did not assemble or run</p><pre>${esc(r.errors.join("\n"))}</pre>`;
-    $("result").innerHTML = h; $("wave").innerHTML = ""; last = null; return;
+    for (const e of r.errors) { const m = /line (\d+)/.exec(e); if (m) errLines.add(+m[1]); }
+    gutter();
+    h += `<span class="bad">${esc(r.errors.join("\n"))}</span>\n`;
+    $("log").innerHTML = h; $("wave").innerHTML = ""; last = null; return;
   }
-  h += `<p class="${r.match ? "ok" : "bad"}">${r.match ? "Pins match the bytes sent" : "Pins do NOT match the bytes sent"}</p>`;
-  h += `<pre>sent:    ${esc(r.sent)}\n${esc(r.decoded)}</pre>`;
-  h += `<p class="note">${r.retired} instructions retired in ${r.cycles} cycles. Engine 0 at the end: ` +
-       Object.entries(r.state).map(([k, v]) => `${k}=${v}`).join(", ") + `</p>`;
-  if (r.warnings.length) h += `<pre>${esc(r.warnings.join("\n"))}</pre>`;
-  h += `<label>Program (${r.listing.length} of 64 words)</label><div class="scroll"><table>` +
-       r.listing.map(l => `<tr><td>${l.addr}</td><td>${l.word}</td><td>${esc(l.src)}</td></tr>`).join("") +
-       `</table></div>`;
-  h += `<label>Config from .config / .side_set</label><pre>${esc(Object.entries(r.config).map(([k, v]) => k + " = " + v).join("\n"))}</pre>`;
-  if (r.timing) h += `<label>Timing report</label><pre>${esc(r.timing)}</pre>`;
-  $("result").innerHTML = h;
+  gutter();
+  h += `${r.listing.length}/64 words  ` + Object.entries(r.config).map(([k, v]) => `${k}=${v}`).join(" ") + "\n";
+  for (const w of r.warnings) h += `<span class="bad">warning: ${esc(w)}</span>\n`;
+  for (const l of r.listing) h += `${String(l.addr).padStart(2)}  ${l.word}  ${esc(l.src)}\n`;
+  h += `<span class="c">$ run ${r.cycles}</span>\n`;
+  h += `sent     ${esc(r.sent)}\n${esc(r.decoded)}\n`;
+  h += r.match ? `<span class="ok">pins agree with the bytes sent</span>\n` : `<span class="bad">pins do not match the bytes sent</span>\n`;
+  h += `${r.retired} instructions retired; engine 0: ` + Object.entries(r.state).map(([k, v]) => `${k}=${v}`).join(" ") + "\n";
+  if (r.timing) h += `<span class="c">$ pexasm --timing</span>\n${esc(r.timing)}\n`;
+  $("log").innerHTML = h;
   last = r; draw();
 }
 
+let geo = null;
 function draw() {
   if (!last) return;
-  const css = getComputedStyle(document.documentElement);
-  const wv = css.getPropertyValue("--wave"), mu = css.getPropertyValue("--muted"), ln = css.getPropertyValue("--line");
   const names = Object.keys(last.traces), N = last.cycles;
-  const box = $("wave").clientWidth || 900, left = 90, rowh = 44, top = 8;
+  const box = $("wave").clientWidth || 900, left = 86, rowh = 34, top = 4;
   const W = Math.max(box, Math.round((box - left) * +$("zoom").value) + left);
-  const k = (W - left - 10) / N, H = top + rowh * names.length + 26;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="ui-monospace,monospace" font-size="12">`;
-  names.forEach((n, r) => {
-    const y0 = top + r * rowh, hi = y0 + 8, lo = y0 + 32;
-    s += `<text x="6" y="${y0 + 24}" fill="${mu}">${esc(n)}</text>`;
-    const tr = last.traces[n]; let pts = [];
-    tr.forEach(([t, v], i) => {
-      const x = (left + t * k).toFixed(1), y = v ? hi : lo;
-      if (i) pts.push(`${x},${tr[i - 1][1] ? hi : lo}`);
-      pts.push(`${x},${y}`);
-    });
-    if (tr.length) pts.push(`${(left + N * k).toFixed(1)},${tr[tr.length - 1][1] ? hi : lo}`);
-    s += `<polyline points="${pts.join(" ")}" fill="none" stroke="${wv}" stroke-width="1.5"/>`;
-  });
-  const ya = top + rowh * names.length + 4;
-  s += `<line x1="${left}" y1="${ya}" x2="${W - 10}" y2="${ya}" stroke="${ln}"/>`;
-  const step = [1, 2, 5].flatMap(m => [1, 10, 100, 1000, 10000, 100000].map(e => m * e)).sort((a, b) => a - b)
-    .find(v => v * k >= 70) || 100000;
+  const k = (W - left - 8) / N, H = top + rowh * names.length + 22;
+  geo = {left, k, N, names};
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="DejaVu Sans Mono,Menlo,Consolas,monospace" font-size="11">`;
+  const step = [1, 2, 5].flatMap(m => [1, 10, 100, 1000, 10000, 100000].map(e => m * e)).sort((a, b) => a - b).find(v => v * k >= 60) || 100000;
   for (let t = 0; t <= N; t += step) {
     const x = left + t * k;
-    s += `<line x1="${x}" y1="${ya}" x2="${x}" y2="${ya + 4}" stroke="${mu}"/><text x="${x}" y="${ya + 17}" fill="${mu}" text-anchor="middle">${t}</text>`;
+    s += `<line x1="${x}" y1="0" x2="${x}" y2="${H - 18}" stroke="#1a2a1a"/><text x="${x + 2}" y="${H - 6}" fill="#6a8a6a">${t}</text>`;
   }
-  s += `<text x="6" y="${ya + 17}" fill="${mu}">cycles</text></svg>`;
+  names.forEach((n, r) => {
+    const y0 = top + r * rowh, hi = y0 + 6, lo = y0 + 26;
+    s += `<text x="4" y="${y0 + 20}" fill="#9c9">${esc(n)}</text>`;
+    const tr = last.traces[n], pts = [];
+    tr.forEach(([t, v], i) => {
+      const x = (left + t * k).toFixed(1);
+      if (i) pts.push(`${x},${tr[i - 1][1] ? hi : lo}`);
+      pts.push(`${x},${v ? hi : lo}`);
+    });
+    if (tr.length) pts.push(`${(left + N * k).toFixed(1)},${tr[tr.length - 1][1] ? hi : lo}`);
+    s += `<polyline points="${pts.join(" ")}" fill="none" stroke="#39d353" stroke-width="1.3" shape-rendering="crispEdges"/>`;
+  });
+  s += `<line id="cl" x1="-10" y1="0" x2="-10" y2="${H - 18}" stroke="#f0c419" stroke-width="1"/></svg>`;
   $("wave").innerHTML = s;
-  $("span").textContent = `${N} cycles = ${(N / 40).toFixed(1)} us at 40 MHz`;
 }
+
+function valueAt(tr, t) { let v = 0; for (const [ti, vi] of tr) { if (ti > t) break; v = vi; } return v; }
+$("wave").addEventListener("mousemove", e => {
+  if (!geo) return;
+  const r = $("wave").getBoundingClientRect();
+  const x = e.clientX - r.left + $("wave").scrollLeft;
+  const t = Math.floor((x - geo.left) / geo.k);
+  if (t < 0 || t >= geo.N) return;
+  const cl = $("wave").querySelector("#cl");
+  if (cl) { cl.setAttribute("x1", geo.left + t * geo.k); cl.setAttribute("x2", geo.left + t * geo.k); }
+  $("cur").textContent = `cursor: cycle ${t} (${(t * 25).toLocaleString()} ns)  ` +
+    geo.names.map(n => `${n.split(" ")[0]}=${valueAt(last.traces[n], t)}`).join(" ");
+});
 
 $("scn").onchange = () => { pick(); run(); };
 $("reset").onclick = pick;
 $("run").onclick = run;
 $("zoom").oninput = draw;
 window.addEventListener("resize", draw);
+$("src").addEventListener("input", gutter);
+$("src").addEventListener("scroll", () => { $("gut").scrollTop = $("src").scrollTop; });
 $("src").addEventListener("keydown", e => {
   if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "\t"); }
-  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") run();
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); }
 });
-boot().catch(e => { $("status").textContent = "Failed to load: " + e; });
+boot().catch(e => { $("status").textContent = "failed to load: " + e; });
 </script>
 </body>
 </html>
