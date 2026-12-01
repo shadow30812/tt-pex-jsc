@@ -53,6 +53,7 @@ class Mirror:
         self.ops = [0] * 16          # retirements per opcode (coverage)
         self.last_ret = [0] * N_ENG  # cycle of each engine's last retirement
         self.recoveries = 0
+        self.reads = []              # model values of host reads, in order (directed test)
         self.cdc_cov = dict(tx_busy=0, rx_active=0, rx_ended=0, rx_bits=0, stuff_err=0, overrun=0,
                             underrun=0, eop=0)
 
@@ -156,14 +157,14 @@ class Mirror:
                     self.log.info(f"wr c{self.cycle} {i(spi.reg_addr):#x} = {i(spi.reg_wdata):#x}")
                 m.write_reg(i(spi.reg_addr), i(spi.reg_wdata))
             if i(spi.reg_re):
-                m.read_reg(i(spi.reg_addr))            # side effects (RXFIFO pop)
+                self.reads.append((i(spi.reg_addr), m.read_reg(i(spi.reg_addr))))   # + side effects
             sel = i(spi.sel_eng)
             if i(spi.prog_we):
                 m.load(sel, [i(spi.prog_data)], start=i(spi.prog_addr))
             if i(spi.ftx_we):
                 m.write_reg(R.eng(sel, R.E_TXFIFO), i(spi.ftx_data))
             if i(spi.frx_re):
-                m.read_reg(R.eng(sel, R.E_RXFIFO))
+                self.reads.append((R.eng(sel, R.E_RXFIFO), m.read_reg(R.eng(sel, R.E_RXFIFO))))
             self.cycle += 1
 
     def fail(self, msg):

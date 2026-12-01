@@ -76,7 +76,7 @@ def run(cmd, cwd, timeout):
 
 TESTS = {
     "chip": "cd test && make SIM_BUILD=sim_build/mut 2>&1 | grep -q ' FAIL=0 SKIP=0 '",
-    "lockstep": "cd test/lockstep && python -m pytest -q -x -k regression >/dev/null",
+    "lockstep": "cd test/lockstep && python -m pytest -q -x -k 'regression or directed' >/dev/null",
 }
 
 

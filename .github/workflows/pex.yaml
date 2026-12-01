@@ -64,8 +64,8 @@ jobs:
           cd test && make SRAM=yes CODEC1=yes
           ! grep -q "<failure\|<error" results.xml
 
-      - name: Codec in engine 1 only (PEX_CODEC1, SRAM), random lockstep (2 fresh seeds)
-        run: cd test/lockstep && PEX_CODEC1=1 PEX_SRAM=1 SEEDS=2 CYCLES=20000 python -m pytest -q -k random
+      - name: Codec in engine 1 only (PEX_CODEC1, SRAM), random lockstep (2 fresh seeds) and directed
+        run: cd test/lockstep && PEX_CODEC1=1 PEX_SRAM=1 SEEDS=2 CYCLES=20000 python -m pytest -q -k 'random or directed'
 
       - name: Upload unit-test results
         if: always()

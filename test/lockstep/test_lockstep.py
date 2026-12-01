@@ -3,6 +3,7 @@
     cd test/lockstep && ../../pex/bin/python -m pytest -q             # 4 random seeds
     SEEDS=10 CYCLES=20000 ../../pex/bin/python -m pytest -q          # longer
     SEED=1234 ../../pex/bin/python -m pytest -q -k one               # replay one seed
+    ../../pex/bin/python -m pytest -q -k directed                     # directed scenarios
 """
 import os
 import pathlib
@@ -42,9 +43,9 @@ def build():
     return runner
 
 
-def run_seed(seed, cycles=None):
+def run_seed(seed, cycles=None, module="lockstep"):
     runner = build()
-    xml = runner.test(hdl_toplevel="tb", test_module="lockstep", test_dir=HERE, build_dir=BUILD,
+    xml = runner.test(hdl_toplevel="tb", test_module=module, test_dir=HERE, build_dir=BUILD,
                       results_xml=str(BUILD / f"results_{seed}.xml"),
                       plusargs=[f"+verilator+coverage+file+{COVERAGE}/lockstep_{seed}.dat"] if COVERAGE else [],
                       extra_env={"SEED": str(seed), "CYCLES": str(cycles or os.environ.get("CYCLES", "6000")),
@@ -52,6 +53,11 @@ def run_seed(seed, cycles=None):
     from cocotb_tools.check_results import get_results
     _, fails = get_results(xml)
     assert fails == 0, f"lockstep mismatch, replay with SEED={seed}"
+
+
+def test_directed():
+    """directed.py: CRC presets, timer status, irq clear, push threshold, SET trap, single step"""
+    run_seed("directed", module="directed")
 
 
 SEEDS = [random.randrange(2**32) for _ in range(int(os.environ.get("SEEDS", "4")))]
