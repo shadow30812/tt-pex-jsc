@@ -1,0 +1,136 @@
+"""Source-level mutation testing of the RTL: how many deliberately broken designs do the tests
+catch? (plan 18.2: "mutation kill rate").
+
+Each mutant changes one operator or constant on one line of one RTL file, in a throwaway git
+worktree (never in this tree). A mutant is
+  - stillborn if Verilator lint rejects it (not counted),
+  - killed if the test command fails,
+  - survived if every test still passes (a test gap, or an equivalent mutant: inspect it).
+
+    python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4 [--tests chip|lockstep|both]
+
+Results go to test/mutation/results_<seed>.md. Run from the repo root after `. ./env.sh`.
+Each mutant takes about 1-2 min (chip tests + lockstep regressions).
+"""
+import argparse
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+FILES = ["src/pex_engine.v", "src/pex_fifo.v", "src/pex_pins.v", "src/pex_clkdiv.v",
+         "src/pex_host_spi.v", "src/pex_crc.v", "src/pex_imem.v", "src/tt_um_shadow30812_pex.v"]
+# (pattern, replacement): each applied to one match on one line
+OPS = [(r"==", "!="), (r"!=", "=="), (r"&&", "||"), (r"\|\|", "&&"),
+       (r"(?<![<>=!])<(?![<=])", "<="), (r"<=(?=\s*[\w(])", "<"),
+       (r"(?<![<>=!])>(?![>=])", ">="), (r">=", ">"),
+       (r"\+ 1\b", "- 1"), (r"- 1\b", "+ 1"), (r"1'b0", "1'b1"), (r"1'b1", "1'b0"),
+       (r"(?<![~&|^])~(?=[\w(])", ""), (r"(?<=[\s(])!(?=[\w(])", "")]
+
+
+def candidates():
+    out = []
+    for f in FILES:
+        with open(os.path.join(ROOT, f)) as fh:
+            lines = fh.read().split("\n")
+        for i, line in enumerate(lines):
+            code = line.split("//")[0]
+            s = code.strip()
+            if not s or s.startswith(("`", "module", "input", "output", "parameter",
+                                      "localparam", "wire", "reg", "integer")):
+                continue
+            for pat, rep in OPS:
+                if pat == r"<=(?=\s*[\w(])" and re.match(r"\s*\w[\w\[\]:.]*\s*<=", code):
+                    continue                    # non-blocking assignment, not a compare
+                for m in re.finditer(pat, code):
+                    out.append((f, i, m.start(), m.end(), rep))
+    return out
+
+
+def run(cmd, cwd, timeout):
+    p = subprocess.run(cmd, cwd=cwd, shell=True, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, timeout=timeout, text=True)
+    return p.returncode, p.stdout
+
+
+TESTS = {
+    "chip": "make -C test SIM_BUILD=sim_build/mut 2>&1 | tail -3 | grep -q 'FAIL=0'",
+    "lockstep": "cd test/lockstep && python -m pytest -q -x -k regression >/dev/null",
+}
+
+
+def one(k, mut, tests, base):
+    f, i, a, b, rep = mut
+    wt = tempfile.mkdtemp(prefix=f"mut{k}_", dir=base)
+    try:
+        subprocess.run(["git", "worktree", "add", "-q", "--detach", wt, "HEAD"], cwd=ROOT,
+                       check=True)
+        path = os.path.join(wt, f)
+        with open(path) as fh:
+            lines = fh.read().split("\n")
+        orig = lines[i]
+        lines[i] = orig[:a] + rep + orig[b:]
+        with open(path, "w") as fh:
+            fh.write("\n".join(lines))
+        desc = f"{f}:{i + 1}: `{orig.strip()}` -> `{lines[i].strip()}`"
+        rc, _ = run("verilator --lint-only -Wno-fatal -Isrc -DPEX_SRAM -DSIM src/*.v "
+                    "--top-module tt_um_shadow30812_pex -Wno-lint -Wno-style "
+                    "2>/dev/null", wt, 120)
+        if rc:
+            return k, "stillborn", desc, 0
+        t0 = time.time()
+        for name in tests:
+            try:
+                rc, _ = run(TESTS[name], wt, 1800)
+            except subprocess.TimeoutExpired:
+                rc = "timeout"
+            if rc:
+                return k, f"killed ({name})", desc, time.time() - t0
+        return k, "survived", desc, time.time() - t0
+    finally:
+        subprocess.run(["git", "worktree", "remove", "--force", wt], cwd=ROOT)
+        shutil.rmtree(wt, ignore_errors=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, default=40)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--tests", default="both")
+    ap.add_argument("--dir", default=os.environ.get("TMPDIR", "/tmp"))
+    args = ap.parse_args()
+    tests = ["chip", "lockstep"] if args.tests == "both" else [args.tests]
+    cands = candidates()
+    rng = random.Random(args.seed)
+    picks = rng.sample(cands, min(args.n, len(cands)))
+    print(f"{len(cands)} candidate mutations, running {len(picks)} (seed {args.seed})")
+    res = []
+    with ThreadPoolExecutor(args.jobs) as ex:
+        for r in ex.map(lambda km: one(km[0], km[1], tests, args.dir), enumerate(picks)):
+            print(f"[{r[0]:3}] {r[1]:18} {r[2]}  ({r[3]:.0f} s)", flush=True)
+            res.append(r)
+    live = [r for r in res if r[1] != "stillborn"]
+    killed = [r for r in live if r[1].startswith("killed")]
+    rate = 100 * len(killed) / max(1, len(live))
+    out = os.path.join(ROOT, "test", "mutation", f"results_{args.seed}.md")
+    with open(out, "w") as fh:
+        fh.write(f"# Mutation run, seed {args.seed}\n\n")
+        fh.write(f"Commit {subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, text=True).strip()}, "
+                 f"tests: {', '.join(tests)}. {len(cands)} candidate mutations, {len(picks)} sampled, "
+                 f"{len(res) - len(live)} stillborn, {len(live)} live, **{len(killed)} killed "
+                 f"({rate:.0f} %)**.\n\n| # | Result | Mutation |\n|---|---|---|\n")
+        for r in sorted(res):
+            fh.write(f"| {r[0]} | {r[1]} | {r[2].replace('|', chr(92) + '|')} |\n")
+    print(f"killed {len(killed)}/{len(live)} live mutants ({rate:.0f} %); {out}")
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

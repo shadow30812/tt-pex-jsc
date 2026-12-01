@@ -9,7 +9,7 @@
 | Yosys | 0.68 (OSS CAD Suite) | Lint read, quick synthesis, formal front end | YosysHQ OSS CAD Suite, unpacked in `~/eda/oss-cad-suite` |
 | Python | 3.12 | cocotb, the model, the assembler, generators | system |
 | uv | 0.12 | Creates the pinned Python env | <https://docs.astral.sh/uv/> |
-| cocotb | 2.0.1 | Testbench framework (pinned by the template) | PyPI via `test/requirements-lock.txt` |
+| cocotb | 2.1.0 | Testbench framework (the template pinned 2.0.1; updated 2026-12-01, all suites re-run) | PyPI via `test/requirements-lock.txt` |
 | cocotbext-uart / -spi / -i2c | 0.1.4 / 0.6.2 / 0.1.2 | Third-party protocol models for the protocol tests | PyPI |
 | gh | 2.97 | Read CI results from the terminal | <https://cli.github.com/> |
 | PyYAML | 6.0 | Only for `sw/regs/gen.py` (system Python has it) | system / PyPI |

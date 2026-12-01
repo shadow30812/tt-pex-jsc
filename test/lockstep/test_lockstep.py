@@ -23,14 +23,20 @@ IP = HERE.parent / "ip" / "ihp_sram"
 CODEC = os.environ.get("PEX_CODEC") == "1"
 # PEX_CODEC1=1: codec in engine 1 only, no CRC unit in engine 1 (the area-limited variant)
 CODEC1 = os.environ.get("PEX_CODEC1") == "1"
-BUILD = HERE / ("sim_build" + ("_sram" if SRAM else "") + ("_codec1" if CODEC1 else "_codec" if CODEC else ""))
+# PEX_COVERAGE=<dir>: build with Verilator (>= 5.036) and write line/toggle coverage there,
+# one file per seed (summarise with test/coverage/summarize.py)
+COVERAGE = os.environ.get("PEX_COVERAGE")
+BUILD = HERE / ("sim_build" + ("_sram" if SRAM else "") + ("_codec1" if CODEC1 else "_codec" if CODEC else "")
+                + ("_cov" if COVERAGE else ""))
 
 
 def build():
-    runner = get_runner("icarus")
+    runner = get_runner("verilator" if COVERAGE else "icarus")
     extra = [IP / "RM_IHPSG13_1P_64x16_c2.v", IP / "RM_IHPSG13_1P_core_behavioral.v"] if SRAM else []
+    args = (["--timing", "--coverage-line", "--coverage-toggle", "-Wno-fatal", "-Wno-lint", "-Wno-style"]
+            if COVERAGE else ["-g2012"])
     runner.build(sources=[SRC / s for s in SOURCES] + extra + [HERE.parent / "tb.v"], hdl_toplevel="tb",
-                 build_dir=BUILD, timescale=("1ns", "1ps"), build_args=["-g2012"],
+                 build_dir=BUILD, timescale=("1ns", "1ps"), build_args=args,
                  defines={**({"PEX_SRAM": 1, "FUNCTIONAL": 1} if SRAM else {}),
                           **({"PEX_CODEC1": 1} if CODEC1 else {"PEX_CODEC": 1} if CODEC else {})})
     return runner
@@ -40,6 +46,7 @@ def run_seed(seed, cycles=None):
     runner = build()
     xml = runner.test(hdl_toplevel="tb", test_module="lockstep", test_dir=HERE, build_dir=BUILD,
                       results_xml=str(BUILD / f"results_{seed}.xml"),
+                      plusargs=[f"+verilator+coverage+file+{COVERAGE}/lockstep_{seed}.dat"] if COVERAGE else [],
                       extra_env={"SEED": str(seed), "CYCLES": str(cycles or os.environ.get("CYCLES", "6000")),
                                  "PEX_CODEC": "1" if CODEC else "", "PEX_CODEC1": "1" if CODEC1 else ""})
     from cocotb_tools.check_results import get_results
