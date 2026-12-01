@@ -1,0 +1,19 @@
+; PS/2 receiver, device to host (keyboard or mouse): the device drives CLK, the host reads
+; DATA on every falling edge of CLK. Frame: start 0, 8 data bits LSB first, odd parity, stop 1.
+;
+; Register setup (engine e):
+;   PINCTRL0.in_base = DATA    (the .config below uses CLK = G8 = ui_in[3], DATA = G9 = ui_in[4])
+;   CLKDIV 1 is fine: the program waits for clock edges, so it does not depend on the tick
+;   rate, only on CLK's low and high phases being longer than a few cycles (PS/2: 30-50 us).
+;   Received frames: autopush with in_shift=right and push_thresh=11 leaves the 11 bits in
+;   ISR[15:5], start bit in bit 5, so the host takes (word >> 6) & 0xFF as the byte and checks
+;   start (bit 5) = 0, parity (bit 14) odd over [14:6], stop (bit 15) = 1.
+;   No timeout: a frame cut off half way leaves the receiver out of step (ps2_rx_resync.pex).
+.program ps2_rx
+.config in_base=9 in_shift=right autopush=1 push_thresh=11
+        wait  1 gpio 8               ; synchronizers read 0 after reset: wait for CLK idle high
+.wrap_target
+        wait  0 gpio 8               ; falling edge of CLK
+        in    pins, 1                ; DATA, stable while CLK is low
+        wait  1 gpio 8               ; CLK high again before the next edge
+.wrap
