@@ -15,6 +15,8 @@ independent I2C controller (cocotbext-i2c I2cMaster): write, wrong address, writ
 START + read, and clock stretching while the host is slow.
 test_i2c_write: runs sw/firmware/i2c_write on engine 0 against an independent I2C target
 (cocotbext-i2c) on an open-drain bus modelled in tb.v; checks ACK and NACK.
+test_nec_ir: the flexibility case study (docs/case_study.md): NEC infrared TX with its own
+38 kHz carrier and RX, firmware only, against the reference in sw/tests/nec_ref.py.
 All of them use only the pins, so they work at gate level."""
 import os
 import random
@@ -496,3 +498,73 @@ async def test_usb_ls(dut):
     assert got == pkt[1:]
     stat = await pex.eread(erx, "CDC_STAT")
     assert stat >> 13 & 7 == 0, f"receiver error bits, CDC_STAT {stat:#06x}"
+
+
+@cocotb.test()
+async def test_nec_ir(dut):
+    """Flexibility case study (docs/case_study.md): NEC infrared, added after the RTL freeze as
+    firmware only. Engine 0 runs sw/firmware/nec_tx (38 kHz carrier, duty 1/3, on G14) and
+    engine 1 runs nec_rx (G9). A receiver-module model in the bench turns the LED pad into the
+    demodulated active-low line on G9, and the LED pad is also decoded by the reference
+    (sw/tests/nec_ref.py, written from the protocol description). Then the bench drives a
+    reference repeat code into G9. Clocks: TX 1 cycle per tick (T = 63 cycles), RX CLKDIV
+    3 + 240/256 (T = 63 cycles = 16 RX ticks)."""
+    import sys
+    from cocotb.triggers import FallingEdge
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in ("../sw/firmware", "../sw/tests"):
+        sys.path.insert(0, os.path.join(here, p))
+    import nec_ref
+    import nec_rx_config as RXP
+    import nec_tx_config as TXP
+
+    await reset(dut)
+    pex = Pex(dut)
+    dut.g9.value = 1                                  # receiver output idles high
+    await pex.load(0, TXP.WORDS)
+    await pex.configure(0, {**TXP.CONFIG, "CLKDIV_INT": 1, "TMR_RELOAD0": 192 * 63})
+    await pex.load(1, RXP.WORDS)
+    await pex.configure(1, {**RXP.CONFIG, "CLKDIV_INT": 3, "CLKDIV_FRAC": 240})
+    await pex.set_owner(14, 2)
+    await pex.enable(0b0011)
+    await pex.run(0)
+    await pex.run(1)
+
+    pad, mode = [], {"loop": True, "drive": []}
+
+    async def bench():
+        last = -100
+        while True:
+            await FallingEdge(dut.clk)
+            v = int(dut.uo_out.value) >> 3 & 1
+            pad.append(v)
+            if v:
+                last = len(pad)
+            if mode["loop"]:                          # receiver module: envelope, inverted
+                dut.g9.value = 0 if len(pad) - last <= 4 else 1
+            elif mode["drive"]:
+                dut.g9.value = mode["drive"].pop(0)
+            else:
+                dut.g9.value = 1
+    task = cocotb.start_soon(bench())
+
+    frames = [(0x04, 0x08), (0xA5, 0x3C)]
+    words = [w for a, c in frames for w in (a | (~a & 0xFF) << 8, c | (~c & 0xFF) << 8)]
+    await pex.send(0, words)
+    await ClockCycles(dut.clk, 2 * 192 * 63 + 2000)
+    level, got = await pex.pop(1, 4)
+    env = nec_ref.demodulate(pad, 3)
+    tick_us = 1e6 / (3 * nec_ref.CARRIER_HZ)
+    dec = [nec_ref.decode_levels(f, tick_us, tol=0.02) for f in nec_ref.split_frames(env, 20 * 63)]
+    dut._log.info(f"NEC: LED pad decodes to {dec}; RX FIFO {[hex(w) for w in got]}")
+    assert dec == [("frame", a, c) for a, c in frames], "LED pad against the reference decoder"
+    assert got == words, "nec_rx through the receiver model"
+    assert await pex.read(R.IRQ_FLAGS) & 3 == 1, "frame IRQ, no repeat IRQ"
+    await pex.write(R.IRQ_FLAGS, 3)
+
+    mode["loop"] = False
+    mode["drive"] = nec_ref.receiver_output(nec_ref.envelope(repeat=True), nec_ref.T_US / 63)
+    await ClockCycles(dut.clk, len(mode["drive"]) + 200)
+    assert await pex.read(R.IRQ_FLAGS) & 3 == 2, "a reference repeat code raises IRQ 1"
+    task.cancel()
+    dut._log.info("NEC: 2 frames sent and received, repeat code detected")

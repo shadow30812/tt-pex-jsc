@@ -1,0 +1,36 @@
+; NEC infrared receiver behind an IR receiver module (flexibility case study, docs/case_study.md).
+;
+; The module removes the 38 kHz carrier: its output is LOW during a burst and HIGH otherwise.
+; One tick = T / 16 (T = 562.5 us), so CLKDIV = fclk * 562.5e-6 / 16 (37 MHz: 1300.8).
+; Each decision samples the line in the middle of the window that tells the cases apart.
+;
+; Register setup (engine e):
+;   PINCTRL0.in_base = EXECCTRL.jmp_pin = RX (the .config below uses G9 = ui_in[4])
+;   Optional: PIN_FILT for RX to reject short glitches.
+; Output: two RXFIFO words per frame, addr | ~addr << 8 then cmd | ~cmd << 8 (the host checks
+; the inverses). IRQ flag 0 = frame received, IRQ flag 1 = repeat code.
+.program nec_rx
+.config in_base=9 jmp_pin=9 in_shift=right autopush=1 push_thresh=16
+        wait  1 pin 0                ; synchronizers read 0 after reset: wait for idle high
+.wrap_target
+start:  wait  0 pin 0                ; a burst starts
+        set   y, 11
+l1:     jmp   y--, l1        [15]    ; 12 T later (the leader is 16 T) ...
+        jmpf  pin, start             ; ... the line must still be low, or it was noise
+        wait  1 pin 0                ; end of the leader burst
+        set   y, 23                  ; watch the space for 6 T (24 polls of 4 ticks):
+l2:     jmpf  pin, hi                ; still high
+        irq   set 1                  ; low again before 6 T: a repeat code (burst at 4 T)
+        wait  1 pin 0
+        jmp   start
+hi:     jmp   y--, l2        [2]
+data:   wait  0 pin 0                ; first bit's burst
+        set   x, 31
+bit:    wait  1 pin 0                ; burst over, space starts
+        set   y, 1
+l3:     jmp   y--, l3        [8]     ; ~1.4 T into the space: low again = 0, still high = 1
+        in    pins, 1                ; autopush every 16 bits
+        wait  0 pin 0                ; next burst (a bit's, or the final one)
+        jmp   x--, bit
+        irq   set 0                  ; frame received
+.wrap

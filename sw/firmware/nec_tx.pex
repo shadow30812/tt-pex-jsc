@@ -1,0 +1,59 @@
+; NEC infrared transmitter with its own 38 kHz carrier (flexibility case study, docs/case_study.md).
+;
+; One tick = 1/3 of a carrier period, so CLKDIV = fclk / (3 * 38 kHz) (37 MHz: INT 324, FRAC 143).
+; A burst is a loop of 3-tick carrier periods (1 tick on, 2 off: duty 1/3). NEC's unit
+; T = 562.5 us is 21.4 carrier periods = 64.1 ticks. The constants below were tuned in pexsim
+; (sw/tests/test_nec.py) so every burst and space is within 1 % of nominal, measured as a
+; receiver sees it (from the first carrier pulse to the end of the last one).
+;
+; Register setup (engine e):
+;   PINCTRL1.ss_base = LED pin (the .config below uses G14 = uo_out[3]); PIN_OWNER = engine
+;   Host: write two TXFIFO words per frame, addr | ~addr << 8 then cmd | ~cmd << 8, or a
+;   single 0 word for a repeat code (0 is never a valid first word: ~addr would be 0xFF).
+;   Frame period: TMR_RELOAD0 * (TMR_PRESCALE + 1) cycles from the start of one frame to the
+;   start of the next (NEC: 108 ms; 37 MHz: PRESCALE 63, RELOAD0 62437). 0 = back to back.
+;   IRQ flag 0 is set at the end of each frame or repeat code.
+; The LED pin is high while the LED is on; idle is low.
+.program nec_tx
+.side_set 1 opt
+.config ss_base=14 pull_thresh=16 autopull=1 out_shift=right
+.define CAR 22                       ; 1 T burst: 22 periods, 64 ticks from first to last pulse
+.define LEAD 342                     ; 16 T burst
+.define SP1 13                       ; 1 T space: 4 * (SP1 + 1) + 8 = 64 ticks
+.define SP3 44                       ; 3 T space: 4 * (SP3 + 1) + 12 = 192 ticks
+.define LSP 126                      ; 8 T space
+.define RSP 62                       ; 4 T space (repeat code)
+.wrap_target
+start:  pull  block                  ; first word of a frame (the LED is off while waiting)
+        mov   x, osr                 ; 0 = repeat code
+        tmr   reload0                ; frame period starts now
+        ldy   (LEAD-1)>>8
+        ldy   (LEAD-1)&255           ; 16 T leader burst
+lead:   nop             side 1
+        jmp   y--, lead side 0 [1]
+        jmp   !x, rep
+        ldy   0
+        ldy   LSP                    ; 8 T space
+lsp:    jmp   y--, lsp       [3]
+        set   x, 31                  ; 32 bits
+bit:    set   y, CAR-1               ; 1 T burst
+burst:  nop             side 1
+        jmp   y--, burst side 0 [1]
+        out   y, 1                   ; next bit, LSB first (autopull fetches the second word)
+        jmpf  !y, zero
+        ldy   0
+        ldy   SP3                    ; 1: 3 T space
+        jmp   space          [3]     ; (the delays trim the spaces to 64 and 192 ticks)
+zero:   set   y, SP1       [1]     ; 0: 1 T space
+space:  jmp   y--, space     [3]
+        jmp   x--, bit
+final:  set   y, CAR-1               ; final 1 T burst
+stop:   nop             side 1
+        jmp   y--, stop side 0 [1]
+        irq   set 0                  ; frame sent
+        wait  1 event 0              ; until the frame period is over
+.wrap
+rep:    ldy   0
+        ldy   RSP                    ; repeat code: 4 T space
+rsp:    jmp   y--, rsp       [3]
+        jmp   final
