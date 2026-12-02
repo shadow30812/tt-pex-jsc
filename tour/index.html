@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEX die tour</title>
+<meta name="description" content="A walk through the layout of PEX, a protocol-emulator chip on Tiny Tapeout (IHP SG13).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%224%22 width=%2212%22 height=%228%22 fill=%22%238c3b2a%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<nav id="contents">
+  <a href="#part1" data-part="1">1 The drawing</a>
+  <a href="#part2" data-part="2">2 What is on PEX</a>
+  <a href="#part3" data-part="3">3 A CAN frame</a>
+</nav>
+
+<div id="panel">
+  <canvas id="die"></canvas>
+  <img id="flat" alt="">
+  <canvas id="net"></canvas>
+  <div id="labels"></div>
+  <div id="legend" hidden></div>
+  <span id="status">loading</span>
+</div>
+
+<main id="essay">
+<header class="title">
+  <h1>PEX, from the top</h1>
+  <p class="lead">A walk through the layout of a small chip that speaks other chips' protocols.
+  Scroll, and the view on the right follows the text.</p>
+</header>
+
+<section class="part" id="part1" data-part="1">
+  <p class="kicker">part I of III</p>
+  <h2>The drawing</h2>
+  <p class="lead">What a finished chip design actually is.</p>
+</section>
+
+<section class="step" data-step="intro" data-part="1">
+  <h3>A chip is a drawing</h3>
+  <p>What goes to the factory is not code. It is a file of rectangles, one set per layer of
+  the process, and the factory turns each set into a mask. PEX's file is 1724 by 711
+  micrometres: eight by four Tiny Tapeout tiles on IHP's 130 nm SG13 process.</p>
+  <p>Everything on the right is drawn from that file, the same GDS the precheck passed.</p>
+</section>
+
+<section class="step" data-step="layers" data-part="1">
+  <h3>Layers</h3>
+  <p>Tilt it and the layers come apart. At the bottom are the transistors; above them sit four
+  layers of metal wiring, Metal1 to Metal4, joined by vias. The heights here are stretched
+  so the stack reads; the real metal is about a micrometre thick.</p>
+</section>
+
+<section class="step" data-step="cells" data-part="1">
+  <h3>Standard cells</h3>
+  <p>Zoom in to a few micrometres and the logic is a row of boxes, each a standard cell: a
+  NAND, a flip-flop, a buffer, drawn once by the library and placed thousands of times. The
+  rows are 3.78 µm tall. Metal1 is the wiring inside and between neighbouring cells. One
+  cell, in orange, is lifted out of its row; next, a cell like it drawn flat.</p>
+  <p>Of the 109,324 cells on PEX, about 28,000 do logic. The rest are fillers and
+  decoupling capacitors that pad the rows.</p>
+</section>
+
+<section class="step" data-step="cell" data-part="1">
+  <h3>One cell, flat</h3>
+  <p>This is <code>sg13cmos5l_nand2_1</code>, a two-input NAND gate, drawn from the chip's own
+  GDS. Green is diffusion, where transistors can form; red is polysilicon; blue is Metal1; the
+  black squares are contacts between them. The top half sits in an n-well and holds the
+  pMOS transistors, the bottom half the nMOS ones.</p>
+  <p>Every cell in the library is the same height, with <code>VDD</code> along the top and
+  <code>VSS</code> along the bottom, so cells can sit side by side in a row and share the rails.
+  <code>A</code>, <code>B</code> and <code>Y</code> are where the router connects.</p>
+</section>
+
+<section class="step" data-step="transistor" data-part="1">
+  <h3>A transistor</h3>
+  <p>Where a poly line crosses diffusion, there is a transistor: the poly is its gate, and the
+  diffusion either side is its source and drain. A high voltage on the gate connects them.</p>
+  <p>Here the gate is input <code>B</code>. The two nMOS transistors share the diffusion
+  between their gates, so they sit in series: <code>Y</code> is pulled to <code>VSS</code>
+  only when <code>A</code> and <code>B</code> are both high. That is a NAND.</p>
+</section>
+
+<section class="step" data-step="wires" data-part="1">
+  <h3>Wires on top</h3>
+  <p>The router then runs the connections above the cells. Each metal layer prefers one
+  direction, alternating, so wires on neighbouring layers cross without touching: from above,
+  Metal3 runs left to right and Metal4 top to bottom.</p>
+</section>
+
+<section class="step" data-step="power" data-part="1">
+  <h3>Power</h3>
+  <p>The wide vertical Metal4 stripes are not signals. They carry the supply down to every
+  row. On this die they share the top layer with the signal wiring that is left.</p>
+</section>
+
+<section class="part" id="part2" data-part="2">
+  <p class="kicker">part II of III</p>
+  <h2>What is on PEX</h2>
+  <p class="lead">Two small processors and the blocks that serve them.</p>
+</section>
+
+<section class="step" data-step="netlist" data-part="2">
+  <h3>The netlist</h3>
+  <p>Synthesis turns the Verilog into a netlist: 29,730 nets joining about 28,000 logic cells (fillers and taps aside). Each
+  grey line runs from the cell that drives a net to one that listens to it, at their real
+  places on the die. Placement put connected cells close together, so most lines are short.</p>
+  <p class="note">A sample of 3,000 nets of 2 to 12 pins; the clock and reset nets, with
+  hundreds of pins each, are left out. The circles along the top edge are the chip's pins.</p>
+</section>
+
+<section class="step" data-step="engines" data-part="2">
+  <h3>Two engines</h3>
+  <p>PEX has two engines: small processors whose timing is exact to the clock cycle. A host
+  microcontroller loads their programs over SPI after power-up, so each protocol (UART, I2C,
+  USB low speed, CAN and eleven more) is a firmware file, not fixed logic.</p>
+  <p class="note">The coloured cells are traced from the netlist: flip-flops keep their names
+  through synthesis, and the rest are grouped with the block they connect to.</p>
+</section>
+
+<section class="step" data-step="sram" data-part="2">
+  <h3>Program memory</h3>
+  <p>The purple block is engine 0's program memory, an IHP SRAM macro of 64 words of 16 bits;
+  engine 1's sits in the opposite corner. The metal above it is faded so it shows. As flip-flops, those 1024 bits would cost more than the 1800 flip-flops the rest
+  of the chip uses. The macro does it in about 15,300 µm².</p>
+</section>
+
+<section class="step" data-step="crc" data-part="2">
+  <h3>The CRC unit</h3>
+  <p>Engine 0 has a CRC unit: any polynomial from 1 to 32 bits wide, one bit per cycle. USB's
+  CRC-16 and CAN's CRC-15 both run on it, so the check is done on chip, in time to answer.</p>
+</section>
+
+<section class="step" data-step="codec" data-part="2">
+  <h3>The line codec</h3>
+  <p>Engine 1 has the line codec: NRZ, NRZI and Manchester, with bit stuffing and a hunt for
+  sync patterns. It times each bit itself, so the firmware hands it whole words.</p>
+</section>
+
+<section class="step" data-step="host" data-part="2">
+  <h3>Talking to the host</h3>
+  <p>The host talks to PEX over SPI. Each engine has a TX and an RX FIFO between it and the
+  link, and the pin matrix decides which engine owns which pin.</p>
+</section>
+
+<section class="step" data-step="pins" data-part="2">
+  <h3>Pins</h3>
+  <p>All 43 signal pins sit in a 160 µm stretch of the top edge, where Tiny Tapeout's shared
+  wiring reaches every design: <code>clk</code>, <code>rst_n</code>, <code>ena</code>, eight
+  <code>ui_in</code>, eight <code>uo_out</code> and eight <code>uio</code>, each with its
+  input, output and enable.</p>
+</section>
+
+<section class="step" data-step="timing" data-part="2">
+  <h3>Timing</h3>
+  <p>The clock is 37 MHz, a period of 27 ns. At the slow corner the longest path still has
+  1.43 ns to spare, and the shortest path is held 0.109 ns longer than the flip-flops need.
+  The die is 33.5 % full and draws about 5.2 mW.</p>
+  <p>The red line is that longest path: engine 1's SRAM puts out an instruction bit 6.5 ns
+  after the clock edge, 33 more cells decode it, and it reaches a flip-flop 26.3 ns after the
+  edge. Half of the cells are buffers that spread one signal to dozens of loads.</p>
+</section>
+
+<section class="part" id="part3" data-part="3">
+  <p class="kicker">part III of III</p>
+  <h2>A CAN frame</h2>
+  <p class="lead">One frame, from the host to the wire.</p>
+</section>
+
+<section class="step" data-step="hand" data-part="3">
+  <h3>The host hands over bits</h3>
+  <p>The host writes the frame (start bit, the 11-bit identifier, control bits, length and
+  data) over SPI, without its CRC. It arrives in engine 0's TX FIFO, 16 bits at a time.</p>
+</section>
+
+<section class="step" data-step="crc15" data-part="3">
+  <h3>Engine 0 computes CRC-15</h3>
+  <p>Engine 0 shifts the bits through its CRC unit with CAN's polynomial, 0x4599, and returns
+  the 15-bit CRC to the host, which appends it and hands the whole frame to engine 1. A
+  receiver that runs the same CRC over the frame and the CRC gets zero.</p>
+</section>
+
+<section class="step" data-step="stuff" data-part="3">
+  <h3>Engine 1 stuffs and sends</h3>
+  <p>Engine 1's codec puts the bits on the wire at 1 Mbit/s, 37 clock cycles each. After five
+  equal bits it inserts one of the opposite level, so receivers always see edges to stay in
+  step with.</p>
+  <figure class="inline">
+    <svg viewBox="0 0 330 118" role="img" aria-label="Stuffing counter: states 1 to 5 count equal bits; after 5 a stuff bit goes out and the count restarts at 1">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="fsm-head"/></marker></defs>
+      <g class="fsm">
+        <circle cx="30" cy="50" r="17"/><circle cx="95" cy="50" r="17"/><circle cx="160" cy="50" r="17"/>
+        <circle cx="225" cy="50" r="17"/><circle cx="290" cy="50" r="17" class="hot"/>
+        <path d="M47 50H76M112 50H141M177 50H206M242 50H271" marker-end="url(#ar)"/>
+        <path d="M282 66C270 100 50 100 36 67" marker-end="url(#ar)"/>
+        <path d="M86 35C80 10 110 10 104 35M151 35C145 10 175 10 169 35M216 35C210 10 240 10 234 35" marker-end="url(#ar)"/>
+      </g>
+      <g class="fsm-t"><text x="30" y="54">1</text><text x="95" y="54">2</text><text x="160" y="54">3</text>
+        <text x="225" y="54">4</text><text x="290" y="54" class="hot-t">5</text>
+        <text x="61" y="44" class="c">same</text><text x="126" y="44" class="c">same</text>
+        <text x="191" y="44" class="c">same</text><text x="256" y="44" class="c">same</text>
+        <text x="95" y="9" class="c">differs: back to 1</text>
+        <text x="160" y="112" class="c">after 5: send a stuff bit, count it as 1</text>
+        <text x="30" y="80" class="c">after reset</text></g>
+    </svg>
+    <figcaption>the codec's stuffing counter</figcaption>
+  </figure>
+  <p>The firmware for this is short: the codec does the timing and the stuffing, so the
+  engine only moves bits from its FIFO into the codec.</p>
+  <figure class="card">
+    <figcaption class="file">can_tx.pex</figcaption>
+<pre><code>.program can_tx
+.config out_shift=left autopull=1 pull_thresh=16
+.wrap_target
+        pull                ; bit count - 1
+        out   x, 16
+bit:    out   codec, 1      ; 2 ticks per bit
+        jmp   x--, bit
+        codec eop           ; recessive from here on
+        wait  1 event txidle
+        irq   set 0
+.wrap</code></pre>
+    <div id="wave"></div>
+    <p class="result">→ the reference decoder reads <code>0x123 "PEX"</code></p>
+  </figure>
+</section>
+
+<section class="step" data-step="limits" data-part="3">
+  <h3>What it doesn't do</h3>
+  <p>PEX sends and receives CAN frames, but it does not arbitrate, acknowledge or send error
+  frames, so it is not a full CAN node. The firmware, the reference model it is tested
+  against and the chip tests are in the
+  <a href="https://github.com/shadow30812/tt-pex-jsc">repository</a>.</p>
+</section>
+
+<footer>
+  <p>The layout of this page is inspired by
+  <a href="https://kjartanvandriel.github.io/asic/">Reverse engineering an ASIC</a> by Kjartan
+  van Driel and Leander Post. The code, text and data here are PEX's own.</p>
+</footer>
+</main>
+<script type="module" src="main.js"></script>
+<script type="module">import { drawWave } from "./wave.js"; drawWave(document.getElementById("wave"));</script>
+</body>
+</html>

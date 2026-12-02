@@ -28,3 +28,13 @@ test/mutation/wt/
 # private notes, kept on disk only
 guide/
 theory/
+
+# die tour: downloaded GDS and generated data
+build/
+tour/data/*
+!tour/data/regions.json
+!tour/data/cell_module.bin
+!tour/data/path.json
+!tour/data/pins.json
+!tour/data/netlist.bin
+!tour/data/netlist.json

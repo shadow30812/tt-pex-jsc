@@ -3,11 +3,12 @@ name: pages
 # workflow's viewer job deploys) and the PEX playground at /playground/ (pexsim + pexasm in the
 # browser, playground/). Pages holds one deployment, so the viewer job alone would remove the
 # playground: this workflow rebuilds both, on playground or model changes and again after every
-# gds run on main, from the latest successful gds run's layout.
+# gds run on main, from the latest successful gds run's layout. The die tour at /tour/
+# (tour/) is built here too, from the same layout.
 on:
   push:
     branches: [main]
-    paths: ['playground/**', 'sw/pexsim/**', 'sw/pexasm/**', 'sw/firmware/**', '.github/workflows/pages.yaml']
+    paths: ['playground/**', 'tour/**', 'sw/pexsim/**', 'sw/pexasm/**', 'sw/firmware/**', '.github/workflows/pages.yaml']
   workflow_run:
     workflows: [gds]
     types: [completed]
@@ -61,7 +62,7 @@ jobs:
             <title>Redirecting to 3D Viewer...</title>
           </head>
           <body>
-            <p>Opening the 3D viewer. The PEX playground is at <a href="playground/">playground/</a>.</p>
+            <p>Opening the 3D viewer. The PEX playground is at <a href="playground/">playground/</a>, the die tour at <a href="tour/">tour/</a>.</p>
             <script>
               location.href = "https://gds-viewer.tinytapeout.com/?pdk=${PDK}&model=" + encodeURIComponent(location.href + '/tinytapeout.oas');
             </script>
@@ -69,6 +70,28 @@ jobs:
           </html>
           EOF
           ls -la site
+
+      - name: Build the die tour
+        run: |
+          pip install -q gdstk numpy pillow
+          python tour/tools/export_gds.py sub/tt_submission/*.gds tour/data
+          # the block map, timing path, pins and netlist come from the local DEF and STA report
+          # of the v1.2 layout and are committed; a new layout with a different cell count makes
+          # them stale, so drop them and keep the rest
+          python - << 'EOF'
+          import json, os
+          n = json.load(open("tour/data/layers.json"))["cells"]["n"]
+          m = os.path.getsize("tour/data/cell_module.bin")
+          if n != m:
+              print(f"::warning::cell_module.bin has {m} cells, the layout {n}: DEF data dropped")
+              for f in ["cell_module.bin", "regions.json", "path.json", "pins.json",
+                        "netlist.bin", "netlist.json"]:
+                  os.remove("tour/data/" + f)
+          EOF
+          cp site/gds_render.png tour/data/die.png
+          mkdir -p site/tour
+          cp -r tour/index.html tour/*.js tour/*.css tour/can_frame.json tour/img tour/data site/tour/
+          du -sh site/tour
 
       - uses: actions/upload-pages-artifact@v5
         with:

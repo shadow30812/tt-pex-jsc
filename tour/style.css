@@ -1,0 +1,88 @@
+:root {
+  --bg: #f6f3ec; --ink: #24211c; --dim: #7a746a; --rule: #d9d3c7; --accent: #8c3b2a;
+  --card: #efeadf;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17171a; --ink: #e6e1d6; --dim: #9a9488; --rule: #34333a; --accent: #e08b6d;
+    --card: #1f1f24;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 19px/1.6 "EB Garamond", Georgia, serif; }
+a { color: var(--accent); }
+
+#contents { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 22px;
+  padding: 8px 16px; font-size: 15px; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border-bottom: 1px solid var(--rule); }
+#contents a { color: var(--dim); text-decoration: none; }
+#contents a.on { color: var(--ink); font-weight: 600; }
+
+#panel { position: fixed; top: 0; right: 0; width: 60vw; height: 100vh; }
+#die { width: 100%; height: 100%; display: block; }
+#panel.nogl { background: url(data/die.png) center / contain no-repeat; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.label { position: absolute; left: 0; top: 0; font: 13px/1.2 system-ui, sans-serif;
+  padding: 3px 7px; background: var(--bg); border-left: 3px solid; white-space: nowrap;
+  box-shadow: 0 1px 3px #0003; }
+#legend { position: absolute; left: 16px; bottom: 12px; font: 12px/1.6 system-ui, sans-serif;
+  background: color-mix(in srgb, var(--bg) 85%, transparent); padding: 6px 10px; }
+#legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px;
+  vertical-align: -1px; }
+#status { position: absolute; right: 16px; bottom: 12px; font: 12px system-ui, sans-serif;
+  color: var(--dim); }
+
+#essay { width: 40vw; padding: 0 3vw 40vh 4vw; }
+.title { min-height: 70vh; display: flex; flex-direction: column; justify-content: center; }
+h1 { font-size: 46px; line-height: 1.1; margin: 0 0 12px; font-weight: 600; }
+h2 { font-size: 34px; margin: 0; font-weight: 600; }
+h3 { font-size: 22px; margin: 0 0 6px; font-weight: 600; }
+.lead { font-style: italic; color: var(--dim); }
+.kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 13px; color: var(--accent);
+  margin: 0 0 4px; font-family: system-ui, sans-serif; }
+.part { margin: 30vh 0 10vh; padding: 28px 0; border-top: 1px solid var(--rule); }
+.step { margin: 0 0 45vh; opacity: .4; transition: opacity .4s; }
+.step.active { opacity: 1; }
+.note { font-size: 16px; color: var(--dim); }
+footer { font-size: 15px; color: var(--dim); border-top: 1px solid var(--rule); padding-top: 12px; }
+
+#wave svg { width: 100%; height: auto; margin-top: 10px; }
+.trace { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.stuffbit { fill: var(--accent); opacity: .25; }
+.tick { stroke: var(--rule); }
+.fname { font: 7px system-ui, sans-serif; fill: var(--dim); text-anchor: middle; }
+.caption { font-size: 15px; color: var(--dim); }
+
+@media (max-width: 800px) {
+  #panel { position: sticky; top: 0; width: 100%; height: 45vh; z-index: 2; background: var(--bg); }
+  #essay { width: auto; padding: 0 16px 40vh; }
+  #contents { position: static; }
+  .title { min-height: 40vh; }
+  .step { margin-bottom: 30vh; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .step { transition: none; } }
+
+#flat, #net { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
+  pointer-events: none; transition: opacity .4s; background: var(--bg); }
+#flat { object-fit: contain; padding: 6vh 4vw; background: #fbf9f4; }
+#flat.on, #net.on { opacity: 1; }
+#panel.flat #legend, #panel.flat #labels { visibility: hidden; }
+.label.pin { font: 10px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid var(--ink);
+  box-shadow: none; transform-origin: 0 50%; }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .82em; }
+figure { margin: 18px 0; }
+figcaption { font: 11px ui-monospace, monospace; color: var(--dim); }
+.inline svg { width: 100%; max-width: 360px; display: block; }
+.fsm circle { fill: var(--bg); stroke: var(--ink); stroke-width: 1.3; }
+.fsm circle.hot { fill: var(--accent); stroke: var(--accent); }
+.fsm path { fill: none; stroke: var(--ink); stroke-width: 1.1; }
+.fsm-head { fill: var(--ink); }
+.fsm-t text { font: 13px ui-monospace, monospace; text-anchor: middle; fill: var(--ink); }
+.fsm-t .hot-t { fill: var(--bg); }
+.fsm-t .c { font-size: 8.5px; fill: var(--dim); }
+.card { border: 1px solid var(--rule); padding: 10px 12px; background: var(--card); }
+.card .file { text-transform: uppercase; letter-spacing: .1em; margin-bottom: 6px; }
+.card pre { font-size: 11px; line-height: 1.45; margin: 0; overflow-x: auto; }
+.result { font: 13px ui-monospace, monospace; margin: 4px 0 0; }

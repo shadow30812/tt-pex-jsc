@@ -25,6 +25,11 @@ There is also a [browser playground](https://shadow30812.github.io/tt-pex-jsc/pl
 the golden model and assembler from `sw/` running under Pyodide, with the pin setup of six
 protocol tests and the logic analyzer. Edit a firmware file, run it, look at the pins.
 
+And a [die tour](https://shadow30812.github.io/tt-pex-jsc/tour/): a scrolling essay with a
+3D view of the layout. It zooms from the whole die to single cells and one transistor, maps
+the engines, SRAM, CRC unit and codec, traces the slowest timing path, and follows a CAN frame
+from the host to the pin. Its source and data tools are in [tour/](tour/).
+
 ## What PEX does that a PIO cannot
 
 PEX starts from the RP2040's PIO (small engines, side-set, autopush and autopull, delays
@@ -238,7 +243,7 @@ this repository is backed by a command that reproduces it. Details, including wh
 
 ## Credits
 
-The layout of the PEX die tour (a scrolling essay with a 3D view of the chip) is inspired by
+The layout of the [PEX die tour](https://shadow30812.github.io/tt-pex-jsc/tour/) is inspired by
 [Reverse engineering an ASIC](https://kjartanvandriel.github.io/asic/) by Kjartan van Driel and
 Leander Post, their write-up of Jane Street's ASIC reverse-engineering puzzle. The tour's code,
 text and data are this project's own.

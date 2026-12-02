@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 529" role="img" aria-label="sg13cmos5l_nand2_1 nMOS transistor">
+<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#222"/></marker>
+<style>.pin{fill:#fff;stroke:#222;stroke-width:1.5}.pintext{font:600 17px ui-monospace,monospace;text-anchor:middle;fill:#222}.arrow{stroke:#222;stroke-width:2}.mark{font:600 19px ui-monospace,monospace;text-anchor:middle;fill:#222}</style></defs>
+<polygon points="45.0,287.0 45.0,45.0 285.0,45.0 285.0,287.0" fill="#cfe3c8" fill-opacity="0.22" data-layer="NWell"/>
+<polygon points="69.0,477.0 69.0,447.0 261.0,447.0 261.0,477.0" fill="#5fae5f" fill-opacity="0.19" data-layer="Activ"/>
+<polygon points="69.0,99.0 69.0,69.0 261.0,69.0 261.0,99.0" fill="#5fae5f" fill-opacity="0.19" data-layer="Activ"/>
+<polygon points="99.0,256.0 99.0,144.0 231.0,144.0 231.0,256.0" fill="#5fae5f" fill-opacity="0.19" data-layer="Activ"/>
+<polygon points="99.0,403.0 99.0,329.0 231.0,329.0 231.0,403.0" fill="#5fae5f" fill-opacity="0.85" data-layer="Activ"/>
+<polygon points="62.0,480.0 62.0,444.0 268.0,444.0 268.0,480.0" fill="#e7b9a2" fill-opacity="0.08" data-layer="pSD"/>
+<polygon points="62.0,286.0 62.0,102.0 268.0,102.0 268.0,286.0" fill="#e7b9a2" fill-opacity="0.08" data-layer="pSD"/>
+<polygon points="184.0,421.0 184.0,126.0 197.0,126.0 197.0,286.5 225.0,286.5 225.0,316.5 197.0,316.5 197.0,421.0" fill="#c0392b" fill-opacity="0.19" data-layer="GatPoly"/>
+<polygon points="133.0,421.0 133.0,316.5 102.0,316.5 102.0,286.5 133.0,286.5 133.0,126.0 146.0,126.0 146.0,421.0" fill="#c0392b" fill-opacity="0.85" data-layer="GatPoly"/>
+<polygon points="203.0,400.0 203.0,356.0 152.0,356.0 152.0,146.0 178.0,146.0 178.0,337.5 229.0,337.5 229.0,400.0" fill="#3f6fb5" fill-opacity="0.12" data-layer="Metal1"/>
+<polygon points="69.0,484.0 69.0,440.0 101.0,440.0 101.0,334.5 127.0,334.5 127.0,440.0 261.0,440.0 261.0,484.0" fill="#3f6fb5" fill-opacity="0.12" data-layer="Metal1"/>
+<polygon points="101.0,254.0 101.0,106.0 69.0,106.0 69.0,62.0 261.0,62.0 261.0,106.0 229.0,106.0 229.0,254.0 203.0,254.0 203.0,106.0 127.0,106.0 127.0,254.0" fill="#3f6fb5" fill-opacity="0.12" data-layer="Metal1"/>
+<polygon points="102.0,315.0 102.0,272.0 131.0,272.0 131.0,315.0" fill="#3f6fb5" fill-opacity="0.12" data-layer="Metal1"/>
+<polygon points="196.0,315.0 196.0,272.0 229.0,272.0 229.0,315.0" fill="#3f6fb5" fill-opacity="0.12" data-layer="Metal1"/>
+<polygon points="85.0,470.0 85.0,454.0 101.0,454.0 101.0,470.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="133.0,92.0 133.0,76.0 149.0,76.0 149.0,92.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="181.0,470.0 181.0,454.0 197.0,454.0 197.0,470.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="85.0,470.0 85.0,454.0 101.0,454.0 101.0,470.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="85.0,92.0 85.0,76.0 101.0,76.0 101.0,92.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="181.0,470.0 181.0,454.0 197.0,454.0 197.0,470.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="133.0,92.0 133.0,76.0 149.0,76.0 149.0,92.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="133.0,470.0 133.0,454.0 149.0,454.0 149.0,470.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="85.0,92.0 85.0,76.0 101.0,76.0 101.0,92.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="229.0,92.0 229.0,76.0 245.0,76.0 245.0,92.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="229.0,470.0 229.0,454.0 245.0,454.0 245.0,470.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="181.0,92.0 181.0,76.0 197.0,76.0 197.0,92.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="133.0,470.0 133.0,454.0 149.0,454.0 149.0,470.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="208.0,249.0 208.0,233.0 224.0,233.0 224.0,249.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="208.0,208.0 208.0,192.0 224.0,192.0 224.0,208.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="208.0,167.0 208.0,151.0 224.0,151.0 224.0,167.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="106.0,249.0 106.0,233.0 122.0,233.0 122.0,249.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="106.0,208.0 106.0,192.0 122.0,192.0 122.0,208.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="106.0,167.0 106.0,151.0 122.0,151.0 122.0,167.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="106.0,395.0 106.0,379.0 122.0,379.0 122.0,395.0" fill="#222222" fill-opacity="1.00" data-layer="Cont"/>
+<polygon points="208.0,395.0 208.0,379.0 224.0,379.0 224.0,395.0" fill="#222222" fill-opacity="1.00" data-layer="Cont"/>
+<polygon points="157.0,249.0 157.0,233.0 173.0,233.0 173.0,249.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="157.0,208.0 157.0,192.0 173.0,192.0 173.0,208.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="157.0,167.0 157.0,151.0 173.0,151.0 173.0,167.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="109.0,309.5 109.0,293.5 125.0,293.5 125.0,309.5" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="202.0,309.5 202.0,293.5 218.0,293.5 218.0,309.5" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="208.0,355.5 208.0,339.5 224.0,339.5 224.0,355.5" fill="#222222" fill-opacity="1.00" data-layer="Cont"/>
+<polygon points="106.0,355.5 106.0,339.5 122.0,339.5 122.0,355.5" fill="#222222" fill-opacity="1.00" data-layer="Cont"/>
+<polygon points="181.0,92.0 181.0,76.0 197.0,76.0 197.0,92.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="229.0,470.0 229.0,454.0 245.0,454.0 245.0,470.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="229.0,92.0 229.0,76.0 245.0,76.0 245.0,92.0" fill="#222222" fill-opacity="0.22" data-layer="Cont"/>
+<polygon points="69.0,462.0 69.0,84.0 261.0,84.0 261.0,462.0" fill="none" stroke="#888" stroke-dasharray="6 4"/>
+<line x1="124.0" y1="212.0" x2="124.0" y2="314.0" class="arrow" marker-end="url(#tip)"/><text x="124.0" y="204.0" class="mark">gate</text>
+<line x1="90.5" y1="454.0" x2="100.5" y2="380.0" class="arrow" marker-end="url(#tip)"/><text x="90.5" y="476.0" class="mark">drain</text>
+<line x1="175.0" y1="454.0" x2="165.0" y2="380.0" class="arrow" marker-end="url(#tip)"/><text x="175.0" y="476.0" class="mark">source</text>
+</svg>

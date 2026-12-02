@@ -78,13 +78,14 @@ pex/
 │
 ├── formal/                       SymbiYosys proofs: *.sby with check_*.sv, run.sh runs them all
 ├── playground/                   the golden model in the browser (Pyodide); build.sh, driver.py
+├── tour/                         the die tour page (three.js); tools/ export the GDS, DEF and STA data
 │
 ├── .github/workflows/
 │   ├── gds.yaml                  hardening, precheck, gate-level tests, layout viewer
 │   ├── test.yaml                 chip tests on the RTL
 │   ├── pex.yaml                  lint, unit and model tests, lockstep, SRAM and codec chip tests, formal
 │   ├── docs.yaml                 Tiny Tapeout datasheet build
-│   ├── pages.yaml                playground and layout viewer on GitHub Pages
+│   ├── pages.yaml                playground, die tour and layout viewer on GitHub Pages
 │   └── fpga.yaml                 FPGA bitstream (from the Tiny Tapeout template)
 ├── .devcontainer/                container setup from the Tiny Tapeout template
 └── .vscode/                      editor settings
