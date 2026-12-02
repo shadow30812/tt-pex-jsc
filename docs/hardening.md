@@ -25,8 +25,8 @@ has the SRAM runs in detail and [codec.md](codec.md) the codec ones.
 | 46399120782 - 46500860635 | SRAM, 64 words, 27 ns | Four runs: a trapped net, then Metal3 congestion; green at placement density 30 | [sram.md](sram.md) |
 | 46534493592, 46534501119 | SRAM + codec in both engines | Failed: Metal3 overflow, 24-44 routing DRC | The codec has to shrink ([codec.md](codec.md)) |
 | **46576076682** | SRAM + codec in engine 1, macros in the corners, density 35 | **Green**: setup +1.43 ns, hold +0.109 ns | The submitted layout |
-| **46674715183** | Same layout, final test set | **Green** in 70 min: gds, precheck, gl_test, viewer | Current `main` |
-| 46852384467 | Same layout, CAN and Manchester chip tests added | **Green**: gds, precheck, gl_test 30/30 | |
+| **46674715183** | Same layout, final test set | **Green** in 70 min: gds, precheck, gl_test, viewer | |
+| 46852384467 | Same layout, CAN and Manchester chip tests added | **Green**: gds, precheck, gl_test 30/30 | Current `main` |
 
 ### The submitted layout in numbers (run 46674715183, `final/metrics.json`)
 
