@@ -70,7 +70,7 @@ No pad is driven until the host gives it an owner, and a formal proof shows it.
 |---|---|
 | Area | 8x4 tiles, 1724 x 711 um, 33.5 % utilisation |
 | Timing | 37 MHz, setup +1.43 ns at the slow corner, hold +0.109 ns |
-| Sign-off | DRC, LVS and antenna clean; precheck passes; gate-level tests 28/28 |
+| Sign-off | DRC, LVS and antenna clean; precheck passes; gate-level tests 30/30 (run 46852384467) |
 
 Three problems shaped it. Flip-flop program memories made routing too slow for GitHub's job
 limit, so they became SRAM macros. Metal3 is the only free horizontal layer, so the macros
@@ -83,7 +83,7 @@ not fit, and neither did the codec in both engines: it is in engine 1 only.
 |---|---|
 | Independent golden model, random lockstep against the RTL | 45.2 M instructions, 8687 seeds, clean; 5 RTL bugs and 5 spec gaps found on the way |
 | Formal (SymbiYosys) | 17 k-induction properties (FIFOs, pins, divider, host bridge, issue timing); a BMC checker of every register instruction against the ISA |
-| Protocol tests | 28 chip tests (RTL and gate level), 504 model tests |
+| Protocol tests | 30 chip tests (RTL and gate level), 504 model tests |
 | Coverage (Verilator) | 78.9 % of lines and branches |
 | Mutation testing | 28 of the 29 mutants that can fail are caught; the survivors are listed with reasons |
 

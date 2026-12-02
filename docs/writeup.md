@@ -272,7 +272,7 @@ The full report is [verification.md](verification.md). In short:
 - **Formal.** 17 k-induction properties over the FIFOs, pins, divider, host bridge and issue
   timing (SymbiYosys).
 - **Protocol tests** against third-party bus models and reference models written from the
-  standards: 28 chip tests, passing on the RTL and on the gate-level netlist, and 504 model tests.
+  standards: 30 chip tests, passing on the RTL and on the gate-level netlist, and 504 model tests.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip
   tests and lockstep together (FIFOs 100 %, host bridge 95 %, engine 77 %).

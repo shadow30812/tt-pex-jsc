@@ -250,7 +250,7 @@ The first run failed in the bench itself: it read address 0x04 as TSTAMP (it is 
 The file now uses the generated register names (`pex_regs`), never raw addresses.
 
 ```bash
-cd test && make                      # all 28 chip tests: test, test_pairs, test_reset, test_host
+cd test && make                      # all 30 chip tests: test, test_pairs, test_reset, test_host
 cd test && make SRAM=yes             # the same with the SRAM IMEM
 SEED=123 make                        # replay the random host traffic of one run
 ```
