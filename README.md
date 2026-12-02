@@ -1,5 +1,8 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/pex/badge.svg) ![](../../workflows/docs/badge.svg)
 
+**[Playground](https://shadow30812.github.io/tt-pex-jsc/playground/)** (run PEX firmware in the browser) ·
+**[Die tour](https://shadow30812.github.io/tt-pex-jsc/tour/)** (a scrolling walk through the layout)
+
 # PEX: a programmable protocol emulator chip
 
 PEX is a chip whose job is to speak other chips' protocols. It has two small I/O processors

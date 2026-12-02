@@ -107,3 +107,13 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # an environment shows one URL, so the die tour gets its own (no deploy: it is already on Pages)
+  tour:
+    needs: pages
+    runs-on: ubuntu-24.04
+    environment:
+      name: die-tour
+      url: https://shadow30812.github.io/tt-pex-jsc/tour/
+    steps:
+      - run: echo "die tour at https://shadow30812.github.io/tt-pex-jsc/tour/"
