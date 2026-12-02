@@ -8,11 +8,13 @@
 | `test/unit/unit_imem.py` | Both implementations against one Python reference |
 | CI `pex` workflow | Runs the chip tests and lockstep with the SRAM too, so both builds stay tested |
 
-State: **hardened and green.** Run 46500860635 (branch `sram-gds-d30`, commit 72018dc,
-2026-12-01): `gds`, `precheck`, `gl_test` and `viewer` pass; 0 routing DRC, 0 LVS, 0 antenna;
-setup slack +3.84 ns (slow corner) at 27 ns / 37 MHz, hold +0.085 ns (fast corner);
-utilization 32.5 %. Saved as branch and tag `green-sram-2026-12-01`. Merged into `main`, so
-`main` is now the SRAM build; the FF build stays one config change away (below).
+State: **on the submitted chip.** The SRAM was first hardened green without the codec (run
+46500860635, branch `sram-gds-d30`, commit 72018dc, 2026-12-01: setup +3.84 ns at 37 MHz,
+hold +0.085 ns, utilization 32.5 %; tag `green-sram-2026-12-01`). This page tells that story.
+The submitted layout adds the line codec in engine 1 and puts the macros in the bottom
+corners (run 46576076682, then 46674715183 on the final tests: setup +1.43 ns, hold
++0.109 ns, utilization 33.5 %); its numbers are in [hardening.md](hardening.md). The FF
+build stays one config change away (below).
 
 ---
 
@@ -39,7 +41,7 @@ cd test/lockstep && PEX_SRAM=1 SEEDS=6 python -m pytest -q   # lockstep with the
 SRAM had (about 5900 and 1200 per run). The check was mutation-tested once: with `A_REN` tied
 to 1 (write-through, so a write cycle shows the new data) the SRAM tests fail.
 
-## Hardening with the macro (on `main` since 2026-12-01; developed on `sram-gds*` branches)
+## Hardening with the macro (developed on `sram-gds*` branches, 2026-12-01)
 
 What is in place, following TinyTapeout/ttihp-cmos5l-sram-example:
 
@@ -170,12 +172,13 @@ Three more variants, each with the d35 config plus `main` merged (the final RTL)
 At 30 % the target density is just under the post-resizer utilization (32.5 %), so global
 placement spreads cells nearly uniformly across the die; the wiring spreads with them and
 Metal3 has room everywhere, including above the macros. If a later change makes this build
-fail the same way, the corner placement (proven green) is the fallback: with the macros against
+fail the same way, the corner placement (proven green) is the fallback, and it is what the
+submitted layout uses (with density 35 and the codec in engine 1, [hardening.md](hardening.md)): with the macros against
 the die edges, no net has to cross one.
 
 ### Switching back to flip-flops
 
-`main` builds the SRAM. For the FF IMEM, `configs/config_ff.json` is the last FF
+`main` builds the SRAM (with `PEX_CODEC1`). For the FF IMEM, `configs/config_ff.json` is the last FF
 configuration (from `main` before the merge, 42b10f3): `cp configs/config_ff.json src/config.json`,
 and set `info.yaml` `clock_hz` to 40000000. It differs from the SRAM config in `CLOCK_PERIOD`
 (25), `PL_TARGET_DENSITY_PCT` (60), `PDN_VPITCH` (50), and has none of `VERILOG_DEFINES`, `meta`,

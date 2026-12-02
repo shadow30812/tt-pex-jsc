@@ -1,0 +1,27 @@
+; CAN 2.0A transmitter (engine with the line codec: engine 1 on the PEX_CODEC1 chip).
+; The codec does the bit timing and the stuffing (a bit of the opposite level after five equal
+; ones); the engine only queues the frame's bits. The CRC comes from can_crc.pex on the other
+; engine.
+;
+; TX FIFO: the number of bits minus 1, then the bits from SOF to the end of the CRC sequence,
+;   unstuffed, MSB first, 16 per word (the last word's unused low bits are ignored).
+; After the last CRC bit (and its stuff bit, if one is due) `codec eop` ends the frame with one
+;   recessive bit, and the idle line stays recessive: CRC delimiter, ACK slot, ACK delimiter and
+;   end of frame. IRQ flag 0 says the frame is out.
+; Register setup (e = the codec engine):
+;   CDC_CTRL = en | NRZ | stuff_en | stuff_equal | (5 - 1) << 6 | idle_drive | idle_level = 0x0731
+;   CDC_BITP = fclk / bit rate, 12.4 (37 MHz, 1 Mbit/s: 37.0 = 0x0250)
+;   CDC_PINS = TXD pin (to the transceiver's TXD), PIN_OWNER[TXD] = 2 + e.
+; Not a full CAN controller: it does not read the bus back, so there is no arbitration, no
+;   ACK check and no error frames.
+.program can_tx
+.config out_shift=left autopull=1 pull_thresh=16
+.wrap_target
+        pull                       ; bit count - 1
+        out   x, 16                ; OSR now used up: the next out pulls the first frame word
+bit:    out   codec, 1             ; 2 ticks per bit, far ahead of the line
+        jmp   x--, bit
+        codec eop                  ; recessive from here on
+        wait  1 event txidle
+        irq   set 0
+.wrap

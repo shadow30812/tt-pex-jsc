@@ -51,19 +51,6 @@ Almost all of a run's time is detailed routing. The 64-word flip-flop build star
 SRAM build starts at about 26 000 and needs about 25 (41 min). Runs that take several hours are
 nearly always ones that end up failing.
 
----|---|
-| Die (8x4 tiles) | 1 225 260 µm² |
-| Standard-cell area | 510 487 µm² (utilisation 42.3 %) |
-| Standard cells | 38 266, including 2 768 hold buffers |
-| Flops | 2 784 |
-| Setup WNS (slow corner) | +3.15 ns at 25 ns |
-| Hold WNS | +0.11 ns |
-| Power (typical) | 8.3 mW |
-| DRC / antenna / LVS | 0 / 0 / pass |
-
-These numbers are for 32 words. The SRAM build replaces 2 x 1024 IMEM flops and their read
-multiplexers with two macros. Its numbers go here once it is green.
-
 ---
 
 ## Design choices

@@ -189,6 +189,9 @@ program's clkdiv.
 | `ps2_rx.pex` | PS/2 receiver (keyboard or mouse to host): CLK = G8, DATA = G9 (`in_base`). CLKDIV 1: the program waits for CLK edges, so any tick rate works. Each RX word holds one 11-bit frame in [15:5]: byte = (word >> 6) & 0xFF, start bit 5, parity bit 14 (odd), stop bit 15; the host checks them. 4 words. |
 | `ps2_rx_resync.pex` | `ps2_rx` plus a clock timeout: a CLK phase longer than TMR_RELOAD0 · (TMR_PRESCALE + 1) cycles (1 ms at 37 MHz in `.config`) drops the partial frame and raises IRQ 0; no timeout between frames. Same RX words. 17 words. |
 | `jtag.pex` | JTAG controller: TMS = G13, TDI = G14, TCK = G15 (side-set), TDO = G8. One TCK per (TMS, TDI) pair, TDO read back every TCK; TCK = fclk / (14 · CLKDIV). TX word = 8 pairs, pair k in bits [2k+1:2k]; RX word = their 8 TDO bits in [15:8]. TAP states, IR lengths and chains are host software: `host/pex_jtag.py`. 3 words. |
+| `can_crc.pex` | CRC-15/CAN of a bit string (engine with the CRC unit). TX FIFO: bit count − 1, then the bits MSB first, 16 per word; RX FIFO: the CRC. Over a whole frame up to its CRC it returns 0 when the frame is intact. 8 words. |
+| `can_tx.pex` | CAN 2.0A transmitter (engine with the codec): same TX FIFO format, SOF to the end of the CRC. The codec stuffs and times the bits (CDC_CTRL 0x0731: NRZ, stuff after 5 equal, recessive idle driven); `codec eop` leaves the line recessive for the delimiters and EOF; IRQ 0 at the end. No arbitration or ACK check. 7 words. |
+| `can_rx.pex` | CAN 2.0A receiver: TX FIFO = bit count − 1; the destuffed bits come back MSB first, 16 per word, the rest in the last word's low bits; IRQ 1 at the end, CDC_STAT.stuff_err on a stuff violation. CDC_SMASK 0: it starts at SOF's falling edge. 8 words. |
 
 `tests/test_e2e.py` runs the first four on the model: UART TX decoded from the pin waveform at the
 right baud (including a fractional divider), TX into RX through `CTRL.loopback`, SPI through

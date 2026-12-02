@@ -60,7 +60,7 @@ pex/
 │   │                             board), pex_jtag.py (JTAG scans)
 │   ├── regs/                     gen.py (regs.yaml -> pex_csr.v, regs.md, pex_regs.py)
 │   ├── tools/figures.py          draws the waveforms in docs/figures
-│   └── tests/                    471 model tests: test_*.py, and *_ref.py reference models
+│   └── tests/                    504 model tests: test_*.py, and *_ref.py reference models
 │                                 written from each protocol's standard
 │
 ├── test/                         tests of the RTL and the gate-level netlist (cocotb)

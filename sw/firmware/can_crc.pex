@@ -1,0 +1,17 @@
+; CAN CRC-15 (engine with the CRC unit: engine 0 on the PEX_CODEC1 chip).
+; TX FIFO: the number of bits minus 1, then the bits MSB first, 16 per word (as can_tx.pex).
+; RX FIFO: the CRC-15/CAN of those bits (preset can, isa.md 11). Over SOF to the end of the
+;   data field it is the CRC to send; over SOF to the end of the CRC sequence it is 0 for an
+;   intact frame.
+.program can_crc
+.config out_shift=left autopull=1 pull_thresh=16
+        crc   preset can
+.wrap_target
+        crc   init
+        pull                       ; bit count - 1
+        out   x, 16
+bit:    out   null, 1, crc         ; the CRC unit takes one bit per cycle
+        jmp   x--, bit
+        mov   isr, crc             ; waits for the CRC queue to empty
+        push
+.wrap

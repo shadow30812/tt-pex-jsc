@@ -1,11 +1,12 @@
-# PEX instruction set and timing (ISA v1, draft)
+# PEX instruction set and timing (ISA v1)
 
 This file and `regs.yaml` are the only ground truth shared by the RTL (`src/`), the golden
 model (`sw/pexsim`) and the assembler (`sw/pexasm`). When they disagree, this file decides;
 if this file is ambiguous, fix it first, then the code.
 
-Status: **draft for review**. Every choice that differs from, or pins down, the plan
-(`PEX Practical Plan.html`, sections 4–9) is marked **[Dn]** and listed in section 12.
+Status: **frozen**; this is the ISA of the submitted chip. Every choice that differs from, or
+pins down, the original design plan (a planning document kept outside this repository) is
+marked **[Dn]** and listed in section 12, with its reason.
 
 Core build parameters: `N_ENGINES = 2`, `IMEM_DEPTH = 64`, `FIFO_DEPTH = 4`,
 `HAS_CODEC = 0`, `HAS_CRC = 1`. `HAS_CODEC` and `HAS_CRC` are set per engine. On an engine

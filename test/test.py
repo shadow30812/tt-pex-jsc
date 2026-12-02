@@ -520,6 +520,191 @@ async def test_usb_ls(dut):
     assert stat >> 13 & 7 == 0, f"receiver error bits, CDC_STAT {stat:#06x}"
 
 
+async def _codec_bench(dut):
+    """Shared set-up of the codec chip tests: sw/tests on the path, and which engines have the
+    codec (CDC_CTRL reads back) and the CRC unit (CRC_POLY_LO reads back)."""
+    import sys
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in ("../sw", "../sw/tests"):
+        sys.path.insert(0, os.path.join(here, p))
+    await reset(dut)
+    pex = Pex(dut)
+    codec, crc = [], []
+    for e in (0, 1):
+        await pex.ewrite(e, "CDC_CTRL", 1)
+        codec.append(bool(await pex.eread(e, "CDC_CTRL")))
+        await pex.ewrite(e, "CDC_CTRL", 0)
+        await pex.ewrite(e, "CRC_POLY_LO", 0x1234)
+        crc.append(await pex.eread(e, "CRC_POLY_LO") == 0x1234)
+    return pex, codec, crc
+
+
+def _capture_pin(dut, pin, wave, idle=1):
+    """Sample one uio pad every cycle into wave (idle when the chip does not drive it)."""
+    from cocotb.triggers import ReadOnly, RisingEdge
+
+    async def run():
+        while True:
+            await RisingEdge(dut.clk)
+            await ReadOnly()
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            wave.append((out >> pin) & 1 if (oe >> pin) & 1 else idle)
+    return cocotb.start_soon(run())
+
+
+def _drive_pin(dut, pin, levels, rest=1):
+    """Drive per-cycle levels on one uio input (the others released)."""
+    from cocotb.triggers import RisingEdge
+
+    async def run():
+        for v in levels:
+            await RisingEdge(dut.clk)
+            dut.uio_drv.value = (0xFF & ~(1 << pin)) | v << pin
+        dut.uio_drv.value = (0xFF & ~(1 << pin)) | rest << pin
+    return cocotb.start_soon(run())
+
+
+async def _pop_n(pex, e, n, tries=400):
+    got = []
+    for _ in range(tries):
+        if len(got) >= n:
+            break
+        level = (await pex.eread(e, "FIFO_STAT")) >> 4 & 0xF
+        if level:
+            _, words = await pex.pop(e, min(level, n - len(got)))
+            got += words
+    assert len(got) == n, f"engine {e}: {len(got)} of {n} RX words"
+    return got
+
+
+@cocotb.test()
+async def test_can(dut):
+    """CAN 2.0A data frames (codec builds with the CRC unit in engine 0 and the codec in engine 1,
+    as on the submitted PEX_CODEC1 chip; skipped otherwise). At 40 MHz, 1 Mbit/s = 40 cycles per
+    bit. Engine 0 runs can_crc.pex and computes the CRC-15 of the frame the host gives it;
+    engine 1 runs can_tx.pex and sends the frame on G0 (TXD), and the reference decoder of
+    sw/tests/can_ref.py (Bosch CAN 2.0 part A) reads the pad: identifier, data, CRC, every stuff
+    bit and the recessive trailer. Then engine 1 runs can_rx.pex on G3 (RXD) against a reference
+    frame driven 1 % fast, and engine 0's CRC over the received bits is 0."""
+    from cocotb.triggers import ClockCycles
+    pex, codec, crc = await _codec_bench(dut)
+    if not codec[1] or not crc[0]:
+        dut._log.info("needs the codec in engine 1 and the CRC unit in engine 0: skipped")
+        return
+    import can_ref as C
+    from helpers import firmware
+    from test_can import CAN_CTRL, RXD, TXD, unpack, words
+
+    period = 40
+    crc_fw = firmware("can_crc")
+    await pex.load(0, crc_fw.words)
+    await pex.configure(0, crc_fw.config)
+    await pex.enable(0b0011)
+    await pex.run(0)
+
+    async def crc_of(bits):
+        await pex.send(0, words(bits))
+        return (await _pop_n(pex, 0, 1))[0]
+
+    can = {"CDC_CTRL": CAN_CTRL, "CDC_BITP": period * 16, "CDC_SMASK": 0}
+    for ident, data in ((0x123, b"PEX"), (0x000, b"\x00\xff\x00")):
+        bits = C.frame_bits(ident, data)
+        c = await crc_of(bits)
+        dut._log.info(f"CAN id {ident:#05x} data {data.hex()}: CRC-15 from engine 0 {c:#06x}")
+        assert c == C.crc15(bits)
+
+        # transmit
+        tx_fw = firmware("can_tx")
+        await pex.ewrite(1, "DBG", 1)                    # halt (can_tx/can_rx never halt)
+        await pex.load(1, tx_fw.words)
+        await pex.configure(1, {**tx_fw.config, **can, "CDC_PINS": TXD, "PC": 0})
+        await pex.set_owner(TXD, 3)
+        await pex.write(R.IRQ_FLAGS, 0xFF)               # w1c
+        wave = []
+        task = _capture_pin(dut, TXD, wave)
+        await pex.run(1)
+        await pex.send(1, words(bits + C.msb(c, 15)))
+        for _ in range(200):
+            if (await pex.read(R.IRQ_FLAGS)) & 1:
+                break
+        else:
+            raise AssertionError("no end-of-frame IRQ from can_tx")
+        await ClockCycles(dut.clk, 20 * period)
+        task.cancel()
+        got = C.decode(C.sample(wave, period))
+        dut._log.info(f"on the TXD pad: id {got[0]:#05x} data {got[1].hex()}")
+        assert got == (ident, data)
+        t0 = wave.index(0)
+        ref = C.wave(C.wire_bits(ident, data), period)
+        assert wave[t0:t0 + len(ref)] == ref, "TXD differs from the reference frame"
+
+        # receive
+        rx_fw = firmware("can_rx")
+        await pex.ewrite(1, "DBG", 1)
+        await pex.load(1, rx_fw.words)
+        await pex.configure(1, {**rx_fw.config, **can, "CDC_PINS": RXD << 5, "PC": 0})
+        await pex.run(1)
+        rx_id, rx_data = ident ^ 0x5A5, bytes(reversed(data))
+        want = C.with_crc(rx_id, rx_data)
+        await pex.push(1, [len(want) - 1])
+        await ClockCycles(dut.clk, 20)
+        _drive_pin(dut, RXD, C.wave(C.wire_bits(rx_id, rx_data), period * 0.99, idle_before=20))
+        n = (len(want) + 15) // 16
+        bits_in = unpack(await _pop_n(pex, 1, n), len(want))
+        assert bits_in == want, "received bits differ from the reference frame"
+        stat = await pex.eread(1, "CDC_STAT")
+        assert not stat >> 13 & 1, f"stuff error, CDC_STAT {stat:#06x}"
+        assert await crc_of(bits_in) == 0
+        dut._log.info(f"RXD: id {rx_id:#05x} data {rx_data.hex()} received, CRC remainder 0")
+
+
+@cocotb.test()
+async def test_manchester(dut):
+    """Manchester (IEEE 802.3 polarity: 1 = low then high) on the codec engine, single-ended:
+    engine 1 sends four 16-bit words on G0 at 20 cycles per bit and the pad matches the
+    reference encoder of sw/tests/test_codec.py cycle for cycle; then it receives the reference
+    waveform on G3 (5 % slow) and returns the four words. Skipped without a codec in engine 1."""
+    from cocotb.triggers import ClockCycles
+    pex, codec, _ = await _codec_bench(dut)
+    if not codec[1]:
+        dut._log.info("needs the codec in engine 1: skipped")
+        return
+    import test_codec as U
+    period, tx_pin, rx_pin = 20, 0, 3
+    data = [0x5A0F, 0x8001, 0xFFFF, 0x0001]              # bit 0 is 1: the first edge is mid-bit
+    man = {"SHIFTCTRL": U.SHIFT16, "CDC_BITP": period * 16}
+
+    await pex.load(1, U.TX1)
+    await pex.configure(1, {**man, "CDC_CTRL": U.ctrl(2, idle_drive=1), "CDC_PINS": tx_pin})
+    await pex.set_owner(tx_pin, 3)
+    await pex.enable(0b0010)
+    await pex.push(1, data)
+    wave = []
+    task = _capture_pin(dut, tx_pin, wave, idle=0)
+    await pex.run(1)
+    for _ in range(200):
+        if (await pex.read(R.IRQ_FLAGS)) & 2 or (await pex.eread(1, "DBG")) & 1:
+            break
+    await ClockCycles(dut.clk, 4 * period)
+    task.cancel()
+    bits = [(w >> i) & 1 for w in data for i in range(16)]
+    ref = U.manchester(bits, period)
+    t0 = wave.index(1) - period // 2                     # the first edge is the middle of bit 0
+    assert wave[t0:t0 + len(ref)] == ref, "Manchester TX differs from IEEE 802.3"
+    dut._log.info(f"Manchester TX: {len(bits)} bits match the reference on the pad")
+
+    await pex.ewrite(1, "DBG", 1)
+    await pex.load(1, U.RX1)
+    await pex.configure(1, {**man, "CDC_CTRL": U.ctrl(2), "CDC_PINS": rx_pin << 5, "PC": 0})
+    await pex.run(1)
+    await ClockCycles(dut.clk, 20)
+    slow = U.manchester(bits, period * 1.05)
+    _drive_pin(dut, rx_pin, [0] * 40 + slow + [0] * 200, rest=0)
+    got = await _pop_n(pex, 1, 4)
+    dut._log.info(f"Manchester RX: {[hex(w) for w in got]}")
+    assert got == data
+
+
 @cocotb.test()
 async def test_usb_dev(dut):
     """USB low-speed device firmware (sw/firmware/usb_dev.pex on the codec engine, usb_crc.pex on

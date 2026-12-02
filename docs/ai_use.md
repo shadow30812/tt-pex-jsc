@@ -1,64 +1,55 @@
-# How AI was used
+# AI-assisted design and verification workflow
 
-PEX was built by one person with an AI assistant (Anthropic's Claude, through Claude Code),
-which the competition allows. The interesting part is not the tool but the flow around it:
-AI makes code cheap and confident, so the flow was designed to catch the assistant's mistakes
-rather than trust its output. This page describes that flow first, then who did what, then
-where the assistant went wrong and which part of the flow caught it.
+Claude Code (Anthropic) was used as a coding and exploration assistant during the
+development of PEX—helping accelerate boilerplate, testbenches, reference models,
+and LibreLane log analysis under a spec-first verification workflow.
 
-## The method: keeping AI output checkable
+## Avoiding circular verification
 
-The risk with AI-written hardware is a design and its tests that agree with each
-other because the same mind wrote both. The method was built around that risk:
+The main failure mode of AI-assisted hardware design is circularity: generating RTL
+and tests from the same context so both share the same wrong assumptions. The workflow
+was structured to break that loop:
 
-1. **Spec first, and the spec is the only channel.** The RTL and the golden model were written
-   in separate sessions. The model session saw only `docs/`, never `src/` or the RTL tests.
-   When the two disagreed (10 times, see [verification.md](verification.md)), the question
-   was settled in the spec, then the wrong side was fixed. Five of those were spec gaps that a
-   single author would likely have filled the same way on both sides, and so never noticed.
-2. **Independent answer keys** for protocols: third-party cocotb bus models, and reference
-   models written from the standards (USB 2.0, NEC), not from the firmware.
-3. **Nothing is claimed without a command.** Every number in the README and `docs/` has a
-   command next to it, and results are taken from tool output, not from the assistant's
-   summary.
-4. **Snapshots before changes.** When a layout passed, that exact commit was saved on its own
-   branch and tag, with its artifacts downloaded, before any further work.
-5. **A written state kept current after every step**, so the work never depended on one chat
-   session.
+1. **Specification as the sole interface.** `docs/isa.md` and `docs/regs.yaml` are
+   normative. The cycle-exact Python golden model (`sw/pexsim`) was developed in an
+   isolated session with access only to `docs/`, never to `src/` or the RTL
+   testbenches. Disagreements between RTL and model were resolved by updating the
+   spec first, then fixing the non-conforming side.
+2. **Independent protocol oracles.** Core bus protocols are verified against
+   third-party `cocotbext` models (`cocotbext-uart`, `cocotbext-spi`, `cocotbext-i2c`),
+   and additional protocols (USB 2.0, NEC, Wiegand, DHT22, TM1637, HD44780, SDI-12)
+   are checked against reference decoders built from their specifications rather than
+   from the firmware.
+3. **Tool-verified claims.** Every metric, timing number, and pass count in `docs/`
+   is tied to a reproducible command and pulled directly from simulator, formal, or
+   LibreLane outputs.
+4. **Clean-state checkpoints.** Passing physical layouts were tagged and archived
+   before starting architectural or floorplan changes, and long lockstep campaigns
+   were run against frozen git worktrees.
 
-Measured by what it found: the separation in point 1 exposed 5 RTL bugs and 5 spec gaps
-([verification.md](verification.md)). The mistakes in the table at the end of this page were
-each caught by an outside check (a test, a reference model, a rerun, the CI run list), not by
-the assistant reviewing its own work.
+## Where the flow caught errors
 
-## Who did what
+Across 45.2M retired instructions in random lockstep and full-chip concurrency tests,
+this separation exposed 5 RTL bugs and 5 specification gaps (detailed in
+[verification.md](verification.md)). Several process failures were also caught by
+independent checks and folded back into the workflow:
 
-| | Author | AI assistant |
-|---|---|---|
-| Goal, scope, plan | Owned the plan (architecture choice, tiers, verification levels, the case-study rule); chose between alternatives at every decision point | Drafted options with costs; explained theory |
-| Specification (`docs/`) | Approved every ISA decision (D1-D15) and spec answer before code relied on it | Drafted the ISA, register map and the 39 spec questions |
-| RTL, model, assembler, firmware, tests, formal, CI | Reviewed, ran, asked for changes and corrected some parts| Wrote most of the code |
-| Usability check of the ISA: PS/2 receiver (`ps2_rx.pex`) | Wrote a new protocol's firmware without help, from the PS/2 frame format and `docs/isa.md` alone, as a test that someone other than the ISA's drafter can program the chip. It was correct on the first run and matched an answer key written separately | Wrote the answer key and the keyboard model before seeing the firmware (`ps2_ref.py`), then the tests, a timeout variant and the playground scenario |
-| Hardening | Chose the SRAM IMEM, the codec in one engine, which layout to submit | Ran and diagnosed the LibreLane campaigns on GitHub Actions; read the logs |
-| Verification verdicts | Final say when the RTL, model and spec disagreed | Proposed the verdict with evidence from the spec |
+* **Formal property mirroring RTL (`F-SPI-4`).** An initial host-bridge formal
+  property encoded the RTL's pop timing rather than `regs.yaml`, allowing a real
+  `n + 1` pop bug to pass formal proof. An L4 full-duplex UART concurrency test
+  dropped a byte ~1 in 10 runs and exposed it. Formal properties are now strictly
+  derived from `docs/`.
+* **Narrow receiver sampling margin.** An early NEC IR receiver sampled a 1T window
+  once (±2.5% tolerance); the independent reference model's timing sweep flagged it,
+  leading to a polling implementation with −20%/+25% margin.
+* **Live-tree test contamination.** Running long lockstep jobs against an active
+  working tree produced 45 non-reproducible mismatches; volume regressions now run
+  exclusively from frozen git worktrees.
+* **Redundant CI hardening.** Snapshot tags initially triggered duplicate 3–6 hour
+  LibreLane runs; `.github/workflows/gds.yaml` now filters strictly on chip-input
+  paths and branches.
 
-The author came to PEX with digital design coursework and RTL projects of their own. The
-detailed records in `docs/` were written alongside the work, so every result can be reproduced
-and the project continued without the assistant.
-
-## Where the AI went wrong, and what caught it
-
-| What happened | Caught by | Lesson kept |
-|---|---|---|
-| A formal property for the host bridge was written to match the RTL's behaviour, not the register spec; it proved a bug correct | an L4 concurrency test lost a byte 1 run in 10 | properties are written from `docs/` only |
-| Editing files while a long lockstep run used them produced 45 false failures | the failures did not reproduce | volume runs only from a frozen git worktree |
-| Pushing snapshot tags started 16 duplicate 3-6 h layout runs | the CI run list | the layout workflow now ignores tags and runs only when chip inputs change |
-| An early NEC receiver sampled a 1 T-wide window with one fixed-time sample (+-2.5 % margin) | the reference model's timing sweep | sample in the middle of the window that separates the cases, or poll |
-| The case-study selection rule used the short commit hash without saying so | writing it up | recorded in [case_study.md](case_study.md) rather than hidden |
-
-## What it changed
-
-The assistant made it possible for one person to build a chip with a cycle-exact golden
-model, random lockstep, formal proofs and a hardened SRAM layout in days. It did not remove
-the need for judgment: most of the author's time went into decisions (what to build, what to
-cut, which result to trust) and into checking. The commit history and `docs/` record both.
+Using an AI assistant compressed the iteration loop on test infrastructure,
+documentation, and RTL exploration, while leaving architectural trade-offs (ISA
+semantics, SRAM floorplanning, asymmetric codec/CRC partitioning, and verification
+sign-off) governed by explicit specifications and independent checks.

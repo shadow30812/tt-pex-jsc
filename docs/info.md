@@ -16,7 +16,8 @@ CRC unit (presets for CRC-5/16 USB, CCITT, CAN, SMBus and custom polynomials) in
 
 A host microcontroller talks to the chip over a mode-0 SPI link on `ui[2:0]` / `uo[0]`. It
 loads each engine's program, writes the engine and pin configuration, and moves data through
-per-engine FIFOs. `uo[1]` is an interrupt line. The 24 protocol pins G0–G23 are `uio[7:0]`
+per-engine FIFOs. `uo[1]` is an interrupt line. Each FIFO holds 4 words, so the host must
+empty an RX FIFO at least as fast as data arrives, or wait for the interrupt line. The 24 protocol pins G0–G23 are `uio[7:0]`
 (bidirectional, open-drain capable), `ui[7:3]` (inputs), `uo[7:2]` (outputs) and five
 virtual pins inside the chip. A pin is driven only by the engine (or host GPIO register) that
 owns it.

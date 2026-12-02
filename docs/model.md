@@ -5,7 +5,7 @@
 | `sw/pexsim/` | Cycle-accurate model of the whole chip in plain Python (standard library only) |
 | `sw/pexasm/` | Two-pass assembler with a static timing checker |
 | `sw/firmware/` | The protocol programs (see the table in `sw/README.md`): `.pex` source, `.hex`, `_config.py` |
-| `sw/tests/` | 471 pytest tests for the model, the assembler and the firmware |
+| `sw/tests/` | 504 pytest tests for the model, the assembler and the firmware |
 | `docs/spec_questions.md` | 38 places where the spec left a choice, with the reading taken |
 
 Full API, syntax and directive reference: [`sw/README.md`](../sw/README.md). This page covers
@@ -30,7 +30,7 @@ why they exist and how to trust them.
 ```bash
 . ./env.sh
 cd sw
-../pex/bin/python -m pytest -q tests          # 471 passed, under a minute
+../pex/bin/python -m pytest -q tests          # 504 passed, under a minute
 ../pex/bin/python -m pexasm firmware/uart_tx.pex -o /tmp/uart_tx.hex --timing --fclk 50e6
 ```
 

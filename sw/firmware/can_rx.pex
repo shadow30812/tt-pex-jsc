@@ -1,0 +1,22 @@
+; CAN 2.0A receiver (engine with the line codec). The codec samples each bit in its middle,
+; resynchronises on every edge and removes the stuff bits; the engine collects the frame.
+;
+; TX FIFO: the number of bits to read minus 1 (SOF to the end of the CRC sequence; the host
+;   knows it from the DLC it expects, or reads the header first with a short count).
+; RX FIFO: the bits, MSB first, 16 per word (the last word holds the rest in its low bits).
+;   IRQ flag 1 says the frame is in. CDC_STAT.stuff_err reports a stuff violation.
+; The CRC is checked by sending the same bits to can_crc.pex: the result is 0 for a good frame.
+; Register setup: as can_tx.pex with CDC_PINS = RXD pin << 5 and CDC_SMASK = 0 (no sync
+;   pattern: the receiver starts at SOF's falling edge).
+.program can_rx
+.config in_shift=left autopush=1 push_thresh=16 out_shift=left
+.wrap_target
+        pull                       ; bit count - 1
+        out   x, 16
+        codec hunt
+bit:    in    codec, 1             ; destuffed bits only
+        jmp   x--, bit
+        push                       ; the last, partial word
+        codec rxoff
+        irq   set 1
+.wrap

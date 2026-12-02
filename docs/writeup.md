@@ -88,7 +88,7 @@ The software around the chip:
 |---|---|
 | `pexasm` | Assembler: `.pex` source to program words, register settings and a timing listing |
 | `pexsim` | Golden model, cycle exact, written from the spec only |
-| `sw/firmware/*.pex` | Fourteen protocols and the logic analyzer (the table in the [README](../README.md#highlights)) |
+| `sw/firmware/*.pex` | Fifteen protocols and the logic analyzer (the table in the [README](../README.md#highlights)) |
 | `sw/host/pex_host.py` | Host driver for the RP2350 (MicroPython) and CPython, tested against `pexsim` |
 
 ## 4. Protocols on the pins
@@ -272,7 +272,7 @@ The full report is [verification.md](verification.md). In short:
 - **Formal.** 17 k-induction properties over the FIFOs, pins, divider, host bridge and issue
   timing (SymbiYosys).
 - **Protocol tests** against third-party bus models and reference models written from the
-  standards: 28 chip tests, passing on the RTL and on the gate-level netlist, and 471 model tests.
+  standards: 28 chip tests, passing on the RTL and on the gate-level netlist, and 504 model tests.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip
   tests and lockstep together (FIFOs 100 %, host bridge 95 %, engine 77 %).
@@ -305,19 +305,14 @@ decodes the bytes from the record (`sw/tests/test_logic_analyzer.py`, chip test
 
 ## 8. How AI was used
 
-PEX was built by one person with an AI assistant (Claude Code) over four days, after a
-written plan. The method was built around the main risk of AI-written hardware: a design and
-its tests agreeing with each other because one mind wrote both. The spec was the only channel
-between the RTL and the model, protocols were checked against models nobody on the project
-wrote, and every claim has a command. [ai_use.md](ai_use.md) has who did what and the
-mistakes the AI made, with what caught each one.
+Claude Code was used to accelerate implementation and testbench work under a spec-driven flow designed to prevent circular verification. docs/isa.md and docs/regs.yaml served as the sole boundary between the RTL and an isolated golden-model session, backed by third-party bus models, formal proofs, and mutation testing; ai_use.md documents the workflow and the failure modes it caught.
 
 ## 9. Limits and next steps
 
 - **Two engines, 64 instructions each, 4-word FIFOs.** Enough for every protocol here; a
   USB low-speed device needs both engines (59 + 22 words).
 - **Bit rates up to a few MHz** at a 37 MHz clock. USB full speed and 10BASE-T are out of
-  reach (docs/codec.md has the arithmetic).
+  reach ([codec.md](codec.md#fastest-bit-rate) has the arithmetic).
 - **One codec and one CRC unit**, in different engines.
 - **The host must be present** to load programs after every reset.
 - **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is

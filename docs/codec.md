@@ -9,10 +9,12 @@
 
 Spec: `docs/isa.md` section 13 (decision D16), registers `CDC_*` in `docs/regs.yaml`.
 
-**Not in the hardened chip.** `HAS_CODEC` defaults to 0, and `pex_codec.v` is not in
-`info.yaml`, so the core and SRAM builds are unchanged, bit for bit. Define `PEX_CODEC` (or
-pass `HAS_CODEC = 1`) to build it. Whether it goes on the chip is decided once the SRAM
-build's area is known (cost below).
+**On the chip in engine 1.** The submitted build (`src/config.json`, `VERILOG_DEFINES`
+`PEX_SRAM` and `PEX_CODEC1`) has the codec in engine 1 and the CRC unit in engine 0;
+`pex_codec.v` is listed in `info.yaml`. The codec in both engines (`PEX_CODEC`) failed routing
+twice, so it was cut to one engine ([One-engine codec build](#one-engine-codec-build-pex_codec1),
+below; layout runs in [hardening.md](hardening.md)). Without either define the RTL builds with
+no codec, which the tests also cover.
 
 ---
 
@@ -38,13 +40,28 @@ and WAIT event 3–8 traps as before, and the `CDC_*` registers read 0.
 
 | Choice | Alternatives | Why | Cost |
 |---|---|---|---|
-| One codec per engine, behind a parameter | Shared codec; always built | An engine owns a link end to end; the core chip is unchanged until area is known | ~2,500 cells per engine when built |
+| One codec per engine, behind a parameter | Shared codec; always built | An engine owns a link end to end, and the parameter let the area be measured before deciding (it went into engine 1 only) | ~2,000 cells per engine that has it |
 | Hard resync on every edge | PLL / proportional phase tracking | Simple, exact to model, enough for ±1.5 % over 7 bits | Not for long runs without edges (stuffing is required for NRZ/NRZI) |
 | 12.4 fixed-point bit period | Integer cycles | USB LS at 40 MHz is 26.67 cycles per bit; integers would drift 0.33 cycle per bit | 18-bit accumulators |
 | Engine sees start-of-cycle state only | Same-cycle forwarding | The model and RTL agree by construction; no combinational path from the codec into decode | One cycle of latency on `in/out codec` |
 | Sync hunt on a masked 16-bit history | Fixed SYNC per protocol | One mechanism for USB SYNC, CAN SOF (mask 0), Manchester preambles | 32 flops (SYNC, SMASK) per engine |
 | Underrun ends the frame with EOP | Send idle / stall | The far end sees a clean short frame, and `underrun` says why | Firmware must keep the FIFO fed (or pre-load short packets) |
 | `put_bits` used only when `put_n != 0` | Engine zeroes it | The engine computes OUT data even when the OUT blocks; the codec must ignore it (lockstep found this, below) | none |
+
+### Fastest bit rate
+
+The spec requires a bit period of at least 4.0 cycles (`CDC_BITP`, isa.md section 13). At the
+37 MHz clock of the submitted layout that is at most 37 / 4 = 9.25 Mbit/s.
+
+| Link | Bit rate | Cycles per bit at 37 MHz | |
+|---|---|---|---|
+| USB low speed | 1.5 Mbit/s | 24.7 | runs (tested on the chip build) |
+| CAN, classic, fastest | 1 Mbit/s | 37 | in range |
+| USB full speed | 12 Mbit/s | 3.08 | below 4.0: out of reach |
+| 10BASE-T (Manchester) | 10 Mbit/s | 3.7 | below 4.0: out of reach |
+
+A faster clock would not be enough on its own: USB full speed at 4.0 cycles per bit needs
+48 MHz, above what the layout meets (37 MHz, [hardening.md](hardening.md)).
 
 ### Size
 
@@ -60,6 +77,9 @@ flip-flops. For 2 engines that is about 5,000 cells on a chip of about 25,000.
 |---|---|
 | `sw/tests/test_codec.py` (19, model) | USB LS transmit equals the USB 2.0 reference symbol by symbol at 24, 26.69 and 32 cycles per bit; receive from the reference at ±1.5 % clock error; stuff error; loopback; underrun; Manchester against IEEE 802.3; CAN-style NRZ with equal-bit stuffing; traps with and without the codec. Each check mutation-tested |
 | `test/lockstep` with `PEX_CODEC=1` | RTL against the model every cycle, **including all 27 codec state registers**: random programs use `in/out codec`, `codec …` and events 3–8 with random `CDC_*`; 70 % of seeds also set up a link, engine 0 sending frames over a virtual pin to engine 1, which hunts, receives and pushes (different bit periods on each side). Logs `CODEC COVERAGE` |
+| `sw/tests/test_can.py` (33, model) | CAN 2.0A on the one-engine codec chip: engine 0's CRC-15 equals the reference and is 0 over an intact frame; frames from `can_tx.pex` equal the reference encoder's bus levels, stuff bits included, at 1 Mbit/s and 500 kbit/s; `can_rx.pex` receives reference frames 1 % fast and 1 % slow; a stuff violation sets `stuff_err`; 20 random frames round trip. The reference (`can_ref.py`, Bosch CAN 2.0 part A) reproduces the published CRC-15 check value 0x059E |
+| `test/test.py::test_can` (codec build) | The same on the chip over the SPI bridge, 1 Mbit/s at 40 MHz: two frames out of the TXD pad decoded by the reference, two received on RXD 1 % fast, CRC remainder 0 from engine 0 |
+| `test/test.py::test_manchester` (codec build) | Manchester on the chip: 64 bits on the pad equal the IEEE 802.3 reference cycle for cycle; four words received from the reference waveform 5 % slow |
 | `test/test.py::test_usb_ls` (codec build) | On the chip, over the real SPI bridge: engine 0 sends SYNC, DATA0, 0xFF, 0x7E on G0/G1 at 40 MHz (`CDC_BITP` 0x01AB), and the **reference USB decoder** reads it back from the pads, EOP included; engine 1 receives the reference waveform on G2/G3 and its RX FIFO holds the three bytes after SYNC, with no error bits. On the default build it detects that `CDC_CTRL` reads 0 and passes as skipped |
 
 What codec lockstep found:

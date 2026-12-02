@@ -9,7 +9,7 @@ it or from the page it links to, and each has a command that reproduces it.
 PEX is a Tiny Tapeout chip (IHP SG13CMOS5L, 8x4 tiles, 37 MHz) that speaks other chips'
 protocols. It has two small I/O processors, called engines, whose timing is exact to the
 clock cycle. A host microcontroller loads their programs over SPI after power-up, so each
-protocol is a firmware file of a few instructions, not fixed logic. Fourteen protocols and a
+protocol is a firmware file of a few instructions, not fixed logic. Fifteen protocols and a
 logic analyzer run on it today.
 
 ## Three things worth checking
@@ -53,6 +53,7 @@ writing both sides would have filled the same way and never noticed.
 | NEC infrared | TX with its own carrier, RX tolerant to -20 % to +25 % timing |
 | WS2812, DHT22, TM1637, HD44780, SDI-12, Wiegand | each against a model built from its datasheet's timing windows |
 | JTAG, PS/2 | TAP chains of up to three; PS/2 with resynchronisation |
+| CAN 2.0A | 1 Mbit/s frames: CRC-15 in engine 0, stuffing and bit timing in engine 1's codec |
 
 Each one is checked against a model nobody on the project wrote (cocotbext bus models) or one
 written from the standard before the firmware.
@@ -82,7 +83,7 @@ not fit, and neither did the codec in both engines: it is in engine 1 only.
 |---|---|
 | Independent golden model, random lockstep against the RTL | 45.2 M instructions, 8687 seeds, clean; 5 RTL bugs and 5 spec gaps found on the way |
 | Formal (SymbiYosys) | 17 k-induction properties (FIFOs, pins, divider, host bridge, issue timing); a BMC checker of every register instruction against the ISA |
-| Protocol tests | 28 chip tests (RTL and gate level), 471 model tests |
+| Protocol tests | 28 chip tests (RTL and gate level), 504 model tests |
 | Coverage (Verilator) | 78.9 % of lines and branches |
 | Mutation testing | 28 of the 29 mutants that can fail are caught; the survivors are listed with reasons |
 

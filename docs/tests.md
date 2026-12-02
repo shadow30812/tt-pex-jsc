@@ -195,7 +195,7 @@ keep counting, STATUS, engine PCs) on the same SPI bridge:
 | `i2c_arbitration` | I2C write (G0 SDA, G1 SCL) | I2C write moved to G6 SDA, G7 SCL, racing for the same bus and target |
 | `bridge_uart_spi` | UART RX on G8, 250 kbaud, `chain_out` set | SPI controller (G14 SCK, G15 MOSI, G9 MISO, G16 CS), autopush off |
 
-`spi_ctrl_periph` and `i2c_ctrl_target` are's controller-versus-target tests: both ends of the bus are PEX
+`spi_ctrl_periph` and `i2c_ctrl_target` are controller-versus-target tests: both ends of the bus are PEX
 firmware, and the bench is only wires (one cycle each way; for I2C each line is the AND of
 both pins' drives). The I2C target is re-assembled with its pins moved (`asm()` in the test
 replaces its `.config` line), because its pin-change event watches 8 pins from `in_base`:
@@ -244,13 +244,13 @@ Two things the bench needed:
 - **Host bandwidth is real.** Receiving one UART byte costs the host two frames (FIFO_STAT,
   pop), about 13 us with the 3 MHz bench SPI clock. At 1 Mbaud a byte arrives every 10 us
   and the 4-word RX FIFO overflows, so RX runs at 250 kbaud. On a board the host must poll
-  at least that fast (or use the IRQ flag); docs/info.md should say so.
+  at least that fast (or use the IRQ flag); [info.md](info.md) says so.
 
 The first run failed in the bench itself: it read address 0x04 as TSTAMP (it is IRQ_EN).
 The file now uses the generated register names (`pex_regs`), never raw addresses.
 
 ```bash
-cd test && make                      # 7 tests: the 3 single-protocol ones + 4 pairs
+cd test && make                      # all 28 chip tests: test, test_pairs, test_reset, test_host
 cd test && make SRAM=yes             # the same with the SRAM IMEM
 SEED=123 make                        # replay the random host traffic of one run
 ```
@@ -284,4 +284,27 @@ initial values (Verilator `--x-initial unique`), which the Icarus bench can't do
 
 ```bash
 cd test && SEED=1 make COCOTB_TEST_MODULES=test_reset
+```
+
+## L4: the line codec on the chip (USB, CAN, Manchester)
+
+Three chip tests need the codec, so they run on the codec builds (`make SRAM=yes CODEC1=yes`,
+the submitted chip) and pass as skipped on the others. Each finds out which engines have the
+codec and the CRC unit by writing a register and reading it back.
+
+| Test | What it checks |
+|---|---|
+| `test_usb_ls` | USB low-speed packet out of D+/D- read by the reference USB decoder, and one received from the reference waveform ([codec.md](codec.md)) |
+| `test_can` | CAN 2.0A at 1 Mbit/s (40 cycles per bit at the bench's 40 MHz). Engine 0 (`can_crc.pex`) computes the CRC-15 of the frame the host gives it, engine 1 (`can_tx.pex`) sends the frame on G0, and the reference decoder (`sw/tests/can_ref.py`, written from the Bosch CAN 2.0 spec before the firmware) reads the pad: identifier, data, CRC, stuff bits, recessive trailer. The pad must also equal the reference bus levels cycle for cycle. Then `can_rx.pex` receives a different frame driven 1 % fast on G3, and engine 0's CRC over the received bits is 0. Two frames, one with long runs of equal bits so stuffing is exercised |
+| `test_manchester` | Manchester (IEEE 802.3 polarity) at 20 cycles per bit: 64 bits on G0 equal the reference encoder cycle for cycle; four words received from the reference waveform driven 5 % slow on G3 |
+
+Before these, Manchester and CAN-style stuffing were only tested on the model and in codec
+lockstep; now they run on the RTL and, through the `gds` workflow, on the gate-level netlist.
+The CAN firmware is not a full controller: it does not read the bus back, so there is no
+arbitration, ACK check or error frame.
+
+```bash
+cd test && make SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test COCOTB_TEST_FILTER=test_can
+cd test && make SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test COCOTB_TEST_FILTER=test_manchester
+cd sw && ../pex/bin/python -m pytest -q tests/test_can.py
 ```
