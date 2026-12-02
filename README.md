@@ -236,4 +236,11 @@ this repository is backed by a command that reproduces it. Details, including wh
 - Not yet on silicon: Tiny Tapeout chips arrive after the shuttle; the bring-up plan is in
   [docs/bringup.md](docs/bringup.md).
 
+## Credits
+
+The layout of the PEX die tour (a scrolling essay with a 3D view of the chip) is inspired by
+[Reverse engineering an ASIC](https://kjartanvandriel.github.io/asic/) by Kjartan van Driel and
+Leander Post, their write-up of Jane Street's ASIC reverse-engineering puzzle. The tour's code,
+text and data are this project's own.
+
 License: Apache-2.0.
