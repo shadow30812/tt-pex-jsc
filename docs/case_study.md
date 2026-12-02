@@ -8,13 +8,13 @@ protocol, added after the RTL and layout were frozen, as firmware only.
 receive work on the frozen chip, with no RTL change. They pass against an independent
 reference in the Python model (12 tests) and in RTL simulation of all three chip builds
 (`test_nec_ir`). Firmware size: 32 + 21 of the 64 instruction words of two engines.
-Wall-clock time from choosing the protocol to the passing chip test: about 10 minutes of
-AI-assisted work, then about 10 more minutes tuning timing and running the full suites.
+Wall-clock time from choosing the protocol to the passing chip test: 8 minutes (05:48 to
+05:56 UTC in the log, section 6), then 2 minutes trimming the timing before the full suites ran.
 
 ## 1. Choosing the protocol
 
-The project plan (section 15.7) listed six protocols that nothing in the design, its spec or
-its tests mentions, in this order:
+My project plan (a document kept outside this repository) listed six protocols that nothing
+in the design, its spec or its tests mentions, in this order:
 
 | Index | Protocol | Encoding |
 |---|---|---|
@@ -32,8 +32,9 @@ is 2, so NEC infrared.
 A flaw in the rule, recorded rather than hidden: the full hash is
 `89e1bb251d8bcb9253e3db6987e3daf64be5980d`, which ends in `d` (13 mod 6 = 1, Wiegand). The rule
 did not say which form of the hash to use; the short form was used at 05:48 UTC, before any
-firmware existed, so the choice was still made blind. Wiegand is left as the next case study
-(section 7).
+firmware existed, so the choice was still made blind. Wiegand was built later the same day
+(`wiegand_tx` and `wiegand_rx`, [write-up 4](writeup.md#4-protocols-on-the-pins)), but not as a
+timed case study.
 
 Two honest limits on the selection:
 
@@ -45,7 +46,7 @@ Two honest limits on the selection:
   firmware. The reference is small enough to check by reading against the protocol summary at
   its top.
 
-## 2. Worksheet (plan 15.1)
+## 2. Worksheet
 
 | Question | NEC answer |
 |---|---|
@@ -156,7 +157,6 @@ make -C test TESTCASE=test_nec_ir            # also SRAM=yes, SRAM=yes CODEC1=ye
 
 ## 7. What is next
 
-- Wiegand, the protocol the full-hash rule would have chosen, as a second case study.
 - A stuck-frame timeout in nec_rx.
 - On silicon (2027): an IR LED and a TSOP38238 receiver on the demo board, with the RP2350
   host driver (`sw/host/`), sending to and from a real TV remote.

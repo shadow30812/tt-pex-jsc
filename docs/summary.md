@@ -95,7 +95,7 @@ One person built PEX with an AI assistant (Claude Code). The danger with AI-writ
 is a design and its tests that agree because one mind wrote both, so the method kept them
 apart: the spec was the only channel between the RTL and the model, and protocols were
 checked against models nobody on the project wrote. Every claim has a command.
-[ai_use.md](ai_use.md) explains the method, who did what, and the AI's mistakes with what
+[ai_use.md](ai_use.md) explains the method and the AI's mistakes along with what
 caught each one.
 
 ## Limits
@@ -108,6 +108,9 @@ is not on silicon yet; the bring-up plan is [bringup.md](bringup.md).
 
 - **In the browser:** the [playground](https://shadow30812.github.io/tt-pex-jsc/playground/)
   runs the golden model and assembler. Edit a firmware file, run it, and look at the pins.
+- **The layout:** the [die tour](https://shadow30812.github.io/tt-pex-jsc/tour/) scrolls
+  through the hardened chip in 3D, from the metal layers down to one transistor, and follows
+  the slowest timing path and a CAN frame across the die.
 - **Locally:** after the setup in the [README](../README.md#running-the-tests), these run
   the chip tests and the model tests:
 

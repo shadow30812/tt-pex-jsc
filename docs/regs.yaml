@@ -1,4 +1,4 @@
-# PEX register map (v1, draft). Source of truth for:
+# PEX register map (v1.2). Source of truth for:
 #   src/pex_csr.v (generated), sw/regs/pex_regs.py (generated), docs/regs.md (generated)
 # Never hand-edit the generated files; edit this one and rerun sw/regs/gen.py.
 #

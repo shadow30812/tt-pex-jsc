@@ -6,7 +6,7 @@
 | `sw/pexasm/` | Two-pass assembler with a static timing checker |
 | `sw/firmware/` | The protocol programs (see the table in `sw/README.md`): `.pex` source, `.hex`, `_config.py` |
 | `sw/tests/` | 504 pytest tests for the model, the assembler and the firmware |
-| `docs/spec_questions.md` | 38 places where the spec left a choice, with the reading taken |
+| `docs/spec_questions.md` | 39 places where the spec left a choice, with the reading taken |
 
 Full API, syntax and directive reference: [`sw/README.md`](../sw/README.md). This page covers
 why they exist and how to trust them.

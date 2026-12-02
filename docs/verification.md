@@ -19,7 +19,7 @@ keys, none of them derived from the RTL:
 3. **Third-party bus models**: `cocotbext-uart`, `cocotbext-spi`, `cocotbext-i2c`.
 4. **Reference models written from the protocol standards**: USB 2.0 low speed
    (`sw/tests/test_codec.py`), NEC infrared (`sw/tests/nec_ref.py`), CRC by long division
-   (formal F-CRC-1).
+   (formal F-CRC-1), and the Bosch CAN 2.0 specification (`sw/tests/can_ref.py`).
 
 ## Levels
 

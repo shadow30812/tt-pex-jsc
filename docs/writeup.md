@@ -1,6 +1,9 @@
 # PEX write-up
 
-A four-page version is [summary.md](summary.md).
+A four-page version is [summary.md](summary.md). To try the firmware without installing
+anything, the [playground](https://shadow30812.github.io/tt-pex-jsc/playground/) runs the golden
+model and assembler in the browser; the [die tour](https://shadow30812.github.io/tt-pex-jsc/tour/)
+walks through the hardened layout in 3D.
 
 This is the design story of PEX in one place: the problem, the choices and what they cost, what
 the chip does on its pins, how it was checked and where it falls short. The detail lives in the
@@ -223,9 +226,38 @@ off in bit rate (`sw/tests/test_sdi12.py`, chip test `test_sdi12`).
 
 ![SDI-12 waveform](figures/sdi12.svg)
 
+**JTAG controller.** `jtag` is three instructions: the host sends eight (TMS, TDI) pairs per
+FIFO word, the engine clocks one TCK per pair with TCK on side-set, and returns the eight TDO
+bits it sampled. TMS and TDI change on the falling edge and TDO is read at the end of the low
+phase, so the target always sees stable inputs at its rising edge. The TAP state machine, IR
+lengths and chains live in host software (`sw/host/pex_jtag.py`), so the same three words drive
+any JTAG target. Against an IEEE 1149.1 TAP model, it runs TAP reset, IR and DR scans and
+chains of up to three TAPs (`sw/tests/test_jtag.py`).
+
+**PS/2 keyboard receiver.** Here the device drives the clock: the engine waits for each falling
+edge of CLK and reads DATA, so it does not depend on the tick rate at all. `ps2_rx` (4 words)
+leaves the 11-bit frame in one word, and the host checks start, odd parity and stop.
+`ps2_rx_resync` (17 words) adds a 1 ms timer timeout on each CLK phase: a frame cut off half way
+is dropped with IRQ 0 and the next one is received normally, which a PIO-style engine with no
+timer cannot do on its own. Both read a keyboard model written from the PS/2 interface (scan
+code set 2, 10 to 16.7 kHz clock) (`sw/tests/test_ps2.py`).
+
+**CAN 2.0A.** The one protocol here that needs both hardware helpers. Engine 1's codec does the
+bit timing at 1 Mbit/s, resynchronises on every edge, and inserts and removes the stuff bit
+after five equal bits; engine 0's CRC unit computes the CRC-15. So the firmware is small:
+`can_crc` (8 words) returns the CRC of the bits it is given (0 over a whole intact frame),
+`can_tx` (7 words) queues the frame's bits and ends it with a recessive bit, and `can_rx`
+(8 words) collects the bits and flags a stuff error. The host builds the frame fields and
+checks the CRC by passing the received bits back through `can_crc`. Against a frame encoder and
+decoder written from the Bosch CAN 2.0 specification (part A), standard frames from 0 to 8
+bytes go out and come back with the bus clock 1 % off (`sw/tests/test_can.py`, chip test
+`test_can`). Arbitration and the ACK slot are not handled.
+
 Every protocol is checked against a model the firmware author did not write: third-party
 cocotb bus models for UART, SPI and I2C, and reference encoders and decoders written from the
-USB 2.0, NEC and Wiegand descriptions and the WS2812, DHT22, TM1637 and HD44780 datasheets and the SDI-12 specification (README, protocol table).
+USB 2.0, NEC and Wiegand descriptions, the WS2812, DHT22, TM1637 and HD44780 datasheets, the
+SDI-12 specification, IEEE 1149.1, the PS/2 interface and the Bosch CAN 2.0 specification
+(README, protocol table).
 
 ## 5. Physical design
 
@@ -305,7 +337,7 @@ decodes the bytes from the record (`sw/tests/test_logic_analyzer.py`, chip test
 
 ## 8. How AI was used
 
-Claude Code was used to accelerate implementation and testbench work under a spec-driven flow designed to prevent circular verification. docs/isa.md and docs/regs.yaml served as the sole boundary between the RTL and an isolated golden-model session, backed by third-party bus models, formal proofs, and mutation testing; ai_use.md documents the workflow and the failure modes it caught.
+Claude Code was used to accelerate implementation and testbench work under a spec-driven flow designed to prevent circular verification. `docs/isa.md` and `docs/regs.yaml` served as the sole boundary between the RTL and an isolated golden-model session, backed by third-party bus models, formal proofs, and mutation testing; [ai_use.md](ai_use.md) documents the workflow and the failure modes it caught.
 
 ## 9. Limits and next steps
 

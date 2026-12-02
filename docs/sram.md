@@ -33,7 +33,7 @@ build stays one config change away (below).
 ```bash
 . ./env.sh
 cd test/unit && python -m pytest -q -k imem            # FF and SRAM, depth 64 and 32
-cd test && make SRAM=yes                               # chip tests with the SRAM (3/3)
+cd test && make SRAM=yes                               # chip tests with the SRAM (30/30)
 cd test/lockstep && PEX_SRAM=1 SEEDS=6 python -m pytest -q   # lockstep with the SRAM
 ```
 

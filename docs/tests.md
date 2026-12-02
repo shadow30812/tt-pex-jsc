@@ -7,7 +7,7 @@ Levels:
 | L1 | Each infrastructure block against a small Python reference | `test/unit` ([blocks](blocks.md)) | done |
 | L2 | Model directed tests: every opcode, timing rule and corner case | `sw/tests` ([model](model.md)) | done (model side) |
 | L3 | Random lockstep: RTL against the model, random programs | `test/lockstep` | clean; in CI on every push |
-| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py`, `test/test_reset.py` | UART TX, SPI controller, I2C write (ACK and NACK); 6 concurrent pairs incl. full-duplex UART and controller-vs-target SPI and I2C on one chip; I2C under 50 ns glitches with PIN_FILT; reset mid-transfer and reload |
+| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py`, `test/test_reset.py` | UART TX, SPI controller, I2C write (ACK and NACK); 8 concurrent pairs incl. full-duplex UART and controller-vs-target SPI and I2C on one chip; I2C under 50 ns glitches with PIN_FILT; reset mid-transfer and reload |
 | L5 | Gate level: L4 smoke test on the hardened netlist | `gds` workflow | passes on the submitted layout ([hardening.md](hardening.md)) |
 | F | Formal properties | [formal.md](formal.md) | proven; in CI |
 
