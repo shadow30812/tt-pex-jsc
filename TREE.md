@@ -78,7 +78,7 @@ pex/
 │
 ├── formal/                       SymbiYosys proofs: *.sby with check_*.sv, run.sh runs them all
 ├── playground/                   the golden model in the browser (Pyodide); build.sh, driver.py
-├── tour/                         the die tour page (three.js); tools/ export the GDS, DEF and STA data
+├── tour/                         the die tour page (three.js), see tour/README.md; tools/ export its data
 │
 ├── .github/workflows/
 │   ├── gds.yaml                  hardening, precheck, gate-level tests, layout viewer

@@ -5,6 +5,8 @@ import { STEPS } from "./steps.js";
 import { watchSteps, watchParts } from "./scroll.js";
 import { showLegend } from "./legend.js";
 import { drawNetlist } from "./net.js";
+import { showDiagram } from "./diagram.js";
+import { PALETTES, savedPalette, savePalette } from "./palette.js";
 
 async function bin(url, T = Uint16Array) {
   const r = await fetch(url);
@@ -56,10 +58,13 @@ async function boot() {
     document.getElementById("panel").classList.toggle("flat", kind !== "3d");
   };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let current = null;
   const go = (id, animate) => {
     if (!STEPS[id]) return;
     scene.setStep(STEPS[id], regions, animate && !reduce);
-    showLegend(STEPS[id].legend, meta);
+    current = id;
+    showLegend(STEPS[id].legend, meta, scene.palette);
+    showDiagram(id);
     panel(STEPS[id].panel);
   };
   window.tourGo = go;                           // console: tourGo("cells", true)
@@ -75,6 +80,17 @@ async function boot() {
   await Promise.all(meta.layers.map(async (L) =>
     scene.addLayer(L, await loader.loadAsync("data/" + L.tex))));
   status.textContent = "";
+  // colour scheme picker, remembered per browser
+  const pick = document.querySelector("#scheme select");
+  pick.innerHTML = Object.entries(PALETTES)
+    .map(([k, p]) => `<option value="${k}">${p.label}</option>`).join("");
+  pick.value = savedPalette();
+  scene.setPalette(PALETTES[pick.value]);
+  pick.addEventListener("change", () => {
+    savePalette(pick.value);
+    scene.setPalette(PALETTES[pick.value]);
+    if (current) showLegend(STEPS[current].legend, meta, scene.palette);
+  });
   go(document.querySelector(".step.active")?.dataset.step || first, false);
 }
 

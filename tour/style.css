@@ -86,3 +86,35 @@ figcaption { font: 11px ui-monospace, monospace; color: var(--dim); }
 .card .file { text-transform: uppercase; letter-spacing: .1em; margin-bottom: 6px; }
 .card pre { font-size: 11px; line-height: 1.45; margin: 0; overflow-x: auto; }
 .result { font: 13px ui-monospace, monospace; margin: 4px 0 0; }
+
+.gates { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0 4px; }
+.gate { margin: 0; text-align: center; width: 64px; }
+.gate svg { width: 40px; height: 40px; }
+.gs * { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.gate figcaption { font-size: 10px; line-height: 1.3; }
+.gate span { color: var(--accent); }
+
+#diagram { position: absolute; right: 16px; bottom: 40px; width: min(360px, 70%);
+  background: color-mix(in srgb, var(--bg) 88%, transparent); padding: 6px 8px;
+  border: 1px solid var(--rule); opacity: 0; transition: opacity .4s; pointer-events: none;
+  color: var(--ink); }
+#diagram.on { opacity: 1; }
+#panel.flat #diagram { visibility: hidden; }
+#diagram svg { width: 100%; display: block; }
+#diagram .bus { stroke: var(--ink); stroke-width: 1.3; }
+#diagram .dh, #diagram .ck { fill: var(--ink); }
+#diagram .clk { stroke: var(--ink); stroke-dasharray: 3 3; }
+#diagram .w { font: 9px ui-monospace, monospace; fill: var(--dim); text-anchor: middle; }
+#diagram .pl { font: 9px ui-monospace, monospace; text-anchor: middle; }
+#diagram .bn { font: 600 10px ui-monospace, monospace; fill: var(--ink); text-transform: uppercase;
+  letter-spacing: .08em; }
+#diagram .pulse { transform-box: fill-box; transform-origin: center;
+  animation: pulse 1.2s ease-out infinite; }
+@keyframes pulse { from { transform: scale(1); opacity: .6; } to { transform: scale(1.8); opacity: 0; } }
+
+#scheme { position: absolute; top: 44px; right: 16px; font: 10px ui-monospace, monospace;
+  text-transform: uppercase; letter-spacing: .12em; color: var(--dim); }
+#scheme select { font: 11px system-ui, sans-serif; margin-left: 4px; background: var(--bg);
+  color: var(--ink); border: 1px solid var(--rule); }
+@media (max-width: 800px) { #scheme { top: 8px; } #diagram { bottom: 8px; width: 62%; } }
+@media (prefers-reduced-motion: reduce) { #diagram .pulse { animation: none; } }

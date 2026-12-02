@@ -59,13 +59,13 @@ each shell).
 | What | Where | Command |
 |---|---|---|
 | A protocol added after the RTL was frozen: NEC infrared, picked at random from a list written beforehand, done as firmware in about 20 minutes, 38 kHz carrier included | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
-| Fifteen protocols as firmware, each tested against a model written by someone else or from the datasheet; the hardest is a USB low-speed device that has to answer within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test` (28 chip tests) |
+| Fifteen protocols as firmware, each tested against a model written by someone else or from the datasheet; the hardest is a USB low-speed device that has to answer within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test` (30 chip tests) |
 | Both ends of a bus on one chip: SPI controller against SPI peripheral, I2C controller against I2C target, two I2C controllers in arbitration, and a UART-to-SPI bridge that needs no host (`chain_out`) | `test/test_pairs.py` | `make -C test COCOTB_TEST_MODULES=test_pairs` |
 | A golden model written without access to the RTL, from `docs/` only (two separate AI sessions; see [docs/ai_use.md](docs/ai_use.md)). Lockstep comparison over 45.2 M retired instructions found 5 RTL bugs and 5 spec gaps | [docs/verification.md](docs/verification.md) | `cd test/lockstep && python -m pytest -q -k regression` |
 | Formal: k-induction on the pads, FIFOs, divider, host bridge and issue timing; a BMC retirement checker comparing each instruction with the ISA spec | [docs/formal.md](docs/formal.md) | `sh formal/run.sh` |
 | Mutation testing of the tests: 28 of the 29 mutants that can fail are killed; the survivors are listed with reasons | [test/mutation/results_1.md](test/mutation/results_1.md) | `python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4` (hours) |
 | The playground source: `driver.py` reuses the test setups, `build.sh` copies `sw/` | [playground/](playground/) | `sh playground/build.sh && python3 -m http.server -d playground/_site` |
-| Layout on 8x4 tiles with two SRAM macros: DRC/LVS/antenna 0, +1.43 ns setup slack, gate-level tests pass | [release v1.1-submission](../../releases/tag/v1.1-submission) | the `gds` workflow on any push |
+| Layout on 8x4 tiles with two SRAM macros: DRC/LVS/antenna 0, +1.43 ns setup slack, gate-level tests pass | [release v1.2-submission](../../releases/tag/v1.2-submission) | the `gds` workflow on any push |
 
 Not done: no silicon yet; I2C does not detect a bus that is already busy; four engines do not
 fit in 8x4 tiles; 10BASE-T and USB full speed are out of reach at 37 MHz

@@ -26,6 +26,8 @@
   <canvas id="net"></canvas>
   <div id="labels"></div>
   <div id="legend" hidden></div>
+  <div id="diagram"></div>
+  <label id="scheme">scheme <select aria-label="colour scheme"></select></label>
   <span id="status">loading</span>
 </div>
 
@@ -76,6 +78,8 @@
   <p>Every cell in the library is the same height, with <code>VDD</code> along the top and
   <code>VSS</code> along the bottom, so cells can sit side by side in a row and share the rails.
   <code>A</code>, <code>B</code> and <code>Y</code> are where the router connects.</p>
+  <p>The name says what a cell does. The most used ones on PEX, with how many of each:</p>
+  <div id="gates" class="gates"></div>
 </section>
 
 <section class="step" data-step="transistor" data-part="1">
@@ -246,6 +250,11 @@ bit:    out   codec, 1      ; 2 ticks per bit
 </footer>
 </main>
 <script type="module" src="main.js"></script>
-<script type="module">import { drawWave } from "./wave.js"; drawWave(document.getElementById("wave"));</script>
+<script type="module">
+import { drawWave } from "./wave.js";
+import { drawGates } from "./gates.js";
+drawWave(document.getElementById("wave"));
+drawGates(document.getElementById("gates"));
+</script>
 </body>
 </html>

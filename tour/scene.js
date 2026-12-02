@@ -168,7 +168,7 @@ export class DieScene {
       const u16 = new Uint16Array(parts.reduce((a, p) => a + p.length, 0));
       let o = 0;
       for (const p of parts) { u16.set(p, o); o += p.length; }
-      this.data[n] = { u16, z0: L.z * this.zscale, t: L.t * this.zscale, color: L.color };
+      this.data[n] = { u16, z0: L.z * this.zscale, t: L.t * this.zscale, color: this.colorOf(n) };
     }
   }
 
@@ -291,6 +291,27 @@ export class DieScene {
     m.renderOrder = 5;
     this.scene.add(m);
     this.meshes.lift = m;
+  }
+
+  // colour of a layer or cell mesh under the current scheme (palette.js)
+  colorOf(name) {
+    const p = this.palette || {};
+    if (this.layerMeta?.[name]) return p.layers?.[name] || this.layerMeta[name].color;
+    const k = this.meta.cells.kinds.indexOf(name.replace("cells_", ""));
+    if (name.startsWith("cells_") && k >= 0) return p.cells?.[k] || CELL_COLORS[k];
+    return null;
+  }
+
+  setPalette(p) {
+    this.palette = p;
+    for (const [n, m] of Object.entries(this.meshes)) {
+      const base = n.startsWith("detail_") ? n.slice(7) : n;
+      const c = this.colorOf(base);
+      if (!c) continue;
+      m.material.uniforms.color.value.set(c);
+      if (this.data[base]) this.data[base].color = c;
+    }
+    this.render();
   }
 
   resize() {

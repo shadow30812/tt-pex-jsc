@@ -44,7 +44,7 @@ UV_LINK_MODE=copy uv pip install --python pex -r test/requirements-lock.txt
 | `test` (template) | every push | the cocotb chip tests on RTL with Icarus |
 | `docs` (template) | every push | Tiny Tapeout's datasheet check of `docs/info.md` |
 | `gds` (template) | chip inputs change | LibreLane hardening, Tiny Tapeout precheck, gate-level test, layout viewer |
-| `pages` | playground or model change, after each green `gds` on `main` | the browser playground and the 3D layout viewer on GitHub Pages |
+| `pages` | playground, tour or model change, after each green `gds` on `main` | the browser playground, the die tour and the 3D layout viewer on GitHub Pages |
 
 Read results from the terminal:
 

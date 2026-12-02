@@ -203,7 +203,8 @@ loopback, and I2C against a bus-level target model, with ACK, NACK and clock str
 library). `playground/driver.py` holds seven scenarios (six protocols and the logic analyzer), each the pin setup and bus model of a
 test here; `sh playground/build.sh` copies this directory's packages and firmware into
 `playground/_site`, and the `pages` workflow publishes it at
-https://shadow30812.github.io/tt-pex-jsc/playground/ (the 3D layout viewer stays at the root).
+https://shadow30812.github.io/tt-pex-jsc/playground/ (the 3D layout viewer stays at the root, the
+die tour is at `/tour/`).
 Local check without a browser: `cd playground && python3 driver.py`.
 
 ## Adding a protocol program
