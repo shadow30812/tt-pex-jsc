@@ -18,12 +18,30 @@ function webgl() {
   try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
 }
 
+// the yellow banner over the view: what is loading, which step of how many, for how long
+const banner = document.getElementById("status");
+let t0 = performance.now(), tick = null;
+function say(text) {
+  clearInterval(tick);
+  banner.hidden = !text;
+  if (!text) return;
+  t0 = performance.now();
+  const show = () => {
+    const s = (performance.now() - t0) / 1000;
+    banner.innerHTML = text + (s >= 1 ? ` <span>${s.toFixed(0)} s</span>` : "");
+  };
+  show();
+  tick = setInterval(show, 500);
+}
+
 async function boot() {
-  const status = document.getElementById("status");
   if (!webgl()) {
     document.getElementById("panel").classList.add("nogl");
+    say("<b>No WebGL here</b>: showing a still picture of the die instead of the 3D view.");
+    clearInterval(tick);
     return;
   }
+  say("<b>Loading the die</b> (1/2: cells and block map, about 1 MB)");
   const meta = await (await fetch("data/layers.json", { cache: "no-cache" })).json();
   // the block map is optional (CI drops it when the layout no longer matches it)
   let regions = { modules: [] }, mod = null;
@@ -70,16 +88,24 @@ async function boot() {
   window.tourGo = go;                           // console: tourGo("cells", true)
   const first = watchSteps((id) => go(id, true));
   watchParts();
+  // close-up steps fetch layer tiles (about 80 kB each) the first time they are shown
+  let pending = 0, done = 0;
   scene.fetchBoxes = async (file) => {
-    status.textContent = `loading ${file}`;
-    const u = await bin("data/" + file);
-    status.textContent = "";
-    return u;
+    if (!pending++) done = 0;
+    say(`<b>Loading close-up wiring</b> (tile ${done + 1} of ${pending}, first view only)`);
+    try {
+      return await bin("data/" + file);
+    } finally {
+      done++;
+      if (!--pending) say("");
+      else say(`<b>Loading close-up wiring</b> (tile ${done + 1} of ${done + pending}, first view only)`);
+    }
   };
+  say("<b>Loading the die</b> (2/2: metal layers, about 2 MB)");
   const loader = new THREE.TextureLoader();
   await Promise.all(meta.layers.map(async (L) =>
     scene.addLayer(L, await loader.loadAsync("data/" + L.tex))));
-  status.textContent = "";
+  say("");
   // colour scheme picker, remembered per browser
   const pick = document.querySelector("#scheme select");
   pick.innerHTML = Object.entries(PALETTES)
@@ -95,6 +121,7 @@ async function boot() {
 }
 
 boot().catch((e) => {
-  document.getElementById("status").textContent = "error: " + e.message;
+  say(`<b>Loading failed</b>: ${e.message} (reload the page to retry)`);
+  clearInterval(tick);
   console.error(e);
 });

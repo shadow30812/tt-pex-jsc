@@ -31,8 +31,12 @@ a { color: var(--accent); }
   background: color-mix(in srgb, var(--bg) 85%, transparent); padding: 6px 10px; }
 #legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px;
   vertical-align: -1px; }
-#status { position: absolute; right: 16px; bottom: 12px; font: 12px system-ui, sans-serif;
-  color: var(--dim); }
+/* the loading banner, as on the playground */
+#status { position: absolute; top: 44px; left: 16px; max-width: calc(100% - 170px); z-index: 3;
+  padding: 7px 10px; font: 13px ui-monospace, monospace; background: #fff3c4; color: #3d3000;
+  border: 1px solid #c9a400; box-shadow: 0 1px 4px #0002; }
+#status span { opacity: .7; margin-left: 4px; }
+@media (prefers-color-scheme: dark) { #status { background: #3a3000; color: #ffe07a; border-color: #8a7000; } }
 
 #essay { width: 40vw; padding: 0 3vw 40vh 4vw; }
 .title { min-height: 70vh; display: flex; flex-direction: column; justify-content: center; }
@@ -116,5 +120,5 @@ figcaption { font: 11px ui-monospace, monospace; color: var(--dim); }
   text-transform: uppercase; letter-spacing: .12em; color: var(--dim); }
 #scheme select { font: 11px system-ui, sans-serif; margin-left: 4px; background: var(--bg);
   color: var(--ink); border: 1px solid var(--rule); }
-@media (max-width: 800px) { #scheme { top: 8px; } #diagram { bottom: 8px; width: 62%; } }
+@media (max-width: 800px) { #scheme { top: 8px; } #status { top: 8px; font-size: 12px; } #diagram { bottom: 8px; width: 62%; } }
 @media (prefers-reduced-motion: reduce) { #diagram .pulse { animation: none; } }
