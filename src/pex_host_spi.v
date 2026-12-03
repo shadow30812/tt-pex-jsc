@@ -1,10 +1,10 @@
 // pex_host_spi: the host interface, a mode-0 SPI peripheral (regs.yaml host_spi).
 //
 // SCK, CS_N and MOSI are synchronized into the core clock and edge-detected, so the whole
-// chip stays in one clock domain (plan decision D3). The cost is speed: SCK must stay at or
-// below fclk/8 (isa.md D14). MOSI is sampled on the detected rising edge of SCK; MISO moves
-// to the next bit on that same detected edge, i.e. ~3 cycles after the host sampled it,
-// which gives the host a full SCK period of setup.
+// chip stays in one clock domain. The cost is speed: SCK must stay at or below fclk/8 (isa.md).
+// MOSI is sampled on the detected rising edge of SCK; MISO moves to the next bit on that
+// same detected edge, i.e. ~3 cycles after the host sampled it, which gives the host a full 
+// SCK period of setup.
 //
 // Frame: CS_N low, command byte, payload, CS_N high. MISO byte 0 is the status byte.
 //   0x00            read      addr, dummy, then 16-bit words out (auto-increment)
@@ -12,6 +12,7 @@
 //   0x80 | e<<4     prog_load start addr, then 16-bit words into engine e's IMEM
 //   0xC0 | e<<4     fifo_tx   16-bit words into engine e's TX FIFO
 //   0xC8 | e<<4     fifo_rx   MISO: RX level byte, then 16-bit words popped
+//
 // fifo_rx shows each word (the FIFO head) as soon as the previous byte ends, so its first
 // bit is ready for the host, but pops it only when the host clocks that first bit. A frame
 // that ends after n words therefore pops exactly n words; nothing is lost if a word
