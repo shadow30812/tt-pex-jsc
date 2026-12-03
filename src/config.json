@@ -44,7 +44,10 @@
   "//": "Insert the Project.ExtendPowerStripes step (librelane_plugin_sram_pdn.py) after the PDN generator.",
   "meta": {
     "flow": "Classic",
-    "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
+    "substituting_steps": { 
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
+      "OpenROAD.IRDropReport": null
+    }
   },
 
   "//": "Views copied from IHP-Open-PDK (macro/, README there). Both instances on the bottom row, flipped (FS) so the",
