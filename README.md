@@ -29,9 +29,12 @@ The design in four pages: [docs/summary.md](docs/summary.md). The full design st
 waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
 
 There is also a [browser playground](https://shadow30812.github.io/tt-pex-jsc/playground/):
-the golden model and assembler from `sw/` running under Pyodide, with the pin setup of six
-protocol tests and the logic analyzer. The SPI scene shows the mode 0 controller. Edit a
-firmware file, run it, look at the pins.
+the golden model and assembler from `sw/` running under Pyodide. Edit a firmware file, run
+it, and look at the pins. At the submitted 27 ns period, the USB low-speed scene measures
+the time from a host packet's EOP to each reply, and the UART-to-SPI scene passes bytes
+between the two engines in any of the four SPI modes while the host link is idle.
+The PS/2 fault scene compares two receivers after a cut-off frame, and the UART waveform
+lets you follow each TX edge back to its instruction.
 
 And a [die tour](https://shadow30812.github.io/tt-pex-jsc/tour/): a scrolling essay with a
 3D view of the layout. It zooms from the whole die to single cells and one transistor, maps
@@ -47,7 +50,7 @@ happen on the chip.
 
 | A PIO state machine (RP2040) | PEX engine | What it makes possible |
 |---|---|---|
-| No CRC or line-coding hardware: CRC, NRZI and bit stuffing beyond simple cases are CPU work | A CRC unit fed by IN/OUT as bits pass (USB, CCITT, CAN, SMBus, custom), and a line codec (NRZI, Manchester, bit stuffing, SYNC hunt, clock recovery) | A USB low-speed device that answers ACK, NAK or DATA 2.5 bit times after the host's packet, with the CRC-16 checked on chip ([write-up 4](docs/writeup.md#4-protocols-on-the-pins)) |
+| No CRC or line-coding hardware: CRC, NRZI and bit stuffing beyond simple cases are CPU work | A CRC unit fed by IN/OUT as bits pass (USB, CCITT, CAN, SMBus, custom), and a line codec (NRZI, Manchester, bit stuffing, SYNC hunt, clock recovery) | A USB low-speed device that answers ACK, NAK or DATA within 7.5 bit times, with the CRC-16 checked on chip ([write-up 4](docs/writeup.md#4-protocols-on-the-pins)) |
 | No timer: delays up to 31 cycles, longer waits are counted loops, and a WAIT can hang forever | A timer with prescaler; any WAIT gives up when it expires and sets FLAG | Receivers that recover from a cut-off frame (`ps2_rx_resync`, 17 words) and answer timeouts (`sdi12`) without the host |
 | One engine's received words reach another engine only through the CPU or DMA | `chain_out` sends them straight into the next engine's TX FIFO; virtual pins G19-G23 and shared IRQ flags link the engines | A UART-to-SPI bridge with 0 host frames; the two-engine USB device |
 | 5-bit constants; X/Y can only be decremented and compared | 16-bit constants (LDX/LDY), an ALU (add, subtract, xor, and, shifts), a `sync` barrier | Counts above 31 without setup from the host (HD44780's 4.2 ms wait, DHT22's bit timing) and bit counting for any Wiegand length |
@@ -70,6 +73,7 @@ each shell).
 | Fifteen protocols as firmware, each tested against a model written by someone else or from the datasheet; the hardest is a USB low-speed device that has to answer within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test SRAM=yes CODEC1=yes` (30 chip tests) |
 | SPI modes 0–3, both roles, against independent bus models | [SPI tests](docs/tests.md#l4-spi-modes-03) | `make -C test COCOTB_TEST_MODULES=test_spi_modes` |
 | Both ends of a bus on one chip: SPI controller against SPI peripheral, I2C controller against I2C target, two I2C controllers in arbitration, and a UART-to-SPI bridge that needs no host (`chain_out`) | `test/test_pairs.py` | `make -C test COCOTB_TEST_MODULES=test_pairs` |
+| UART-to-SPI bridge in modes 1–3, zero host frames during a 32-byte transfer | `test/test_uart_spi_bridge.py` | `make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_uart_spi_bridge` |
 | A golden model written without access to the RTL, from `docs/` only (two separate AI sessions; see [docs/ai_use.md](docs/ai_use.md)). Lockstep comparison over 45.2 M retired instructions found 5 RTL bugs and 5 spec gaps | [docs/verification.md](docs/verification.md) | `cd test/lockstep && python -m pytest -q -k regression` |
 | Formal: six block-level k-induction checks (pads, FIFOs, divider, host bridge and issue timing); BMC retirement and CRC checks are run separately | [docs/formal.md](docs/formal.md) | `sh formal/run.sh` |
 | Mutation testing of the tests: 28 of the 29 mutants that can fail are killed; the survivors are listed with reasons | [test/mutation/results_1.md](test/mutation/results_1.md) | `python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4` (hours) |

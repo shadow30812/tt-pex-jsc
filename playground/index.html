@@ -37,6 +37,7 @@ button:disabled { color: var(--dim); cursor: default; }
 .ed { display: flex; height: 420px; }
 #gut { margin: 0; padding: 6px 6px 6px 4px; text-align: right; color: var(--dim); font: 12.5px/1.45 var(--mono); overflow: hidden; user-select: none; border-right: 1px solid var(--rule); min-width: 3.2em; white-space: pre; }
 #gut .e { color: #fff; background: var(--err); }
+#gut .at { color: #111; background: var(--trace2); }
 #src { flex: 1; border: 0; margin: 0; padding: 6px; font: 12.5px/1.45 var(--mono); resize: none; outline: none; white-space: pre; overflow: auto; tab-size: 8; background: var(--pane); color: var(--ink); min-width: 0; }
 #log { margin: 0; padding: 6px; font: 12.5px/1.45 var(--mono); white-space: pre; overflow: auto; height: 420px; }
 #log .c { color: var(--dim); } #log .ok { color: var(--okc); } #log .bad { color: var(--err); }
@@ -54,7 +55,7 @@ button:disabled { color: var(--dim); cursor: default; }
     <b>pex playground</b>
     <span><code>sw/pexsim</code> and <code>sw/pexasm</code> from
       <a href="https://github.com/shadow30812/tt-pex-jsc">tt-pex-jsc</a>, unmodified, running under Pyodide.
-      Clock is 40 MHz; one column of the trace is one cycle.</span>
+      The model uses the submitted clock period: 27 ns per cycle (about 37.037 MHz).</span>
   </div>
   <div class="bar">
     <label for="scn">program</label><select id="scn"></select>
@@ -79,15 +80,16 @@ button:disabled { color: var(--dim); cursor: default; }
     <div class="ph"><span id="cur">cursor: -</span><span>zoom <input id="zoom" type="range" min="1" max="40" value="1" style="vertical-align:middle;width:140px"></span></div>
     <div id="wave"></div>
   </div>
-  <p class="note">Things to try: in <code>uart_tx</code>, <code>set x, 7</code> &rarr; <code>set x, 6</code>
-    sends 7 data bits and the decoder gets wrong bytes; <code>[3]</code> &rarr; <code>[2]</code> on the start bit
-    still decodes (the receiver samples mid-bit). The pin setup of each program comes from the matching
-    test in <code>sw/tests</code>; see <code>playground/driver.py</code>.
+  <p class="note" id="edgeinfo" hidden><label for="edge">edge</label> <select id="edge"></select>
+    <output id="cause" aria-live="polite"></output></p>
+  <p class="note">In <b>UART waveform to source</b>, select a TX edge, then change <code>[3]</code>
+    to <code>[2]</code> on the start bit and run again. The first low pulse gets shorter.
     ISA: <a href="https://github.com/shadow30812/tt-pex-jsc/blob/main/docs/isa.md">docs/isa.md</a>.</p>
 </div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
 <script>
 let py, scenarios = [], prerun = {}, last = null, errLines = new Set();
+let traceSource = "", edgeLine = 0, edges = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
 
@@ -98,7 +100,7 @@ async function boot() {
   try {
     const pre = await (await fetch("prerun.json")).json();
     scenarios = pre.scenarios; prerun = pre.results;
-    for (const s of scenarios) $("scn").add(new Option(s.id, s.id));
+    for (const s of scenarios) $("scn").add(new Option(s.title, s.id));
     pick();
     $("reset").disabled = false;
   } catch (e) { /* older build without prerun.json: wait for Python */ }
@@ -115,7 +117,7 @@ async function boot() {
   py.runPython("import sys; sys.path[:0] = ['/home/pyodide', '/home/pyodide/py']; import driver");
   if (!scenarios.length) {
     scenarios = JSON.parse(py.runPython("driver.scenario_list()"));
-    for (const s of scenarios) $("scn").add(new Option(s.id, s.id));
+    for (const s of scenarios) $("scn").add(new Option(s.title, s.id));
     pick();
   }
   clearInterval(tick);
@@ -128,18 +130,27 @@ async function boot() {
 function pick() {
   const s = scenarios.find(s => s.id === $("scn").value);
   $("src").value = s.source; $("data").value = s.data; $("cyc").value = s.cycles;
-  $("fname").textContent = "sw/firmware/" + s.id + ".pex";
-  $("setup").textContent = "";
+  $("fname").textContent = "sw/firmware/" + s.firmware + ".pex";
+  $("setup").replaceChildren();
+  if (s.test) {
+    const link = document.createElement("a");
+    link.href = "https://github.com/shadow30812/tt-pex-jsc/blob/main/" + s.test;
+    link.textContent = s.test.startsWith("sw/") ? "related model test" : "related RTL test";
+    $("setup").append(link);
+  }
   $("setup").title = s.note;
   errLines = new Set(); gutter();
   $("log").innerHTML = `<span class="c"># ${esc(s.note)}</span>\n`;
-  if (prerun[s.id]) show(prerun[s.id]);
+  if (prerun[s.id]) show(prerun[s.id], s.source);
 }
 
 function gutter() {
   const n = $("src").value.split("\n").length;
   let g = "";
-  for (let i = 1; i <= n; i++) g += (errLines.has(i) ? `<span class="e">${i}</span>` : i) + "\n";
+  for (let i = 1; i <= n; i++) {
+    g += (errLines.has(i) ? `<span class="e">${i}</span>` :
+      i === edgeLine ? `<span class="at">${i}</span>` : i) + "\n";
+  }
   $("gut").innerHTML = g;
   $("gut").scrollTop = $("src").scrollTop;
 }
@@ -150,22 +161,27 @@ function run() {
   setTimeout(() => {
     const t0 = performance.now();
     const f = py.globals.get("driver").run;
-    const r = JSON.parse(f($("scn").value, $("src").value, $("data").value, +$("cyc").value));
+    const source = $("src").value;
+    const r = JSON.parse(f($("scn").value, source, $("data").value, +$("cyc").value));
     f.destroy();
     $("status").textContent = `${((performance.now() - t0) / 1000).toFixed(2)} s`;
-    show(r);
+    show(r, source);
   }, 10);
 }
 
-function show(r) {
+function show(r, source) {
   const s = scenarios.find(s => s.id === $("scn").value);
-  let h = `<span class="c"># ${esc(s.note)}</span>\n<span class="c">$ pexasm ${s.id}.pex</span>\n`;
+  let h = `<span class="c"># ${esc(s.note)}</span>\n<span class="c">$ pexasm ${s.firmware}.pex</span>\n`;
   errLines = new Set();
+  edgeLine = 0;
+  traceSource = source;
+  $("edgeinfo").hidden = true;
+  $("cur").textContent = "cursor: -";
   if (!r.ok) {
     for (const e of r.errors) { const m = /line (\d+)/.exec(e); if (m) errLines.add(+m[1]); }
     gutter();
     h += `<span class="bad">${esc(r.errors.join("\n"))}</span>\n`;
-    $("log").innerHTML = h; $("wave").innerHTML = ""; last = null; return;
+    $("log").innerHTML = h; $("wave").innerHTML = ""; last = geo = null; return;
   }
   gutter();
   h += `${r.listing.length}/64 words  ` + Object.entries(r.config).map(([k, v]) => `${k}=${v}`).join(" ") + "\n";
@@ -173,10 +189,22 @@ function show(r) {
   for (const l of r.listing) h += `${String(l.addr).padStart(2)}  ${l.word}  ${esc(l.src)}\n`;
   h += `<span class="c">$ run ${r.cycles}</span>\n`;
   h += `sent     ${esc(r.sent)}\n${esc(r.decoded)}\n`;
-  h += r.match ? `<span class="ok">pins agree with the bytes sent</span>\n` : `<span class="bad">pins do not match the bytes sent</span>\n`;
-  h += `${r.retired} instructions retired; engine 0: ` + Object.entries(r.state).map(([k, v]) => `${k}=${v}`).join(" ") + "\n";
+  const check = s.id === "usb_deadline" ? "USB replies and turnaround" :
+    s.id.startsWith("uart_spi_") ? "SPI bytes, idle polarity and CS" :
+    s.id === "ps2_fault" ? "partial frame discarded and next frame received" : "pin data";
+  h += `<span class="${r.match ? "ok" : "bad"}">${check}: ${r.match ? "pass" : "fail"}</span>\n`;
+  for (const mark of r.markers) h += `cycle ${mark.cycle}: ${esc(mark.label)}\n`;
+  h += `${r.retired} instructions retired; engine ${r.engine}: ` + Object.entries(r.state).map(([k, v]) => `${k}=${v}`).join(" ") + "\n";
   if (r.timing) h += `<span class="c">$ pexasm --timing</span>\n${esc(r.timing)}\n`;
   $("log").innerHTML = h;
+  edges = Object.entries(r.edges).flatMap(([name, events]) => events.map(event => ({...event, name})));
+  if (edges.length) {
+    $("edge").replaceChildren(new Option("select an edge", ""));
+    edges.forEach((event, i) => $("edge").add(new Option(
+      `${event.cycle} · ${event.name} ${event.level ? "↑" : "↓"}`, i)));
+    $("cause").textContent = "";
+    $("edgeinfo").hidden = false;
+  }
   last = r; draw();
 }
 
@@ -184,15 +212,20 @@ let geo = null;
 function draw() {
   if (!last) return;
   const names = Object.keys(last.traces), N = last.cycles;
-  const box = $("wave").clientWidth || 900, left = 86, rowh = 34, top = 4;
+  const box = $("wave").clientWidth || 900, left = Math.max(86, ...names.map(n => n.length * 7 + 8));
+  const rowh = 34, top = 4;
   const W = Math.max(box, Math.round((box - left) * +$("zoom").value) + left);
   const k = (W - left - 8) / N, H = top + rowh * names.length + 22;
-  geo = {left, k, N, names};
+  geo = {left, k, N, names, top, rowh};
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="DejaVu Sans Mono,Menlo,Consolas,monospace" font-size="11">`;
   const step = [1, 2, 5].flatMap(m => [1, 10, 100, 1000, 10000, 100000].map(e => m * e)).sort((a, b) => a - b).find(v => v * k >= 60) || 100000;
   for (let t = 0; t <= N; t += step) {
     const x = left + t * k;
     s += `<line x1="${x}" y1="0" x2="${x}" y2="${H - 18}" stroke="#1a2a1a"/><text x="${x + 2}" y="${H - 6}" fill="#6a8a6a">${t}</text>`;
+  }
+  for (const mark of last.markers) {
+    const x = left + mark.cycle * k;
+    s += `<line x1="${x}" x2="${x}" y1="0" y2="${H - 18}" stroke="#9c9" stroke-dasharray="3 3"><title>${esc(mark.label)} (cycle ${mark.cycle})</title></line>`;
   }
   names.forEach((n, r) => {
     const y0 = top + r * rowh, hi = y0 + 6, lo = y0 + 26;
@@ -206,29 +239,80 @@ function draw() {
     if (tr.length) pts.push(`${(left + N * k).toFixed(1)},${tr[tr.length - 1][1] ? hi : lo}`);
     s += `<polyline points="${pts.join(" ")}" fill="none" stroke="#39d353" stroke-width="1.3" shape-rendering="crispEdges"/>`;
   });
+  const edge = $("edge").value === "" ? null : edges[+$("edge").value];
+  if (edge) {
+    const x = left + edge.cycle * k, y = top + names.indexOf(edge.name) * rowh;
+    s += `<line x1="${x}" y1="${y + 4}" x2="${x}" y2="${y + 28}" stroke="#f0c419" stroke-width="3"/>`;
+  }
   s += `<line id="cl" x1="-10" y1="0" x2="-10" y2="${H - 18}" stroke="#f0c419" stroke-width="1"/></svg>`;
   $("wave").innerHTML = s;
+}
+
+function explainEdge() {
+  const edge = $("edge").value === "" ? null : edges[+$("edge").value];
+  edgeLine = 0;
+  let cause = edge ? edge.origin : "";
+  if (edge?.origin === "engine") {
+    cause = `engine ${edge.engine}, PC ${edge.pc}, ${edge.retired ? "retired" : "issued"} at cycle ${edge.tick}`;
+    if (edge.line) {
+      cause += `, line ${edge.line}: ${edge.source}`;
+      const src = $("src");
+      if (src.value === traceSource) {
+        edgeLine = edge.line;
+        const lines = src.value.split("\n");
+        const start = lines.slice(0, edgeLine - 1).join("\n").length + (edgeLine > 1 ? 1 : 0);
+        src.setSelectionRange(start, start + lines[edgeLine - 1].length);
+        src.scrollTop = Math.max(0, edgeLine - 3) * parseFloat(getComputedStyle(src).lineHeight);
+      } else {
+        cause += " (run again to locate this line in the edited program)";
+      }
+    }
+  }
+  $("cause").textContent = cause;
+  gutter(); draw();
+}
+
+function wavePoint(e) {
+  const wave = $("wave"), r = wave.getBoundingClientRect();
+  return [e.clientX - r.left + wave.scrollLeft, e.clientY - r.top + wave.scrollTop];
 }
 
 function valueAt(tr, t) { let v = 0; for (const [ti, vi] of tr) { if (ti > t) break; v = vi; } return v; }
 $("wave").addEventListener("mousemove", e => {
   if (!geo) return;
-  const r = $("wave").getBoundingClientRect();
-  const x = e.clientX - r.left + $("wave").scrollLeft;
+  const [x] = wavePoint(e);
   const t = Math.floor((x - geo.left) / geo.k);
   if (t < 0 || t >= geo.N) return;
   const cl = $("wave").querySelector("#cl");
   if (cl) { cl.setAttribute("x1", geo.left + t * geo.k); cl.setAttribute("x2", geo.left + t * geo.k); }
-  $("cur").textContent = `cursor: cycle ${t} (${(t * 25).toLocaleString()} ns)  ` +
+  $("cur").textContent = `cursor: cycle ${t} (${(t * last.clock_ns).toLocaleString()} ns)  ` +
     geo.names.map(n => `${n.split(" ")[0]}=${valueAt(last.traces[n], t)}`).join(" ");
+});
+$("wave").addEventListener("click", e => {
+  if (!geo) return;
+  const [x, y] = wavePoint(e);
+  const name = geo.names[Math.floor((y - geo.top) / geo.rowh)];
+  let nearest = null, distance = 8;
+  edges.forEach((edge, i) => {
+    const d = Math.abs(x - (geo.left + edge.cycle * geo.k));
+    if (edge.name === name && d < distance) { nearest = i; distance = d; }
+  });
+  if (nearest !== null) {
+    $("edge").value = nearest;
+    explainEdge();
+  }
 });
 
 $("scn").onchange = () => { pick(); run(); };
 $("reset").onclick = pick;
 $("run").onclick = run;
 $("zoom").oninput = draw;
+$("edge").onchange = explainEdge;
 window.addEventListener("resize", draw);
-$("src").addEventListener("input", gutter);
+$("src").addEventListener("input", () => {
+  if (!$("edgeinfo").hidden && $("edge").value !== "") explainEdge();
+  else gutter();
+});
 $("src").addEventListener("scroll", () => { $("gut").scrollTop = $("src").scrollTop; });
 $("src").addEventListener("keydown", e => {
   if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "\t"); }

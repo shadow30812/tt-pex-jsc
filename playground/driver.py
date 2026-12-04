@@ -1,10 +1,11 @@
 """PEX playground: assemble a program with pexasm and run it on pexsim, in the browser (Pyodide)
-or locally. Each scenario is the pin setup and bus model of a test in sw/tests; only the
-program text comes from the page, so an edit to the firmware shows up on the pins.
+or locally. Scenarios use the pin setups and bus models from the tests; one program's
+text comes from the page, so an edit to the firmware shows up on the pins.
 
     cd playground && python driver.py uart_tx        # local check, prints a summary
 """
 import json
+import math
 import os
 import sys
 
@@ -14,10 +15,13 @@ for p in (os.path.join(HERE, "py"), os.path.join(HERE, "..", "sw")):
         sys.path.insert(0, p)
 
 import pexasm  # noqa: E402
+from bench.usb import (DEVICE_DESC, DM, DP, GET_DESCRIPTOR, PID, USB_CTRL, VERDICT,
+                       UsbCable, bitp, data_packet, token, turnaround_ok)
 from pexsim import Chip  # noqa: E402
 from pexsim import regs as R  # noqa: E402
 
-CLK_HZ = 40e6
+CLK_NS = 27                       # submitted layout's clock period
+WS2812_DIV = divmod(round(256 * 1e9 / (CLK_NS * 8_000_000)), 256)
 
 
 def owner(c, pin, code):
@@ -63,10 +67,11 @@ def decode_uart(wave, bit):
         i = int(i + 9.5 * bit)
 
 
-def decode_spi(sck, mosi):
+def decode_spi(sck, mosi, mode=0):
+    sample_level = 1 ^ (mode >> 1) ^ (mode & 1)
     bits, out = [], []
     for t in range(1, len(sck)):
-        if sck[t] and not sck[t - 1]:
+        if sck[t] != sck[t - 1] and sck[t] == sample_level:
             bits.append(mosi[t])
             if len(bits) == 8:
                 out.append(sum(b << (7 - k) for k, b in enumerate(bits)))
@@ -110,30 +115,55 @@ class I2CTarget:
 def decode_ws2812(wave):
     """High pulse longer than 625 ns = 1. Returns the bits."""
     bits, t = [], 0
-    ns = 1e9 / CLK_HZ
     while t < len(wave):
         if wave[t]:
             s = t
             while t < len(wave) and wave[t]:
                 t += 1
-            bits.append(1 if (t - s) * ns > 625 else 0)
+            bits.append(1 if (t - s) * CLK_NS > 625 else 0)
         t += 1
     return bits
 
 
 # ------------------------------------------------------------------------- scenarios
-def run_uart_tx(prog, data, cycles):
+def run_uart_edges(prog, data, cycles):
+    return run_uart_tx(prog, data, cycles, explain=True)
+
+
+def run_uart_tx(prog, data, cycles, explain=False):
     c = Chip()
     install(c, 0, prog, CLKDIV_INT=3, PINCTRL0=R.pinctrl0(out_base=13, out_count=1),
             PINCTRL1=R.pinctrl1(ss_base=13))
     owner(c, 13, 2)
-    q, tx = list(data), []
-    for _ in range(cycles):
+    q, tx, writes, edges = list(data), [], {}, []
+    e = c.engines[0]
+    for t in range(cycles):
         if q and len(c.engines[0].tx) < 4:
             c.write_reg(R.eng(0, "TXFIFO"), q.pop(0))
-        tx.append(uo(c.step(0, 0), 13))
+        pc, before = e.pc, e.pin_out & (1 << 13)
+        level = uo(c.step(0, 0), 13)
+        if explain:
+            if before != e.pin_out & (1 << 13):
+                retired = c.retired[-1] if c.retired else None
+                writes[t + 2] = dict(pc=pc, tick=t, retired=bool(
+                    retired and retired["cycle"] == t and retired["pc"] == pc))
+            change = writes.pop(t, None)
+            if tx and tx[-1] != level:
+                edge = dict(cycle=t, level=level, origin="pin setup")
+                if change:
+                    edge.update(change, origin="engine", engine=0)
+                edges.append(edge)
+        tx.append(level)
     got = decode_uart(tx, 12)
-    return c, {"G13 TX": tx}, f"UART decoder (12 cycles a bit): {fmt(got)}", got == list(data)
+    msg = f"UART decoder (12 cycles a bit): {fmt(got)}"
+    traces = {"G13 TX": tx}
+    if not explain:
+        return c, traces, msg, got == list(data)
+    falls = next((i for i, edge in enumerate(edges) if not edge["level"]), None)
+    if falls is not None and falls + 1 < len(edges):
+        width = edges[falls + 1]["cycle"] - edges[falls]["cycle"]
+        msg += f"\nFirst low pulse: {width} cycles ({width * CLK_NS} ns)"
+    return c, traces, msg, got == list(data), [], {"G13 TX": edges}
 
 
 def run_uart_rx(prog, data, cycles):
@@ -178,6 +208,111 @@ def run_spi(prog, data, cycles):
         got == list(data)
 
 
+def run_bridge(prog, data, cycles, mode):
+    """UART words go straight into the other engine's TX FIFO."""
+    if not data:
+        raise ValueError("the bridge needs at least one UART byte")
+    c = Chip()
+    uart = pexasm.assemble(firmware_text("uart_rx"))
+    baud = 250_000
+    bit_cycles = 1e9 / (CLK_NS * baud)
+    div, frac = divmod(round(256 * bit_cycles / 8), 256)
+    install(c, 0, uart, CLKDIV_INT=div, CLKDIV_FRAC=frac,
+            SHIFTCTRL=uart.config["SHIFTCTRL"] | 1 << 14)   # chain_out
+    install(c, 1, prog, CLKDIV_INT=5,
+            SHIFTCTRL=prog.config.get("SHIFTCTRL", 0) & ~(1 << 8),   # MISO RX FIFO is unused
+            PINCTRL0=R.pinctrl0(in_base=9, out_base=15, out_count=1),
+            PINCTRL1=R.pinctrl1(ss_base=14))
+    for _ in range(20):
+        c.step(1 << 3, 0)                                 # UART idle; let SCK settle before claiming pins
+    owner(c, 14, 3)
+    owner(c, 15, 3)
+    owner(c, 16, 1)                                       # host GPIO, CS stays low for the burst
+    line = [1] + [v for b in data for v in ([0] + [b >> k & 1 for k in range(8)] + [1])]
+    rx, sck, mosi, cs = [], [], [], []
+    for t in range(cycles):
+        bit = int(t / bit_cycles)
+        level = line[bit] if bit < len(line) else 1
+        o = c.step(level << 3, 0)                         # no host register or FIFO accesses
+        rx.append(level)
+        sck.append(uo(o, 14))
+        mosi.append(uo(o, 15))
+        cs.append(uo(o, 16))
+    # The first sample predates the pin-owner update; it is not an SCK edge.
+    got = decode_spi(sck[1:], mosi[1:], mode)
+    idle = mode >> 1
+    good = (got == list(data) and sck[1] == sck[-1] == idle and not any(cs[1:])
+            and not any(e.trapped for e in c.engines) and not c.irq_flags & 1)
+    marks = [{"cycle": math.ceil(bit_cycles), "label": "UART start"}]
+    first = next((t for t in range(2, cycles) if sck[t] != sck[t - 1]), None)
+    if first is not None:
+        marks.append({"cycle": first, "label": "SPI starts"})
+    text = (f"SPI mode {mode} decoder: {fmt(got)}\n"
+            f"SCK idle: {sck[-1]} (expected {idle}); no host register access during the transfer")
+    return c, {"G8 UART": rx, "G14 SCK": sck, "G15 MOSI": mosi, "G16 CS_N": cs}, text, good, marks
+
+
+def run_usb_deadline(prog, data, cycles):
+    """A low-speed control read, with measured reply windows on the wire."""
+    if not 1 <= len(data) <= 8:
+        raise ValueError("queue 1 to 8 reply bytes for USB low speed")
+    period = 1e9 / (CLK_NS * 1_500_000)
+    dev_period = bitp(period) / 16
+    c = Chip(has_crc=[True, False], has_codec=[False, True])
+    install(c, 0, pexasm.assemble(firmware_text("usb_crc")), CLKDIV_INT=1)
+    install(c, 1, prog, CLKDIV_INT=1, CDC_CTRL=USB_CTRL, CDC_BITP=bitp(period),
+            CDC_PINS=DP, CDC_SYNC=0x8000, CDC_SMASK=0xFF00)
+    owner(c, DP, 3)
+    owner(c, DM, 3)
+    owner(c, VERDICT, 2)
+    b = UsbCable(c, dev_period, period, limit=cycles)
+    lines, marks, windows, sent = [], [], [], []
+    good = True
+
+    def exchange(name, pkt, expected=None):
+        nonlocal good
+        sent.append(pkt)
+        end = b.send(pkt)
+        reply, ta = b.reply(end)
+        if expected is None:
+            good &= reply is None
+            return
+        deadline = int(end + 7.5 * period)
+        marks.extend([{"cycle": end, "label": f"{name} EOP"},
+                      {"cycle": deadline, "label": "deadline"}])
+        windows.append((end, deadline))
+        if ta is None:
+            lines.append(f"{name}: no reply by cycle {deadline}")
+        else:
+            delay = round(ta * period)
+            marks.append({"cycle": end + delay, "label": "reply"})
+            lines.append(f"{name}: {fmt(reply)}   {ta:.3f} bit times ({delay * CLK_NS} ns)")
+        good &= reply == expected and ta is not None and turnaround_ok(ta)
+
+    b.idle(20)
+    exchange("SETUP token", token("SETUP"))
+    exchange("SETUP data -> ACK", data_packet("DATA0", GET_DESCRIPTOR), bytes([PID["ACK"]]))
+    exchange("empty IN -> NAK", token("IN"), bytes([PID["NAK"]]))
+    answer = data_packet("DATA1", data)
+    b.load_reply(answer)
+    b.idle(10)
+    exchange("queued IN -> DATA1", token("IN"), answer)
+    exchange("host ACK", bytes([PID["ACK"]]))
+    exchange("OUT token", token("OUT"))
+    exchange("status -> ACK", data_packet("DATA1", []), bytes([PID["ACK"]]))
+    good &= b.host_rx_packets() == [(pkt[0], pkt[1:]) for pkt in sent]
+    window = [0] * b.t
+    for start, end in windows:
+        window[start:end] = [1] * (end - start)
+    traces = {"G0 D+": [dp for dp, dm in b.bus], "G1 D-": [dm for dp, dm in b.bus],
+              "7.5-bit window": window}
+    edges = {name: [dict(cycle=t, level=v, origin=b.drivers[t])
+                    for t, v in runlength(traces[name])[1:]]
+             for name in ("G0 D+", "G1 D-")}
+    lines.append("Allowed turnaround: 2 to 7.5 bit times; FIFO service uses model registers.")
+    return c, traces, "\n".join(lines), good, marks, edges
+
+
 def run_i2c(prog, data, cycles):
     t = I2CTarget(data[0] >> 1 if data else 0x50)
     c = Chip()
@@ -203,7 +338,9 @@ def run_i2c(prog, data, cycles):
 
 def run_ws2812(prog, data, cycles):
     c = Chip()
-    install(c, 0, prog, CLKDIV_INT=5, PINCTRL1=R.pinctrl1(ss_base=14))      # 8 MHz ticks
+    div, frac = WS2812_DIV
+    install(c, 0, prog, CLKDIV_INT=div, CLKDIV_FRAC=frac,
+            PINCTRL1=R.pinctrl1(ss_base=14))       # 8 MHz ticks
     owner(c, 14, 2)
     data = data + [0] * (-len(data) % 3)
     bits = "".join(f"{b:08b}" for b in data)
@@ -248,8 +385,7 @@ def run_ps2(prog, data, cycles):
     install(c, 0, prog, CLKDIV_INT=1)
     clk, dat = [1] * 40, [1] * 40                         # keyboard: 24 cycles a bit, 12 low
     for b in data:
-        bits = [0] + [b >> k & 1 for k in range(8)] + [1 - bin(b).count("1") % 2, 1]
-        for v in bits:
+        for v in ps2_bits(b):
             clk += [1] * 12 + [0] * 12
             dat += [dat[-1]] * 6 + [v] * 18               # DATA changes mid-high, before the fall
         clk += [1] * 30
@@ -260,16 +396,76 @@ def run_ps2(prog, data, cycles):
         c.step(k << 3 | d << 4, 0)                        # CLK G8 = ui_in[3], DATA G9 = ui_in[4]
         while c.engines[0].rx.q:
             words.append(c.read_reg(R.eng(0, "RXFIFO")))
-    got, bad = [], 0
-    for w in words:
-        bits = [w >> (5 + i) & 1 for i in range(11)]
-        good = bits[0] == 0 and bits[10] == 1 and sum(bits[1:10]) % 2 == 1
-        bad += not good
-        got.append(w >> 6 & 0xFF)
+    decoded = [ps2_word(w) for w in words]
+    got = [byte for byte, _ in decoded]
+    bad = sum(not good for _, good in decoded)
     n = min(cycles, len(clk))
     return c, {"G8 CLK": clk[:n], "G9 DATA": dat[:n]}, (
         f"RX FIFO bytes ((word >> 6) & 0xFF): {fmt(got)}"
         + (f"   {bad} frame(s) with bad start/parity/stop" if bad else "")), got == list(data) and not bad
+
+
+def ps2_bits(b):
+    return [0] + [b >> k & 1 for k in range(8)] + [1 - bin(b).count("1") % 2, 1]
+
+
+def ps2_word(w):
+    bits = [w >> (5 + i) & 1 for i in range(11)]
+    return w >> 6 & 0xFF, bits[0] == 0 and bits[10] == 1 and sum(bits[1:10]) % 2 == 1
+
+
+def run_ps2_fault(prog, data, cycles):
+    if len(data) != 1:
+        raise ValueError("supply one byte for the complete PS/2 frame")
+    c = Chip()
+    install(c, 0, prog, CLKDIV_INT=1)
+    install(c, 1, pexasm.assemble(firmware_text("ps2_rx")), CLKDIV_INT=1)
+    half = round(40_000 / CLK_NS)
+    gap = round(1_250_000 / CLK_NS)
+    clk, dat = [1] * half, [1] * half
+
+    def append_bits(bits):
+        for value in bits:
+            clk.extend([1] * half + [0] * half)
+            dat.extend([dat[-1]] * (half // 2) + [value] * (2 * half - half // 2))
+
+    append_bits(ps2_bits(0x5A)[:4])
+    cut = len(clk)
+    clk.extend([1] * gap)
+    dat.extend([1] * gap)
+    restart = len(clk) + half
+    append_bits(ps2_bits(data[0]))
+    clk.extend([1] * half)
+    dat.extend([1] * half)
+    if cycles < len(clk):
+        raise ValueError(f"PS/2 capture needs at least {len(clk)} cycles")
+
+    irq, words = [], [[], []]
+    marks = [dict(cycle=cut, label="clock stops after four bits"),
+             dict(cycle=restart, label="next frame: first falling edge")]
+    for t, (k, d) in enumerate(zip(clk, dat)):
+        c.step(k << 3 | d << 4, 0)
+        irq.append(c.irq_flags & 1)
+        if t and irq[t] and not irq[t - 1]:
+            marks.append(dict(cycle=t, label="IRQ 0: receiver drops partial frame"))
+        for e, received in enumerate(words):
+            if c.engines[e].rx.q:
+                received.append(ps2_word(c.read_reg(R.eng(e, "RXFIFO"))))
+                label = "receiver with timeout" if e == 0 else "receiver without timeout"
+                byte, good = received[-1]
+                marks.append(dict(cycle=t, label=f"{label}: {byte:02X} ({'valid' if good else 'invalid'})"))
+
+    lines = []
+    for label, received in zip(("With timeout", "Without timeout"), words):
+        result = ", ".join(f"{byte:02X} ({'valid' if good else 'invalid'})" for byte, good in received)
+        lines.append(f"{label}: {result or '(none)'}")
+    traces = {"G8 CLK": clk, "G9 DATA": dat, "IRQ 0": irq}
+    edges = {name: [dict(cycle=t, level=v, origin="PS/2 keyboard") for t, v in runlength(traces[name])[1:]]
+             for name in ("G8 CLK", "G9 DATA")}
+    drops = [t for t, v in runlength(irq)[1:] if v]
+    good = (len(drops) == 1 and cut < drops[0] < restart and words[0] == [(data[0], True)]
+            and len(words[1]) == 1 and c.engines[1].isr_cnt == 4)
+    return c, traces, "\n".join(lines), good, sorted(marks, key=lambda m: m["cycle"]), edges
 
 
 SCENARIOS = {
@@ -287,7 +483,7 @@ SCENARIOS = {
                       note="Open drain on G0 SDA / G1 SCL against a bus-level target that ACKs address 0x50. The first byte is the address byte."),
     "ws2812": dict(title="WS2812 LEDs", firmware="ws2812", run=run_ws2812,
                    data="0xFF 0x00 0x80", cycles=1400,
-                   note="One LED: G, R, B, MSB first, 8 MHz ticks (CLKDIV 5 at 40 MHz). A 1 is a long high pulse."),
+                   note=f"One LED: G, R, B, MSB first, 8 MHz ticks (CLKDIV {WS2812_DIV[0]} + {WS2812_DIV[1]}/256). A 1 is a long high pulse."),
     "ps2_rx": dict(title="PS/2 keyboard receiver", firmware="ps2_rx", run=run_ps2,
                    data="0x4D 0xF0 0x4D", cycles=950,
                    note="The page plays a keyboard on G8 CLK / G9 DATA (24 cycles a bit; real keyboards are much slower, the program only waits for edges). 0x4D is 'p' pressed, 0xF0 0x4D released. Each RX word holds one 11-bit frame in [15:5]."),
@@ -295,6 +491,34 @@ SCENARIOS = {
                            data="6 4 5 1 3 7 2", cycles=520,
                            note="The page sets G8..G10 to each value below (bits 2..0 = G10..G8) every 60 cycles; the engine records (TSTAMP, levels) for every change. Watch the time stamps: exactly 60 cycles apart."),
 }
+
+
+SCENARIOS.update({
+    f"uart_spi_m{mode}": dict(
+        title=f"UART-to-SPI bridge, mode {mode}", firmware=f"spi_ctrl_m{mode}",
+        run=lambda prog, data, cycles, mode=mode: run_bridge(prog, data, cycles, mode),
+        data="PEX", cycles=5200, engine=1, test="test/test_pairs.py",
+        note="Engine 0's UART RX feeds engine 1 with chain_out. Edit the SPI program "
+             "or select another mode. CS stays low; the host is idle once the UART starts.")
+    for mode in range(4)
+})
+SCENARIOS["usb_deadline"] = dict(
+    title="USB low-speed reply deadline", firmware="usb_dev", run=run_usb_deadline,
+    data=" ".join(f"0x{b:02X}" for b in DEVICE_DESC), cycles=17000, engine=1, test="test/test.py",
+    note="Engine 0 checks the CRC; engine 1 replies. The host model tries IN before and after "
+         "the CPU queues a reply. The bytes field supplies 1 to 8 DATA1 payload bytes.")
+
+SCENARIOS["ps2_fault"] = dict(
+    title="PS/2 recovery after a cut-off frame", firmware="ps2_rx_resync",
+    run=run_ps2_fault, data="0x1C", cycles=100_000, test="sw/tests/test_ps2.py",
+    note="Both engines see the same keyboard. It stops after four bits of 0x5A, "
+         "then sends the byte below. Engine 0 has a timeout; engine 1 runs ps2_rx.")
+SCENARIOS["uart_edges"] = dict(
+    title="UART waveform to source", firmware="uart_tx", run=run_uart_edges,
+    data="0x55", cycles=160,
+    note="Click a TX edge or choose it below the trace. Change [3] to [2] on the start "
+         "bit and run again. 0x55 makes the first data bit high, so the first low pulse is the start bit.")
+
 
 
 def fmt(bs):
@@ -321,7 +545,8 @@ def firmware_text(name):
 
 def scenario_list():
     return json.dumps([{"id": k, "title": v["title"], "data": v["data"], "cycles": v["cycles"],
-                        "note": v["note"], "source": firmware_text(v["firmware"])}
+                        "note": v["note"], "firmware": v["firmware"], "test": v.get("test"),
+                        "source": firmware_text(v["firmware"])}
                        for k, v in SCENARIOS.items()])
 
 
@@ -338,18 +563,27 @@ def run(scenario, source, data_text, cycles):
                for i, w in enumerate(prog.words)]
     data = parse_bytes(data_text)
     try:
-        c, traces, decoded, match = sc["run"](prog, data, cycles)
+        c, traces, decoded, match, *extras = sc["run"](prog, data, cycles)
     except Exception as e:
         return json.dumps({"ok": False, "errors": [f"simulation: {type(e).__name__}: {e}"],
                            "listing": listing})
-    e0 = c.engines[0]
+    engine = sc.get("engine", 0)
+    e = c.engines[engine]
+    edges = extras[1] if len(extras) > 1 else {}
+    for trace in edges.values():
+        for event in trace:
+            pc = event.get("pc")
+            if pc is not None and pc < len(prog.lines):
+                event["line"], event["source"] = prog.lines[pc], prog.source[pc]
     return json.dumps({
         "ok": True, "listing": listing, "warnings": prog.warnings,
         "timing": prog.timing_report, "config": {k: f"0x{v:04X}" for k, v in prog.config.items()},
-        "cycles": cycles, "traces": {k: runlength(v) for k, v in traces.items()},
+        "cycles": max(map(len, traces.values())), "clock_ns": CLK_NS,
+        "markers": extras[0] if extras else [], "engine": engine, "edges": edges,
+        "traces": {k: runlength(v) for k, v in traces.items()},
         "decoded": decoded, "match": bool(match), "sent": fmt(data),
-        "retired": sum(1 for r in c.retired if r["engine"] == 0),
-        "state": {"PC": e0.pc, "X": e0.x, "Y": e0.y,
+        "retired": sum(1 for r in c.retired if r["engine"] == engine),
+        "state": {"PC": e.pc, "X": e.x, "Y": e.y,
                   "IRQ_FLAGS": c.read_reg(R.GLOBAL["IRQ_FLAGS"])},
     })
 

@@ -249,13 +249,17 @@ against a bus-level target model, with ACK, NACK and clock stretching.
 ## In the browser
 
 `playground/` runs `pexsim` and `pexasm` unchanged under Pyodide (they need only the standard
-library). `playground/driver.py` holds seven scenarios (six protocols and the logic analyzer),
-each the pin setup and bus model of a test here. The SPI scene uses the mode 0 controller.
-`sh playground/build.sh` copies this
-directory's packages and firmware into `playground/_site`, and the `pages` workflow publishes
+library). The standalone SPI scene uses the mode 0 controller. The UART-to-SPI scenes use
+`uart_rx` and the selected mode's controller, with `chain_out` and no host accesses during
+the transfer. The USB deadline scene measures each ACK, NAK or DATA1 from the end of the host
+packet at the submitted 27 ns period. Its reference host lives in `bench/usb.py`.
+The PS/2 fault scene runs both receivers against the same cut-off frame. The UART waveform
+scene links TX edges to the editor; the PS/2 and USB traces identify who drives the wire.
+`sh playground/build.sh` copies this directory's packages and firmware into `playground/_site`,
+and the `pages` workflow publishes
 it at <https://shadow30812.github.io/tt-pex-jsc/playground/> (the 3D layout viewer stays at
 the root, the die tour is at `/tour/`).
-Local check without a browser: `cd playground && python3 driver.py`.
+Local check without a browser: `python3 playground/driver.py` from the repo root.
 
 ## Adding a protocol program
 

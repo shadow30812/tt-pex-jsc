@@ -663,6 +663,7 @@ USB's SYNC byte 0x80 is CDC_SYNC = 0x8000, CDC_SMASK = 0xFF00.
 
 At fclk = 36 MHz a USB low-speed bit is exactly 24 cycles (CDC_BITP = 0x0180); at 40 MHz it
 is 26.67 cycles and 26 11/16 (0x01AB) is within 0.1 %, well inside USB's ±1.5 %.
+At the submitted 27 ns period it is 24.691 cycles, rounded to 24 11/16 (0x018B).
 CDC_CTRL = en | NRZI | diff | stuff_en | (6 − 1) << 6 = 0x015B, CDC_PINS = D+ pin,
 CDC_SYNC = 0x8000, CDC_SMASK = 0xFF00, `in_right` = `out_right` = 1 (USB is LSB first).
 A 1.5 kΩ pull-up from D− to 3.3 V is external.

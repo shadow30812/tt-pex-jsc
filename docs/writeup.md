@@ -124,9 +124,10 @@ is high; STOP is SDA rising while SCL is high. The controller reads SDA back aft
 PEX controllers on one bus settle who goes first by I2C arbitration (`test_pairs.i2c_arbitration`).
 
 **Bridges without the host.** `SHIFTCTRL.chain_out` sends one engine's received words straight
-to the next engine's TX FIFO. With it, the unchanged `uart_rx` and `spi_ctrl_m0` programs form a
+to the next engine's TX FIFO. With it, the unchanged `uart_rx` and `spi_ctrl_m0`–`spi_ctrl_m3` programs form a
 UART-to-SPI bridge: bytes from G8 leave on G14/G15 with no host access at all
-(`test_pairs.bridge_uart_spi`, 32 bytes, 0 host frames).
+(`test_pairs.bridge_uart_spi` and `test_uart_spi_bridge`, 32 bytes and 0 host frames per mode).
+The playground decodes the SPI bytes from the chosen mode's sample edge.
 
 ![I2C waveform](figures/i2c_write.svg)
 
@@ -146,9 +147,10 @@ the packet the host CPU queued in its TX FIFO, or NAK if there is none. The host
 descriptors, addresses and the DATA0/1 toggle at its own pace, because a USB host retries an
 IN that got NAK. The two programs use 59 and 22 of their 64 words. Against a reference USB host
 written from USB 2.0 chapter 8, a control read (SETUP and DATA0, IN, OUT with a zero-length
-status) gets every answer 2.5 bit times after the host's end of packet (USB allows 2 to 7.5),
-at the simulation clocks of 36 and 40 MHz and with the host's clock 1.5 % off (`sw/tests/test_usb_dev.py`, chip test
-`test_usb_dev`). Not done yet: a full enumeration with a real PC.
+status) gets every answer within USB's 2–7.5 bit-time window. At 27 ns the playground measures
+2.795 bit times and the chip test (`test_usb_dev`) measures 2.754–3.645 bit times over the
+host SPI link. The software tests also use 36 and 40 MHz model clocks and check a USB host
+clock offset of 1.5 % (`sw/tests/test_usb_dev.py`). Not done yet: a full enumeration with a real PC.
 
 **NEC infrared.** The engine makes its own 38 kHz carrier with side-set and sends a 9 ms
 leader burst, a 4.5 ms space, 32 bits coded by space length and a stop burst. The lower
@@ -310,7 +312,7 @@ The full report is [verification.md](verification.md). In short:
 - **Formal.** 17 k-induction properties over the FIFOs, pins, divider, host bridge and issue
   timing (SymbiYosys).
 - **Protocol tests** against third-party bus models and reference models written from the
-  standards: 30 default chip tests, with archived gate-level results, and 553 software tests.
+  standards: 30 default chip tests, with archived gate-level results, and 564 software tests.
   The separate SPI suite covers both roles in all four modes on the flip-flop and SRAM RTL builds.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip

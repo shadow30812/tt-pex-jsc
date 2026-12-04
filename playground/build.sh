@@ -5,10 +5,11 @@
 set -e
 cd "$(dirname "$0")"
 rm -rf _site
-mkdir -p _site/py/pexsim _site/py/pexasm _site/py/firmware
+mkdir -p _site/py/pexsim _site/py/pexasm _site/py/firmware _site/py/bench
 cp index.html driver.py _site/
 cp ../sw/pexsim/*.py _site/py/pexsim/
 cp ../sw/pexasm/*.py _site/py/pexasm/
+cp ../sw/bench/*.py _site/py/bench/
 cp ../sw/firmware/*.pex _site/py/firmware/
 (cd _site/py && find . -type f ! -name files.json | sed 's|^\./||' | sort | python3 -c \
   'import json,sys; print(json.dumps([l.strip() for l in sys.stdin]))' > files.json)

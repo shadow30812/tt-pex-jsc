@@ -8,7 +8,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['playground/**', 'tour/**', 'sw/pexsim/**', 'sw/pexasm/**', 'sw/firmware/**', '.github/workflows/pages.yaml']
+    paths: ['playground/**', 'tour/**', 'sw/pexsim/**', 'sw/pexasm/**', 'sw/firmware/**', 'sw/bench/**', '.github/workflows/pages.yaml']
   workflow_run:
     workflows: [gds]
     types: [completed]

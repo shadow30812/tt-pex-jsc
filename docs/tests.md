@@ -92,6 +92,70 @@ Run `make -C test COCOTB_TEST_MODULES=test_spi_modes`, then run the same command
 eight tests are separate from the default 30 chip tests. The normal SPI and paired tests
 below show mode 0. The host link also uses mode 0, regardless of the firmware under test.
 
+## UART-to-SPI bridge and USB deadline
+
+The playground runs both demos on `pexsim` at 27 ns (37.037 MHz). The UART-to-SPI waveform
+shows 250 kbaud UART RX on G8 and SPI on G14–G16. With the stock input `PEX`, MOSI decodes
+to `50 45 58` in each mode. SCK idles low in modes 0 and 1 and high in modes 2 and 3.
+The first UART start edge is at cycle 149 and the first SCK edge at cycle 1437 in each
+stock capture (1288 cycles apart, 34.776 us).
+
+The chip tests watch the host link's CS_N while 32 UART bytes cross the bridge. All 32
+bytes matched in every mode, and the monitor counted 0 host SPI frames during each
+transfer on the flip-flop and SRAM+CODEC1 RTL builds. Mode 0 is in the default `test_pairs`
+suite. Run modes 1–3 separately:
+
+```bash
+make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_uart_spi_bridge
+```
+
+The USB waveform marks EOP, the 7.5-bit deadline and the first edge of the reply. At
+1.5 Mbit/s the deadline is 5000 ns; the 27 ns chip test uses codec `CDC_BITP=0x018b`
+(666.5625 ns per bit). Both runs use a reference USB host. The playground services the
+FIFOs through model registers; the SRAM+CODEC1 chip test uses the host SPI link. Real-PC
+enumeration is still outside the check.
+
+| Host packet | Device reply | Playground EOP to reply | SRAM+CODEC1 RTL EOP to reply |
+|---|---|---|---|
+| SETUP data | ACK (`D2`) | 1863 ns (2.795 bit times) | 2430 ns (3.645 bit times) |
+| IN, TX FIFO empty | NAK (`5A`) | 1863 ns (2.795 bit times) | 1836 ns (2.754 bit times) |
+| IN, reply queued | DATA1 (`4B 12 01 10 01 00 00 00 08 11 77`) | 1863 ns (2.795 bit times) | 1836 ns (2.754 bit times) |
+| Zero-length OUT status data | ACK (`D2`) | 1863 ns (2.795 bit times) | 1836 ns (2.754 bit times) |
+
+```bash
+python3 playground/driver.py usb_deadline uart_spi_m0 uart_spi_m1 uart_spi_m2 uart_spi_m3
+sh playground/build.sh
+make -C test SRAM=yes CODEC1=yes COCOTB_TEST_FILTER='test.test_usb_dev$|test_pairs.bridge_uart_spi$'
+python -m cocotb_tools.check_results test/results.xml
+```
+
+## PS/2 recovery and UART edge attribution
+
+Both demos run on the model at 27 ns. The PS/2 keyboard trace sends four bits of `5A`,
+holds CLK high, then sends a complete `1C` frame. The two receivers share G8 CLK and
+G9 DATA. CLK stops at cycle 13329. The timeout receiver raises IRQ 0 at cycle 50335
+(999.162 us later) and delivers valid `1C` at cycle 90730. The plain receiver delivers
+`C2` with invalid framing at cycle 78881. The demo checks that the partial frame is
+discarded and that the complete frame is the timeout receiver's only output.
+
+In the UART scene, select an edge on G13 to see the engine, PC and source line. With
+`55` as the input, PC 1 sets TX low at cycle 3 and the pad falls at cycle 5. PC 2
+writes the first data bit high at cycle 15 and the pad rises at cycle 17. Change
+`[3]` to `[2]` on the start bit. The rise moves to cycle 14 and the start pulse goes
+from 324 ns (12 cycles) to 243 ns (9 cycles). Both runs decode `55`. A blocked
+instruction may apply side-set before retiring, so the viewer reports whether an
+instruction retired on the write cycle. PS/2 keyboard edges and USB host, codec and
+pull-up transitions show the source of the level on the wire.
+
+```bash
+python3 playground/driver.py ps2_fault uart_edges
+sh playground/build.sh
+cd sw && ../pex/bin/python -m pytest -q tests/test_playground.py
+```
+
+All 14 stock playground runs passed. The 11 playground cases are included in the
+564 passing software tests.
+
 ## L4: SPI controller against an independent target
 
 `test_spi_controller` in `test/test.py` loads `sw/firmware/spi_ctrl_m0` (timing-checked at 4 ticks per SCK) into **engine 1**. SCK is on G14, MOSI

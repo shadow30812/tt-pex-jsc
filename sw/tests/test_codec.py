@@ -11,11 +11,11 @@ import pytest
 
 from helpers import (CRC, IN, IRQ, JMP, JMPF, MOV, NOP, OUT, PULL, PUSH, SYS, WAIT, W, go,
                      owner, setup)
+from bench.usb import LS, SYNC, USB_CTRL, bitp, usb_decode, usb_symbols, usb_wave
 from pexsim import Chip
 from pexsim import regs as R
 
 DP, DM = 0, 1                       # G0 = D+, G1 = D- (uio[0], uio[1])
-SYNC = 0x80
 
 
 def CODEC(op, arg=0):
@@ -26,80 +26,6 @@ def ctrl(coding, diff=0, stuff_n=0, equal=0, idle_drive=0, idle_level=0, inv=0, 
     """CDC_CTRL from its fields; stuff_n = 0 means no stuffing."""
     return (en | coding << 1 | diff << 3 | int(stuff_n > 0) << 4 | equal << 5
             | (max(stuff_n, 1) - 1) << 6 | idle_drive << 9 | idle_level << 10 | inv << 11)
-
-
-USB_CTRL = ctrl(1, diff=1, stuff_n=6)
-
-
-def bitp(cycles):
-    return round(cycles * 16)
-
-
-# ------------------------------------------------------------------ USB low-speed reference
-def usb_bits(data):
-    """Bits on the wire after stuffing (USB 2.0 7.1.9): LSB first, a 0 after six 1s."""
-    out, ones = [], 0
-    for byte in data:
-        for i in range(8):
-            b = (byte >> i) & 1
-            out.append(b)
-            ones = ones + 1 if b else 0
-            if ones == 6:
-                out.append(0)
-                ones = 0
-    return out
-
-
-def usb_symbols(data, stuff=True):
-    """Line symbols ('J', 'K', '0' for SE0) of a packet, including SYNC and EOP (7.1.7)."""
-    bits = usb_bits(data) if stuff else [(byte >> i) & 1 for byte in data for i in range(8)]
-    level, syms = "J", []
-    for b in bits:
-        if b == 0:                                   # NRZI: 0 = change, 1 = no change
-            level = "K" if level == "J" else "J"
-        syms.append(level)
-    return syms + ["0", "0", "J"]
-
-
-LS = {"J": (0, 1), "K": (1, 0), "0": (0, 0)}         # low-speed: J is D- high
-
-
-def usb_wave(syms, period, start=0.0):
-    """Per-cycle (D+, D-) for symbols of `period` cycles (may be fractional)."""
-    n = int(start + len(syms) * period) + 1
-    wave = [LS["J"]] * n
-    for k, s in enumerate(syms):
-        for t in range(int(start + k * period), int(start + (k + 1) * period)):
-            wave[t] = LS[s]
-    return wave
-
-
-def usb_decode(wave, period):
-    """Decode the first packet in a per-cycle (D+, D-) waveform -> (bytes, eop seen)."""
-    t0 = next(i for i, s in enumerate(wave) if s == LS["K"])
-    bits, prev, ones, k = [], "J", 0, 0
-    while True:
-        t = int(t0 + (k + 0.5) * period)
-        if t >= len(wave):
-            return None, False
-        s = wave[t]
-        if s == (0, 0):
-            eop = all(wave[int(t0 + (k + j + 0.5) * period)] == LS[c]
-                      for j, c in ((1, "0"), (2, "J")))
-            break
-        level = "J" if s == LS["J"] else "K"
-        b = int(level == prev)
-        prev = level
-        k += 1
-        if ones == 6:                                # stuffed bit: must be 0, dropped
-            assert b == 0, "stuff bit missing"
-            ones = 0
-            continue
-        ones = ones + 1 if b else 0
-        bits.append(b)
-    assert len(bits) % 8 == 0, f"{len(bits)} bits is not whole bytes"
-    data = bytes(sum(bits[8 * j + i] << i for i in range(8)) for j in range(len(bits) // 8))
-    return data, eop
 
 
 def bus(o):

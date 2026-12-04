@@ -5,7 +5,8 @@
 | `sw/pexsim/` | Cycle-accurate model of the whole chip in plain Python (standard library only) |
 | `sw/pexasm/` | Two-pass assembler with a static timing checker |
 | `sw/firmware/` | The protocol programs (see the table in `sw/README.md`): `.pex` source, `.hex`, `_config.py` |
-| `sw/tests/` | 553 pytest tests for the model, the assembler and the firmware |
+| `sw/tests/` | 564 pytest tests for the model, the assembler, firmware and playground checks |
+| `sw/bench/` | USB low-speed reference host and model cable shared with the playground |
 | `docs/spec_questions.md` | 39 places where the spec left a choice, with the reading taken |
 
 Full API, syntax and directive reference: [`sw/README.md`](../sw/README.md). This page covers
@@ -30,7 +31,7 @@ why they exist and how to trust them.
 ```bash
 . ./env.sh
 cd sw
-../pex/bin/python -m pytest -q tests          # 553 passed, under a minute
+../pex/bin/python -m pytest -q tests          # 564 passed
 ../pex/bin/python -m pexasm firmware/uart_tx.pex -o /tmp/uart_tx.hex --timing --fclk 37e6
 ```
 
@@ -38,5 +39,6 @@ The second command prints each instruction's ticks and every checked path. Chang
 in a copy of `uart_tx.pex` by one and watch the checker reject it.
 
 The browser playground: `sh playground/build.sh && python3 -m http.server -d playground/_site 8000`,
-then open http://localhost:8000 (or `cd playground && python3 driver.py` for a text check of
-all seven scenarios).
+then open http://localhost:8000 (or run `python3 playground/driver.py` for a text check of
+all 14 scenarios). For the 27 ns measurements, see [USB and the bridge](tests.md#uart-to-spi-bridge-and-usb-deadline)
+and [PS/2 recovery and UART edges](tests.md#ps2-recovery-and-uart-edge-attribution).

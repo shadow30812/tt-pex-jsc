@@ -26,10 +26,11 @@ stuffing, SYNC hunt), a timer that any WAIT can time out on, engine-to-engine FI
 16-bit constants, an ALU and a cycle counter. The host sits behind a slow SPI link, so this
 matters:
 
-- **A USB low-speed device** answers ACK, NAK or DATA 2.5 bit times after the host's packet
-  (USB allows 2 to 7.5), with the CRC-16 checked on chip. Engine 1 uses the codec and engine 0
+- **A USB low-speed device** answers ACK, NAK or DATA in 2.754–3.645 bit times in the 27 ns
+  RTL test (USB allows 2 to 7.5), with the CRC-16 checked on chip. Engine 1 uses the codec and engine 0
   the CRC unit (59 + 22 instructions).
-- **A UART-to-SPI bridge** runs with 0 host frames: the two unchanged programs, chained.
+- **A UART-to-SPI bridge** runs in modes 0–3 with 0 host frames during transfer: the two
+  unchanged programs, chained.
 - **A logic analyzer in 5 instructions** records every change on 8 pins with a time stamp
   exact to the cycle.
 - **A PS/2 receiver** recovers from a cut-off frame through its timer (17 instructions).
@@ -83,7 +84,7 @@ not fit, and neither did the codec in both engines: it is in engine 1 only.
 |---|---|
 | Independent golden model, random lockstep against the RTL | 45.2 M instructions, 8687 seeds, clean; 5 RTL bugs and 5 spec gaps found on the way |
 | Formal (SymbiYosys) | 17 k-induction properties (FIFOs, pins, divider, host bridge, issue timing); a BMC checker of every register instruction against the ISA |
-| Protocol tests | 30 default chip tests (RTL and gate level), 8 separate SPI mode tests (RTL), 553 software tests |
+| Protocol tests | 30 default chip tests (RTL and gate level), 8 separate SPI mode tests and 3 extra bridge modes (RTL), 564 software tests |
 | Coverage (Verilator) | 78.9 % of lines and branches |
 | Mutation testing | 28 of the 29 mutants that can fail are caught; the survivors are listed with reasons |
 
@@ -108,6 +109,9 @@ is not on silicon yet; the bring-up plan is [bringup.md](bringup.md).
 
 - **In the browser:** the [playground](https://shadow30812.github.io/tt-pex-jsc/playground/)
   runs the golden model and assembler. Edit a firmware file, run it, and look at the pins.
+  The USB scene marks each reply against the deadline. The UART-to-SPI scene lets you
+  change the SPI mode while leaving the UART setup alone. Watch PS/2 recover after a cut-off
+  frame, or select a UART TX edge to see the instruction that drove it.
 - **The layout:** the [die tour](https://shadow30812.github.io/tt-pex-jsc/tour/) scrolls
   through the hardened chip in 3D, from the metal layers down to one transistor, and follows
   the slowest timing path and a CAN frame across the die.
