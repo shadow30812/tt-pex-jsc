@@ -48,12 +48,12 @@ writing both sides would have filled the same way and never noticed.
 |---|---|
 | UART TX/RX | 5 instructions to send a frame; +-3 % baud tolerance on receive |
 | SPI controller and peripheral | mode 0; side-set drives SCK at no instruction cost |
-| I2C controller and target | open drain, repeated START, clock stretching, glitch filter, two controllers in arbitration |
-| USB low speed | TX/RX, and a device answering within the turnaround time |
+| I2C controller and target | open drain, repeated START, clock stretching, glitch filter, two controllers in arbitration (no busy-bus detection) |
+| USB low speed | TX/RX, and a device answering within the turnaround time (no real-PC enumeration) |
 | NEC infrared | TX with its own carrier, RX tolerant to -20 % to +25 % timing |
 | WS2812, DHT22, TM1637, HD44780, SDI-12, Wiegand | each against a model built from its datasheet's timing windows |
-| JTAG, PS/2 | TAP chains of up to three; PS/2 with resynchronisation |
-| CAN 2.0A | 1 Mbit/s frames: CRC-15 in engine 0, stuffing and bit timing in engine 1's codec |
+| JTAG, PS/2 | TAP chains of up to three; PS/2 with resynchronisation (model tests) |
+| CAN 2.0A | 1 Mbit/s frames: CRC-15 in engine 0, stuffing and bit timing in engine 1's codec (no arbitration or ACK check) |
 
 Each one is checked against a model nobody on the project wrote (cocotbext bus models) or one
 written from the standard before the firmware.
@@ -70,7 +70,7 @@ No pad is driven until the host gives it an owner, and a formal proof shows it.
 |---|---|
 | Area | 8x4 tiles, 1724 x 711 um, 33.5 % utilisation |
 | Timing | 37 MHz, setup +1.43 ns at the slow corner, hold +0.109 ns |
-| Sign-off | DRC, LVS and antenna clean; precheck passes; gate-level tests 30/30 (run 46852384467) |
+| Sign-off | DRC, LVS and antenna clean; precheck passes; gate-level tests 30/30 |
 
 Three problems shaped it. Flip-flop program memories made routing too slow for GitHub's job
 limit, so they became SRAM macros. Metal3 is the only free horizontal layer, so the macros
@@ -83,7 +83,7 @@ not fit, and neither did the codec in both engines: it is in engine 1 only.
 |---|---|
 | Independent golden model, random lockstep against the RTL | 45.2 M instructions, 8687 seeds, clean; 5 RTL bugs and 5 spec gaps found on the way |
 | Formal (SymbiYosys) | 17 k-induction properties (FIFOs, pins, divider, host bridge, issue timing); a BMC checker of every register instruction against the ISA |
-| Protocol tests | 30 chip tests (RTL and gate level), 504 model tests |
+| Protocol tests | 30 chip tests (RTL and gate level), 500+ model tests |
 | Coverage (Verilator) | 78.9 % of lines and branches |
 | Mutation testing | 28 of the 29 mutants that can fail are caught; the survivors are listed with reasons |
 

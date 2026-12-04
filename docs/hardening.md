@@ -58,7 +58,7 @@ nearly always ones that end up failing.
 
 | Choice | Alternatives | Why | Cost |
 |---|---|---|---|
-| Harden in GitHub Actions only | Run LibreLane locally | That is what Tiny Tapeout checks, and the laptop has 13 GB of RAM, too little for this flow next to everything else | ~1 h (SRAM) to 6 h (FF) per attempt, one per push |
+| Harden in GitHub Actions only | Run LibreLane locally | That is what Tiny Tapeout checks, and the laptop has too little RAM for this flow next to everything else | ~1h (SRAM) to 6h+ (FF) per attempt, one per push |
 | 8x4 tiles | Smaller | Two engines with 64-word IMEMs, CRC and host SPI need it; utilisation is 42 % even at 32 words | The largest Tiny Tapeout size |
 | 40 MHz (FF), 37 MHz (SRAM) | 50 MHz | 20 ns failed setup by 1.40 ns. The SRAM's 5.29 ns clock-to-out needs 27 ns. Every protocol divider is set from `f_clk`, so firmware does not change | A few MHz of headroom lost |
 | SRAM macro for the IMEM | FF IMEM at 32 words; density tweaks | Keeps the spec's 64 words and cuts routing to under 3 h ([sram.md](sram.md)) | A power plugin and a routing obstruction |

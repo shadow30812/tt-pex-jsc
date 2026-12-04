@@ -1,5 +1,5 @@
 """Source-level mutation testing of the RTL: how many deliberately broken designs do the tests
-catch? (plan 18.2: "mutation kill rate").
+catch? (mutation kill rate).
 
 Each mutant changes one operator or constant on one line of one RTL file, in a throwaway git
 worktree (never in this tree). A mutant is

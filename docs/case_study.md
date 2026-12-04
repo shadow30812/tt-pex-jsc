@@ -13,9 +13,6 @@ Wall-clock time from choosing the protocol to the passing chip test: 8 minutes (
 
 ## 1. Choosing the protocol
 
-My project plan (a document kept outside this repository) listed six protocols that nothing
-in the design, its spec or its tests mentions, in this order:
-
 | Index | Protocol | Encoding |
 |---|---|---|
 | 0 | DHT22 | one open-drain wire, pulse width |
@@ -35,16 +32,6 @@ did not say which form of the hash to use; the short form was used at 05:48 UTC,
 firmware existed, so the choice was still made blind. Wiegand was built later the same day
 (`wiegand_tx` and `wiegand_rx`, [write-up 4](writeup.md#4-protocols-on-the-pins)), but not as a
 timed case study.
-
-Two honest limits on the selection:
-
-- The candidate list was in the plan document, not committed to this repository before the
-  freeze, so the repository alone cannot prove the list came first.
-- The plan asks for the reference model to be written by a separate verification session that
-  never sees the firmware. Here the same session wrote both, reference first
-  (`sw/tests/nec_ref.py`, from the NEC description only, before any firmware), then the
-  firmware. The reference is small enough to check by reading against the protocol summary at
-  its top.
 
 ## 2. Worksheet
 

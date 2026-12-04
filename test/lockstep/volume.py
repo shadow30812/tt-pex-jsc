@@ -1,5 +1,5 @@
-"""Lockstep volume run: many random seeds in parallel, until a retirement target or a time
-budget is reached (plan: 10 million compared retirements before tapeout).
+"""Lockstep volume run: many random seeds in parallel,
+until a retirement target or a time budget is reached.
 
     cd test/lockstep && ../../pex/bin/python volume.py                 # defaults below
     TARGET=10000000 HOURS=8 JOBS=4 CYCLES=20000 ../../pex/bin/python volume.py

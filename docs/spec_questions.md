@@ -217,8 +217,7 @@ owner's direction is ignored (oe = ~val). Owners on input-only pins G8–G12 hav
 the registered `uo_out[3..7]`. Engine `pin_out` resets to 0, so a pin handed to an engine
 drives 0 until the program sets it, and an open-drain pin pulls the bus low. The
 synchronizers also read 0 for the first 2 cycles, so firmware waiting for a falling edge
-(uart_rx) must first wait for the idle level. The firmware comments document this. Worth a
-line in the spec?
+(uart_rx) must first wait for the idle level. The firmware comments document this.
 
 **Q34. IMEM contents at reset.**
 "undefined". *Model:* 0x0000 (= `jmp 0`, a harmless spin).
@@ -232,7 +231,7 @@ are in `sw/README.md`: timing points are `.boundary` marks plus instructions tha
 construction (`wait`, blocking `push/pull`, `irq wait/take`, `sync`), or the wrap target if
 there are none. Every path between consecutive timing points must take exactly `.period`
 ticks, and every loop with no timing point must take `.period` ticks per iteration. `in/out`
-under autopush/autopull, and the CRC ops, are assumed not to stall. Should isa.md adopt this?
+under autopush/autopull, and the CRC ops, are assumed not to stall.
 
 **Q36. `.side_set n` counts value bits.**
 *Model:* PIO convention: `.side_set 1 opt` gives `EXECCTRL.ss_count = 2` (D4 includes the

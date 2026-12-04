@@ -1,4 +1,7 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/pex/badge.svg) ![](../../workflows/docs/badge.svg)
+[![gds](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/gds.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/gds.yaml)
+[![test](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/test.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/test.yaml)
+[![pex](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/pex.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/pex.yaml)
+[![docs](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/docs.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/docs.yaml)
 
 **[Playground](https://shadow30812.github.io/tt-pex-jsc/playground/)** (run PEX firmware in the browser) ·
 **[Die tour](https://shadow30812.github.io/tt-pex-jsc/tour/)** (a scrolling walk through the layout)
@@ -65,7 +68,7 @@ each shell).
 | Fifteen protocols as firmware, each tested against a model written by someone else or from the datasheet; the hardest is a USB low-speed device that has to answer within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test` (30 chip tests) |
 | Both ends of a bus on one chip: SPI controller against SPI peripheral, I2C controller against I2C target, two I2C controllers in arbitration, and a UART-to-SPI bridge that needs no host (`chain_out`) | `test/test_pairs.py` | `make -C test COCOTB_TEST_MODULES=test_pairs` |
 | A golden model written without access to the RTL, from `docs/` only (two separate AI sessions; see [docs/ai_use.md](docs/ai_use.md)). Lockstep comparison over 45.2 M retired instructions found 5 RTL bugs and 5 spec gaps | [docs/verification.md](docs/verification.md) | `cd test/lockstep && python -m pytest -q -k regression` |
-| Formal: k-induction on the pads, FIFOs, divider, host bridge and issue timing; a BMC retirement checker comparing each instruction with the ISA spec | [docs/formal.md](docs/formal.md) | `sh formal/run.sh` |
+| Formal: six block-level k-induction checks (pads, FIFOs, divider, host bridge and issue timing); BMC retirement and CRC checks are run separately | [docs/formal.md](docs/formal.md) | `sh formal/run.sh` |
 | Mutation testing of the tests: 28 of the 29 mutants that can fail are killed; the survivors are listed with reasons | [test/mutation/results_1.md](test/mutation/results_1.md) | `python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4` (hours) |
 | The playground source: `driver.py` reuses the test setups, `build.sh` copies `sw/` | [playground/](playground/) | `sh playground/build.sh && python3 -m http.server -d playground/_site` |
 | Layout on 8x4 tiles with two SRAM macros: DRC/LVS/antenna 0, +1.43 ns setup slack, gate-level tests pass | [release v1.2-submission](../../releases/tag/v1.2-submission) | the `gds` workflow on any push |
@@ -86,9 +89,9 @@ fit in 8x4 tiles; 10BASE-T and USB full speed are out of reach at 37 MHz
   |---|---|---|
   | UART TX and RX (8N1, +-3 % baud) | `uart_tx`, `uart_rx` | `cocotbext-uart` |
   | SPI controller and peripheral (mode 0) | `spi_ctrl_m0`, `spi_periph_m0` | `cocotbext-spi` |
-  | I2C controller write and target (repeated START, clock stretching, multi-controller arbitration) | `i2c_write`, `i2c_target` | `cocotbext-i2c` on an open-drain bus; two PEX controllers racing |
+  | I2C controller write and target (repeated START, clock stretching, multi-controller arbitration; no busy-bus detection) | `i2c_write`, `i2c_target` | `cocotbext-i2c` on an open-drain bus; two PEX controllers racing |
   | USB low speed, TX and RX (NRZI, bit stuffing, SYNC/EOP) | in `test_codec.py` | reference USB 2.0 encoder/decoder |
-  | USB low-speed device: ACK/NAK/DATA within the 7.5-bit turnaround, CRC-16 checked on chip | `usb_dev` + `usb_crc` (both engines) | reference USB host (USB 2.0 chapter 8) |
+  | USB low-speed device: ACK/NAK/DATA within the 7.5-bit turnaround, CRC-16 checked on chip (no real-PC enumeration) | `usb_dev` + `usb_crc` (both engines) | reference USB host (USB 2.0 chapter 8) |
   | NEC infrared TX (own carrier) and RX, repeat codes | `nec_tx`, `nec_rx` | reference NEC model |
   | WS2812 addressable LEDs (800 kbit/s, pulse-width coded) | `ws2812` | reference receiver from the datasheet timing windows |
   | DHT22 / AM2302 temperature and humidity sensor (one open-drain line, pulse-width coded) | `dht22` | sensor model with the datasheet timing windows (minimum, maximum, random) |
@@ -114,9 +117,9 @@ fit in 8x4 tiles; 10BASE-T and USB full speed are out of reach at 37 MHz
   separate AI session that never saw the RTL, random lockstep of RTL against that model
   (45.2 million retired instructions, 8687 seeds, clean), k-induction proofs of the FIFOs,
   pins, divider, host bridge and issue timing, an ISA retirement checker (every register
-  instruction's effect against the spec, any program, bounded), and protocol tests against third-party bus
-  models. Together they found 5 RTL bugs and 5 spec gaps, all fixed with regression tests
-  ([docs/verification.md](docs/verification.md)).
+  instruction's effect against the spec, any program, bounded), and protocol tests against
+  third-party bus models. Together they found 5 RTL bugs and 5 spec gaps, all fixed with
+  regression tests ([docs/verification.md](docs/verification.md)).
 
 ## How it works
 
@@ -200,9 +203,9 @@ UV_LINK_MODE=copy uv pip install --python pex -r test/requirements-lock.txt
 . ./env.sh                                          # every shell; needs iverilog, verilator, yosys
 make -C test                                        # chip tests, flip-flop IMEM build
 make -C test SRAM=yes CODEC1=yes                    # chip tests, the submitted build
-cd sw && ../pex/bin/python -m pytest -q tests       # golden model, assembler, firmware (504)
+cd sw && ../pex/bin/python -m pytest -q tests       # golden model, assembler, firmware
 cd test/lockstep && python -m pytest -q -k regression   # RTL vs model lockstep
-cd formal && ./run.sh                               # k-induction proofs
+cd formal && ./run.sh                               # six block-level k-induction proofs
 ```
 
 Tools and versions: [docs/setup.md](docs/setup.md). The design and every result in detail:
@@ -227,12 +230,12 @@ playground/  the model in the browser (Pyodide)
 ## How this was built, and the use of AI
 
 PEX was built by one person with heavy use of an AI assistant (Claude Code), which the
-competition explicitly allows: the RTL, model, tests and green layout took four days of
-git history (2026-11-28 to 2026-12-01), after a written plan. The method mattered more than the tool: the spec in
-`docs/` was the only channel between an RTL session and a verification session that never saw
-the RTL, so the model could disagree with the hardware and expose real bugs. Every claim in
-this repository is backed by a command that reproduces it. Details, including what went wrong:
-[docs/ai_use.md](docs/ai_use.md).
+competition explicitly allows: the initial RTL, model, tests and green layout took four days
+of git history (2026-11-28 to 2026-12-01), after a written plan. The method mattered more than
+the tool: the spec in `docs/` was the only channel between an RTL session and a verification
+session that never saw the RTL, so the model could disagree with the hardware and expose real
+bugs. Every claim in this repository is backed by a command that reproduces it. Details,
+including what went wrong: [docs/ai_use.md](docs/ai_use.md).
 
 ## Status and limits
 
@@ -241,6 +244,10 @@ this repository is backed by a command that reproduces it. Details, including wh
 - 64 instructions per engine; protocols up to a few MHz of bit rate (37 MHz clock). 10BASE-T
   and USB full speed are out of reach and the reasons are written down in [docs/codec.md](docs/codec.md).
 - The line codec is in engine 1 only and the CRC unit in engine 0 only, to fit the area.
+- Protocol scope: I2C does not detect an already-busy bus, after arbitration loss the host
+  must wait for the winning controller to finish before queuing a retry, and `i2c_target`
+  watches `G0–G7` so `G2–G7` must stay quiet while it is active; CAN lacks arbitration and
+  ACK checking; USB has no real-PC enumeration; JTAG and PS/2 are verified on the model.
 - Not yet on silicon: Tiny Tapeout chips arrive after the shuttle; the bring-up plan is in
   [docs/bringup.md](docs/bringup.md).
 

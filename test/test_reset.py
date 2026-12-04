@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Reset-and-reload test (plan 14.7, Core tier).
+"""Reset-and-reload test
 
 Each round: both engines send UART bytes (one on G13, one open drain on G2), the host owns G3
 as a driven GPIO, and random host reads share the SPI bridge. At a random moment, and at a
@@ -10,7 +10,7 @@ often in the middle of a host SPI frame. Then:
      uio pad is undriven (uio_oe = 0) and every protocol output G13-G18 is 0 (F-RST-1);
   2. after reset, before any reload: ID reads back, CTRL, IRQ_EN and all PIN_OWNER read 0,
      and the engines stay halted (no output while the host writes config registers);
-  3. the host reloads everything (the boot sequence, isa.md 5.3), with the engines' jobs
+  3. the host reloads everything (the boot sequence, docs/bringup.md), with the engines' jobs
      swapped from the round before, and both UART streams arrive intact.
 
 SEED=<n> fixes the round timings and data; ROUNDS=<n> (default 4). Pins only, so the test

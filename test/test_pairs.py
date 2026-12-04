@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Pairwise concurrency tests (plan 14.7, Core tier): two protocols on the two engines at
-the same time, while a third coroutine makes random host register reads on the same SPI
-bridge. Every protocol is checked by its independent model, exactly as in test.py, so a
-pass also shows that the engines don't disturb each other's timing.
+"""Pairwise concurrency tests: Two protocols on the two engines at the same time, while
+a third coroutine makes random host register reads on the same SPI bridge. Every protocol
+is checked by its independent model, exactly as in test.py, so a pass also shows that
+the engines don't disturb each other's timing.
 
   uart_spi   UART TX (engine 0, G13)  +  SPI controller (engine 1)
   uart_i2c   UART TX (engine 1, G13)  +  I2C write (engine 0, G0/G1 open drain)
@@ -16,8 +16,8 @@ pass also shows that the engines don't disturb each other's timing.
              the one sending a 1 against a 0 loses, lets go and raises IRQ 1
   bridge_uart_spi  UART RX (engine 0) chained straight into SPI (engine 1), host idle
 
-spi_ctrl_periph and i2c_ctrl_target are the controller-versus-target tests of plan 14.7: both ends of the bus are
-PEX firmware, so neither side's timing is borrowed from a bus model.
+spi_ctrl_periph and i2c_ctrl_target are controller-versus-target tests: both ends
+of the bus are PEX firmware, so neither side's timing is borrowed from a bus model.
 
 SEED=<n> fixes the host traffic and the data; the seed is in the log. Pins only, so they
 also run at gate level."""
@@ -29,11 +29,30 @@ from cocotb.triggers import ClockCycles, with_timeout
 from cocotbext.spi import SpiBus, SpiConfig
 from cocotbext.spi.devices.generic import SpiSlaveLoopback
 from cocotbext.uart import UartSink, UartSource
-
 from pexhost import Pex, R
-from test import (I2C_TARGET_ADDR, SPI_PERIPH_CFG, SPI_PERIPH_M0, BAUD, CS_PIN, I2C_CFG, I2C_DIV, I2C_WRITE, MOSI_PIN, MISO_PIN, SCK_PIN,
-                  SPI_CTRL_M0, SPI_DIV, TARGET, TX_PIN, UART_TX, I2cRecorder, i2c_transfer,
-                  reset, uart_cfg)
+
+from test import (
+    BAUD,
+    CS_PIN,
+    I2C_CFG,
+    I2C_DIV,
+    I2C_TARGET_ADDR,
+    I2C_WRITE,
+    MISO_PIN,
+    MOSI_PIN,
+    SCK_PIN,
+    SPI_CTRL_M0,
+    SPI_DIV,
+    SPI_PERIPH_CFG,
+    SPI_PERIPH_M0,
+    TARGET,
+    TX_PIN,
+    UART_TX,
+    I2cRecorder,
+    i2c_transfer,
+    reset,
+    uart_cfg,
+)
 
 UART_RX = [0x20A0, 0x2020, 0x7A27, 0x3001, 0x0683, 0x1081, 0xC000, 0x20A0]   # sw/firmware/uart_rx
 UART_RX_CFG = {"WRAP": 0x0047, "EXECCTRL": 0x0100, "SHIFTCTRL": 0x0508, "PINCTRL0": 0x0008}

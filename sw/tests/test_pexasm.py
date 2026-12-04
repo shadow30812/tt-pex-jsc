@@ -84,7 +84,7 @@ def test_spi_example_exact_and_period_ok():
     assert p.period == 4 and "ok  line" in p.timing_report
 
 
-def test_task_examples_in_one_file():
+def test_multiple_programs_in_one_file():
     text = read_fw("uart_tx") + "\n" + read_fw("spi_ctrl_m0")
     progs = assemble_all(text)
     assert list(progs) == ["uart_tx", "spi_ctrl_m0"]

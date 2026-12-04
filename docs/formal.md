@@ -1,7 +1,7 @@
 # Formal verification
 
 | File | Checks |
-|---|---|
+| --- | --- |
 | `formal/fifo.sby`, `check_fifo.sv`, and the `ifdef FORMAL` block in `src/pex_fifo.v` | F-FIFO-1..3 at depths 2, 4, 8 |
 | `formal/pins.sby`, `check_pins.sv` | F-PIN-1..4 (2 engines) |
 | `formal/clkdiv.sby`, `check_clkdiv.sv`, and the `ifdef FORMAL` block in `src/pex_clkdiv.v` | F-DIV-1..2 |
@@ -28,7 +28,7 @@ that is never true. Two guards:
 ## Properties
 
 | ID | Property | Mode | Result |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | F-FIFO-1 | level ≤ DEPTH | prove | holds, depths 2/4/8 |
 | F-FIFO-2 | level, full, empty match a shadow counter of accepted pushes (both ports: `push`, then `push2` if there is room after the edge's pop and push) and pops | prove | holds; cover reaches a pop and both pushes in one edge |
 | F-FIFO-3 | a tracked word, from either port, comes out unchanged and in order (with the slot invariant) | prove | holds |
@@ -44,7 +44,7 @@ that is never true. Two guards:
 | F-SPI-3 | the same for TX FIFO pushes (`0xC0`\|e<<4), and only when the FIFO has room | prove | holds |
 | F-ISS-1 | after an instruction retires with delay D, the engine attempts its successor on exactly the (D+1)-th tick on which it is running, and on none before (a halt pauses the count) | prove | holds |
 | F-ISS-2 | after a blocked attempt, the same instruction is attempted again on the very next running tick, so it completes on the first tick its condition holds | prove | holds |
-| F-SPI-4 | RX FIFO (`0xC8`\|e<<4): a frame that reads n words pops exactly n. Each word is popped when the host clocks its first bit, and only if the FIFO was not empty when that word was put on MISO | prove | holds (rewritten 2026-11-30: the first version followed the RTL, which popped n + 1, and passed; see 05 bug 6) |
+| F-SPI-4 | RX FIFO (`0xC8`\|e<<4): a frame that reads n words pops exactly n. Each word is popped when the host clocks its first bit, and only if the FIFO was not empty when that word was put on MISO | prove | holds (rewritten 2026-11-30: the first version followed the RTL, which popped n + 1, and passed) |
 | F-RET-1 | when an instruction retires, the next cycle's PC, X, Y, ISR, OSR, isr_cnt and FLAG equal isa.md section 5 for JMP, JMPF, SET, LDX, LDY, ALU, MOV (register sources), IN (register sources, autopush off), OUT (autopull off), IRQ, TMR and SYS; registers the instruction does not name keep their values | BMC | holds to depth 12 from reset, any program and every input free (2026-12-01) |
 | F-RET-2 | in a cycle with no retirement, host register write or restart, none of those registers changes | BMC | holds to depth 12; covers reach every checked class at step 4 |
 | F-CRC-1 | the CRC unit's result and residue check equal a long-division CRC spec, for every message fed in any split into 1–16-bit pieces, with init, preset and config changes at any time | BMC | holds: presets 0, 1, 2, 4, 5 for messages up to 24 bits (depth 30); preset 3 (CRC-15) up to 16 bits (depth 22); free 32-bit config (messages up to 10 bits): no counterexample through step 12, the solver did not finish step 13 within the hour (2026-11-30) |
@@ -166,7 +166,7 @@ Run by hand, not in CI (about 1.5 h for all tasks, 4 in parallel): `cd formal &&
 ## Design choices
 
 | Choice | Alternatives | Why | Cost |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Prove small blocks completely | Formal on the whole chip | The whole chip (2 engines, 64-word IMEMs) is far too big for induction; the blocks hold the properties that matter most for safety (pads) and timing (divider) | Engine behaviour relies on simulation (unit, lockstep, protocol tests) |
 | k-induction (`prove`) | BMC only | Unbounded result, not "no bug in 12 cycles" | Needs invariants, written next to the state |
 | Registered copies of inputs instead of `$past` | `$past` | Yosys allows `$past` only in clocked blocks | A few lines per harness |

@@ -18,7 +18,7 @@ module check_rst (
   wire [15:0] r_CTRL, r_GPIO_OUT_LO, r_GPIO_OUT_HI, r_GPIO_OE_LO, r_GPIO_OE_HI;
   wire [15:0] r_PIN_OWNER0, r_PIN_OWNER1, r_PIN_OWNER2, r_PIN_OWNER3, r_PIN_OWNER4;
   wire [15:0] r_PIN_OD, r_PIN_INV_LO, r_PIN_INV_HI, r_PIN_FILT0, r_PIN_FILT1, r_PIN_FILT2;
-  // every other csr port is left open; setundef in crc/rst.sby makes open inputs free
+  // every other csr port is left open; setundef in rst.sby makes open inputs free
   pex_csr #(.N_ENG(2)) u_csr (
       .clk(clk), .rst(rst), .wr_en(wr_en), .wr_addr(wr_addr), .wr_data(wr_data),
       .rd_en(1'b0), .rd_addr(8'd0),

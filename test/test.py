@@ -1252,7 +1252,7 @@ async def test_sdi12(dut):
 
 @cocotb.test()
 async def test_i2c_glitch(dut):
-    """Plan 14.7 glitch injection: I2C fast mode requires ignoring spikes shorter than 50 ns.
+    """Glitch injection: I2C fast mode requires ignoring spikes shorter than 50 ns.
     The I2C target (engine 1, G0/G1) is written and read by cocotbext-i2c at 400 kHz while
     the bench pulls SDA or SCL low for 2 cycles (50 ns at 40 MHz) at random moments, about
     once every 6 us, during a 4-byte write (the engine is the receiver; the bench's
@@ -1261,7 +1261,6 @@ async def test_i2c_glitch(dut):
     transfer is exact; the same run without the filter must go wrong, which shows the spikes
     do reach the engine."""
     from cocotbext.i2c import I2cMaster
-    from cocotb.triggers import Timer
     import random as rnd
 
     async def run(filt, seed):

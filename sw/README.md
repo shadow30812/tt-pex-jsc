@@ -1,7 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
 | Path | What |
-|---|---|
+| --- | --- |
 | `pexsim/` | Cycle-accurate golden model of the chip (Python, stdlib only) |
 | `pexasm/` | Two-pass assembler with a static timing checker |
 | `firmware/` | Protocol programs (`.pex`), plus `.hex` and `_config.py` built from them |
@@ -17,7 +17,7 @@ is listed in `docs/spec_questions.md`.
 ```sh
 cd sw
 ../pex/bin/python -m pytest -q tests                       # whole suite, about 2 s
-../pex/bin/python -m pexasm firmware/uart_tx.pex -o firmware/uart_tx.hex --timing --fclk 50e6
+../pex/bin/python -m pexasm firmware/uart_tx.pex -o firmware/uart_tx.hex --timing --fclk 37e6
 ```
 
 Both packages import from `sw/` (run from there, or put `sw` on `PYTHONPATH`).
@@ -79,7 +79,7 @@ owners, output register), `crc.py` (serial CRC and presets).
 ## pexasm
 
 ```sh
-python -m pexasm file.pex -o out.hex [-p program] [--timing] [--fclk 50e6] [-D NAME=VALUE]
+python -m pexasm file.pex -o out.hex [-p program] [--timing] [--fclk 37e6] [-D NAME=VALUE]
 ```
 
 This writes `out.hex` (one 16-bit word per line, hex) and `out_config.py` (`CONFIG`,
@@ -116,7 +116,7 @@ not contain spaces. Mnemonics and keywords are case-insensitive; labels and defi
 case-sensitive. Programs assemble for load address 0.
 
 | Instruction | Encoding (isa.md 5) |
-|---|---|
+| --- | --- |
 | `jmp [cond,] target` | cond: none, `!x`, `x--`, `y--` (JMP); `!y`, `x!=y`, `pin`, `flag` give JMPF |
 | `jmpf cond, target` | cond: `!y`, `x!=y`, `pin`, `flag` |
 | `wait pol src idx` | src: `gpio` (absolute pin), `pin` (IN window), `irq`, `event` (`timer`, `txempty`, `change` or 0–2) |
@@ -137,7 +137,7 @@ case-sensitive. Programs assemble for load address 0.
 ### Directives
 
 | Directive | Effect |
-|---|---|
+| --- | --- |
 | `.program name` | starts a program (several per file are allowed) |
 | `.side_set n [opt] [pindirs]` | n value bits; `opt` adds the enable bit, so `EXECCTRL.ss_count` = n + opt (D4). The delay field gets the remaining 4 − ss_count bits. Without `opt`, every instruction needs `side`. |
 | `.wrap_target` / `.wrap` | WRAP.bottom = the next instruction / WRAP.top = the previous one. Defaults: bottom 0, top = the last instruction. |
@@ -177,14 +177,13 @@ program's clkdiv.
 ## Firmware
 
 | Program | Pins and setup (details in the file header) |
-|---|---|
+| --- | --- |
 | `uart_tx.pex` | TX = side-set + OUT pin. 4 ticks per bit, so CLKDIV = fclk / (4 · baud). One byte per TX word. |
 | `uart_rx.pex` | RX = IN pin + jmp_pin (G8 in `.config`). 8 ticks per bit, so CLKDIV = fclk / (8 · baud). Each RX word holds a byte in bits [15:8]. A framing error raises IRQ 0. |
 | `spi_ctrl_m0.pex` | SCK = side-set, MOSI = OUT, MISO = IN. Mode 0, MSB first, 4 ticks per SCK, `.period 4`. TX word = byte << 8; RX byte in bits [7:0]. |
 | `spi_periph_m0.pex` | SPI peripheral, mode 0: MOSI = G8, SCK = G9, CS_N = G10 (inputs), MISO = G13. CLKDIV 1; f_sck <= fclk / 16. RX byte in bits [7:0]; reply words = byte << 8, queued before their byte (else 0x00). Any number of bytes per frame. |
-| `i2c_target.pex` | I2C target: SDA = G0, SCL = G1, open drain. First TX word = own 7-bit address. Writes go to RX ([7:0]), reads come from TX (byte << 8); repeated START; holds SCL low while a FIFO is full/empty. CLKDIV 1; SCL phases >= 8 cycles. 61 words. |
-| `i2c_write.pex` | SDA = G0, SCL = G1, both open-drain. START, address, any number of data bytes, STOP; clock stretching via `wait 1 pin 1`; ACK check via `jmpf pin`; arbitration (SDA read back after every bit). A NACK raises IRQ 0, lost arbitration IRQ 1. TX words = byte << 8 \| last << 7. |
-
+| `i2c_target.pex` | I2C target: SDA = G0, SCL = G1, open drain. First TX word = own 7-bit address. Writes go to RX ([7:0]), reads come from TX (byte << 8); repeated START; holds SCL low while a FIFO is full/empty. CLKDIV 1; SCL phases >= 8 cycles. Watches the 8-pin `IN` window (`G0–G7`) for STOP/repeated-START, so `G2–G7` must stay quiet while active. 61 words. |
+| `i2c_write.pex` | SDA = G0, SCL = G1, both open-drain. START, address, any number of data bytes, STOP; clock stretching via `wait 1 pin 1`; ACK check via `jmpf pin`; arbitration (SDA read back after every bit). A NACK raises IRQ 0, lost arbitration IRQ 1. Does not detect an already-busy bus; after arbitration loss, the host must not queue a retry until the winning controller finishes. TX words = byte << 8 \| last << 7. |
 | `logic_analyzer.pex` | Watches the IN window (8 pins from `in_base`); CLKDIV 1. Each change gives two RX words: TSTAMP, then the levels in [7:0]; the first record is the starting levels. TSTAMP is 4 cycles after the pad change. 5 words. |
 | `ps2_rx.pex` | PS/2 receiver (keyboard or mouse to host): CLK = G8, DATA = G9 (`in_base`). CLKDIV 1: the program waits for CLK edges, so any tick rate works. Each RX word holds one 11-bit frame in [15:5]: byte = (word >> 6) & 0xFF, start bit 5, parity bit 14 (odd), stop bit 15; the host checks them. 4 words. |
 | `ps2_rx_resync.pex` | `ps2_rx` plus a clock timeout: a CLK phase longer than TMR_RELOAD0 · (TMR_PRESCALE + 1) cycles (1 ms at 37 MHz in `.config`) drops the partial frame and raises IRQ 0; no timeout between frames. Same RX words. 17 words. |
@@ -193,18 +192,18 @@ program's clkdiv.
 | `can_tx.pex` | CAN 2.0A transmitter (engine with the codec): same TX FIFO format, SOF to the end of the CRC. The codec stuffs and times the bits (CDC_CTRL 0x0731: NRZ, stuff after 5 equal, recessive idle driven); `codec eop` leaves the line recessive for the delimiters and EOF; IRQ 0 at the end. No arbitration or ACK check. 7 words. |
 | `can_rx.pex` | CAN 2.0A receiver: TX FIFO = bit count − 1; the destuffed bits come back MSB first, 16 per word, the rest in the last word's low bits; IRQ 1 at the end, CDC_STAT.stuff_err on a stuff violation. CDC_SMASK 0: it starts at SOF's falling edge. 8 words. |
 
-`tests/test_e2e.py` runs the first four on the model: UART TX decoded from the pin waveform at the
-right baud (including a fractional divider), TX into RX through `CTRL.loopback`, SPI through
-loopback, and I2C against a bus-level target model, with ACK, NACK and clock stretching.
+`tests/test_e2e.py` runs UART TX (decoded from the pin waveform at the right baud, including
+a fractional divider), UART TX into RX through `CTRL.loopback`, SPI through loopback, and I2C
+against a bus-level target model, with ACK, NACK and clock stretching.
 
 ## In the browser
 
 `playground/` runs `pexsim` and `pexasm` unchanged under Pyodide (they need only the standard
-library). `playground/driver.py` holds seven scenarios (six protocols and the logic analyzer), each the pin setup and bus model of a
-test here; `sh playground/build.sh` copies this directory's packages and firmware into
-`playground/_site`, and the `pages` workflow publishes it at
-https://shadow30812.github.io/tt-pex-jsc/playground/ (the 3D layout viewer stays at the root, the
-die tour is at `/tour/`).
+library). `playground/driver.py` holds seven scenarios (six protocols and the logic analyzer),
+each the pin setup and bus model of a test here; `sh playground/build.sh` copies this
+directory's packages and firmware into `playground/_site`, and the `pages` workflow publishes
+it at <https://shadow30812.github.io/tt-pex-jsc/playground/> (the 3D layout viewer stays at
+the root, the die tour is at `/tour/`).
 Local check without a browser: `cd playground && python3 driver.py`.
 
 ## Adding a protocol program

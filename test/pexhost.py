@@ -1,6 +1,6 @@
 """Host-side driver for PEX over the SPI bridge, used by the cocotb tests.
 
-It mirrors what the demo-board firmware does (docs/regs.yaml, isa.md 5.3 boot sequence):
+It mirrors what the demo-board firmware does (docs/regs.yaml):
 configure an engine, load its program, give it pins, enable it, move FIFO data."""
 import pathlib
 import sys

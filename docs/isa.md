@@ -453,7 +453,7 @@ check values for "123456789" (0x19, 0xB4C8, 0x29B1, 0x059E, 0xF4) and the RESID 
 CRC-32 is out of the core: R is 32 bits wide in hardware but only presets up to 16 bits are
 tested, and results are read 16 bits at a time. **[D13]**
 
-## 12. Decisions to review
+## 12. Design decisions
 
 | # | Decision | Why |
 |---|---|---|

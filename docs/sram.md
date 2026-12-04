@@ -1,7 +1,7 @@
 # Instruction memory in an SRAM macro
 
 | File | What |
-|---|---|
+| --- | --- |
 | `src/pex_imem.v` | `IMPL = "FF"` (flip-flops, default) or `IMPL = "SRAM"` (one IHP `RM_IHPSG13_1P_64x16_c2` macro) |
 | `src/tt_um_shadow30812_pex.v` | Define `PEX_SRAM` to build both engines with the SRAM; otherwise FF |
 | `test/ip/ihp_sram/` | IHP's own Verilog models of the macro (Apache 2.0, unchanged), for simulation only |
@@ -21,7 +21,7 @@ build stays one config change away (below).
 ## Design choices
 
 | Choice | Alternatives | Why | Cost |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | One 64x16 macro per engine | One shared 128x16 macro (doesn't exist); a dual-port macro (`2P_64x32`, wider than needed) | Exact fit; each engine fetches every cycle, so sharing one port would need arbitration | Two macros to place |
 | Share the port: write only while halted | Dual-port macro so the host can write while running | The spec already says the host loads a halted engine (isa.md 2) | None for the spec |
 | `A_MEN` tied to 1 | Enable only on access | The engine fetches every cycle anyway | None |
@@ -46,7 +46,7 @@ to 1 (write-through, so a write cycle shows the new data) the SRAM tests fail.
 What is in place, following TinyTapeout/ttihp-cmos5l-sram-example:
 
 | Item | Where |
-|---|---|
+| --- | --- |
 | LEF, GDS, 3 Liberty corners from IHP-Open-PDK (commit 87d87d8) | `macro/RM_IHPSG13_1P_64x16_c2/` |
 | Blackbox for synthesis (skipped in simulation by `SIM`) | `src/sram_bb.v` |
 | `MACROS` with both instances, `g_eng[e].u_eng.u_imem.g_sram.u_sram`, at (452.96, 3.78) and (992.48, 3.78), orientation FS | `src/config.json` |
@@ -68,7 +68,7 @@ separate `generate if` blocks. Check with
 ### First run (46371347055): what failed, and the fix
 
 | Problem | Evidence (GDS_logs artifact) | Cause | Fix |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 4 routing DRC errors, all "Short" on Metal4 | `45-openroad-detailedrouting/*.drc`: each 0.2 µm wide, exactly the macro height, on top of a macro VDD!/VSS! column | The macro blocks Metal3 completely but Metal4 only partly: signal wires were squeezed into the narrow gaps beside the power columns | `ROUTING_OBSTRUCTIONS`: Metal4 over both macro outlines, so no signal crosses a macro |
 | Setup −0.64 ns, slow corner only (40 paths) | `56-openroad-stapostpnr/summary.rpt`, `nom_slow_1p08V_125C/max.rpt` | The macro's clock-to-DOUT is 5.29 ns at 1.08 V / 125 °C (a flop: ~0.5 ns); the path goes on through instruction decode, with a weak `nor4_1` on a long wire | `CLOCK_PERIOD` 27 ns (37 MHz). Typical corner has +9.2 ns |
 
@@ -79,7 +79,7 @@ antenna was clean. The router stopped with 4 DRC errors that it could not clear 
 iterations, all "Short" on Metal3, all one net (`_04671_`, a buffered fanout net).
 
 | Evidence | What it shows |
-|---|---|
+| --- | --- |
 | `45-openroad-detailedrouting/*.drc` | Shorts 0.2 µm wide, the full macro height (y 3.78 to 68.14), at x 547.2 and 573.6, inside macro 0 |
 | The net in `53-openroad-fillinsertion/*.def` | A Metal3 wire runs along y = 3.36, i.e. *under* the macro, from x 452.16 to 547.2, then straight up through the macro on Metal3 |
 | Macro LEF `OBS` | Metal3 is blocked over the whole macro, so the router knew this was a short |
@@ -114,7 +114,7 @@ None of the 5 nets connects to anything near the macros: `eng_out[40]` runs from
 x 617 at y ≈ 485, yet its wire dips to y = 14 inside macro 1.
 
 | Evidence | What it shows |
-|---|---|
+| --- | --- |
 | `40-openroad-globalrouting/*.log`, "Final congestion report" | Metal3 at 73% usage with **5920 overflow**; Metal2 165, Metal4 144 |
 | First detailed-routing iteration | 39,609 violations (it converged to 55 and stuck) |
 | `GPL-0019` | utilization 29.9%, at `PL_TARGET_DENSITY_PCT` 60 |
@@ -136,10 +136,6 @@ Results below.
 "Final congestion report" table: any layer with a large "Total Overflow" will produce
 detailed-routing DRC errors. Then compare `GPL-0019` utilization with the density target.
 
-"Pins off the routing grid" warnings (DRT-0418) are expected: the macro's own pin centres
-are off the 0.48 µm Metal2 pitch by different amounts, so no placement fixes them; the router
-reaches them anyway.
-
 The FF build still runs at 40 MHz; 37 MHz only applies to the SRAM build. Every protocol
 divider is set from `f_clk`, so firmware is unaffected; `info.yaml` `clock_hz` says 37 MHz on
 the branch.
@@ -147,7 +143,7 @@ the branch.
 ### Fourth run: placement density (three in parallel)
 
 | Branch | Density | GRT Metal3 overflow | Result |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `sram-gds-d35` (46472990409) | 35 | 1063 | 20 shorts, all one net (a `buf_1` at x 31 µm driving gates at x 1110 µm) routed through macro 0 |
 | `sram-gds` (46472982886) | 40 | 4242 | 8 Metal3 shorts, 2 nets through macro 0 |
 | `sram-gds-d50` (46472998442) | 50 | | cancelled once run 5 went green |
@@ -164,7 +160,7 @@ outcome (d40 had more overflow but fewer shorts than d35).
 Three more variants, each with the d35 config plus `main` merged (the final RTL):
 
 | Branch | Change | Result |
-|---|---|---|
+| --- | --- | --- |
 | `sram-gds-d30` (46500860635) | density 30 | **green**, 0 DRC after 8 detailed-routing iterations |
 | `sram-gds-left` (46500846567) | macros at x 3.36 / 273.12, near the I/O | failed: Metal3 overflow 11 144 and thousands of routing violations; pulling the logic toward one corner concentrates the wiring instead of spreading it |
 | `sram-gds-corner` (46500853554) | macros at x 3.36 / 1442.08, flush with the die edges | **green** too, but setup slack only +0.46 ns and 1 antenna net (precheck passes); kept as branch/tag `green-sram-corner-2026-12-01` |

@@ -79,8 +79,7 @@ SEED=7 CYCLES=6000 python -m pytest -q -s -k one        # replay one seed; -s sh
 
 ## L4: SPI controller against an independent target
 
-`test_spi_controller` in `test/test.py` loads `sw/firmware/spi_ctrl_m0` (written and assembled
-by the model agent, timing-checked at 4 ticks per SCK) into **engine 1**. SCK is on G14, MOSI
+`test_spi_controller` in `test/test.py` loads `sw/firmware/spi_ctrl_m0` (timing-checked at 4 ticks per SCK) into **engine 1**. SCK is on G14, MOSI
 on G15, MISO on G8, and chip select on G16, driven by the host GPIO register. The target is
 `cocotbext-spi`'s `SpiSlaveLoopback`, which returns each frame's MOSI byte on MISO during the
 next frame. So one run checks the MOSI waveform (the target decodes it) and MISO sampling (the

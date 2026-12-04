@@ -1,47 +1,46 @@
-# Sample testbench for a Tiny Tapeout project
+# PEX chip tests, lockstep, and mutation testing
 
-This is a sample testbench for a Tiny Tapeout project. It uses [cocotb](https://docs.cocotb.org/en/stable/) to drive the DUT and check the outputs.
-See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
+This directory holds the cocotb chip-level testbenches (RTL and gate-level), block unit tests,
+RTL-vs-model random lockstep, and mutation testing.
 
-## Setting up
+Run `. ./env.sh` from the repository root before running any command below.
 
-1. Edit [Makefile](Makefile) and modify `PROJECT_SOURCES` to point to your Verilog files.
-2. Edit [tb.v](tb.v) and replace `tt_um_example` with your module name.
-
-## How to run
-
-To run the RTL simulation:
+## Chip-level tests (`test.py` and `test_pairs.py`)
 
 ```sh
-make -B
+# Default RTL build (flip-flop IMEM, 30 tests)
+make -C test
+
+# Submitted chip configuration (IHP SRAM IMEM + line codec in engine 1)
+make -C test SRAM=yes CODEC1=yes
+
+# Single test by name
+make -C test COCOTB_TEST_FILTER=test_nec_ir
+
+# Two-engine bus-pair tests (SPI ctrl/periph, I2C ctrl/target, arbitration, UART->SPI bridge)
+make -C test COCOTB_TEST_MODULES=test_pairs
+
+# Gate-level simulation (requires gate_level_netlist.v from a hardened build)
+make -C test GATES=yes
 ```
 
-To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
+## Lockstep and mutation testing
 
-Then run:
+- **RTL vs. golden model lockstep (`test/lockstep/`):**
+  ```sh
+  cd test/lockstep && python -m pytest -q -k regression
+  ```
+- **Mutation testing (`test/mutation/`):**
+  ```sh
+  python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4
+  ```
 
-```sh
-make -B GATES=yes
-```
+## Waveforms
 
-If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:
-
-```sh
-make -B FST=
-```
-
-This will generate `tb.vcd` instead of `tb.fst`.
-
-## How to view the waveform file
-
-Using GTKWave
+Simulations write `tb.fst` by default (pass `FST=` to write `tb.vcd` instead). View with
+GTKWave or Surfer:
 
 ```sh
-gtkwave tb.fst tb.gtkw
-```
-
-Using Surfer
-
-```sh
-surfer tb.fst
+gtkwave test/tb.fst
+surfer test/tb.fst
 ```
