@@ -26,9 +26,10 @@ keys, none of them derived from the RTL:
 | Level | What | Where | Result |
 |---|---|---|---|
 | L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block against Python references, random stimulus | `test/unit` | 7/7 groups |
-| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 504 tests |
+| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 553 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
-| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with 50 ns spikes on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 30/30 chip tests (FF build; CI runs every build) |
+| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with 50 ns spikes on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 30 baseline cases; four need the codec and are exercised on the codec builds |
+| L4 SPI modes | Both SPI roles in modes 0–3 against `cocotbext-spi` at 27 ns | `test/test_spi_modes.py` | 8/8 on both flip-flop and SRAM+CODEC1 RTL |
 | C coverage, mutation | Verilator coverage; 40 source mutants | `test/coverage`, `test/mutation` | 78.9 % lines/branches; 28/37 mutants killed, 28/29 that can fail (section below) |
 | L5 gate level | `test/test.py` on the hardened netlist | `gds` workflow (`gl_test`) | pass |
 | F formal | k-induction (unbounded) and BMC with SymbiYosys | `formal/` | 19 properties hold, each mutation-checked |
@@ -102,6 +103,7 @@ cd sw && ../pex/bin/python -m pytest -q tests               # L2 (and firmware o
 cd test/lockstep && python -m pytest -q -k regression       # L3 regressions; volume.py for volume
 make -C test                                                # L4: test.py, test_pairs, test_reset
 make -C test SRAM=yes CODEC1=yes                            # L4 on the submitted build
+make -C test COCOTB_TEST_MODULES=test_spi_modes             # L4: both SPI roles, modes 0–3
 cd formal && ./run.sh                                       # F (about a minute)
 python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 3   # mutation (~40 min, worktrees)
 ```

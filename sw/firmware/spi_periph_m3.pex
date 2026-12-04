@@ -1,0 +1,28 @@
+; SPI peripheral, mode 3 (CPOL 1, CPHA 1), MSB first, 8-bit frames.
+; External controller drives SCK, MOSI and active-low CS; PEX drives MISO.
+; Same pin setup, FIFO format, and frame restrictions as spi_periph_m0.pex.
+; Use at least 16 core cycles per SCK half period for the tested configuration.
+.define MOSI 8
+.define SCK  9
+.define CS   10
+.define MISO 13
+.define T_OUT 8
+.program spi_periph_m3
+.config in_base=MOSI out_base=MISO out_count=1 jmp_pin=CS autopush=1 push_thresh=8 in_shift=left out_shift=left pull_thresh=8 clkdiv_int=1
+        set   x, 7
+        wait  1 gpio CS
+.wrap_target
+idle:   pull  ifempty noblock      ; preload a reply or use zero if the FIFO is empty
+        jmpf  pin, idle            ; wait for CS_N low
+        tmr   start T_OUT
+        wait  0 gpio SCK           ; leading edge of a new byte
+        jmpf  flag, idle           ; retry the preload and CS check
+        tmr   stop
+        jmp   shift
+next:   wait  0 gpio SCK
+shift:  out   pins, 1              ; present MISO after the leading edge
+        wait  1 gpio SCK           ; sample after the trailing edge
+        in    pins, 1
+        jmp   x--, next
+        set   x, 7
+.wrap

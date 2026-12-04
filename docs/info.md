@@ -35,9 +35,10 @@ Full specification: `docs/isa.md` and `docs/regs.md` in the repository.
    and write bytes to engine 0's TX FIFO: they appear as 8N1 serial data on `uo[2]`.
 
 The RTL and gate-level cocotb suites use a 27 ns clock by default. From the repository
-root with the test environment active, run `make -C test SRAM=yes CODEC1=yes` for all 30
+root with the test environment active, run `make -C test SRAM=yes CODEC1=yes` for the 30 default
 chip tests with the submitted SRAM and codec configuration, or
 `make -C test COCOTB_TEST_MODULES=test_pairs` for the eight paired-protocol tests.
+To check both SPI roles in all four modes, run `make -C test COCOTB_TEST_MODULES=test_spi_modes`.
 Set `PEX_CLK_NS` to override the integer-ns period for local experiments.
 
 The submitted-clock checks include fractional UART timing, SPI controller and peripheral
@@ -48,8 +49,9 @@ integer divider, use a 24 or 32 MHz core clock.
 
 ## Protocol scope
 
-- UART supports 8N1 transmit and receive. The SPI examples cover mode 0 controller and
-  peripheral operation.
+- UART supports 8N1 transmit and receive. The SPI firmware covers modes 0–3 in both controller and
+  peripheral roles (MSB first, 8-bit words). Select the same mode at both ends.
+  The host SPI bridge uses mode 0; the mode selection is for the engine firmware.
 - The I2C controller example writes and supports clock stretching and arbitration, but
   does not detect an already-busy bus. After arbitration loss, wait for the winning
   controller to finish before queuing a retry. The target example reads and writes

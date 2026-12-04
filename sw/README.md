@@ -180,8 +180,8 @@ program's clkdiv.
 | --- | --- |
 | `uart_tx.pex` | TX = side-set + OUT pin. 4 ticks per bit, so CLKDIV = fclk / (4 · baud). One byte per TX word. |
 | `uart_rx.pex` | RX = IN pin + jmp_pin (G8 in `.config`). 8 ticks per bit, so CLKDIV = fclk / (8 · baud). Each RX word holds a byte in bits [15:8]. A framing error raises IRQ 0. |
-| `spi_ctrl_m0.pex` | SCK = side-set, MOSI = OUT, MISO = IN. Mode 0, MSB first, 4 ticks per SCK, `.period 4`. TX word = byte << 8; RX byte in bits [7:0]. |
-| `spi_periph_m0.pex` | SPI peripheral, mode 0: MOSI = G8, SCK = G9, CS_N = G10 (inputs), MISO = G13. CLKDIV 1; f_sck <= fclk / 16. RX byte in bits [7:0]; reply words = byte << 8, queued before their byte (else 0x00). Any number of bytes per frame. |
+| `spi_ctrl_m{0,1,2,3}.pex` | Controller. SCK = side-set, MOSI = OUT, MISO = IN. MSB first, 8 bits. TX word = byte << 8, RX byte in bits [7:0]. Host drives CS. |
+| `spi_periph_m{0,1,2,3}.pex` | Peripheral. MOSI = G8, SCK = G9, CS_N = G10, MISO = G13. CLKDIV 1. Reply words = byte << 8 (0x00 if none is queued); RX byte in bits [7:0]. Any number of whole bytes per frame. |
 | `i2c_target.pex` | I2C target: SDA = G0, SCL = G1, open drain. First TX word = own 7-bit address. Writes go to RX ([7:0]), reads come from TX (byte << 8); repeated START; holds SCL low while a FIFO is full/empty. CLKDIV 1; SCL phases >= 8 cycles. Watches the 8-pin `IN` window (`G0–G7`) for STOP/repeated-START, so `G2–G7` must stay quiet while active. 61 words. |
 | `i2c_write.pex` | SDA = G0, SCL = G1, both open-drain. START, address, any number of data bytes, STOP; clock stretching via `wait 1 pin 1`; ACK check via `jmpf pin`; arbitration (SDA read back after every bit). A NACK raises IRQ 0, lost arbitration IRQ 1. Does not detect an already-busy bus; after arbitration loss, the host must not queue a retry until the winning controller finishes. TX words = byte << 8 \| last << 7. |
 | `logic_analyzer.pex` | Watches the IN window (8 pins from `in_base`); CLKDIV 1. Each change gives two RX words: TSTAMP, then the levels in [7:0]; the first record is the starting levels. TSTAMP is 4 cycles after the pad change. 5 words. |
@@ -191,6 +191,34 @@ program's clkdiv.
 | `can_crc.pex` | CRC-15/CAN of a bit string (engine with the CRC unit). TX FIFO: bit count − 1, then the bits MSB first, 16 per word; RX FIFO: the CRC. Over a whole frame up to its CRC it returns 0 when the frame is intact. 8 words. |
 | `can_tx.pex` | CAN 2.0A transmitter (engine with the codec): same TX FIFO format, SOF to the end of the CRC. The codec stuffs and times the bits (CDC_CTRL 0x0731: NRZ, stuff after 5 equal, recessive idle driven); `codec eop` leaves the line recessive for the delimiters and EOF; IRQ 0 at the end. No arbitration or ACK check. 7 words. |
 | `can_rx.pex` | CAN 2.0A receiver: TX FIFO = bit count − 1; the destuffed bits come back MSB first, 16 per word, the rest in the last word's low bits; IRQ 1 at the end, CDC_STAT.stuff_err on a stuff violation. CDC_SMASK 0: it starts at SOF's falling edge. 8 words. |
+
+### SPI modes
+
+Select the same mode at both ends of the SPI bus. All four modes use active-low
+chip select. The leading edge is the first edge away from idle.
+
+| SPI mode | Idle SCK (CPOL) | Data sampled on | Controller ticks per bit |
+|---|---|---|---:|
+| 0 | Low | Leading (rising) | 4 |
+| 1 | Low | Trailing (falling) | 6 |
+| 2 | High | Leading (falling) | 4 |
+| 3 | High | Trailing (rising) | 6 |
+
+Set the controller divider to `fclk / (ticks_per_bit * f_sck)`. Use at least
+four core cycles per tick for pad and input synchronizer latency, and keep CS
+high until SCK is idle. Modes 1 and 3 pause SCK at idle between bytes while
+loading the next byte. For a common speed across all four peripheral variants,
+allow at least 16 core cycles per SCK half-period (about 1.16 MHz at 27 ns).
+The mode 0 peripheral also has coverage at higher rates. Queue each reply byte
+before its first clock and drain the RX FIFO. G13 drives MISO continuously, so
+use a single peripheral on that wire or buffer it externally. Restart the
+peripheral at PC 0 after an aborted partial byte.
+
+From the repo root, run `make -C test COCOTB_TEST_MODULES=test_spi_modes` for
+all eight controller/peripheral cases against independent bus models. The host
+SPI bridge still uses mode 0.
+
+### I2C setup
 
 For I2C, connect pull-ups to SDA (G0) and SCL (G1). With the engine pins
 unowned and non-inverted, use the open-drain installer from the host driver:
@@ -214,14 +242,16 @@ or simulation settings. Compute dividers from the clock actually in use.
 
 
 `tests/test_e2e.py` runs UART TX (decoded from the pin waveform at the right baud, including
-a fractional divider), UART TX into RX through `CTRL.loopback`, SPI through loopback, and I2C
+a fractional divider), UART TX into RX through `CTRL.loopback`, SPI through loopback and
+back-to-back peripheral transfers in modes 0–3, and I2C
 against a bus-level target model, with ACK, NACK and clock stretching.
 
 ## In the browser
 
 `playground/` runs `pexsim` and `pexasm` unchanged under Pyodide (they need only the standard
 library). `playground/driver.py` holds seven scenarios (six protocols and the logic analyzer),
-each the pin setup and bus model of a test here; `sh playground/build.sh` copies this
+each the pin setup and bus model of a test here. The SPI scene uses the mode 0 controller.
+`sh playground/build.sh` copies this
 directory's packages and firmware into `playground/_site`, and the `pages` workflow publishes
 it at <https://shadow30812.github.io/tt-pex-jsc/playground/> (the 3D layout viewer stays at
 the root, the die tour is at `/tour/`).
@@ -243,3 +273,5 @@ Local check without a browser: `cd playground && python3 driver.py`.
    firmware(name), ...)`, drive the pads with `chip.step(ui_in, uio_in)` (model the external
    device in Python if one is needed), and check the waveform or the FIFO data.
 5. Build the image: `python -m pexasm firmware/<name>.pex -o firmware/<name>.hex`.
+6. Update the protocol docs wherever the firmware is listed or explained. Include the setup,
+   the test command, what the tests cover, and any limits users need to know.

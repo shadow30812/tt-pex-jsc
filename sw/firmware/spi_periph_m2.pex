@@ -1,0 +1,33 @@
+; SPI peripheral, mode 2 (CPOL 1, CPHA 0), MSB first, 8-bit frames.
+; Shift on the rising (trailing) edge and sample on the falling (leading) edge.
+; Same pin setup, FIFO format, and frame restrictions as spi_periph_m0.pex.
+; Use at least 16 core cycles per SCK half period for the tested configuration.
+.define MOSI 8
+.define SCK  9
+.define CS   10
+.define MISO 13
+.define T_OUT 8                   ; timeout, cycles
+.program spi_periph_m2
+.config in_base=MOSI out_base=MISO out_count=1 jmp_pin=CS autopush=1 push_thresh=8 in_shift=left out_shift=left pull_thresh=8 clkdiv_int=1
+        set   x, 7                 ; bits left in this byte, minus 1
+        wait  1 gpio CS            ; synchronizers read 0 after reset: wait for CS_N idle high
+idle:   pull  ifempty noblock      ; no reply byte loaded yet: take one if queued
+        mov   pins, ::osr          ; MISO = its MSB (OSR[15]; OSR is not shifted)
+        jmpf  pin, idle            ; CS_N high: between frames
+.wrap_target
+first:  tmr   start T_OUT          ; first bit of a byte: time out if SCK does not fall
+        wait  0 gpio SCK           ; FLAG = 1 on timeout, 0 on the leading edge
+        jmpf  flag, idle           ; timeout: retry the reply byte, check CS_N, wait again
+bit:    in    pins, 1              ; sample MOSI; autopush after 8 bits
+        tmr   stop                 ; or it would time out a later wait in this byte
+        out   null, 1              ; next bit up to OSR[15]
+        jmp   x--, low             ; not the last bit of the byte
+        pull  ifempty noblock      ; last bit: load the next reply byte while SCK is low
+        set   x, 7
+        wait  1 gpio SCK
+        mov   pins, ::osr          ; MISO = its MSB
+.wrap
+low:    wait  1 gpio SCK
+        mov   pins, ::osr          ; MISO = next bit
+        wait  0 gpio SCK
+        jmp   bit

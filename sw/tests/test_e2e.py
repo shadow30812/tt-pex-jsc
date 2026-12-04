@@ -367,8 +367,8 @@ class SpiController:
         return got
 
 
-def spi_periph_chip(replies=()):
-    prog = firmware("spi_periph_m0")
+def spi_periph_chip(replies=(), mode=0):
+    prog = firmware(f"spi_periph_m{mode}")
     c = Chip()
     install(c, 0, prog)
     owner(c, MISO, 2)
@@ -421,6 +421,39 @@ def test_spi_periph_random_frames():
             sent += data
             m.idle(rng.randrange(1, 30))
         assert [w & 0xFF for w in m.rx] == sent
+
+
+@pytest.mark.parametrize("mode", range(4))
+def test_spi_periph_uninterrupted_burst(mode):
+    sent, replies = [0x96, 0xFE, 0x01, 0x5A], [0xE1, 0x13, 0xA5, 0x7E]
+    m = SpiController(spi_periph_chip(replies, mode), half=16)
+    idle, phase = mode >> 1, mode & 1
+
+    def step(sck, cs, mosi, cycles):
+        for _ in range(cycles):
+            m._step(sck, cs, mosi)
+
+    step(idle, 1, 0, 32)
+    step(idle, 0, 0, 16)
+    got = []
+    for byte in sent:
+        value = 0
+        for i in range(7, -1, -1):
+            bit = byte >> i & 1
+            if phase:
+                # Allow delay between the leading edge and the new data.
+                step(1 - idle, 0, 1 - bit, 4)
+                step(1 - idle, 0, bit, 12)
+                value = value << 1 | m._step(idle, 0, bit)
+                step(idle, 0, bit, 15)
+            else:
+                step(idle, 0, bit, 16)
+                value = value << 1 | m._step(1 - idle, 0, bit)
+                step(1 - idle, 0, bit, 15)
+        got.append(value)
+    step(idle, 1, 0, 32)
+    assert got == replies
+    assert [word & 0xFF for word in m.rx] == sent
 
 
 def test_spi_periph_too_fast_fails():

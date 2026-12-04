@@ -34,8 +34,18 @@ All demo-board I/O is 3.3 V.
 | UART | a 3.3 V USB-UART adapter |
 | NEC infrared | IR LED with an NPN transistor and series resistor on uo[3]; TSOP38238 (3.3 V) on uio[0] |
 | USB low speed | 1.5 kOhm pull-up from D- to 3.3 V; series resistors on D+/D- |
-| SPI | any 3.3 V SPI flash or the bus device under test |
+| SPI | a 3.3 V SPI device or an external controller configured for the firmware's mode |
 | WS2812 LEDs | a 3.3 V to 5 V buffer (74AHCT125) on uo[3] for 5 V strips; 300-500 Ohm series resistor |
+
+## SPI on the protocol pins
+
+The host connection stays in mode 0. Load a controller or peripheral image from
+[the SPI firmware table](../sw/README.md#spi-modes) and set the external device to the
+same mode. Start with a slow clock and exchange a known byte in both directions. Check
+SCK idle level, the edge used to sample data, and CS on the analyzer. When the RP2350
+controls the project, route external SPI input signals to bidirectional pins and set the
+firmware pin mapping to match. Give MISO only one driver when using the peripheral
+example.
 
 ## Notes
 

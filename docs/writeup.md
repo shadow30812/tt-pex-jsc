@@ -106,11 +106,17 @@ stop bit. Here the engine divides the clock by 3, and a bit is four ticks.
 
 ![UART TX waveform](figures/uart_tx.svg)
 
-**SPI controller, mode 0.** Three instructions, one per phase: drive MOSI with SCK low,
-raise SCK, sample MISO one tick later while SCK is still high. Side-set drives SCK, so the
-clock edges cost no extra instructions.
+**SPI controller and peripheral, modes 0–3.** The mode 0 controller in the figure uses
+three instructions: drive MOSI with SCK low, raise SCK, then sample MISO one tick later
+while SCK is still high. Side-set drives SCK. Mode 2 reverses the clock levels and keeps
+the same four ticks per bit. Modes 1 and 3 shift data on the leading edge and sample it
+on the trailing edge. They take six ticks per bit and can pause at idle between bytes.
+The peripheral variants wait for the corresponding edges and use the FIFOs for replies
+and received bytes. All eight programs were tested against independent bus models at the
+27 ns chip clock, on both RTL builds. See [SPI setup](../sw/README.md#spi-modes) for the
+pin setup, dividers, and limits. The host SPI bridge still uses mode 0.
 
-![SPI waveform](figures/spi_ctrl.svg)
+![Mode 0 SPI controller waveform](figures/spi_ctrl.svg)
 
 **I2C.** Open drain: the engine only pulls low or lets go, and the target model pulls SDA low
 for each ACK (the low SDA at the ninth SCL pulse of each byte). START is SDA falling while SCL
@@ -304,7 +310,8 @@ The full report is [verification.md](verification.md). In short:
 - **Formal.** 17 k-induction properties over the FIFOs, pins, divider, host bridge and issue
   timing (SymbiYosys).
 - **Protocol tests** against third-party bus models and reference models written from the
-  standards: 30 chip tests, passing on the RTL and on the gate-level netlist, and 504 model tests.
+  standards: 30 default chip tests, with archived gate-level results, and 553 software tests.
+  The separate SPI suite covers both roles in all four modes on the flip-flop and SRAM RTL builds.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip
   tests and lockstep together (FIFOs 100 %, host bridge 95 %, engine 77 %).

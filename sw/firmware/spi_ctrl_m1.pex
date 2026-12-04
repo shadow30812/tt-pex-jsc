@@ -1,0 +1,18 @@
+; SPI controller, mode 1 (CPOL 0, CPHA 1), MSB first, 8-bit frames.
+; SCK = side-set, MOSI = OUT, MISO = IN. See spi_ctrl_m0.pex for pin setup
+; and FIFO format. Host drives active-low CS and must keep it high until
+; the engine is running and SCK has reached its idle level.
+; 6 engine ticks per SCK period within a byte. Use CLKDIV >= 4 so
+; MISO has time to reach the engine after the sampling edge.
+; SCK pauses at its idle level between bytes while the next byte loads.
+.program spi_ctrl_m1
+.side_set 1
+.config autopush=1 push_thresh=8 out_shift=left in_shift=left
+.wrap_target
+        pull  block      side 0      ; keep SCK idle while waiting for a byte
+        set   x, 7       side 0
+bit:    out   pins, 1    side 1 [2]  ; shift MOSI on the leading edge
+        nop              side 0      ; trailing edge
+        in    pins, 1    side 0      ; allow a tick for the pad and synchronizers
+        jmp   x--, bit   side 0
+.wrap

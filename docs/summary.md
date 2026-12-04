@@ -47,7 +47,7 @@ writing both sides would have filled the same way and never noticed.
 | Protocol | Notes |
 |---|---|
 | UART TX/RX | 5 instructions to send a frame; +-3 % baud tolerance on receive |
-| SPI controller and peripheral | mode 0; side-set drives SCK at no instruction cost |
+| SPI controller and peripheral | modes 0–3, MSB first, 8-bit words; the controller drives SCK with side-set |
 | I2C controller and target | open drain, repeated START, clock stretching, glitch filter, two controllers in arbitration (no busy-bus detection) |
 | USB low speed | TX/RX, and a device answering within the turnaround time (no real-PC enumeration) |
 | NEC infrared | TX with its own carrier, RX tolerant to -20 % to +25 % timing |
@@ -83,7 +83,7 @@ not fit, and neither did the codec in both engines: it is in engine 1 only.
 |---|---|
 | Independent golden model, random lockstep against the RTL | 45.2 M instructions, 8687 seeds, clean; 5 RTL bugs and 5 spec gaps found on the way |
 | Formal (SymbiYosys) | 17 k-induction properties (FIFOs, pins, divider, host bridge, issue timing); a BMC checker of every register instruction against the ISA |
-| Protocol tests | 30 chip tests (RTL and gate level), 500+ model tests |
+| Protocol tests | 30 default chip tests (RTL and gate level), 8 separate SPI mode tests (RTL), 553 software tests |
 | Coverage (Verilator) | 78.9 % of lines and branches |
 | Mutation testing | 28 of the 29 mutants that can fail are caught; the survivors are listed with reasons |
 

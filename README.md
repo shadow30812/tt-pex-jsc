@@ -30,7 +30,8 @@ waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
 
 There is also a [browser playground](https://shadow30812.github.io/tt-pex-jsc/playground/):
 the golden model and assembler from `sw/` running under Pyodide, with the pin setup of six
-protocol tests and the logic analyzer. Edit a firmware file, run it, look at the pins.
+protocol tests and the logic analyzer. The SPI scene shows the mode 0 controller. Edit a
+firmware file, run it, look at the pins.
 
 And a [die tour](https://shadow30812.github.io/tt-pex-jsc/tour/): a scrolling essay with a
 3D view of the layout. It zooms from the whole die to single cells and one transistor, maps
@@ -67,6 +68,7 @@ each shell).
 |---|---|---|
 | A protocol added after the RTL was frozen: NEC infrared, picked at random from a list written beforehand, done as firmware in about 20 minutes, 38 kHz carrier included | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
 | Fifteen protocols as firmware, each tested against a model written by someone else or from the datasheet; the hardest is a USB low-speed device that has to answer within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test SRAM=yes CODEC1=yes` (30 chip tests) |
+| SPI modes 0–3, both roles, against independent bus models | [SPI tests](docs/tests.md#l4-spi-modes-03) | `make -C test COCOTB_TEST_MODULES=test_spi_modes` |
 | Both ends of a bus on one chip: SPI controller against SPI peripheral, I2C controller against I2C target, two I2C controllers in arbitration, and a UART-to-SPI bridge that needs no host (`chain_out`) | `test/test_pairs.py` | `make -C test COCOTB_TEST_MODULES=test_pairs` |
 | A golden model written without access to the RTL, from `docs/` only (two separate AI sessions; see [docs/ai_use.md](docs/ai_use.md)). Lockstep comparison over 45.2 M retired instructions found 5 RTL bugs and 5 spec gaps | [docs/verification.md](docs/verification.md) | `cd test/lockstep && python -m pytest -q -k regression` |
 | Formal: six block-level k-induction checks (pads, FIFOs, divider, host bridge and issue timing); BMC retirement and CRC checks are run separately | [docs/formal.md](docs/formal.md) | `sh formal/run.sh` |
@@ -89,7 +91,7 @@ fit in 8x4 tiles; 10BASE-T and USB full speed are out of reach at 37 MHz
   | Protocol | Firmware | Checked against |
   |---|---|---|
   | UART TX and RX (8N1, +-3 % baud) | `uart_tx`, `uart_rx` | `cocotbext-uart` |
-  | SPI controller and peripheral (mode 0) | `spi_ctrl_m0`, `spi_periph_m0` | `cocotbext-spi` |
+  | SPI controller and peripheral (modes 0–3, MSB first, 8 bits) | `spi_ctrl_m{0,1,2,3}`, `spi_periph_m{0,1,2,3}` | `cocotbext-spi`; see the [SPI setup](sw/README.md#spi-modes) |
   | I2C controller write and target (repeated START, clock stretching, multi-controller arbitration; no busy-bus detection) | `i2c_write`, `i2c_target` | `cocotbext-i2c` on an open-drain bus; two PEX controllers racing |
   | USB low speed, TX and RX (NRZI, bit stuffing, SYNC/EOP) | in `test_codec.py` | reference USB 2.0 encoder/decoder |
   | USB low-speed device: ACK/NAK/DATA within the 7.5-bit turnaround, CRC-16 checked on chip (no real-PC enumeration) | `usb_dev` + `usb_crc` (both engines) | reference USB host (USB 2.0 chapter 8) |
@@ -204,6 +206,7 @@ UV_LINK_MODE=copy uv pip install --python pex -r sw/requirements.txt
 . ./env.sh                                          # every shell; needs iverilog, verilator, yosys
 make -C test                                        # chip tests, flip-flop IMEM build
 make -C test SRAM=yes CODEC1=yes                    # chip tests, the submitted build
+make -C test COCOTB_TEST_MODULES=test_spi_modes       # both SPI roles in all four modes
 cd sw && ../pex/bin/python -m pytest -q tests       # golden model, assembler, firmware
 cd test/lockstep && python -m pytest -q -k regression   # RTL vs model lockstep
 cd formal && ./run.sh                               # six block-level k-induction proofs

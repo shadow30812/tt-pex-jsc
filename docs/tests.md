@@ -77,13 +77,28 @@ SEEDS=10 CYCLES=20000 python -m pytest -q               # longer
 SEED=7 CYCLES=6000 python -m pytest -q -s -k one        # replay one seed; -s shows "N retirements compared"
 ```
 
+## L4: SPI modes 0–3
+
+`test/test_spi_modes.py` runs the eight controller and peripheral programs against
+`cocotbext-spi`. Each controller sends one byte per CS frame, checks the echoed byte from
+the previous frame and verifies SCK returns to idle after eight clocks. Each peripheral
+receives frames of one to four bytes, checks the replies in both directions, and sends
+0x00 for a byte with no queued reply. The external controller runs at fclk/32 (about
+1.16 MHz at 27 ns). `test_spi_periph_uninterrupted_burst` in `sw/tests/test_e2e.py` also
+checks four back-to-back bytes in each mode, with no gap between bytes.
+
+Run `make -C test COCOTB_TEST_MODULES=test_spi_modes`, then run the same command with
+`SRAM=yes CODEC1=yes` for the submitted RTL configuration. Both passed at 27 ns. These
+eight tests are separate from the default 30 chip tests. The normal SPI and paired tests
+below show mode 0. The host link also uses mode 0, regardless of the firmware under test.
+
 ## L4: SPI controller against an independent target
 
 `test_spi_controller` in `test/test.py` loads `sw/firmware/spi_ctrl_m0` (timing-checked at 4 ticks per SCK) into **engine 1**. SCK is on G14, MOSI
 on G15, MISO on G8, and chip select on G16, driven by the host GPIO register. The target is
 `cocotbext-spi`'s `SpiSlaveLoopback`, which returns each frame's MOSI byte on MISO during the
 next frame. So one run checks the MOSI waveform (the target decodes it) and MISO sampling (the
-engine's RX FIFO gets the echo). It passed on the first run at 3.125 MHz SCK.
+engine's RX FIFO gets the echo). At 27 ns the test checks a 432 ns SCK period.
 
 The bench needed G8 as its own 1-bit reg so a bus model can drive it: `tb.v` now has `g8` and
 `ui_hi[7:4]`.
@@ -116,7 +131,8 @@ between frames (290 combinations each): SCK high and low each need at least 8 cy
 
 Tests: `sw/tests/test_e2e.py -k spi_periph` (model: three speeds, random frames with 1-cycle
 gaps, late replies, the too-fast case) and `test_spi_peripheral` in `test/test.py` (chip, FF
-and SRAM builds: `cocotbext-spi`'s `SpiMaster` at 2 MHz sends 3 frames of 1 to 4 bytes; the
+and SRAM builds: `cocotbext-spi`'s `SpiMaster` uses a 540 ns SCK period at the 27 ns chip
+clock and sends 3 frames of 1 to 4 bytes; the
 engine's RX FIFO must hold the MOSI bytes and the controller must read the queued replies).
 It passed on the chip on the first run. `tb.v` gained 1-bit regs `g9` and `g10` (ORed into
 `ui_in`) so a bus model can drive them.

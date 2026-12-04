@@ -7,6 +7,7 @@ the short write-up is [docs/summary.md](docs/summary.md).
 pex/
 ├── README.md                     overview, the PIO comparison, where to look, how to run the tests
 ├── TREE.md                       this file
+├── AGENTS.md                     documentation and style rules for work on PEX
 ├── LICENSE                       Apache-2.0
 ├── info.yaml                     Tiny Tapeout project description: title, pinout, 8x4 tiles, clock
 ├── env.sh                        activates the Python env and adds the formal tools; . ./env.sh in every shell
@@ -60,13 +61,14 @@ pex/
 │   │                             board), pex_jtag.py (JTAG scans)
 │   ├── regs/                     gen.py (regs.yaml -> pex_csr.v, regs.md, pex_regs.py)
 │   ├── tools/figures.py          draws the waveforms in docs/figures
-│   └── tests/                    504 model tests: test_*.py, and *_ref.py reference models
+│   └── tests/                    553 software tests: test_*.py, and *_ref.py reference models
 │                                 written from each protocol's standard
 │
 ├── test/                         tests of the RTL and the gate-level netlist (cocotb)
 │   ├── Makefile, tb.v            `make -C test` (options SRAM=yes CODEC1=yes GATES=yes)
 │   ├── test.py                   chip-level protocol tests
 │   ├── test_pairs.py             both ends of a bus on one chip, bridges, arbitration
+│   ├── test_spi_modes.py         both SPI roles in modes 0–3 against independent bus models
 │   ├── test_host.py              host bridge errors
 │   ├── test_reset.py             reset and reload
 │   ├── pexhost.py, spi_host.py   host driver and SPI bus model used by the tests

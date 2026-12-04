@@ -36,6 +36,9 @@ UV_LINK_MODE=copy uv pip install --python pex -r sw/requirements.txt
 3. Every session: `. ./env.sh` from the repo root.
 4. Check: `cd sw && python -m pytest -q tests` (model) and `cd test && make` (chip tests) should pass.
 
+   For all four SPI modes in both roles, run `make -C test COCOTB_TEST_MODULES=test_spi_modes`
+   from the repo root. Add `SRAM=yes CODEC1=yes` to use the submitted RTL configuration.
+
 ## CI
 
 | Workflow | When | What it does |
