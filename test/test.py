@@ -781,6 +781,10 @@ async def test_usb_dev(dut):
     drains engine 0's RX FIFO and feeds engine 1's TX FIFO. A control read: SETUP + DATA0 ->
     ACK, IN -> NAK, IN -> DATA1 with the queued answer, OUT + zero-length DATA1 -> ACK; every
     answer 2 to 7.5 bit times after the host's end of packet."""
+    await check_usb_dev(dut)
+
+
+async def check_usb_dev(dut, turnaround_ticks=None):
     import sys
     from cocotb.triggers import FallingEdge
     here = os.path.dirname(os.path.abspath(__file__))
@@ -788,6 +792,8 @@ async def test_usb_dev(dut):
         sys.path.insert(0, os.path.join(here, p))
     import test_codec as U
     import test_usb_dev as D
+    import pexasm
+    from bench.usb import turnaround_ok, turnaround_source
     from helpers import firmware
 
     await reset(dut)
@@ -804,6 +810,9 @@ async def test_usb_dev(dut):
     dut._log.info(f"USB CDC_BITP={USB_BITP:#06x}: {USB_BITP / 16 * CLK_NS:.4f} ns/bit")
     dp_pin = 2
     crc_fw, dev_fw = firmware("usb_crc"), firmware("usb_dev")
+    if turnaround_ticks is not None:
+        source = Path(__file__).resolve().parents[1] / "sw" / "firmware" / "usb_dev.pex"
+        dev_fw = pexasm.assemble(turnaround_source(source.read_text(), turnaround_ticks))
     await pex.load(0, crc_fw.words)
     await pex.configure(0, {**crc_fw.config, "CLKDIV_INT": 1})
     await pex.load(1, dev_fw.words)
@@ -875,6 +884,8 @@ async def test_usb_dev(dut):
             await FallingEdge(dut.clk)
         return start + n
 
+    turnarounds = []
+
     async def reply(end, bits=16):
         await ClockCycles(dut.clk, int(bits * period))
         seg = [lv for lv, _ in bus[end:]]
@@ -888,7 +899,9 @@ async def test_usb_dev(dut):
         data, eop = U.usb_decode([lv for lv, _ in bus[end:]], period)
         assert eop and data[0] == U.SYNC
         ta = k / period
-        assert 2.0 <= ta <= 7.5, f"USB turnaround: {ta} bit times"
+        if turnaround_ticks is None:
+            assert turnaround_ok(ta), f"USB turnaround: {ta} bit times"
+        turnarounds.append(k)
         dut._log.info(f"USB turnaround: {ta:.3f} bit times ({k * CLK_NS:g} ns)")
         return data[1:], ta
 
@@ -925,6 +938,7 @@ async def test_usb_dev(dut):
             D.token("IN"), bytes([D.PID["ACK"]]), D.token("OUT"), D.data_packet("DATA1", [])]
     dut._log.info(f"host CPU received {len(pkts)} packets")
     assert pkts == want, [p.hex() for p in pkts]
+    return turnarounds
 
 
 @cocotb.test()

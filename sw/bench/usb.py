@@ -13,6 +13,14 @@ MARK = 0xFFFF
 PID = dict(OUT=0xE1, IN=0x69, SETUP=0x2D, DATA0=0xC3, DATA1=0x4B, ACK=0xD2, NAK=0x5A)
 
 
+def turnaround_source(source, ticks=60):
+    """Use timer reload 0 so the demo can vary the wait beyond the immediate field."""
+    timer = "tmr   start 60"
+    assert source.count(timer) == source.count(".wrap_target") == 1
+    return (source.replace(".wrap_target", f".config tmr_reload0={ticks}\n.wrap_target")
+            .replace(timer, "tmr   reload0"))
+
+
 def bitp(cycles):
     return round(cycles * 16)
 

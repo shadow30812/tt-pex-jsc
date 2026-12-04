@@ -31,7 +31,8 @@ waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
 There is also a [browser playground](https://shadow30812.github.io/tt-pex-jsc/playground/):
 the golden model and assembler from `sw/` running under Pyodide. Edit a firmware file, run
 it, and look at the pins. At the submitted 27 ns period, the USB low-speed scene measures
-the time from a host packet's EOP to each reply, and the UART-to-SPI scene passes bytes
+the time from a host packet's EOP to each reply and shows the effect of one timer tick
+at the deadline. The UART-to-SPI scene passes bytes
 between the two engines in any of the four SPI modes while the host link is idle.
 The PS/2 fault scene compares two receivers after a cut-off frame, and the UART waveform
 lets you follow each TX edge back to its instruction.

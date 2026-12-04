@@ -84,7 +84,7 @@ not fit, and neither did the codec in both engines: it is in engine 1 only.
 |---|---|
 | Independent golden model, random lockstep against the RTL | 45.2 M instructions, 8687 seeds, clean; 5 RTL bugs and 5 spec gaps found on the way |
 | Formal (SymbiYosys) | 17 k-induction properties (FIFOs, pins, divider, host bridge, issue timing); a BMC checker of every register instruction against the ISA |
-| Protocol tests | 30 default chip tests (RTL and gate level), 8 separate SPI mode tests and 3 extra bridge modes (RTL), 564 software tests |
+| Protocol tests | 30 default chip tests (RTL and gate level), 8 separate SPI mode tests and 3 extra bridge modes (RTL), 565 software tests |
 | Coverage (Verilator) | 78.9 % of lines and branches |
 | Mutation testing | 28 of the 29 mutants that can fail are caught; the survivors are listed with reasons |
 

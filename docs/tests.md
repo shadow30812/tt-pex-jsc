@@ -129,6 +129,30 @@ make -C test SRAM=yes CODEC1=yes COCOTB_TEST_FILTER='test.test_usb_dev$|test_pai
 python -m cocotb_tools.check_results test/results.xml
 ```
 
+### One timer tick across the USB deadline
+
+Select **USB low-speed reply deadline** in the playground and try the two timer presets.
+They change only `tmr_reload0`. The demo uses `tmr reload0` in place of the stock
+firmware's six-bit `tmr start 60` immediate. It assembles to the same 59 words, and the
+default reload of 60 gives the stock model timing above. The host keeps listening past
+the deadline so that it can decode the late reply and report its margin.
+
+| 27 ns test | Timer reload, on time / late | Slowest reply | On time | Late |
+|---|---|---|---|---|
+| Playground model, direct register FIFO service | 176 / 177 | All four tie | 185 cycles, 4995 ns (+5 ns) | 186 cycles, 5022 ns (−22 ns) |
+| SRAM+CODEC1 RTL, host SPI FIFO service | 155 / 156 | SETUP data ACK | 185 cycles, 4995 ns (+5 ns) | 186 cycles, 5022 ns (−22 ns) |
+
+The other three RTL replies take 163 cycles (4401 ns) at reload 155 and 164 cycles
+(4428 ns) at reload 156. The read succeeds at the packet level in both cases. Only the
+SETUP ACK misses its deadline in the second RTL run. These are adjacent settings for
+the stock control-transfer stimulus with the stated FIFO service and clock.
+
+```bash
+make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_usb_turnaround
+python -m cocotb_tools.check_results test/results.xml
+cd sw && ../pex/bin/python -m pytest -q tests/test_playground.py -k usb
+```
+
 ## PS/2 recovery and UART edge attribution
 
 Both demos run on the model at 27 ns. The PS/2 keyboard trace sends four bits of `5A`,
@@ -153,8 +177,8 @@ sh playground/build.sh
 cd sw && ../pex/bin/python -m pytest -q tests/test_playground.py
 ```
 
-All 14 stock playground runs passed. The 11 playground cases are included in the
-564 passing software tests.
+All 14 stock playground runs passed. The 12 playground cases are included in the
+565 passing software tests.
 
 ## L4: SPI controller against an independent target
 

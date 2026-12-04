@@ -65,6 +65,10 @@ button:disabled { color: var(--dim); cursor: default; }
     <button id="reset" disabled>revert</button>
     <span id="status"></span>
   </div>
+  <p class="note" id="usb-timer" hidden>USB model timer:
+    <button type="button" id="usb-on-time">176 ticks (on time)</button>
+    <button type="button" id="usb-late">177 ticks (late)</button>
+    Or edit <code>tmr_reload0</code> and run. The deadline is 5000 ns after EOP.</p>
   <div id="boot"><b>Loading Python in the browser</b> <span id="bootstep">(1/2: runtime, about 10 MB, first visit only)</span> <span id="bootsec"></span><br>The output below is the shipped program's result, computed when the site was built. You can read and edit the program now; <b>run</b> works once loading finishes.</div>
   <div class="cols">
     <div class="pane">
@@ -89,9 +93,11 @@ button:disabled { color: var(--dim); cursor: default; }
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
 <script>
 let py, scenarios = [], prerun = {}, last = null, errLines = new Set();
+let usbBoundary = {};
 let traceSource = "", edgeLine = 0, edges = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+const timerConfig = /^[ \t]*\.config[ \t]+tmr_reload0[ \t]*=[ \t]*\d+[ \t]*(?=;|$)/m;
 
 async function boot() {
   const t0 = performance.now();
@@ -99,7 +105,7 @@ async function boot() {
   // shipped results first, so the page is useful while Python downloads
   try {
     const pre = await (await fetch("prerun.json")).json();
-    scenarios = pre.scenarios; prerun = pre.results;
+    scenarios = pre.scenarios; prerun = pre.results; usbBoundary = pre.usb_boundary || {};
     for (const s of scenarios) $("scn").add(new Option(s.title, s.id));
     pick();
     $("reset").disabled = false;
@@ -130,6 +136,7 @@ async function boot() {
 function pick() {
   const s = scenarios.find(s => s.id === $("scn").value);
   $("src").value = s.source; $("data").value = s.data; $("cyc").value = s.cycles;
+  $("usb-timer").hidden = s.id !== "usb_deadline";
   $("fname").textContent = "sw/firmware/" + s.firmware + ".pex";
   $("setup").replaceChildren();
   if (s.test) {
@@ -169,6 +176,24 @@ function run() {
   }, 10);
 }
 
+function setUsbTimer(ticks) {
+  const src = $("src");
+  if (!timerConfig.test(src.value)) {
+    $("status").textContent = "the timer setting is missing; use revert to restore it";
+    return;
+  }
+  const config = `.config tmr_reload0=${ticks}`;
+  src.value = src.value.replace(timerConfig, config);
+  const s = scenarios.find(s => s.id === "usb_deadline");
+  if (usbBoundary[ticks] && src.value === s.source.replace(timerConfig, config)
+      && $("data").value === s.data && +$("cyc").value === s.cycles) {
+    $("status").textContent = "shipped capture";
+    show(usbBoundary[ticks], src.value);
+  } else {
+    run();
+  }
+}
+
 function show(r, source) {
   const s = scenarios.find(s => s.id === $("scn").value);
   let h = `<span class="c"># ${esc(s.note)}</span>\n<span class="c">$ pexasm ${s.firmware}.pex</span>\n`;
@@ -183,6 +208,8 @@ function show(r, source) {
     h += `<span class="bad">${esc(r.errors.join("\n"))}</span>\n`;
     $("log").innerHTML = h; $("wave").innerHTML = ""; last = geo = null; return;
   }
+  const timer = s.id === "usb_deadline" && timerConfig.exec(source);
+  if (timer) selectSourceLine(source.slice(0, timer.index).split("\n").length);
   gutter();
   h += `${r.listing.length}/64 words  ` + Object.entries(r.config).map(([k, v]) => `${k}=${v}`).join(" ") + "\n";
   for (const w of r.warnings) h += `<span class="bad">warning: ${esc(w)}</span>\n`;
@@ -225,7 +252,7 @@ function draw() {
   }
   for (const mark of last.markers) {
     const x = left + mark.cycle * k;
-    s += `<line x1="${x}" x2="${x}" y1="0" y2="${H - 18}" stroke="#9c9" stroke-dasharray="3 3"><title>${esc(mark.label)} (cycle ${mark.cycle})</title></line>`;
+    s += `<line x1="${x}" x2="${x}" y1="0" y2="${H - 18}" stroke="${mark.late ? "#ff6e6e" : "#9c9"}" stroke-dasharray="3 3"><title>${esc(mark.label)} (cycle ${mark.cycle})</title></line>`;
   }
   names.forEach((n, r) => {
     const y0 = top + r * rowh, hi = y0 + 6, lo = y0 + 26;
@@ -248,6 +275,14 @@ function draw() {
   $("wave").innerHTML = s;
 }
 
+function selectSourceLine(line) {
+  const src = $("src"), lines = src.value.split("\n");
+  edgeLine = line;
+  const start = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+  src.setSelectionRange(start, start + lines[line - 1].length);
+  src.scrollTop = Math.max(0, line - 3) * parseFloat(getComputedStyle(src).lineHeight);
+}
+
 function explainEdge() {
   const edge = $("edge").value === "" ? null : edges[+$("edge").value];
   edgeLine = 0;
@@ -256,13 +291,8 @@ function explainEdge() {
     cause = `engine ${edge.engine}, PC ${edge.pc}, ${edge.retired ? "retired" : "issued"} at cycle ${edge.tick}`;
     if (edge.line) {
       cause += `, line ${edge.line}: ${edge.source}`;
-      const src = $("src");
-      if (src.value === traceSource) {
-        edgeLine = edge.line;
-        const lines = src.value.split("\n");
-        const start = lines.slice(0, edgeLine - 1).join("\n").length + (edgeLine > 1 ? 1 : 0);
-        src.setSelectionRange(start, start + lines[edgeLine - 1].length);
-        src.scrollTop = Math.max(0, edgeLine - 3) * parseFloat(getComputedStyle(src).lineHeight);
+      if ($("src").value === traceSource) {
+        selectSourceLine(edge.line);
       } else {
         cause += " (run again to locate this line in the edited program)";
       }
@@ -307,6 +337,8 @@ $("scn").onchange = () => { pick(); run(); };
 $("reset").onclick = pick;
 $("run").onclick = run;
 $("zoom").oninput = draw;
+$("usb-on-time").onclick = () => setUsbTimer(176);
+$("usb-late").onclick = () => setUsbTimer(177);
 $("edge").onchange = explainEdge;
 window.addEventListener("resize", draw);
 $("src").addEventListener("input", () => {

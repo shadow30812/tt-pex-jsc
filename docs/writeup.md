@@ -312,7 +312,7 @@ The full report is [verification.md](verification.md). In short:
 - **Formal.** 17 k-induction properties over the FIFOs, pins, divider, host bridge and issue
   timing (SymbiYosys).
 - **Protocol tests** against third-party bus models and reference models written from the
-  standards: 30 default chip tests, with archived gate-level results, and 564 software tests.
+  standards: 30 default chip tests, with archived gate-level results, and 565 software tests.
   The separate SPI suite covers both roles in all four modes on the flip-flop and SRAM RTL builds.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip

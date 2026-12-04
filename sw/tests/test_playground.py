@@ -12,8 +12,9 @@ import driver  # noqa: E402
 
 def run(scene, data, cycles=None, firmware=None, source=None):
     sc = driver.SCENARIOS[scene]
-    return json.loads(driver.run(scene, source or driver.firmware_text(firmware or sc["firmware"]),
-                                 data, sc["cycles"] if cycles is None else cycles))
+    if source is None:
+        source = driver.firmware_text(firmware) if firmware else driver.scenario_source(scene)
+    return json.loads(driver.run(scene, source, data, sc["cycles"] if cycles is None else cycles))
 
 
 @pytest.mark.parametrize("mode", range(4))
@@ -50,9 +51,23 @@ def test_usb_deadline():
 def test_usb_deadline_reports_no_reply_and_cycle_limit():
     r = run("usb_deadline", "0x42", firmware="logic_analyzer")
     assert r["ok"] and not r["match"]
-    assert "no reply by cycle" in r["decoded"]
+    assert "no reply in the capture" in r["decoded"]
     r = run("usb_deadline", "0x42", cycles=50)
     assert not r["ok"] and "exceeded 50 cycles" in r["errors"][0]
+
+
+def test_usb_one_tick_crosses_the_deadline():
+    on_time, late = driver.usb_boundary_results().values()
+    for r, delay, margin in ((on_time, 185, "+5"), (late, 186, "-22")):
+        assert r["ok"] and r["match"] == (delay == 185)
+        assert len(r["listing"]) == 59
+        assert r["decoded"].count(f"deadline margin {margin} ns") == 4
+        assert "empty IN -> NAK: 5A" in r["decoded"]
+        assert "queued IN -> DATA1: 4B 12 01 10 01 00 00 00 08 11 77" in r["decoded"]
+        for end, deadline, reply in zip(r["markers"][::3], r["markers"][1::3], r["markers"][2::3]):
+            assert deadline["cycle"] - end["cycle"] == 185
+            assert reply["cycle"] - end["cycle"] == delay
+            assert reply["late"] == (delay == 186)
 
 
 def test_ps2_fault_recovery():

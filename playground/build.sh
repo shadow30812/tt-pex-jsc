@@ -16,6 +16,7 @@ cp ../sw/firmware/*.pex _site/py/firmware/
 # Results of every scenario as shipped, so the page shows output before Python has loaded
 (cd _site && python3 -c 'import json, driver
 print(json.dumps({"scenarios": json.loads(driver.scenario_list()),
+  "usb_boundary": driver.usb_boundary_results(),
   "results": {s["id"]: json.loads(driver.run(s["id"], s["source"], s["data"], s["cycles"]))
               for s in json.loads(driver.scenario_list())}}))' > prerun.json)
 rm -rf _site/__pycache__ _site/py/*/__pycache__

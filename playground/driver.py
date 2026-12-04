@@ -16,12 +16,13 @@ for p in (os.path.join(HERE, "py"), os.path.join(HERE, "..", "sw")):
 
 import pexasm  # noqa: E402
 from bench.usb import (DEVICE_DESC, DM, DP, GET_DESCRIPTOR, PID, USB_CTRL, VERDICT,
-                       UsbCable, bitp, data_packet, token, turnaround_ok)
+                       UsbCable, bitp, data_packet, token, turnaround_ok, turnaround_source)
 from pexsim import Chip  # noqa: E402
 from pexsim import regs as R  # noqa: E402
 
 CLK_NS = 27                       # submitted layout's clock period
 WS2812_DIV = divmod(round(256 * 1e9 / (CLK_NS * 8_000_000)), 256)
+USB_TIMER_PRESETS = (176, 177)    # adjacent settings in the stock model run
 
 
 def owner(c, pin, code):
@@ -266,7 +267,7 @@ def run_usb_deadline(prog, data, cycles):
     owner(c, DM, 3)
     owner(c, VERDICT, 2)
     b = UsbCable(c, dev_period, period, limit=cycles)
-    lines, marks, windows, sent = [], [], [], []
+    lines, marks, windows, sent, margins = [], [], [], [], []
     good = True
 
     def exchange(name, pkt, expected=None):
@@ -277,16 +278,21 @@ def run_usb_deadline(prog, data, cycles):
         if expected is None:
             good &= reply is None
             return
-        deadline = int(end + 7.5 * period)
+        deadline = end + 5000 // CLK_NS          # last sampled cycle within 7.5 bit times
         marks.extend([{"cycle": end, "label": f"{name} EOP"},
-                      {"cycle": deadline, "label": "deadline"}])
+                      {"cycle": deadline, "label": "last on-time sample"}])
         windows.append((end, deadline))
         if ta is None:
-            lines.append(f"{name}: no reply by cycle {deadline}")
+            lines.append(f"{name}: no reply in the capture")
         else:
             delay = round(ta * period)
-            marks.append({"cycle": end + delay, "label": "reply"})
-            lines.append(f"{name}: {fmt(reply)}   {ta:.3f} bit times ({delay * CLK_NS} ns)")
+            margin = 5000 - delay * CLK_NS
+            margins.append(margin)
+            late = margin < 0
+            marks.append({"cycle": end + delay, "label": "late reply" if late else "reply",
+                          "late": late})
+            lines.append(f"{name}: {fmt(reply)}   {ta:.3f} bit times ({delay * CLK_NS} ns), "
+                         f"deadline margin {margin:+d} ns")
         good &= reply == expected and ta is not None and turnaround_ok(ta)
 
     b.idle(20)
@@ -303,12 +309,14 @@ def run_usb_deadline(prog, data, cycles):
     good &= b.host_rx_packets() == [(pkt[0], pkt[1:]) for pkt in sent]
     window = [0] * b.t
     for start, end in windows:
-        window[start:end] = [1] * (end - start)
+        window[start:end + 1] = [1] * (end + 1 - start)
     traces = {"G0 D+": [dp for dp, dm in b.bus], "G1 D-": [dm for dp, dm in b.bus],
               "7.5-bit window": window}
     edges = {name: [dict(cycle=t, level=v, origin=b.drivers[t])
                     for t, v in runlength(traces[name])[1:]]
              for name in ("G0 D+", "G1 D-")}
+    if margins:
+        lines.append(f"Smallest observed margin to the 5000 ns deadline: {min(margins):+d} ns")
     lines.append("Allowed turnaround: 2 to 7.5 bit times; FIFO service uses model registers.")
     return c, traces, "\n".join(lines), good, marks, edges
 
@@ -504,9 +512,11 @@ SCENARIOS.update({
 })
 SCENARIOS["usb_deadline"] = dict(
     title="USB low-speed reply deadline", firmware="usb_dev", run=run_usb_deadline,
-    data=" ".join(f"0x{b:02X}" for b in DEVICE_DESC), cycles=17000, engine=1, test="test/test.py",
+    data=" ".join(f"0x{b:02X}" for b in DEVICE_DESC), cycles=17000, engine=1,
+    test="test/test_usb_turnaround.py",
     note="Engine 0 checks the CRC; engine 1 replies. The host model tries IN before and after "
-         "the CPU queues a reply. The bytes field supplies 1 to 8 DATA1 payload bytes.")
+         "the CPU queues a reply. Change tmr_reload0 to move the reply. "
+         "The bytes field supplies 1 to 8 DATA1 payload bytes.")
 
 SCENARIOS["ps2_fault"] = dict(
     title="PS/2 recovery after a cut-off frame", firmware="ps2_rx_resync",
@@ -546,8 +556,20 @@ def firmware_text(name):
 def scenario_list():
     return json.dumps([{"id": k, "title": v["title"], "data": v["data"], "cycles": v["cycles"],
                         "note": v["note"], "firmware": v["firmware"], "test": v.get("test"),
-                        "source": firmware_text(v["firmware"])}
+                        "source": scenario_source(k)}
                        for k, v in SCENARIOS.items()])
+
+
+def scenario_source(name):
+    source = firmware_text(SCENARIOS[name]["firmware"])
+    return turnaround_source(source) if name == "usb_deadline" else source
+
+
+def usb_boundary_results():
+    name = "usb_deadline"
+    sc = SCENARIOS[name]
+    return {ticks: json.loads(run(name, turnaround_source(firmware_text(sc["firmware"]), ticks),
+                                  sc["data"], sc["cycles"])) for ticks in USB_TIMER_PRESETS}
 
 
 def run(scenario, source, data_text, cycles):
@@ -592,5 +614,5 @@ if __name__ == "__main__":
     names = sys.argv[1:] or list(SCENARIOS)
     for n in names:
         sc = SCENARIOS[n]
-        r = json.loads(run(n, firmware_text(sc["firmware"]), sc["data"], sc["cycles"]))
+        r = json.loads(run(n, scenario_source(n), sc["data"], sc["cycles"]))
         print(n, "ok" if r["ok"] else r["errors"], r.get("decoded"), "match" if r.get("match") else "MISMATCH")
