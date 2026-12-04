@@ -28,16 +28,6 @@
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
 
-  "RSZ_CORNERS": [
-    "nom_slow_1p08V_125C",
-    "nom_typ_1p20V_25C",
-    "nom_fast_1p32V_m40C"
-  ],
-  "PL_RESIZER_SETUP_SLACK_MARGIN": 2.0,
-  "GRT_RESIZER_SETUP_SLACK_MARGIN": 2.0,
-  "RUN_POST_GRT_DESIGN_REPAIR": true,
-  "RUN_POST_GRT_RESIZER_TIMING": true,
-
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
@@ -54,10 +44,7 @@
   "//": "Insert the Project.ExtendPowerStripes step (librelane_plugin_sram_pdn.py) after the PDN generator.",
   "meta": {
     "flow": "Classic",
-    "substituting_steps": { 
-      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
-      "OpenROAD.IRDropReport": null
-    }
+    "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
   },
 
   "//": "Views copied from IHP-Open-PDK (macro/, README there). Both instances on the bottom row, flipped (FS) so the",
