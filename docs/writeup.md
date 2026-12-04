@@ -141,7 +141,7 @@ descriptors, addresses and the DATA0/1 toggle at its own pace, because a USB hos
 IN that got NAK. The two programs use 59 and 22 of their 64 words. Against a reference USB host
 written from USB 2.0 chapter 8, a control read (SETUP and DATA0, IN, OUT with a zero-length
 status) gets every answer 2.5 bit times after the host's end of packet (USB allows 2 to 7.5),
-at 36 and 40 MHz and with the host's clock 1.5 % off (`sw/tests/test_usb_dev.py`, chip test
+at the simulation clocks of 36 and 40 MHz and with the host's clock 1.5 % off (`sw/tests/test_usb_dev.py`, chip test
 `test_usb_dev`). Not done yet: a full enumeration with a real PC.
 
 **NEC infrared.** The engine makes its own 38 kHz carrier with side-set and sends a 9 ms

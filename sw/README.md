@@ -192,6 +192,27 @@ program's clkdiv.
 | `can_tx.pex` | CAN 2.0A transmitter (engine with the codec): same TX FIFO format, SOF to the end of the CRC. The codec stuffs and times the bits (CDC_CTRL 0x0731: NRZ, stuff after 5 equal, recessive idle driven); `codec eop` leaves the line recessive for the delimiters and EOF; IRQ 0 at the end. No arbitration or ACK check. 7 words. |
 | `can_rx.pex` | CAN 2.0A receiver: TX FIFO = bit count − 1; the destuffed bits come back MSB first, 16 per word, the rest in the last word's low bits; IRQ 1 at the end, CDC_STAT.stuff_err on a stuff violation. CDC_SMASK 0: it starts at SOF's falling edge. 8 words. |
 
+For I2C, connect pull-ups to SDA (G0) and SCL (G1). With the engine pins
+unowned and non-inverted, use the open-drain installer from the host driver:
+
+```python
+import i2c_target_config as target
+
+pex.install_open_drain(1, target.WORDS, target.CONFIG, pins=(0, 1))
+pex.send(1, [0x42])  # target's 7-bit address
+```
+
+Keep G2–G7 steady while the target is receiving. Its pin-change wait watches
+all of G0–G7, so an unrelated transition while SCL is high can be mistaken for
+STOP or repeated START. With `run=False`, the installer leaves the pins
+unowned and the engine halted. Use the helper with `run=True` when ready
+to join the bus.
+
+The submitted design uses a nominal 37 MHz clock and a 27 ns sign-off
+constraint. The 40/50 MHz figures in firmware comments and tests are example
+or simulation settings. Compute dividers from the clock actually in use.
+
+
 `tests/test_e2e.py` runs UART TX (decoded from the pin waveform at the right baud, including
 a fractional divider), UART TX into RX through `CTRL.loopback`, SPI through loopback, and I2C
 against a bus-level target model, with ACK, NACK and clock stretching.

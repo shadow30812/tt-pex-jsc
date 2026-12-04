@@ -16,8 +16,9 @@ new protocol in the field.
 
 It is my entry for the Jane Street protocol-emulator ASIC competition, built for
 [Tiny Tapeout](https://tinytapeout.com) on the IHP SG13CMOS5L 130 nm process (8x4 tiles,
-37 MHz). Everything here (RTL, golden model, assembler, firmware, tests, formal proofs and
-the hardened layout) is open source under Apache-2.0.
+nominal 37 MHz with a 27 ns timing constraint). Everything here is open source under
+Apache-2.0, including the RTL, golden model, assembler, firmware, tests, formal proofs
+and hardened layout.
 
 ![Layout of PEX: standard cells, with the two SRAM instruction memories in the bottom corners](docs/figures/layout.png)
 
@@ -65,7 +66,7 @@ each shell).
 | What | Where | Command |
 |---|---|---|
 | A protocol added after the RTL was frozen: NEC infrared, picked at random from a list written beforehand, done as firmware in about 20 minutes, 38 kHz carrier included | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
-| Fifteen protocols as firmware, each tested against a model written by someone else or from the datasheet; the hardest is a USB low-speed device that has to answer within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test` (30 chip tests) |
+| Fifteen protocols as firmware, each tested against a model written by someone else or from the datasheet; the hardest is a USB low-speed device that has to answer within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test SRAM=yes CODEC1=yes` (30 chip tests) |
 | Both ends of a bus on one chip: SPI controller against SPI peripheral, I2C controller against I2C target, two I2C controllers in arbitration, and a UART-to-SPI bridge that needs no host (`chain_out`) | `test/test_pairs.py` | `make -C test COCOTB_TEST_MODULES=test_pairs` |
 | A golden model written without access to the RTL, from `docs/` only (two separate AI sessions; see [docs/ai_use.md](docs/ai_use.md)). Lockstep comparison over 45.2 M retired instructions found 5 RTL bugs and 5 spec gaps | [docs/verification.md](docs/verification.md) | `cd test/lockstep && python -m pytest -q -k regression` |
 | Formal: six block-level k-induction checks (pads, FIFOs, divider, host bridge and issue timing); BMC retirement and CRC checks are run separately | [docs/formal.md](docs/formal.md) | `sh formal/run.sh` |
@@ -199,7 +200,7 @@ this is formally proven (F-RST-1).
 ```bash
 git clone https://github.com/shadow30812/tt-pex-jsc pex && cd pex
 uv venv pex --python 3.12                           # Python env with cocotb and the bus models
-UV_LINK_MODE=copy uv pip install --python pex -r test/requirements-lock.txt
+UV_LINK_MODE=copy uv pip install --python pex -r sw/requirements.txt
 . ./env.sh                                          # every shell; needs iverilog, verilator, yosys
 make -C test                                        # chip tests, flip-flop IMEM build
 make -C test SRAM=yes CODEC1=yes                    # chip tests, the submitted build

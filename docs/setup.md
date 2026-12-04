@@ -12,7 +12,7 @@
 | cocotb | 2.1.0 | Testbench framework (the template pinned 2.0.1; updated 2026-12-01, all suites re-run) | PyPI via `test/requirements-lock.txt` |
 | cocotbext-uart / -spi / -i2c | 0.1.4 / 0.6.2 / 0.1.2 | Third-party protocol models for the protocol tests | PyPI |
 | gh | 2.97 | Read CI results from the terminal | <https://cli.github.com/> |
-| PyYAML | 6.0 | Only for `sw/regs/gen.py` (system Python has it) | system / PyPI |
+| PyYAML | 6.0.3 | Register generation and `sw/regs/gen.py --check` | PyPI via `sw/requirements.txt` |
 
 Hardening (LibreLane + IHP PDK) runs in GitHub Actions, so nothing for it is installed locally.
 
@@ -26,7 +26,7 @@ Hardening (LibreLane + IHP PDK) runs in GitHub Actions, so nothing for it is ins
 ```bash
 git clone https://github.com/shadow30812/tt-pex-jsc.git pex && cd pex
 uv venv pex --python 3.12
-UV_LINK_MODE=copy uv pip install --python pex -r test/requirements-lock.txt
+UV_LINK_MODE=copy uv pip install --python pex -r sw/requirements.txt
 ```
 
    `UV_LINK_MODE=copy` avoids a warning when the repo is on a different filesystem from

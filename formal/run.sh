@@ -1,5 +1,6 @@
 #!/bin/sh
-# Run every formal check (docs/formal.md). Exit status is non-zero if any proof fails.
+# Run the six block-level formal checks (docs/formal.md).
+# Run the ISA retirement and CRC checks separately. Exit nonzero if any block check fails.
 set -e
 cd "$(dirname "$0")"
 for f in fifo pins clkdiv rst spi iss; do

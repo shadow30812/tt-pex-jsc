@@ -6,6 +6,11 @@
 ;   CLKDIV_INT = 1 (a tick every cycle)
 ;   pin_out resets to 0, which would pull both lines low: enable the engine (the first
 ;   instruction releases both lines) before writing PIN_OWNER.
+; STOP and repeated START during a write are seen with the pin-change event: after sampling
+; each bit the engine snapshots IN window G0-G7 and waits for any change. A change with SCL
+; still high is a STOP (SDA rose) or a repeated START (SDA fell). So G2-G7 must not change
+; while this target is receiving; leave them unused, or give them to slow signals only.
+;
 ;   Host data:
 ;     - first TX word: the target's 7-bit address (0x00-0x7F);
 ;     - write transactions: each received byte arrives in bits [7:0] of an RX word, and is
@@ -16,13 +21,9 @@
 ;   An address that does not match is not ACKed, and the target waits for the next START.
 ;
 ; Timing: SCL high and low phases, and the START hold time, must each be at least 8 cycles
-; (fclk = 40 MHz: 200 ns; I2C fast mode needs 600 ns high, 1300 ns low, so 400 kHz is fine
+; (nominal 37 MHz: about 216 ns; I2C fast mode needs 600 ns high, 1300 ns low, so 400 kHz is fine
 ; with room). SDA is driven about 5 cycles after SCL falls.
 ;
-; STOP and repeated START during a write are seen with the pin-change event: after sampling
-; each bit the engine snapshots IN window G0-G7 and waits for any change. A change with SCL
-; still high is a STOP (SDA rose) or a repeated START (SDA fell). So G2-G7 must not change
-; while this target is receiving; leave them unused, or give them to slow signals only.
 .program i2c_target
 .side_set 1 opt                    ; side-set = SCL: side 0 holds SCL low (clock stretching)
 .config in_base=0 out_base=0 out_count=1 set_base=0 set_count=1 ss_base=1 jmp_pin=1 in_shift=left out_shift=left clkdiv_int=1

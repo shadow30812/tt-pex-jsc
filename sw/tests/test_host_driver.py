@@ -16,12 +16,19 @@ import pex_host  # noqa: E402
 
 
 class FakeLink:
-    def __init__(self, chip):
+    def __init__(self, chip, observe=None):
         self.c, self.err = chip, False
+        self.observe = observe
 
     def tick(self, nbytes):
         for _ in range(64 * nbytes):
-            self.c.step(0, 0)
+            if self.observe is None:
+                self.c.step(0, 0)
+            else:
+                pins = self.c.pins
+                levels = (~pins.uio_oe | pins.uio_out) & 3
+                self.observe(levels)
+                self.c.step(0, levels)
 
     def xfer(self, out):
         c = self.c
@@ -147,3 +154,79 @@ def test_board_demo_ws2812():
     assert [ws2812_ref.colours(f) for f in frames] == [leds]
     with pytest.raises(ValueError):
         board_tt.demo_ws2812(h, leds * 2)
+
+@pytest.mark.parametrize("name", ["i2c_write", "i2c_target"])
+@pytest.mark.parametrize("run", [True, False])
+def test_open_drain_install_keeps_bus_idle(name, run):
+    chip = Chip()
+    levels = []
+    host = pex_host.PexHost(FakeLink(chip, levels.append).xfer)
+    prog = firmware(name)
+    # Take longer than one SPI frame to retire the initialization instruction.
+    host.install_open_drain(0, prog.words, prog.config, pins=(0, 1),
+                            run=run, CLKDIV_INT=2048)
+    assert levels and set(levels) == {3}
+    assert chip.pins.uio_oe & 3 == 0
+    assert host.read(pex_host.PIN_OWNER0) & 0x3F == (0x12 if run else 0)
+    assert chip.engines[0].halted is not run
+
+
+@pytest.mark.parametrize("method,args", [("send", (0, [1])), ("receive", (0, 1))])
+def test_timeout_requires_clock_before_spi(method, args):
+    host = pex_host.PexHost(lambda _: pytest.fail("unexpected SPI frame"))
+    with pytest.raises(ValueError, match="clock"):
+        getattr(host, method)(*args, timeout=5)
+
+
+@pytest.mark.parametrize("method,args", [("send", (0, [1])), ("receive", (0, 1))])
+def test_fifo_timeout_across_clock_wrap(method, args):
+    chip, h = host()
+    h.push(0, [0] * 4)
+    ticks = iter([14, 15, 0, 1])
+    with pytest.raises(pex_host.PexError, match="timeout"):
+        getattr(h, method)(*args, timeout=3, now=lambda: next(ticks),
+                           ticks_diff=lambda end, start: (end - start + 8) % 16 - 8)
+    assert next(ticks, None) is None
+    assert h.tx_level(0) == 4
+
+
+@pytest.mark.parametrize("method,args", [
+    ("load", (-1, [1])), ("load", (2, [1])), ("push", (2, [])), ("pop", (-1, 1)),
+    ("send", (2, [])), ("receive", (-1, 0)), ("eread", (2, "PC")),
+    ("load", (0, [1], -1)), ("load", (0, [1], 64)), ("load", (0, [])),
+    ("load", (0, [1] * 65)), ("load", (0, [1, 2], 63)),
+    ("load", (0, [-1])), ("load", (0, [65536])),
+    ("ewrite", (0, "CLKDIV_INT", -1)), ("ewrite", (0, "CLKDIV_INT", 65536)),
+    ("ewrite", (1, "CLKDIV_FRAC", -1)), ("ewrite", (1, "CLKDIV_FRAC", 256)),
+    ("write", (pex_host.ENGINE_BASE, 1, 256)),
+    ("install", (0, [1], {"CLKDIV_FRAC": 256})),
+    ("install_open_drain", (0, [1], {"CLKDIV_INT": -1}, (0, 1))),
+])
+def test_invalid_arguments_rejected_before_spi(method, args):
+    h = pex_host.PexHost(lambda _: pytest.fail("unexpected SPI frame"))
+    with pytest.raises(ValueError):
+        getattr(h, method)(*args)
+
+
+def test_program_and_divider_register_boundaries():
+    _, h = host()
+    h.load(1, [0xFFFF] * 64)
+    h.load(0, [0], start=63)
+    h.ewrite(1, "CLKDIV_INT", 0xFFFF)
+    h.ewrite(1, "CLKDIV_FRAC", 255)
+    assert h.eread(1, "CLKDIV_INT") == 0xFFFF
+    assert h.eread(1, "CLKDIV_FRAC") == 255
+    h.ewrite(1, "CLKDIV_INT", 0)
+
+
+@pytest.mark.parametrize("fclk,tick", [(0, 1), (1, 0), (1, -1), (1, 2),
+                                       (65536, 1), (float("inf"), 1)])
+def test_invalid_clock_rates(fclk, tick):
+    with pytest.raises(ValueError):
+        pex_host.clkdiv(fclk, tick)
+
+
+def test_clock_rate_boundaries_and_fractional_carry():
+    assert pex_host.clkdiv(37e6, 37e6) == (1, 0)
+    assert pex_host.clkdiv(65535 + 255 / 256, 1) == (65535, 255)
+    assert pex_host.clkdiv(1.999, 1) == (2, 0)

@@ -17,7 +17,8 @@
 ;   last = 1 on the final byte (out_shift=left sends OSR[15] first; the flag follows the 8
 ;   data bits). A NACK raises IRQ flag 0, drops the rest of the transfer and sends STOP.
 ;   Lost arbitration releases both lines at once, raises IRQ flag 1 and drops the rest of the
-;   transfer; the host retries after the other controller's STOP.
+;   transfer. Do not queue a retry until the winning controller finishes (STOP).
+;   The firmware does not detect an already-busy bus before START.
 ;   pin_out resets to 0, which would pull both lines low: enable the engine (the first
 ;   instruction releases both lines) before writing PIN_OWNER.
 .program i2c_write
@@ -55,7 +56,8 @@ drop:   pull  block        side 0
         out   y, 1         side 0
         jmpf  !y, drop     side 0
 stop:   set   pins, 0      side 0 [3]  ; SDA low
-        nop                side 1 [3]  ; SCL high
+        nop                side 1      ; release SCL
+        wait  1 pin 1            [3]  ; wait for SCL high, then meet STOP setup time
         set   pins, 1      side 1 [3]  ; STOP: SDA rises while SCL is high
 .wrap
 lost:   set   pins, 1      side 1      ; release SDA (SCL is already released)

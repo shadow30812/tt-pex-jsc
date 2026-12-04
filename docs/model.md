@@ -31,7 +31,7 @@ why they exist and how to trust them.
 . ./env.sh
 cd sw
 ../pex/bin/python -m pytest -q tests          # 504 passed, under a minute
-../pex/bin/python -m pexasm firmware/uart_tx.pex -o /tmp/uart_tx.hex --timing --fclk 50e6
+../pex/bin/python -m pexasm firmware/uart_tx.pex -o /tmp/uart_tx.hex --timing --fclk 37e6
 ```
 
 The second command prints each instruction's ticks and every checked path. Change a delay

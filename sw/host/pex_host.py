@@ -25,12 +25,54 @@ ENG = {"CLKDIV_INT": 0x00, "CLKDIV_FRAC": 0x01, "WRAP": 0x02, "EXECCTRL": 0x03,
        "CDC_CTRL": 0x13, "CDC_BITP": 0x14, "CDC_PINS": 0x15, "CDC_SYNC": 0x16,
        "CDC_SMASK": 0x17, "CDC_STAT": 0x18, "CRC_CFG": 0x1A, "CRC_POLY_LO": 0x1B,
        "CRC_POLY_HI": 0x1C, "CRC_RESID_LO": 0x1D, "CRC_RESID_HI": 0x1E, "CRC_RESULT": 0x1F}
+N_ENGINES, IMEM_WORDS = 2, 64
 CHIP_ID = 0x5045
 OWNER_NONE, OWNER_HOST = 0, 1            # 2 + e = engine e
 
 
 class PexError(Exception):
     pass
+
+
+def _check_engine(e):
+    if not isinstance(e, int) or not 0 <= e < N_ENGINES:
+        raise ValueError("engine index must be 0 or 1")
+
+
+def _program_words(words, start):
+    words = tuple(words)
+    if not isinstance(start, int) or not 0 <= start < IMEM_WORDS:
+        raise ValueError("program start must be in 0..63")
+    if not 1 <= len(words) <= IMEM_WORDS - start:
+        raise ValueError("program must fit in the 64-word IMEM")
+    if any(not isinstance(w, int) or not 0 <= w <= 0xFFFF for w in words):
+        raise ValueError("program words must be unsigned 16-bit integers")
+    return words
+
+
+def _check_divider(name, value):
+    # INT=0 is a valid register encoding (hardware treats it as 1).
+    limit = {"CLKDIV_INT": 0xFFFF, "CLKDIV_FRAC": 0xFF}.get(name)
+    if limit is not None and (not isinstance(value, int) or not 0 <= value <= limit):
+        raise ValueError("%s must be in 0..%d" % (name, limit))
+
+
+def _deadline(timeout, now, ticks_diff):
+    if timeout is None:
+        return None
+    if not callable(now):
+        raise ValueError("timeout requires a clock function (now)")
+    if not timeout >= 0:
+        raise ValueError("timeout must be nonnegative")
+    start = now()
+    if ticks_diff is None:
+        # Ordinary monotonic clocks do not wrap. MicroPython's ticks_ms does.
+        try:
+            from time import ticks_diff
+        except ImportError:
+            def ticks_diff(end, start):
+                return end - start
+    return lambda: ticks_diff(now(), start) >= timeout
 
 
 def _words(ws):
@@ -84,20 +126,30 @@ class PexHost:
         return ws if n > 1 else ws[0]
 
     def write(self, addr, *words):
+        for offset, value in enumerate(words):
+            bank_offset = addr + offset - ENGINE_BASE
+            if 0 <= bank_offset < N_ENGINES * ENGINE_STRIDE:
+                reg = bank_offset % ENGINE_STRIDE
+                if reg <= 1:
+                    _check_divider("CLKDIV_INT" if reg == 0 else "CLKDIV_FRAC", value)
         self._frame(bytes([0x40, addr]) + _words(words))
 
     def load(self, e, words, start=0):
         """Program load; the engine must be halted (it is after reset)."""
+        _check_engine(e)
+        words = _program_words(words, start)
         self._frame(bytes([0x80 | e << 4, start]) + _words(words))
         if self.status_err():
             raise PexError("program load refused: is engine %d halted?" % e)
 
     def push(self, e, words):
         """Words into engine e's TX FIFO (a word arriving when the FIFO is full is dropped)."""
+        _check_engine(e)
         self._frame(bytes([0xC0 | e << 4]) + _words(words))
 
     def pop(self, e, n):
         """Pop n words from engine e's RX FIFO; returns (level before, words)."""
+        _check_engine(e)
         got = self._frame(bytes([0xC8 | e << 4, 0]) + bytes(2 * n))
         return got[1], [got[2 + 2 * i] << 8 | got[3 + 2 * i] for i in range(n)]
 
@@ -109,6 +161,7 @@ class PexHost:
     # ---- engine helpers ---------------------------------------------------------------------
     @staticmethod
     def ereg(e, name):
+        _check_engine(e)
         return ENGINE_BASE + ENGINE_STRIDE * e + ENG[name]
 
     def ewrite(self, e, name, value):
@@ -141,16 +194,70 @@ class PexHost:
     def install(self, e, words, config, pins=(), run=True, **regs):
         """Halt engine e, load a pexasm program and its CONFIG, write extra registers (NAME=v),
         give it `pins`, set PC = 0, enable and (by default) run it."""
-        self.halt(e)
-        self.load(e, words)
-        for name, v in list(config.items()) + list(regs.items()):
-            self.ewrite(e, name, v)
-        self.ewrite(e, "PC", 0)
+        words, settings = self._install_args(e, words, config, regs)
+        self._configure_program(e, words, settings)
         for p in pins:
             self.set_owner(p, 2 + e)
         self.enable((self.read(CTRL) & 0xF) | 1 << e)
         if run:
             self.run(e)
+
+    @staticmethod
+    def _install_args(e, words, config, regs):
+        _check_engine(e)
+        words = _program_words(words, 0)
+        settings = list(config.items()) + list(regs.items())
+        for name, value in settings:
+            if name not in ENG:
+                raise ValueError("unknown engine register: %s" % name)
+            _check_divider(name, value)
+        return words, settings
+
+    def _configure_program(self, e, words, settings):
+        self.halt(e)
+        self.load(e, words)
+        for name, value in settings:
+            self.ewrite(e, name, value)
+        self.ewrite(e, "PC", 0)
+
+    def install_open_drain(self, e, words, config, pins, run=True, **regs):
+        """Install firmware whose first instruction releases all requested lines
+        and advances to PC 1 without delay (as in the I2C examples).
+
+        Pins must be unowned, non-inverted G0-G7 with external pull-ups. The
+        engine executes just that first instruction before claiming the pins.
+        With run=False it remains halted and the pins remain unowned. Call this
+        helper with run=True to initialize and claim them when ready.
+        """
+        words, settings = self._install_args(e, words, config, regs)
+        if any(name == "DBG" for name, _ in settings):
+            raise ValueError("open-drain installation controls the DBG register")
+        pins = tuple(pins)
+        if not pins or any(not isinstance(p, int) or not 0 <= p < 8 for p in pins):
+            raise ValueError("open-drain installation needs pins in G0..G7")
+        mask = sum(1 << p for p in set(pins))
+        if self.read(PIN_INV_LO) & mask:
+            raise ValueError("open-drain installation requires non-inverted pins")
+        for p in pins:
+            reg, offset = divmod(p, 5)
+            if (self.read(PIN_OWNER0 + reg) >> (3 * offset)) & 7:
+                raise ValueError("open-drain installation requires unowned pins")
+        self._configure_program(e, words, settings)
+        self.write(PIN_OD, self.read(PIN_OD) | mask)
+        self.enable((self.read(CTRL) & 0xF) | 1 << e)
+        if not run:
+            return
+
+        self.ewrite(e, "DBG", 3)  # halt + single step
+        for _ in range(1024):
+            if self.eread(e, "PC") == 1:
+                break
+        else:
+            self.halt(e)
+            raise PexError("open-drain initialization did not advance to PC 1")
+        for p in pins:
+            self.set_owner(p, 2 + e)
+        self.run(e)
 
     def tx_level(self, e):
         return self.eread(e, "FIFO_STAT") & 0xF
@@ -158,23 +265,33 @@ class PexHost:
     def rx_level(self, e):
         return self.eread(e, "FIFO_STAT") >> 4 & 0xF
 
-    def send(self, e, words, depth=4):
-        """Flow-controlled TX: wait for FIFO space before each word."""
-        for w in words:
+    def send(self, e, words, depth=4, timeout=None, now=None, ticks_diff=None):
+        """Send words with FIFO flow control and an optional deadline for waits.
+
+        Pass a monotonic clock as now, or use MicroPython's ticks_ms. For other
+        wrapping clocks pass ticks_diff(end, start). Units match now().
+        """
+        _check_engine(e)
+        if not isinstance(depth, int) or not 1 <= depth <= 4:
+            raise ValueError("FIFO depth must be in 1..4")
+        expired = _deadline(timeout, now, ticks_diff)
+        for i, w in enumerate(words):
             while self.tx_level(e) >= depth:
-                pass
+                if expired is not None and expired():
+                    raise PexError("TX timeout after %d words" % i)
             self.push(e, [w])
 
-    def receive(self, e, n, timeout=None, now=None):
-        """Collect n RX words, polling the level. `now()` and `timeout` (same units) are
-        optional, for example time.ticks_ms on MicroPython."""
-        out, t0 = [], now() if now else 0
+    def receive(self, e, n, timeout=None, now=None, ticks_diff=None):
+        """Collect n RX words. Timeout and clock arguments work as in send()."""
+        _check_engine(e)
+        expired = _deadline(timeout, now, ticks_diff)
+        out = []
         while len(out) < n:
             k = min(self.rx_level(e), n - len(out))
             if k:
                 out += self.pop(e, k)[1]
-            elif timeout is not None and now and now() - t0 > timeout:
-                raise PexError("timeout: %d of %d words" % (len(out), n))
+            elif expired is not None and expired():
+                raise PexError("RX timeout: %d of %d words" % (len(out), n))
         return out
 
     def irq_flags(self, clear=0):
@@ -197,9 +314,9 @@ class PexHost:
 
 def clkdiv(fclk, tick_hz):
     """CLKDIV_INT, CLKDIV_FRAC for a tick rate (isa.md 3)."""
-    d = fclk / tick_hz
-    i = int(d)
-    f = int(round((d - i) * 256))
-    if f == 256:
-        i, f = i + 1, 0
-    return i, f
+    if not (0 < tick_hz <= fclk < float("inf")):
+        raise ValueError("clock and tick rate must be positive, with tick rate <= clock")
+    divider = fclk / tick_hz
+    if divider > 0xFFFF + 255 / 256:
+        raise ValueError("tick rate is too low for the 16.8-bit divider")
+    return divmod(int(round(divider * 256)), 256)

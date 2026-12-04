@@ -288,7 +288,9 @@ cd test && SEED=1 make COCOTB_TEST_MODULES=test_reset
 ## L4: the line codec on the chip (USB, CAN, Manchester)
 
 Three chip tests need the codec, so they run on the codec builds (`make SRAM=yes CODEC1=yes`,
-the submitted chip) and pass as skipped on the others. Each finds out which engines have the
+the submitted chip). The PEX workflow excludes the four unsupported chip tests from its
+SRAM-only run and reports them in the job summary. When run without that filter, these test
+bodies log the missing capability and return. Each finds out which engines have the
 codec and the CRC unit by writing a register and reading it back.
 
 | Test | What it checks |

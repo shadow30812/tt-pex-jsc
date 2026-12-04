@@ -1,4 +1,4 @@
-"""CLI: python -m pexasm file.pex -o out.hex [-p name] [--timing] [--fclk 50e6]
+"""CLI: python -m pexasm file.pex -o out.hex [-p name] [--timing] [--fclk 37e6]
 
 Writes one 16-bit word per line to out.hex and a Python-importable config module next to it
 (out_config.py: CONFIG = {register: value}, LABELS, WORDS). With several programs in the file

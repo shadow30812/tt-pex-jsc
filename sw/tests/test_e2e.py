@@ -218,6 +218,30 @@ def test_i2c_clock_stretching():
     assert max(n[1] for n in lows) >= 200
 
 
+def test_i2c_stop_waits_for_stretched_scl():
+    # One address byte: falling edge 9 follows ACK, just before STOP.
+    target = I2CTarget(0x50, stretch_after_bits=9, stretch=200)
+    _, scl = run_i2c(target, [0xA0 << 8 | 0x80])
+    stretched_at, = target.stretch_log
+    assert scl[stretched_at + 1:stretched_at + 199] == [0] * 198
+    assert [event for event, _ in target.events] == ["S", "P"]
+    assert target.events[-1][1] >= stretched_at + 200
+
+
+def test_i2c_already_busy_bus_is_not_detected():
+    # A different controller is holding SCL low. PEX consumes its queued
+    # address and drives SDA before SCL rises, then waits for SCL read-back.
+    chip = i2c_controller([0xA0 << 8 | 0x80])
+    sda = []
+    for _ in range(100):
+        sda.append((~chip.pins.uio_oe) & 1)
+        chip.step(0, sda[-1])
+    assert not chip.engines[0].tx.q
+    assert sda[0] == 1 and 0 in sda
+    assert not chip.pins.uio_oe & 2
+    assert chip.engines[0].pc == firmware("i2c_write").labels["bit"] + 3
+
+
 def test_i2c_write_three_bytes():
     t = I2CTarget(0x50)
     c, _ = run_i2c(t, [0xA0 << 8, 0x01 << 8, 0x5A << 8 | 0x80], cycles=4000)
@@ -422,6 +446,7 @@ class I2CController:
         self.rx = []                              # RXFIFO words read by the "host"
         self.cycle = 0
         self.host_drain = True
+        self.other_inputs = 0
 
     def _bus(self):
         p = self.c.pins
@@ -431,7 +456,7 @@ class I2CController:
     def step(self, n=1):
         for _ in range(n):
             sda, scl = self._bus()
-            self.c.step(0, sda | scl << 1)
+            self.c.step(0, sda | scl << 1 | self.other_inputs)
             self.cycle += 1
             if self.host_drain:
                 while self.c.engines[0].rx.q:
@@ -528,6 +553,24 @@ def test_i2c_target_write(half):
     acks, _ = m.run([("w", 0x42, [0x12, 0xFE, 0x00])])
     assert acks == [True] * 4
     assert [w & 0xFF for w in m.rx] == [0x12, 0xFE, 0x00]
+
+
+@pytest.mark.parametrize("pin", range(2, 8))
+def test_i2c_target_other_input_changes_can_look_like_stop(pin):
+    chip = i2c_target_chip()
+    controller = I2CController(chip)
+    controller.step(20)
+    controller.start()
+    assert controller.byte_out(0x42 << 1)
+    # Sample a zero data bit, then toggle an unrelated pin while SCL is high.
+    controller.sda_o = 0
+    controller.step(20)
+    controller.scl_high()
+    assert chip.engines[0].pc == firmware("i2c_target").labels["wbit"] + 3
+    controller.other_inputs = 1 << pin
+    controller.step(20)
+    assert chip.engines[0].pc == firmware("i2c_target").labels["idle"]
+    assert controller._bus() == (0, 1)
 
 
 @pytest.mark.parametrize("half", [8, 20, 50])
