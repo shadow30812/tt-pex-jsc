@@ -38,18 +38,27 @@ All of them use only the pins, so they work at gate level.
 """
 import os
 import random
+import sys
+from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles, with_timeout
+from cocotb.triggers import ClockCycles, ReadOnly, ValueChange, with_timeout
+from cocotb.utils import get_sim_time
 from cocotbext.i2c import I2cDevice
 from cocotbext.spi import SpiBus, SpiConfig
 from cocotbext.spi.devices.generic import SpiSlaveLoopback
 from cocotbext.uart import UartSink
 
+from chip_timing import CLK_NS, FCLK_HZ, tick_divider
 from pexhost import Pex, R
 
-CLK_NS = 25                      # 40 MHz (src/config.json CLOCK_PERIOD)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sw" / "firmware"))
+from i2c_write_config import CONFIG as I2C_CFG, WORDS as I2C_WRITE
+
+USB_BIT_CYCLES = FCLK_HZ / 1_500_000
+USB_BITP = round(16 * USB_BIT_CYCLES)
+
 BAUD = 1_000_000                 # fast, to keep gate-level runs short
 
 # uart_tx, hand-assembled (isa.md 5): .side_set 1 opt, 4 ticks per bit, TX on G13
@@ -63,11 +72,9 @@ UART_TX = [
 TX_PIN = 13
 
 
-def uart_cfg(baud, f_clk=40_000_000):
-    div = f_clk / (4 * baud)
+def uart_cfg(baud):
     return {
-        "CLKDIV_INT": int(div),
-        "CLKDIV_FRAC": int(round((div - int(div)) * 256)) & 0xFF,
+        **tick_divider(4 * baud),
         "WRAP": (0 << 6) | 4,                         # wrap 4 -> 0
         "EXECCTRL": 0b01010,                          # ss_count 2 (enable + 1 bit), ss_opt
         "SHIFTCTRL": (1 << 11) | (8 << 4),            # out_right, pull_thresh 8
@@ -77,6 +84,7 @@ def uart_cfg(baud, f_clk=40_000_000):
 
 
 async def reset(dut):
+    dut._log.info(f"Chip clock: {CLK_NS} ns ({FCLK_HZ / 1e6:.6f} MHz)")
     cocotb.start_soon(Clock(dut.clk, CLK_NS, unit="ns").start())
     dut.ena.value = 1
     dut.ui_hi.value = 0
@@ -95,9 +103,27 @@ async def reset(dut):
     await ClockCycles(dut.clk, 5)
 
 
+async def record_edges(signal, edges):
+    while True:
+        await ValueChange(signal)
+        await ReadOnly()
+        edges.append((get_sim_time("ps") / 1000, int(signal.value)))
+
+
+def check_spi_period(edges, bits, period_ns):
+    rises = [time for time, level in edges if level]
+    assert len(rises) == bits
+    gaps = [end - start for start, end in zip(rises, rises[1:])]
+    for bit, gap in enumerate(gaps, 1):
+        if bit % 8 == 0:
+            # The external SPI source may idle SCK between bytes with CS still low.
+            assert gap >= period_ns - 0.002, (bit, gap, period_ns)
+        else:
+            assert abs(gap - period_ns) <= 0.002, (bit, gap, period_ns)
+
+
 @cocotb.test()
 async def test_project(dut):
-    dut._log.info("Start")
     await reset(dut)
     pex = Pex(dut)
 
@@ -114,19 +140,31 @@ async def test_project(dut):
 
     sink = UartSink(dut.g13, baud=BAUD, bits=8)
     msg = b"PEX!\x00\xff\x55"
+    edges = []
+    monitor = cocotb.start_soon(record_edges(dut.g13, edges))
     await pex.send(0, msg)
     got = bytearray()
     for _ in msg:                                     # read(n) returns early; read one at a time
         got += await with_timeout(sink.read(1), 50, "us")
     dut._log.info(f"UART received {bytes(got)!r}")
     assert bytes(got) == msg
+    monitor.cancel()
+    # The last byte, 0x55, has an edge at the start of every bit (including STOP).
+    tail = edges[-10:]
+    assert [level for _, level in tail] == [0, 1] * 5
+    bit_ns = 1e9 / BAUD
+    widths = [end - start for (start, _), (end, _) in zip(tail, tail[1:])]
+    # Accumulator jitter is at most one core cycle plus the 16.8 divider rounding.
+    assert all(abs(w - bit_ns) <= CLK_NS * (1 + 4 / 512) for w in widths), widths
+    assert abs(sum(widths) / len(widths) - bit_ns) < 0.005 * bit_ns
+    dut._log.info(f"UART TX {BAUD} baud: bit widths {min(widths):g}–{max(widths):g} ns")
 
 
 # spi_ctrl_m0 (sw/firmware/spi_ctrl_m0.pex, built by pexasm), engine 1:
 # SCK = G14 (side-set), MOSI = G15 (OUT), MISO = G8 (IN), CS_N = G16 (host GPIO)
 SPI_CTRL_M0 = [0x4101, 0xF800, 0x3801]
 SCK_PIN, MOSI_PIN, MISO_PIN, CS_PIN = 14, 15, 8, 16
-SPI_DIV = 4                      # 4 ticks per SCK: f_sck = 40 MHz / 16 = 2.5 MHz
+SPI_DIV = max(4, round(FCLK_HZ / (4 * 2_500_000)))  # 4 ticks per SCK, margin for pad latency
 
 
 @cocotb.test()
@@ -157,7 +195,10 @@ async def test_spi_controller(dut):
 
     msg = [0xA5, 0x3C, 0x00, 0xFF, 0x81]
     got = []
+    edges = []
+    monitor = cocotb.start_soon(record_edges(dut.g14, edges))
     for b in msg:                                     # one byte per chip-select frame
+        edges.clear()
         await pex.write(0x09, 0)                      # CS_N low
         await pex.push(e, [b << 8])
         for _ in range(100):                          # wait for FIFO_STAT.rx_level
@@ -168,6 +209,9 @@ async def test_spi_controller(dut):
         level, words = await pex.pop(e, 1)
         await pex.write(0x09, 1 << (CS_PIN - 16))     # CS_N high
         got.append(words[0] & 0xFF)
+        check_spi_period(edges, 8, 4 * SPI_DIV * CLK_NS)
+    monitor.cancel()
+    dut._log.info(f"SPI controller SCK period: {4 * SPI_DIV * CLK_NS} ns")
     # the loopback target returns the previous frame's MOSI byte (0 first)
     dut._log.info(f"SPI sent {[hex(b) for b in msg]}, received {[hex(b) for b in got]}")
     assert got == [0] + msg[:-1]
@@ -181,7 +225,8 @@ SPI_PERIPH_M0 = [0x7027, 0x208A, 0x50C0, 0x6017, 0x1082, 0xD088, 0x2089, 0x10C2,
                  0x2089, 0x0008]
 SPI_PERIPH_CFG = {"WRAP": 0x014F, "EXECCTRL": 0x0140, "SHIFTCTRL": 0x0188, "PINCTRL0": 0x05A8,
                   "CLKDIV_INT": 1}
-SPI_PERIPH_SCK = 2_000_000       # f_clk / 20; the firmware's limit is f_clk / 16
+SPI_PERIPH_DIV = max(5, round(FCLK_HZ / (4 * 2_000_000)))
+SPI_PERIPH_SCK = FCLK_HZ / (4 * SPI_PERIPH_DIV)  # below the fclk / 16 firmware limit
 
 
 @cocotb.test()
@@ -202,7 +247,10 @@ async def test_spi_peripheral(dut):
 
     frames = [[0x12, 0x34, 0x56], [0xA5], [0x00, 0xFF, 0x81, 0x7E]]
     replies = [[0xC3, 0x3C, 0x99], [0x5A], [0xFF, 0x00, 0x18, 0xE7]]
+    edges = []
+    monitor = cocotb.start_soon(record_edges(dut.g9, edges))
     for data, reply in zip(frames, replies):
+        edges.clear()
         await pex.push(e, [b << 8 for b in reply])    # the reply, queued before the frame
         await ctrl.write(data, burst=True)            # one chip-select frame
         got = list(await ctrl.read(len(data)))
@@ -212,12 +260,15 @@ async def test_spi_peripheral(dut):
                       f"received {[hex(b) for b in received]}, controller got {[hex(b) for b in got]}")
         assert received == data, "MOSI bytes at the engine"
         assert got == reply, "MISO bytes at the controller"
+        check_spi_period(edges, 8 * len(data), 4 * SPI_PERIPH_DIV * CLK_NS)
+    monitor.cancel()
+    dut._log.info(f"SPI peripheral SCK period: {4 * SPI_PERIPH_DIV * CLK_NS} ns")
 
 
 # uart_rx (sw/firmware/uart_rx.pex, built by pexasm), engine 0: RX = G8, 8 ticks per bit
 UART_RX = [0x20A0, 0x2020, 0x7A27, 0x3001, 0x0683, 0x1081, 0xC000, 0x20A0]
 UART_RX_CFG = {"WRAP": 0x0047, "EXECCTRL": 0x0100, "SHIFTCTRL": 0x0508, "PINCTRL0": 0x0008}
-RX_BAUD = 1_000_000              # CLKDIV = 40 MHz / (8 x 1 Mbaud) = 5
+RX_BAUD = 1_000_000
 
 
 @cocotb.test()
@@ -232,7 +283,7 @@ async def test_uart_rx(dut):
     dut.g8.value = 1                                  # line idle high before the engine runs
     e = 0
     await pex.load(e, UART_RX)
-    await pex.configure(e, {"CLKDIV_INT": 40_000_000 // (8 * RX_BAUD), **UART_RX_CFG})
+    await pex.configure(e, {**UART_RX_CFG, **tick_divider(8 * RX_BAUD)})
     await pex.enable(1 << e)
     await pex.run(e)
 
@@ -286,6 +337,7 @@ I2C_TARGET = [0x7C01, 0x5CA0, 0x6047, 0x20A0, 0x2020, 0x1087, 0x0003, 0x60A3, 0x
 I2C_TARGET_CFG = {"WRAP": 0x003C, "EXECCTRL": 0x002A, "SHIFTCTRL": 0x0000,
                   "PINCTRL0": 0x0400, "PINCTRL1": 0x0120, "CLKDIV_INT": 1}
 I2C_TARGET_ADDR = 0x42
+I2C_TARGET_SCL_HZ = 400_000
 
 
 @cocotb.test()
@@ -293,7 +345,7 @@ async def test_i2c_target(dut):
     from cocotbext.i2c import I2cMaster
     await reset(dut)
     pex = Pex(dut)
-    ctrl = I2cMaster(sda=dut.sda, sda_o=dut.sda_dev, scl=dut.scl, scl_o=dut.scl_dev, speed=400e3)
+    ctrl = I2cMaster(sda=dut.sda, sda_o=dut.sda_dev, scl=dut.scl, scl_o=dut.scl_dev, speed=I2C_TARGET_SCL_HZ)
     e = 1
     await pex.load(e, I2C_TARGET)
     await pex.configure(e, I2C_TARGET_CFG)
@@ -352,7 +404,7 @@ async def test_i2c_target(dut):
     await ctrl.send_stop()
     t = cocotb.utils.get_sim_time("ns") - t0
     assert await with_timeout(host, 2, "ms") == [1, 2, 3, 4, 5, 6], "stretched write"
-    nominal = 7 * 9 * 1e9 / 400e3                     # 7 bytes of 9 clocks at 400 kHz, no stretch
+    nominal = 7 * 9 * 1e9 / I2C_TARGET_SCL_HZ                     # 7 bytes of 9 clocks at 400 kHz, no stretch
     dut._log.info(f"I2C target: 6-byte write with a slow host took {t:.0f} ns "
                   f"(without stretching: about {nominal:.0f})")
     assert t > nominal + 3000 * CLK_NS, "the target should have held SCL low"
@@ -360,14 +412,8 @@ async def test_i2c_target(dut):
 
 # i2c_write (sw/firmware/i2c_write.pex, built by pexasm), engine 0:
 # SDA = G0 = uio[0], SCL = G1 = uio[1], both open drain; TX words: (byte << 8) | (last << 7)
-I2C_WRITE = [0x7C01, 0x5CA0, 0x7F00, 0xFB00, 0x7827, 0x4841, 0x6A02, 0xFC00, 0x20A1, 0x118C,
-             0x110D, 0x0021, 0xF100, 0x0885, 0x7B01, 0xFC00, 0x20A1, 0x4041, 0x1297, 0x1815,
-             0x081E, 0x58A0, 0x0804, 0xC800, 0x181A, 0x081E, 0x58A0, 0x4868, 0x4841, 0x181A,
-             0x7B00, 0xFF00, 0x7F01, 0x7C01, 0xC001, 0x00A5, 0x0027, 0x4061, 0x0023, 0x4041,
-             0x102A, 0x0001, 0x50A0, 0x4068, 0x0027]
-I2C_CFG = {"WRAP": 0x0060, "EXECCTRL": 0x000A, "SHIFTCTRL": 0x0080,
-           "PINCTRL0": 0x0400, "PINCTRL1": 0x0120}
-I2C_DIV = 11                     # ~11 ticks per bit: about 300 kHz at 40 MHz
+# Nominal 300 kHz. The loop takes about 11 ticks plus SCL read-back latency.
+I2C_DIV = max(1, round(FCLK_HZ / (11 * 300_000)))
 TARGET = 0x50
 
 
@@ -409,7 +455,27 @@ async def test_i2c_write(dut):
     target = I2cRecorder(sda=dut.sda, sda_o=dut.sda_dev, scl=dut.scl, scl_o=dut.scl_dev, addr=TARGET)
     await i2c_setup(pex)
 
+    scl_edges = []
+    scl_monitor = cocotb.start_soon(record_edges(dut.scl, scl_edges))
+
+    async def check_open_drain():
+        while True:
+            await ValueChange(dut.uio_oe)
+            await ReadOnly()
+            assert not int(dut.uio_oe.value) & int(dut.uio_out.value) & 3, "I2C drove high"
+
+    od_monitor = cocotb.start_soon(check_open_drain())
     await i2c_transfer(dut, pex, TARGET << 1, 0x5A)   # ACKed address and data
+    scl_monitor.cancel()
+    od_monitor.cancel()
+    # Eight data clocks and one ACK per byte, then a final SCL rise for STOP.
+    assert [level for _, level in scl_edges] == [0, 1] * 19
+    low = [scl_edges[i + 1][0] - scl_edges[i][0] for i in range(0, 36, 2)]
+    high = [scl_edges[i + 1][0] - scl_edges[i][0] for i in range(1, 36, 2)]
+    periods = [scl_edges[i + 2][0] - scl_edges[i][0] for i in range(1, 36, 2)]
+    assert min(low) >= 1300 and min(high) >= 600 and min(periods) >= 2500, (low, high, periods)
+    dut._log.info(f"I2C SCL: min low {min(low):g} ns, high {min(high):g} ns, "
+                  f"period {min(periods):g} ns")
     dut._log.info(f"I2C target received {[hex(b) for b in target.written]}")
     assert target.written == [0x5A]
     assert (await pex.read(0x05)) & 1 == 0, "no NACK expected"
@@ -423,7 +489,7 @@ async def test_i2c_write(dut):
 async def test_usb_ls(dut):
     """Line codec builds only (make CODEC=yes or CODEC1=yes; skipped when no codec is built).
 
-    USB low speed at 40 MHz (26.6875 cycles per bit, CDC_BITP 0x01AB): a codec engine runs
+    USB low speed at 1.5 Mbit/s: a codec engine runs
     TX_PROG on G0/G1 (D+/D-) and the wire is decoded by the reference USB decoder; a codec
     engine runs RX_ONCE on G2/G3 against a reference waveform the bench drives. With the codec
     in both engines, engine 0 transmits while engine 1 receives; with the codec in engine 1
@@ -450,9 +516,9 @@ async def test_usb_ls(dut):
     etx, erx = (1, 1) if one else (0, 1)
     dut._log.info(f"codec in engines {[e for e in (0, 1) if built[e]]}: TX engine {etx}, RX engine {erx}")
 
-    period = 0x01AB / 16
+    period = USB_BIT_CYCLES
     pkt = bytes([U.SYNC, 0xC3, 0xFF, 0x7E])            # SYNC, DATA0 PID, a stuffed run of ones
-    usb = {"SHIFTCTRL": U.SHIFT_R, "CDC_CTRL": U.USB_CTRL, "CDC_BITP": 0x01AB,
+    usb = {"SHIFTCTRL": U.SHIFT_R, "CDC_CTRL": U.USB_CTRL, "CDC_BITP": USB_BITP,
            "CDC_SYNC": 0x8000, "CDC_SMASK": 0xFF00}
     await pex.load(etx, U.TX_PROG)
     await pex.configure(etx, {**usb, "CDC_PINS": 0})
@@ -580,8 +646,8 @@ async def _pop_n(pex, e, n, tries=400):
 @cocotb.test()
 async def test_can(dut):
     """CAN 2.0A data frames (codec builds with the CRC unit in engine 0 and the codec in engine 1,
-    as on the submitted PEX_CODEC1 chip; skipped otherwise). At 40 MHz, 1 Mbit/s = 40 cycles per
-    bit. Engine 0 runs can_crc.pex and computes the CRC-15 of the frame the host gives it;
+    as on the submitted PEX_CODEC1 chip; skipped otherwise). The codec uses the nearest
+    whole core cycle to the nominal 1 us bit. Engine 0 runs can_crc.pex and computes the CRC-15 of the frame the host gives it;
     engine 1 runs can_tx.pex and sends the frame on G0 (TXD), and the reference decoder of
     sw/tests/can_ref.py (Bosch CAN 2.0 part A) reads the pad: identifier, data, CRC, every stuff
     bit and the recessive trailer. Then engine 1 runs can_rx.pex on G3 (RXD) against a reference
@@ -595,7 +661,8 @@ async def test_can(dut):
     from helpers import firmware
     from test_can import CAN_CTRL, RXD, TXD, unpack, words
 
-    period = 40
+    period = round(FCLK_HZ / 1_000_000)
+    dut._log.info(f"CAN bit period: {period} cycles, {period * CLK_NS} ns")
     crc_fw = firmware("can_crc")
     await pex.load(0, crc_fw.words)
     await pex.configure(0, crc_fw.config)
@@ -733,14 +800,15 @@ async def test_usb_dev(dut):
     if not codec1 or crc0 != 0x1234:
         dut._log.info("needs the codec in engine 1 and the CRC unit in engine 0: skipped")
         return
-    period = 0x01AB / 16
+    period = USB_BIT_CYCLES
+    dut._log.info(f"USB CDC_BITP={USB_BITP:#06x}: {USB_BITP / 16 * CLK_NS:.4f} ns/bit")
     dp_pin = 2
     crc_fw, dev_fw = firmware("usb_crc"), firmware("usb_dev")
     await pex.load(0, crc_fw.words)
     await pex.configure(0, {**crc_fw.config, "CLKDIV_INT": 1})
     await pex.load(1, dev_fw.words)
     await pex.configure(1, {**dev_fw.config, "CLKDIV_INT": 1, "CDC_CTRL": U.USB_CTRL,
-                            "CDC_BITP": 0x01AB, "CDC_PINS": dp_pin, "CDC_SYNC": 0x8000,
+                            "CDC_BITP": USB_BITP, "CDC_PINS": dp_pin, "CDC_SYNC": 0x8000,
                             "CDC_SMASK": 0xFF00})
     for pin, code in ((dp_pin, 3), (dp_pin + 1, 3), (D.VERDICT, 2)):
         await pex.set_owner(pin, code)
@@ -819,18 +887,18 @@ async def test_usb_dev(dut):
             quiet = 0 if bus[-1][1] else quiet + 1
         data, eop = U.usb_decode([lv for lv, _ in bus[end:]], period)
         assert eop and data[0] == U.SYNC
-        return data[1:], k / period
-
-    def ok(ta):
-        return 2.0 <= ta <= 7.5
+        ta = k / period
+        assert 2.0 <= ta <= 7.5, f"USB turnaround: {ta} bit times"
+        dut._log.info(f"USB turnaround: {ta:.3f} bit times ({k * CLK_NS:g} ns)")
+        return data[1:], ta
 
     await ClockCycles(dut.clk, 500)
     assert (await reply(await send(D.token("SETUP"))))[0] is None
     pkt, ta = await reply(await send(D.data_packet("DATA0", D.GET_DESCRIPTOR)))
     dut._log.info(f"SETUP data -> {pkt.hex() if pkt else pkt} after {ta} bit times")
-    assert pkt == bytes([D.PID["ACK"]]) and ok(ta)
+    assert pkt == bytes([D.PID["ACK"]])
     pkt, ta = await reply(await send(D.token("IN")))
-    assert pkt == bytes([D.PID["NAK"]]) and ok(ta), (pkt, ta)
+    assert pkt == bytes([D.PID["NAK"]]), (pkt, ta)
     answer = D.data_packet("DATA1", D.DEVICE_DESC)
     body = answer[1:]
     cpu.feed += [answer[0] | (len(body) - 1) << 8] + [
@@ -838,11 +906,11 @@ async def test_usb_dev(dut):
     await ClockCycles(dut.clk, int(10 * period))
     pkt, ta = await reply(await send(D.token("IN")))
     dut._log.info(f"IN -> {pkt.hex() if pkt else pkt} after {ta} bit times")
-    assert pkt == answer and ok(ta)
+    assert pkt == answer
     assert (await reply(await send(bytes([D.PID["ACK"]]))))[0] is None
     assert (await reply(await send(D.token("OUT"))))[0] is None
     pkt, ta = await reply(await send(D.data_packet("DATA1", [])))
-    assert pkt == bytes([D.PID["ACK"]]) and ok(ta)
+    assert pkt == bytes([D.PID["ACK"]])
     await ClockCycles(dut.clk, 2000)
     cpu.stop = True
     await loop
@@ -866,7 +934,8 @@ async def test_nec_ir(dut):
     engine 1 runs nec_rx (G9). A receiver-module model in the bench turns the LED pad into the
     demodulated active-low line on G9, and the LED pad is also decoded by the reference
     (sw/tests/nec_ref.py, written from the protocol description). Then the bench drives a
-    reference repeat code into G9. Clocks: TX 1 cycle per tick (T = 63 cycles), RX CLKDIV
+    reference repeat code into G9. The model deliberately compresses wall-clock time to keep
+    gate simulation short. Clocks: TX 1 cycle per tick (T = 63 cycles), RX CLKDIV
     3 + 240/256 (T = 63 cycles = 16 RX ticks)."""
     import sys
     from cocotb.triggers import FallingEdge
@@ -931,9 +1000,9 @@ async def test_nec_ir(dut):
 
 @cocotb.test()
 async def test_ws2812(dut):
-    """WS2812 LEDs: sw/firmware/ws2812 on engine 0, data on G14, 8 MHz ticks (CLKDIV 5 at
-    40 MHz). The bench records the pad and sw/tests/ws2812_ref.py (written from the datasheet)
-    checks every high pulse and low gap, then decodes the colours. The bench host refills the
+    """WS2812 LEDs: sw/firmware/ws2812 on engine 0, data on G14, 8 MHz ticks.
+    The bench records the pad and the datasheet reference checks every high pulse and low
+    gap, then decodes the colours. The bench host refills the
     FIFO with one multi-word frame per poll, so the line never pauses mid-frame."""
     import sys
     from cocotb.triggers import FallingEdge
@@ -946,7 +1015,7 @@ async def test_ws2812(dut):
     await reset(dut)
     pex = Pex(dut)
     await pex.load(0, P.WORDS)
-    await pex.configure(0, {**P.CONFIG, "CLKDIV_INT": 5, "PINCTRL1": 14 << 8})  # side-set base G14
+    await pex.configure(0, {**P.CONFIG, **tick_divider(8_000_000), "PINCTRL1": 14 << 8})  # side-set base G14
     await pex.set_owner(14, 2)
     await pex.enable(0b0001)
     await pex.run(0)
@@ -971,13 +1040,23 @@ async def test_ws2812(dut):
         if free:
             await pex.push(0, words[:free])
             words = words[free:]
-    await ClockCycles(dut.clk, 2 * 40 * 60 + 3000)       # last words out, then a 60 us latch
+    await ClockCycles(dut.clk, round(FCLK_HZ * (60 + 60) / 1e6))  # FIFO tail, then latch
     task.cancel()
     frames = ref.decode(pad, CLK_NS)
     dut._log.info(f"WS2812: {len(frames)} frame(s), {sum(map(len, frames))} bits")
     assert len(frames) == 1, "one frame: the line never paused long enough to latch"
     assert ref.colours(frames[0]) == leds
-    dut._log.info("WS2812: 8 LEDs, every pulse inside the datasheet windows")
+    pulses = ref.pulses(pad, CLK_NS)
+    if pulses[0][0] == 0:
+        pulses = pulses[1:]
+    assert pulses[-1][0] == 0 and pulses[-1][1] >= ref.RES_NS
+    widths = {key: [] for key in ("T0H", "T0L", "T1H", "T1L")}
+    for bit, (_, high_ns), (_, low_ns) in zip(frames[0], pulses[::2], pulses[1::2]):
+        widths[f"T{bit}H"].append(high_ns)
+        if low_ns < ref.RES_NS:  # final low is the latch, not a data gap
+            widths[f"T{bit}L"].append(low_ns)
+    dut._log.info("WS2812 pulse ranges (ns): " + ", ".join(
+        f"{key}={min(values)}–{max(values)}" for key, values in widths.items()))
 
 
 
@@ -1252,9 +1331,9 @@ async def test_sdi12(dut):
 
 @cocotb.test()
 async def test_i2c_glitch(dut):
-    """Glitch injection: I2C fast mode requires ignoring spikes shorter than 50 ns.
+    """Exercise the three-sample filter with two-core-cycle glitches.
     The I2C target (engine 1, G0/G1) is written and read by cocotbext-i2c at 400 kHz while
-    the bench pulls SDA or SCL low for 2 cycles (50 ns at 40 MHz) at random moments, about
+    the bench pulls SDA or SCL low for 2 cycles (54 ns at the default 27 ns clock) at random moments, about
     once every 6 us, during a 4-byte write (the engine is the receiver; the bench's
     controller has no filter of its own, so the spikes stop before it reads two bytes back,
     which checks the target is still in step). With PIN_FILT length 3 on both pins every
@@ -1268,7 +1347,7 @@ async def test_i2c_glitch(dut):
         pex = Pex(dut)
         dut.uio_drv.value = 0xFF
         ctrl = I2cMaster(sda=dut.sda, sda_o=dut.sda_dev, scl=dut.scl, scl_o=dut.scl_dev,
-                         speed=400e3)
+                         speed=I2C_TARGET_SCL_HZ)
         e = 1
         await pex.load(e, I2C_TARGET)
         await pex.configure(e, I2C_TARGET_CFG)

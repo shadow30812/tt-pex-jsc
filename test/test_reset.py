@@ -23,7 +23,8 @@ from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, Timer, with_ti
 from cocotbext.uart import UartSink
 
 from pexhost import Pex, R
-from test import BAUD, CLK_NS, TX_PIN, UART_TX, reset, uart_cfg
+from chip_timing import CLK_NS
+from test import BAUD, TX_PIN, UART_TX, reset, uart_cfg
 
 OD_PIN = 2                       # G2 = uio[2], open drain, tb.v wire g2
 GPIO_PIN = 3                     # G3 = uio[3], host GPIO, push-pull

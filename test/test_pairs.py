@@ -29,6 +29,7 @@ from cocotb.triggers import ClockCycles, with_timeout
 from cocotbext.spi import SpiBus, SpiConfig
 from cocotbext.spi.devices.generic import SpiSlaveLoopback
 from cocotbext.uart import UartSink, UartSource
+from chip_timing import FCLK_HZ, tick_divider
 from pexhost import Pex, R
 
 from test import (
@@ -44,6 +45,7 @@ from test import (
     SPI_CTRL_M0,
     SPI_DIV,
     SPI_PERIPH_CFG,
+    SPI_PERIPH_DIV,
     SPI_PERIPH_M0,
     TARGET,
     TX_PIN,
@@ -56,8 +58,8 @@ from test import (
 
 UART_RX = [0x20A0, 0x2020, 0x7A27, 0x3001, 0x0683, 0x1081, 0xC000, 0x20A0]   # sw/firmware/uart_rx
 UART_RX_CFG = {"WRAP": 0x0047, "EXECCTRL": 0x0100, "SHIFTCTRL": 0x0508, "PINCTRL0": 0x0008}
-RX_BAUD = 250_000                # slower than TX: each received byte costs the host two
-RX_DIV = 20                      # frames (FIFO_STAT, pop), ~13 us; 8 ticks/bit: 40 MHz / (8 x 20)
+# Slower than TX so the host can drain the RX FIFO during concurrent traffic.
+RX_BAUD = 250_000
 
 
 def rng_for(dut):
@@ -77,7 +79,7 @@ async def setup_uart_tx(pex, e):
 
 async def setup_uart_rx(pex, e):
     await pex.load(e, UART_RX)
-    await pex.configure(e, {"CLKDIV_INT": RX_DIV, **UART_RX_CFG})
+    await pex.configure(e, {**UART_RX_CFG, **tick_divider(8 * RX_BAUD)})
 
 
 async def setup_spi(pex, e):
@@ -259,7 +261,7 @@ def asm(name, old, new):
 @cocotb.test()
 async def spi_ctrl_periph(dut):
     """Both ends of an SPI bus on one chip: engine 1 runs spi_ctrl_m0 (SCK G14, MOSI G15,
-    MISO G11, CS_N on host GPIO G16) at f/20, engine 0 runs spi_periph_m0 (MOSI G8, SCK G9,
+    MISO G11, CS_N on host GPIO G16) at or below fclk/20 at the submitted clock, engine 0 runs spi_periph_m0 (MOSI G8, SCK G9,
     CS_N G10, MISO G13). The bench is only wires (one cycle each). Each byte: the host queues
     the peripheral's reply, the controller sends a byte and must get that reply back, and the
     peripheral must receive the byte; random host reads run all the time."""
@@ -269,7 +271,7 @@ async def spi_ctrl_periph(dut):
     await pex.configure(0, SPI_PERIPH_CFG)
     await pex.load(1, SPI_CTRL_M0)
     await pex.configure(1, {
-        "CLKDIV_INT": 5, "WRAP": 2, "EXECCTRL": 0x0001, "SHIFTCTRL": 0x0388,
+        "CLKDIV_INT": SPI_PERIPH_DIV, "WRAP": 2, "EXECCTRL": 0x0001, "SHIFTCTRL": 0x0388,
         "PINCTRL0": (1 << 10) | (MOSI_PIN << 5) | 11, "PINCTRL1": SCK_PIN << 8})
     await pex.write(R.GPIO_OUT_HI, 1 << (CS_PIN - 16))
     await pex.write(R.GPIO_OE_HI, 1 << (CS_PIN - 16))
@@ -457,7 +459,7 @@ async def bridge_uart_spi(dut):
     rx = cocotb.start_soon(spi_rx())
     hw = cocotb.start_soon(host_watch())
     await uart.write(bytes(msg))
-    await ClockCycles(dut.clk, len(msg) * 10 * (40_000_000 // RX_BAUD) + 20_000)
+    await ClockCycles(dut.clk, len(msg) * 10 * round(FCLK_HZ / RX_BAUD) + 20_000)
     rx.cancel()
     hw.cancel()
     dut._log.info(f"bridge: UART in {msg.hex()}, SPI out {bytes(got).hex()}, host frames {host_frames}")

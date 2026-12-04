@@ -9,10 +9,11 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "sw" / "reg
 import pex_regs as R  # noqa: E402
 
 from spi_host import SpiHost  # noqa: E402
+from chip_timing import CLK_NS  # noqa: E402
 
 
 class Pex:
-    def __init__(self, dut, half_ns=80):
+    def __init__(self, dut, half_ns=4 * CLK_NS + 1):  # fclk/8 limit, with drifting phase
         self.spi = SpiHost(dut, half_ns=half_ns)
         self.dut = dut
 

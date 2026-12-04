@@ -4,8 +4,11 @@
 # defaults
 SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
+
+# RTL and gate-level sign-off period, in ns.
+export PEX_CLK_NS ?= 27
 TOPLEVEL_LANG ?= verilog
-SRC_DIR = $(PWD)/../src
+SRC_DIR = $(CURDIR)/../src
 PROJECT_SOURCES = tt_um_shadow30812_pex.v pex_reset_sync.v pex_host_spi.v pex_csr.v pex_engine.v pex_imem.v pex_fifo.v pex_clkdiv.v pex_crc.v pex_pins.v pex_codec.v sram_bb.v
 
 ifneq ($(GATES),yes)
@@ -31,13 +34,13 @@ VERILOG_SOURCES += $(wildcard $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog
 VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_stdcell.v
 
 # this gets copied in by the GDS action workflow
-VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
+VERILOG_SOURCES += $(CURDIR)/gate_level_netlist.v
 
 endif
 
 # Allow sharing configuration between design and testbench via `include`:
 # IHP's behavioural model of the SRAM macro. SIM skips its blackbox in src/sram_bb.v.
-SRAM_MODEL = $(PWD)/ip/ihp_sram/RM_IHPSG13_1P_64x16_c2.v $(PWD)/ip/ihp_sram/RM_IHPSG13_1P_core_behavioral.v
+SRAM_MODEL = $(CURDIR)/ip/ihp_sram/RM_IHPSG13_1P_64x16_c2.v $(CURDIR)/ip/ihp_sram/RM_IHPSG13_1P_core_behavioral.v
 
 # SRAM=yes (RTL): IMEM in the SRAM macro instead of flip-flops
 ifeq ($(SRAM),yes)
@@ -66,11 +69,18 @@ endif
 COMPILE_ARGS 		+= -I$(SRC_DIR)
 
 # Include the testbench sources:
-VERILOG_SOURCES += $(PWD)/tb.v
+VERILOG_SOURCES += $(CURDIR)/tb.v
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
 COCOTB_TEST_MODULES = test,test_pairs,test_reset,test_host
+
+# cocotb's recipes interpolate the filter into a shell assignment. Pass it
+# via the environment so regex metacharacters reach cocotb intact.
+ifneq ($(COCOTB_TEST_FILTER),)
+export PEX_TEST_FILTER := $(value COCOTB_TEST_FILTER)
+override COCOTB_TEST_FILTER := $$PEX_TEST_FILTER
+endif
 
 # include cocotb's make rules to take care of the simulator setup
 include $(shell cocotb-config --makefiles)/Makefile.sim

@@ -45,7 +45,7 @@ REFLECTED = {0, 1}                                     # presets with refin: byt
 class Bench:
     def __init__(self, dut):
         self.dut = dut
-        self.pex = Pex(dut)
+        self.pex = Pex(dut, half_ns=80)
         self.e = 0 if progs.HAS_CRC[0] else 1          # engine with a CRC unit
 
     async def start(self):

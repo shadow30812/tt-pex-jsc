@@ -210,7 +210,7 @@ async def random_lockstep(dut):
     await ClockCycles(dut.clk, 4)
     cocotb.start_soon(pins(dut, rng))
 
-    pex = Pex(dut)
+    pex = Pex(dut, half_ns=80)
     images = []
     link = None
     if all(progs.HAS_CODEC[:2]) and rng.random() < 0.7:   # engine 0 -> engine 1 codec link
