@@ -7,6 +7,8 @@ FST ?= -fst # Use more efficient FST format
 
 # RTL and gate-level sign-off period, in ns.
 export PEX_CLK_NS ?= 27
+# The submitted gate-level build has a codec. Its testbench also probes the register.
+export PEX_TEST_CODEC := $(if $(filter yes,$(CODEC) $(CODEC1) $(GATES)),1,0)
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(CURDIR)/../src
 PROJECT_SOURCES = tt_um_shadow30812_pex.v pex_reset_sync.v pex_host_spi.v pex_csr.v pex_engine.v pex_imem.v pex_fifo.v pex_clkdiv.v pex_crc.v pex_pins.v pex_codec.v sram_bb.v

@@ -1,9 +1,9 @@
 # AI-assisted design and verification workflow
 
-Anthropic's Claude (through Claude Code) and OpenAI's ChatGPT (through Codex) were used as
-coding and exploration assistants during the development of PEX—helping accelerate
-boilerplate, testbenches, reference models, and LibreLane log analysis under a spec-first
-verification workflow.
+Anthropic's Claude (through Claude Code), Google Gemini and OpenAI's ChatGPT (through Codex)
+were used as coding and exploration assistants during the development of PEX— helping
+accelerate boilerplate, testbenches, reference models, and LibreLane log analysis under a
+spec-first verification workflow.
 
 ## Avoiding circular verification
 

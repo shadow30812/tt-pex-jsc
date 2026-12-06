@@ -43,6 +43,7 @@ from test import (
     MISO_PIN,
     MOSI_PIN,
     SCK_PIN,
+    SPI_CTRL_CFG,
     SPI_CTRL_M0,
     SPI_DIV,
     SPI_PERIPH_CFG,
@@ -50,6 +51,8 @@ from test import (
     SPI_PERIPH_M0,
     TARGET,
     TX_PIN,
+    UART_RX,
+    UART_RX_CFG,
     UART_TX,
     I2cRecorder,
     i2c_transfer,
@@ -57,8 +60,6 @@ from test import (
     uart_cfg,
 )
 
-UART_RX = [0x20A0, 0x2020, 0x7A27, 0x3001, 0x0683, 0x1081, 0xC000, 0x20A0]   # sw/firmware/uart_rx
-UART_RX_CFG = {"WRAP": 0x0047, "EXECCTRL": 0x0100, "SHIFTCTRL": 0x0508, "PINCTRL0": 0x0008}
 # Slower than TX so the host can drain the RX FIFO during concurrent traffic.
 RX_BAUD = 250_000
 
@@ -86,7 +87,7 @@ async def setup_uart_rx(pex, e):
 async def setup_spi(pex, e):
     await pex.load(e, SPI_CTRL_M0)
     await pex.configure(e, {
-        "CLKDIV_INT": SPI_DIV, "WRAP": 2, "EXECCTRL": 0x0001, "SHIFTCTRL": 0x0388,
+        **SPI_CTRL_CFG, "CLKDIV_INT": SPI_DIV,
         "PINCTRL0": (1 << 10) | (MOSI_PIN << 5) | MISO_PIN, "PINCTRL1": SCK_PIN << 8})
     await pex.write(R.GPIO_OUT_HI, 1 << (CS_PIN - 16))   # CS_N high
     await pex.write(R.GPIO_OE_HI, 1 << (CS_PIN - 16))

@@ -26,7 +26,11 @@ has the SRAM runs in detail and [codec.md](codec.md) the codec ones.
 | 46534493592, 46534501119 | SRAM + codec in both engines | Failed: Metal3 overflow, 24-44 routing DRC | The codec has to shrink ([codec.md](codec.md)) |
 | **46576076682** | SRAM + codec in engine 1, macros in the corners, density 35 | **Green**: setup +1.43 ns, hold +0.109 ns | The submitted layout |
 | **46674715183** | Same layout, final test set | **Green** in 70 min: gds, precheck, gl_test, viewer | |
-| 46852384467 | Same layout, CAN and Manchester chip tests added | **Green**: gds, precheck, gl_test 30/30 | Current `main` |
+| 46852384467 | Same layout, CAN and Manchester chip tests added | **Green**: gds, precheck, gl_test 30/30 | First 30-case gate-level run |
+
+Use the [submitted layout run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/46576076682)
+and [submission release](../../releases/tag/v1.2-submission) for the archived evidence.
+See [GDS workflow runs](../../actions/workflows/gds.yaml) for the current CI status.
 
 ### The submitted layout in numbers (run 46674715183, `final/metrics.json`)
 

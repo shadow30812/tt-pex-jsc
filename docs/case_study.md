@@ -84,8 +84,8 @@ waveform can be 20 % fast to 25 % slow (`test_nec_rx_timing_margin` checks +-20 
 | `test/test.py::test_nec_ir` (RTL, every build; gate level in CI) | the same firmware loaded over the host SPI bridge: TX on G14 decoded by the reference at 2 %, the LED pad fed through a receiver-module model in the bench into nec_rx on G9 (2 frames in the RX FIFO), then a reference repeat code raises IRQ 1 |
 
 ```bash
-cd sw && ../pex/bin/python -m pytest -q tests/test_nec.py
-make -C test TESTCASE=test_nec_ir            # also SRAM=yes, SRAM=yes CODEC1=yes
+python -m pytest -q sw/tests/test_nec.py
+make -C test COCOTB_TEST_FILTER=test_nec_ir  # also SRAM=yes, SRAM=yes CODEC1=yes
 ```
 
 ## 6. Log (UTC, 2026-12-01)

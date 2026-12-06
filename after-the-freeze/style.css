@@ -1,0 +1,31 @@
+.exhibit{display:grid;grid-template-columns:minmax(240px,.76fr) minmax(0,1.4fr);gap:4%;align-items:center;padding:clamp(25px,3vw,50px) 0}
+.lead>.cap,.story>.cap{color:var(--accent)}.lead h1{margin:.7rem 0 1rem}
+.lead>p:not(.cap){font-size:1.32rem;max-width:32ch;color:var(--muted)}
+.freeze-id{display:flex;align-items:center;gap:12px;margin-top:1.5rem;color:var(--muted);font: .84rem var(--mono)}.freeze-id code{color:var(--accent);border:1px solid var(--rule);padding:4px 7px;border-radius:3px}
+.die{border:1px solid #354e58;border-radius:5px;background:radial-gradient(ellipse at 50% 58%,#143144 0,#0a1c29 58%,#081620 88%);overflow:hidden}
+.viewer-head,.view-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:.8rem 1rem;font:.78rem var(--mono);color:#b4d0d8}
+.viewer-head{border-bottom:1px solid #233b49}.viewer-head span:last-child{color:#b1bdc3}
+#die-scene{height:clamp(240px,23vw,385px)}
+.view-controls{border-top:1px solid #233b49;flex-wrap:wrap}.view-controls button{background:transparent;border:1px solid #374e5c;border-radius:3px;padding:5px 8px;color:#d5e8f0;font:.78rem var(--mono);margin-left:4px}
+.chapters{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.chapters button{background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);text-align:left;padding:16px 10px;font-weight:600}
+.chapters button[aria-current]{border-bottom-color:var(--accent);color:var(--ink);background:var(--panel)}
+.spread{display:grid;grid-template-columns:.87fr 1.13fr;gap:6%;padding:36px 0 22px}.spread[hidden]{display:none}.story h2{margin:.6rem 0 1rem}.story p:not(.cap){margin:.7rem 0;color:var(--ink)}
+.plate{align-self:start;border:1px solid var(--rule);border-radius:5px;padding:clamp(15px,2.3vw,35px);background:var(--panel);min-width:0}
+.plate h3{font-size:1.2rem;margin-bottom:.5rem}.plate p{color:var(--muted)}.plate .controls{margin:1rem 0}.plate label{font-size:.87rem}.plate select{border:1px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:4px;padding:.42rem}
+.plate .scope{background:#0c1d29;--trace1:#aee3f8}.note{font-size:.88rem;margin-top:1rem}
+.memory{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;margin:1.3rem 0 .45rem}.memory i{background:var(--rule);aspect-ratio:1}.memory i.filled{background:#428997}.memory:nth-of-type(3) i.filled{background:#b67638}
+.memory-label{display:flex;justify-content:space-between;gap:10px;font:.84rem var(--mono)}
+#verdict{font-weight:bold;margin-top:1rem;color:var(--success)}#verdict[data-ok=false]{color:var(--accent)}.evidence a{display:block;padding:12px 0;border-top:1px solid var(--rule);text-decoration:none}.evidence a:hover b{text-decoration:underline}.evidence span{display:block;font-size:.89rem;color:var(--muted);margin-top:4px}
+.turn{display:flex;gap:10px}.source{margin-top:2rem}
+@media(max-width:780px){.exhibit{gap:2%}.spread{gap:4%}.view-controls{font-size:.72rem}}
+@media(max-width:650px){.exhibit,.spread{grid-template-columns:1fr}.lead h1 br{display:none}.lead h1 em:before{content:" "}.lead>p:not(.cap){max-width:43ch}.freeze-id{margin:.7rem 0 1.1rem}.spread{padding-top:24px;gap:1.2rem}#die-scene{height:235px}.chapters button{font-size:.8rem;padding:10px 4px}.viewer-head,.view-controls{padding:.65rem}.story h2 br{display:none}.story h2 br:after{content:" "}}
+.die{border-color:#456171;border-radius:8px;background:radial-gradient(ellipse at 36% 34%,#203c4b 0,#102533 43%,#08151e 90%)}
+#die-scene{height:clamp(296px,28vw,440px)}
+.viewer-head{padding:.55rem .85rem;min-height:43px;background:#0b1c27}
+.view-mode{display:flex;border:1px solid #415764;border-radius:4px;overflow:hidden}
+.view-mode button{font:.77rem var(--mono);color:#bbced8;background:transparent;border:0;padding:6px 9px}
+.view-mode button[aria-pressed=true]{color:#191e22;background:#edc59a}
+.view-mode button:focus-visible{outline-offset:-3px}
+.view-controls{background:#0b1b26;min-height:44px}
+@media(max-width:650px){#die-scene{height:265px}.viewer-head{padding:.45rem .55rem}.view-mode button{padding:6px}.view-controls>span{flex-basis:100%}}

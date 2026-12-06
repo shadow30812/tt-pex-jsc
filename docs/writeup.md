@@ -40,7 +40,7 @@ program memories.*
 
 PEX is two **engines**: small processors whose only job is to move bits between pins and
 FIFOs on time. A host microcontroller loads their programs and moves data over an SPI link. A
-pin subsystem decides who drives each of the 24 protocol pins.
+pin subsystem decides who drives each of the 19 external protocol pins and five internal signals.
 
 | Choice | Alternatives | Why | Cost |
 |---|---|---|---|
@@ -91,7 +91,7 @@ The software around the chip:
 |---|---|
 | `pexasm` | Assembler: `.pex` source to program words, register settings and a timing listing |
 | `pexsim` | Golden model, cycle exact, written from the spec only |
-| `sw/firmware/*.pex` | Fifteen protocols and the logic analyzer (the table in the [README](../README.md#highlights)) |
+| `sw/firmware/*.pex` | Fifteen protocol demonstrations and the logic analyzer (the table in the [README](../README.md#highlights)) |
 | `sw/host/pex_host.py` | Host driver for the RP2350 (MicroPython) and CPython, tested against `pexsim` |
 
 ## 4. Protocols on the pins
@@ -331,8 +331,9 @@ hardware frozen, a protocol was picked at random (by a rule written down in adva
 the design had never seen: **NEC infrared**. Its reference model was written from the
 protocol description first, then the firmware: a transmitter that makes its own 38 kHz
 carrier, with repeat codes and the 108 ms frame period, and a receiver tolerant to -20 % to
-+25 % timing error. It took about 20 minutes, needed no hardware change, and passes 12 model
-tests and a chip test on every build. The log, the obstacles and where the architecture got in
++25 % timing error. The first RTL test passed eight minutes after the choice, followed by
+two minutes of timing refinement before running the full suites. The firmware passes 12
+model tests and a chip test on every build. The log, the obstacles and where the architecture got in
 the way are in [case_study.md](case_study.md).
 
 The same instruction set also turned the chip into an instrument. `logic_analyzer.pex` is five

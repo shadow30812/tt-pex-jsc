@@ -20,6 +20,18 @@ nominal 37 MHz with a 27 ns timing constraint). Everything here is open source u
 Apache-2.0, including the RTL, golden model, assembler, firmware, tests, formal proofs
 and hardened layout.
 
+## Start here
+
+| What to check | What you will see |
+|---|---|
+| [NEC infrared added after the RTL freeze](docs/case_study.md) | Firmware generates and receives the 38 kHz remote-control signal. The first RTL test passed eight minutes after the protocol was chosen. |
+| [USB reply deadline](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=usb_deadline) | Change the timer by one tick and watch the reply cross the 5 µs deadline at a 27 ns clock. |
+| [UART-to-SPI bridge](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=uart_spi_m0) | The two engines pass bytes directly between protocols. The [RTL test](docs/tests.md#uart-to-spi-bridge-and-usb-deadline) records zero host SPI frames during transfer. |
+
+The browser demos run the software model. See the [verification report](docs/verification.md)
+for RTL and gate-level evidence and the [submission release](../../releases/tag/v1.2-submission)
+for the hardened layout.
+
 ![Layout of PEX: standard cells, with the two SRAM instruction memories in the bottom corners](docs/figures/layout.png)
 
 *The hardened layout (8x4 tiles, 1724 x 711 um). The two orange blocks in the bottom corners
@@ -28,18 +40,12 @@ are the IHP SRAM macros that hold each engine's 64-instruction program.*
 The design in four pages: [docs/summary.md](docs/summary.md). The full design story, with
 waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
 
-There is also a [browser playground](https://shadow30812.github.io/tt-pex-jsc/playground/):
-the golden model and assembler from `sw/` running under Pyodide. Edit a firmware file, run
-it, and look at the pins. At the submitted 27 ns period, the USB low-speed scene measures
-the time from a host packet's EOP to each reply and shows the effect of one timer tick
-at the deadline. The UART-to-SPI scene passes bytes
-between the two engines in any of the four SPI modes while the host link is idle.
-The PS/2 fault scene compares two receivers after a cut-off frame, and the UART waveform
-lets you follow each TX edge back to its instruction.
+The playground also shows [PS/2 recovery](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=ps2_fault)
+after a cut-off frame and [UART edges with their source instructions](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=uart_edges).
 
 And a [die tour](https://shadow30812.github.io/tt-pex-jsc/tour/): a scrolling essay with a
 3D view of the layout. It zooms from the whole die to single cells and one transistor, maps
-the engines, SRAM, CRC unit and codec, traces the slowest timing path, and follows a CAN frame
+the engines, SRAM, CRC unit and codec, traces the [slowest timing path](https://shadow30812.github.io/tt-pex-jsc/tour/#timing), and follows a CAN frame
 from the host to the pin. Its source and data tools are in [tour/](tour/).
 
 ## What PEX does that a PIO cannot
@@ -57,7 +63,7 @@ happen on the chip.
 | 5-bit constants; X/Y can only be decremented and compared | 16-bit constants (LDX/LDY), an ALU (add, subtract, xor, and, shifts), a `sync` barrier | Counts above 31 without setup from the host (HD44780's 4.2 ms wait, DHT22's bit timing) and bit counting for any Wiegand length |
 | No way to read the time | IN from a free-running cycle counter, WAIT on any change of 8 pins | A logic analyzer in 5 instructions: every change on 8 pins with its time stamp, exact to the cycle |
 | Open drain emulated with pin directions; no input filter | Open drain per pin in hardware, glitch filter per pin (2, 3 or 7 cycles), pin ownership checked by a formal proof | I2C with glitch injection and multi-controller arbitration |
-| No breakpoints or single step | Halt, single step, breakpoint, trap on reserved encodings | Firmware debugged over SPI on the real chip |
+| No breakpoints or single step | Halt, single step, breakpoint, trap on reserved encodings | Host-controlled firmware debugging over SPI in chip simulation |
 
 Where a PIO is ahead: an RP2040 has 8 state machines at up to 133 MHz; PEX has 2 engines at
 37 MHz with 64 instructions each.
@@ -70,16 +76,16 @@ each shell).
 
 | What | Where | Command |
 |---|---|---|
-| A protocol added after the RTL was frozen: NEC infrared, picked at random from a list written beforehand, done as firmware in about 20 minutes, 38 kHz carrier included | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
-| Fifteen protocols as firmware, each tested against a model written by someone else or from the datasheet; the hardest is a USB low-speed device that has to answer within 7.5 bit times | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test SRAM=yes CODEC1=yes` (30 chip tests) |
+| NEC infrared after the RTL freeze, including the 38 kHz carrier | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
+| Chip-level protocol tests at 27 ns | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test SRAM=yes CODEC1=yes` (30 chip tests) |
 | SPI modes 0–3, both roles, against independent bus models | [SPI tests](docs/tests.md#l4-spi-modes-03) | `make -C test COCOTB_TEST_MODULES=test_spi_modes` |
 | Both ends of a bus on one chip: SPI controller against SPI peripheral, I2C controller against I2C target, two I2C controllers in arbitration, and a UART-to-SPI bridge that needs no host (`chain_out`) | `test/test_pairs.py` | `make -C test COCOTB_TEST_MODULES=test_pairs` |
 | UART-to-SPI bridge in modes 1–3, zero host frames during a 32-byte transfer | `test/test_uart_spi_bridge.py` | `make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_uart_spi_bridge` |
-| A golden model written without access to the RTL, from `docs/` only (two separate AI sessions; see [docs/ai_use.md](docs/ai_use.md)). Lockstep comparison over 45.2 M retired instructions found 5 RTL bugs and 5 spec gaps | [docs/verification.md](docs/verification.md) | `cd test/lockstep && python -m pytest -q -k regression` |
+| A golden model written without access to the RTL, from `docs/` only (two separate AI sessions; see [docs/ai_use.md](docs/ai_use.md)). Lockstep comparison over 45.2 M retired instructions found 5 RTL bugs and 5 spec gaps | [docs/verification.md](docs/verification.md) | `python -m pytest -q test/lockstep -k regression` |
 | Formal: six block-level k-induction checks (pads, FIFOs, divider, host bridge and issue timing); BMC retirement and CRC checks are run separately | [docs/formal.md](docs/formal.md) | `sh formal/run.sh` |
 | Mutation testing of the tests: 28 of the 29 mutants that can fail are killed; the survivors are listed with reasons | [test/mutation/results_1.md](test/mutation/results_1.md) | `python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4` (hours) |
 | The playground source: `driver.py` reuses the test setups, `build.sh` copies `sw/` | [playground/](playground/) | `sh playground/build.sh && python3 -m http.server -d playground/_site` |
-| Layout on 8x4 tiles with two SRAM macros: DRC/LVS/antenna 0, +1.43 ns setup slack, gate-level tests pass | [release v1.2-submission](../../releases/tag/v1.2-submission) | the `gds` workflow on any push |
+| Submitted 8x4 layout: DRC/LVS/antenna 0, +1.43 ns setup slack | [submitted layout run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/46576076682) and [release](../../releases/tag/v1.2-submission) | [latest GDS runs](../../actions/workflows/gds.yaml) |
 
 Not done: no silicon yet; I2C does not detect a bus that is already busy; four engines do not
 fit in 8x4 tiles; 10BASE-T and USB full speed are out of reach at 37 MHz
@@ -89,9 +95,9 @@ fit in 8x4 tiles; 10BASE-T and USB full speed are out of reach at 37 MHz
 
 - **Flexibility test.** After the hardware was frozen, a protocol was picked at
   random from a list of six the design had never seen (NEC infrared) and implemented as
-  firmware only, with the 38 kHz carrier generated by the engine, in about 20 minutes:
+  firmware only, with the 38 kHz carrier generated by the engine:
   [docs/case_study.md](docs/case_study.md).
-- **Fifteen protocols, each checked against an independent model:**
+- **Fifteen protocol demonstrations, each checked against an independent model:**
 
   | Protocol | Firmware | Checked against |
   |---|---|---|
@@ -138,7 +144,8 @@ flowchart LR
   B --> E1[Engine 1<br/>64-word SRAM IMEM<br/>line codec]
   E0 <--> P[Pin subsystem<br/>ownership, open drain,<br/>sync + glitch filter]
   E1 <--> P
-  P <--> G[24 pins G0-G23<br/>uio, ui, uo]
+  P <--> G[19 external pins G0-G18<br/>uio, ui, uo]
+  P <--> V[5 internal signals G19-G23]
   E0 -. IRQ flags, SYNC barrier .- E1
   B -- IRQ --> H
 ```
@@ -212,9 +219,9 @@ UV_LINK_MODE=copy uv pip install --python pex -r sw/requirements.txt
 make -C test                                        # chip tests, flip-flop IMEM build
 make -C test SRAM=yes CODEC1=yes                    # chip tests, the submitted build
 make -C test COCOTB_TEST_MODULES=test_spi_modes       # both SPI roles in all four modes
-cd sw && ../pex/bin/python -m pytest -q tests       # golden model, assembler, firmware
-cd test/lockstep && python -m pytest -q -k regression   # RTL vs model lockstep
-cd formal && ./run.sh                               # six block-level k-induction proofs
+python -m pytest -q sw/tests       # golden model, assembler, firmware
+python -m pytest -q test/lockstep -k regression   # RTL vs model lockstep
+sh formal/run.sh                               # six block-level k-induction proofs
 ```
 
 Tools and versions: [docs/setup.md](docs/setup.md). The design and every result in detail:

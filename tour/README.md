@@ -2,7 +2,8 @@
 
 A scrolling essay with a 3D view of the PEX layout, published by the `pages` workflow at
 https://shadow30812.github.io/tt-pex-jsc/tour/. Plain ES modules and three.js 0.160 from a
-CDN; no build step.
+CDN; no build step. The static layout is shown while the 3D view loads.
+[Timing](https://shadow30812.github.io/tt-pex-jsc/tour/#timing) opens the slow path directly.
 
 | File | What it is |
 |---|---|

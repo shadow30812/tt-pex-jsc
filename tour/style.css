@@ -22,7 +22,9 @@ a { color: var(--accent); }
 
 #panel { position: fixed; top: 0; right: 0; width: 60vw; height: 100vh; }
 #die { width: 100%; height: 100%; display: block; }
-#panel.nogl { background: url(data/die.png) center / contain no-repeat; }
+#panel.preview, #panel.nogl { background: var(--bg) url(data/die.png) center / contain no-repeat; }
+#panel.preview #die { visibility: hidden; }
+#timing { scroll-margin-top: 4rem; }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .label { position: absolute; left: 0; top: 0; font: 13px/1.2 system-ui, sans-serif;
   padding: 3px 7px; background: var(--bg); border-left: 3px solid; white-space: nowrap;

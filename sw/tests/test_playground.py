@@ -62,12 +62,20 @@ def test_usb_one_tick_crosses_the_deadline():
         assert r["ok"] and r["match"] == (delay == 185)
         assert len(r["listing"]) == 59
         assert r["decoded"].count(f"deadline margin {margin} ns") == 4
+        assert len(r["replies"]) == 4
+        assert all(reply["on_time"] == r["match"] and reply["correct"]
+                   and reply["ns"] == delay * r["clock_ns"]
+                   for reply in r["replies"])
         assert "empty IN -> NAK: 5A" in r["decoded"]
         assert "queued IN -> DATA1: 4B 12 01 10 01 00 00 00 08 11 77" in r["decoded"]
         for end, deadline, reply in zip(r["markers"][::3], r["markers"][1::3], r["markers"][2::3]):
             assert deadline["cycle"] - end["cycle"] == 185
             assert reply["cycle"] - end["cycle"] == delay
             assert reply["late"] == (delay == 186)
+    source = driver.turnaround_source(driver.firmware_text("usb_dev"), 80)
+    custom = run("usb_deadline", "0x12", source=source)
+    assert custom["match"]
+    assert {reply["ns"] for reply in custom["replies"]} == {2403}
 
 
 def test_ps2_fault_recovery():

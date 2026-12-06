@@ -55,29 +55,24 @@ from pexhost import Pex, R
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sw" / "firmware"))
 from i2c_write_config import CONFIG as I2C_CFG, WORDS as I2C_WRITE
+from spi_ctrl_m0_config import CONFIG as SPI_CTRL_CFG, WORDS as SPI_CTRL_M0
+from spi_periph_m0_config import CONFIG as SPI_PERIPH_CFG, WORDS as SPI_PERIPH_M0
+from uart_rx_config import CONFIG as UART_RX_CFG, WORDS as UART_RX
+from uart_tx_config import CONFIG as UART_TX_CFG, WORDS as UART_TX
+
+NO_CODEC_BUILD = os.environ.get("PEX_TEST_CODEC") == "0"
 
 USB_BIT_CYCLES = FCLK_HZ / 1_500_000
 USB_BITP = round(16 * USB_BIT_CYCLES)
 
 BAUD = 1_000_000                 # fast, to keep gate-level runs short
 
-# uart_tx, hand-assembled (isa.md 5): .side_set 1 opt, 4 ticks per bit, TX on G13
-UART_TX = [
-    0x5CA0,   # 0: pull block       side 1
-    0x7B27,   # 1: set  x, 7        side 0 [3]   start bit
-    0x4201,   # 2: out  pins, 1            [2]   data bit, LSB first
-    0x0082,   # 3: jmp  x--, 2
-    0xFF00,   # 4: nop              side 1 [3]   stop bit
-]
 TX_PIN = 13
 
 
 def uart_cfg(baud):
     return {
-        **tick_divider(4 * baud),
-        "WRAP": (0 << 6) | 4,                         # wrap 4 -> 0
-        "EXECCTRL": 0b01010,                          # ss_count 2 (enable + 1 bit), ss_opt
-        "SHIFTCTRL": (1 << 11) | (8 << 4),            # out_right, pull_thresh 8
+        **UART_TX_CFG, **tick_divider(4 * baud),
         "PINCTRL0": (1 << 10) | (TX_PIN << 5),        # OUT window: G13, 1 pin
         "PINCTRL1": TX_PIN << 8,                      # side-set base G13
     }
@@ -162,7 +157,6 @@ async def test_project(dut):
 
 # spi_ctrl_m0 (sw/firmware/spi_ctrl_m0.pex, built by pexasm), engine 1:
 # SCK = G14 (side-set), MOSI = G15 (OUT), MISO = G8 (IN), CS_N = G16 (host GPIO)
-SPI_CTRL_M0 = [0x4101, 0xF800, 0x3801]
 SCK_PIN, MOSI_PIN, MISO_PIN, CS_PIN = 14, 15, 8, 16
 SPI_DIV = max(4, round(FCLK_HZ / (4 * 2_500_000)))  # 4 ticks per SCK, margin for pad latency
 
@@ -178,10 +172,7 @@ async def test_spi_controller(dut):
     e = 1
     await pex.load(e, SPI_CTRL_M0)
     await pex.configure(e, {
-        "CLKDIV_INT": SPI_DIV,
-        "WRAP": 2,                                    # wrap 2 -> 0
-        "EXECCTRL": 0x0001,                           # 1 side-set bit, no enable
-        "SHIFTCTRL": 0x0388,                          # autopull/autopush at 8, shift left
+        **SPI_CTRL_CFG, "CLKDIV_INT": SPI_DIV,
         "PINCTRL0": (1 << 10) | (MOSI_PIN << 5) | MISO_PIN,
         "PINCTRL1": SCK_PIN << 8,
     })
@@ -220,11 +211,6 @@ async def test_spi_controller(dut):
 
 # spi_periph_m0 (sw/firmware/spi_periph_m0.pex, built by pexasm), engine 0, as an SPI
 # peripheral: MOSI = G8, SCK = G9, CS_N = G10 driven by an external controller, MISO = G13
-SPI_PERIPH_M0 = [0x7027, 0x208A, 0x50C0, 0x6017, 0x1082, 0xD088, 0x2089, 0x10C2, 0x3001,
-                 0xD0C0, 0x4061, 0x0090, 0x50C0, 0x7027, 0x2009, 0x6017, 0x2009, 0x6017,
-                 0x2089, 0x0008]
-SPI_PERIPH_CFG = {"WRAP": 0x014F, "EXECCTRL": 0x0140, "SHIFTCTRL": 0x0188, "PINCTRL0": 0x05A8,
-                  "CLKDIV_INT": 1}
 SPI_PERIPH_DIV = max(5, round(FCLK_HZ / (4 * 2_000_000)))
 SPI_PERIPH_SCK = FCLK_HZ / (4 * SPI_PERIPH_DIV)  # below the fclk / 16 firmware limit
 
@@ -266,8 +252,6 @@ async def test_spi_peripheral(dut):
 
 
 # uart_rx (sw/firmware/uart_rx.pex, built by pexasm), engine 0: RX = G8, 8 ticks per bit
-UART_RX = [0x20A0, 0x2020, 0x7A27, 0x3001, 0x0683, 0x1081, 0xC000, 0x20A0]
-UART_RX_CFG = {"WRAP": 0x0047, "EXECCTRL": 0x0100, "SHIFTCTRL": 0x0508, "PINCTRL0": 0x0008}
 RX_BAUD = 1_000_000
 
 
@@ -485,7 +469,7 @@ async def test_i2c_write(dut):
     assert (await pex.read(0x05)) & 1 == 1, "NACK raises IRQ flag 0"
 
 
-@cocotb.test()
+@cocotb.test(skip=NO_CODEC_BUILD)
 async def test_usb_ls(dut):
     """Line codec builds only (make CODEC=yes or CODEC1=yes; skipped when no codec is built).
 
@@ -643,7 +627,7 @@ async def _pop_n(pex, e, n, tries=400):
     return got
 
 
-@cocotb.test()
+@cocotb.test(skip=NO_CODEC_BUILD)
 async def test_can(dut):
     """CAN 2.0A data frames (codec builds with the CRC unit in engine 0 and the codec in engine 1,
     as on the submitted PEX_CODEC1 chip; skipped otherwise). The codec uses the nearest
@@ -725,7 +709,7 @@ async def test_can(dut):
         dut._log.info(f"RXD: id {rx_id:#05x} data {rx_data.hex()} received, CRC remainder 0")
 
 
-@cocotb.test()
+@cocotb.test(skip=NO_CODEC_BUILD)
 async def test_manchester(dut):
     """Manchester (IEEE 802.3 polarity: 1 = low then high) on the codec engine, single-ended:
     engine 1 sends four 16-bit words on G0 at 20 cycles per bit and the pad matches the
@@ -772,7 +756,7 @@ async def test_manchester(dut):
     assert got == data
 
 
-@cocotb.test()
+@cocotb.test(skip=NO_CODEC_BUILD)
 async def test_usb_dev(dut):
     """USB low-speed device firmware (sw/firmware/usb_dev.pex on the codec engine, usb_crc.pex on
     the CRC engine; skipped unless engine 1 has the codec and engine 0 the CRC unit, as on the

@@ -131,8 +131,10 @@ python -m cocotb_tools.check_results test/results.xml
 
 ### One timer tick across the USB deadline
 
-Select **USB low-speed reply deadline** in the playground and try the two timer presets.
-They change only `tmr_reload0`. The demo uses `tmr reload0` in place of the stock
+Open the [USB low-speed reply deadline](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=usb_deadline)
+scene. Run with 176 ticks and then with 177. The result above the waveform shows the
+measured reply time and verdict for each run. The timer field changes only
+`tmr_reload0`. The demo uses `tmr reload0` in place of the stock
 firmware's six-bit `tmr start 60` immediate. It assembles to the same 59 words, and the
 default reload of 60 gives the stock model timing above. The host keeps listening past
 the deadline so that it can decode the late reply and report its margin.

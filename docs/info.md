@@ -18,14 +18,21 @@ CRC unit (presets for CRC-5/16 USB, CCITT, CAN, SMBus and custom polynomials) in
 A host microcontroller talks to the chip over a mode-0 SPI link on `ui[2:0]` / `uo[0]`. It
 loads each engine's program, writes the engine and pin configuration, and moves data through
 per-engine FIFOs. `uo[1]` is an interrupt line. Each FIFO holds 4 words, so the host must
-empty an RX FIFO at least as fast as data arrives, or wait for the interrupt line. The 24 protocol pins G0–G23 are `uio[7:0]`
-(bidirectional, open-drain capable), `ui[7:3]` (inputs), `uo[7:2]` (outputs) and five
-virtual pins inside the chip. A pin is driven only by the engine (or host GPIO register) that
+empty an RX FIFO at least as fast as data arrives, or wait for the interrupt line. The 19 external protocol pins are `uio[7:0]`
+(bidirectional, open-drain capable), `ui[7:3]` (inputs) and `uo[7:2]` (outputs).
+G19–G23 are internal signals. A pin is driven only by the engine (or host GPIO register) that
 owns it.
 
 Full specification: `docs/isa.md` and `docs/regs.md` in the repository.
 
 ## How to test
+
+Start in the [browser model](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=usb_deadline).
+Try 176 and 177 timer ticks in the USB scene to see one 27 ns tick move the reply past
+the 5 µs deadline. The [RTL verification results](https://github.com/shadow30812/tt-pex-jsc/blob/main/docs/tests.md#one-timer-tick-across-the-usb-deadline)
+show the corresponding experiment through the host SPI link.
+
+For physical bring-up after fabrication:
 
 1. Clock at the nominal board rate of 37 MHz or slower and reset. The hardened design
    closes timing at a 27 ns period (about 37.037 MHz). Exactly 37 MHz is about 27.027 ns.

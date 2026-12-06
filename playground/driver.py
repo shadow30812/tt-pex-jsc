@@ -267,7 +267,7 @@ def run_usb_deadline(prog, data, cycles):
     owner(c, DM, 3)
     owner(c, VERDICT, 2)
     b = UsbCable(c, dev_period, period, limit=cycles)
-    lines, marks, windows, sent, margins = [], [], [], [], []
+    lines, marks, windows, sent, replies = [], [], [], [], []
     good = True
 
     def exchange(name, pkt, expected=None):
@@ -287,8 +287,9 @@ def run_usb_deadline(prog, data, cycles):
         else:
             delay = round(ta * period)
             margin = 5000 - delay * CLK_NS
-            margins.append(margin)
             late = margin < 0
+            replies.append(dict(name=name, end=end, cycle=end + delay, ns=delay * CLK_NS,
+                                margin=margin, correct=reply == expected, on_time=turnaround_ok(ta)))
             marks.append({"cycle": end + delay, "label": "late reply" if late else "reply",
                           "late": late})
             lines.append(f"{name}: {fmt(reply)}   {ta:.3f} bit times ({delay * CLK_NS} ns), "
@@ -315,10 +316,10 @@ def run_usb_deadline(prog, data, cycles):
     edges = {name: [dict(cycle=t, level=v, origin=b.drivers[t])
                     for t, v in runlength(traces[name])[1:]]
              for name in ("G0 D+", "G1 D-")}
-    if margins:
-        lines.append(f"Smallest observed margin to the 5000 ns deadline: {min(margins):+d} ns")
+    if replies:
+        lines.append(f"Smallest observed margin to the 5000 ns deadline: {min(r['margin'] for r in replies):+d} ns")
     lines.append("Allowed turnaround: 2 to 7.5 bit times; FIFO service uses model registers.")
-    return c, traces, "\n".join(lines), good, marks, edges
+    return c, traces, "\n".join(lines), good, marks, edges, replies
 
 
 def run_i2c(prog, data, cycles):
@@ -572,6 +573,23 @@ def usb_boundary_results():
                                   sc["data"], sc["cycles"])) for ticks in USB_TIMER_PRESETS}
 
 
+def prerun():
+    scenarios = json.loads(scenario_list())
+    results = {s["id"]: json.loads(run(s["id"], s["source"], s["data"], s["cycles"]))
+               for s in scenarios}
+    for name, result in results.items():
+        if not (result["ok"] and result["match"]):
+            raise ValueError(f"{name}: {result.get('errors', result.get('decoded'))}")
+    boundary = usb_boundary_results()
+    for ticks, margin in zip(USB_TIMER_PRESETS, (5, -22)):
+        result = boundary[ticks]
+        if not (result["ok"] and result["match"] == (margin > 0)
+                and len(result["replies"]) == 4
+                and all(r["correct"] and r["margin"] == margin for r in result["replies"])):
+            raise ValueError(f"USB timer {ticks}: {result.get('errors', result.get('decoded'))}")
+    return dict(scenarios=scenarios, results=results, usb_boundary=boundary)
+
+
 def run(scenario, source, data_text, cycles):
     sc = SCENARIOS[scenario]
     cycles = max(50, min(int(cycles), 200_000))
@@ -602,6 +620,7 @@ def run(scenario, source, data_text, cycles):
         "timing": prog.timing_report, "config": {k: f"0x{v:04X}" for k, v in prog.config.items()},
         "cycles": max(map(len, traces.values())), "clock_ns": CLK_NS,
         "markers": extras[0] if extras else [], "engine": engine, "edges": edges,
+        "replies": extras[2] if len(extras) > 2 else [],
         "traces": {k: runlength(v) for k, v in traces.items()},
         "decoded": decoded, "match": bool(match), "sent": fmt(data),
         "retired": sum(1 for r in c.retired if r["engine"] == engine),

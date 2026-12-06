@@ -34,7 +34,9 @@ UV_LINK_MODE=copy uv pip install --python pex -r sw/requirements.txt
    the two `uv` lines.
 
 3. Every session: `. ./env.sh` from the repo root.
-4. Check: `cd sw && python -m pytest -q tests` (model) and `cd test && make` (chip tests) should pass.
+4. From the repository root, run `python -m pytest -q sw/tests` for the model and
+   `make -C test` for the default RTL. The four codec cases are reported as skipped
+   on the default build.
 
    For all four SPI modes in both roles, run `make -C test COCOTB_TEST_MODULES=test_spi_modes`
    from the repo root. Add `SRAM=yes CODEC1=yes` to use the submitted RTL configuration.
@@ -43,7 +45,7 @@ UV_LINK_MODE=copy uv pip install --python pex -r sw/requirements.txt
 
 | Workflow | When | What it does |
 |---|---|---|
-| `pex` | every push | regs.yaml generated files up to date, Verilator/Yosys lint, block unit tests, model tests, lockstep (four builds); job `formal` runs the proofs |
+| `pex` | every push | generated registers, lint, unit and model tests, lockstep, and the 13 additional SPI, bridge and USB demonstrations on submitted RTL; job `formal` runs six block checks |
 | `test` (template) | every push | the cocotb chip tests on RTL with Icarus |
 | `docs` (template) | every push | Tiny Tapeout's datasheet check of `docs/info.md` |
 | `gds` (template) | chip inputs change | LibreLane hardening, Tiny Tapeout precheck, gate-level test, layout viewer |

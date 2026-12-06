@@ -46,9 +46,7 @@ jobs:
       - name: SRAM IMEM, chip tests (IHP macro behavioural model)
         run: |
           cd test
-          # Exclude the four cases that require the codec so they cannot count as passes.
-          echo 'SRAM without codec: 4 unsupported (USB low-speed PHY, USB device, CAN, Manchester).' >> "$GITHUB_STEP_SUMMARY"
-          make SRAM=yes COCOTB_TEST_FILTER='^(?!.*\.test_(usb_ls|usb_dev|can|manchester)$)'
+          make SRAM=yes
           python -m cocotb_tools.check_results results.xml
 
       - name: SRAM IMEM, random lockstep (2 fresh seeds + regressions)
@@ -69,6 +67,11 @@ jobs:
 
       - name: Codec in engine 1 only (PEX_CODEC1, SRAM), random lockstep (2 fresh seeds) and directed
         run: cd test/lockstep && PEX_CODEC1=1 PEX_SRAM=1 SEEDS=2 CYCLES=20000 python -m pytest -q -k 'random or directed'
+
+      - name: Submitted RTL demonstrations at 27 ns
+        run: |
+          make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_turnaround
+          python -m cocotb_tools.check_results test/results.xml
 
       - name: Upload unit-test results
         if: always()

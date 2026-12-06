@@ -118,6 +118,7 @@ async function boot() {
     if (current) showLegend(STEPS[current].legend, meta, scene.palette);
   });
   go(document.querySelector(".step.active")?.dataset.step || first, false);
+  document.getElementById("panel").classList.remove("preview");
 }
 
 boot().catch((e) => {

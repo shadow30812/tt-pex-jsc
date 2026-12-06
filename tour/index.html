@@ -17,10 +17,11 @@
 <nav id="contents">
   <a href="#part1" data-part="1">1 The drawing</a>
   <a href="#part2" data-part="2">2 What is on PEX</a>
+  <a href="#timing">Timing path</a>
   <a href="#part3" data-part="3">3 A CAN frame</a>
 </nav>
 
-<div id="panel">
+<div id="panel" class="preview">
   <canvas id="die"></canvas>
   <img id="flat" alt="">
   <canvas id="net"></canvas>
@@ -161,11 +162,12 @@
   input, output and enable.</p>
 </section>
 
-<section class="step" data-step="timing" data-part="2">
+<section class="step" id="timing" data-step="timing" data-part="2">
   <h3>Timing</h3>
-  <p>The clock is 37 MHz, a period of 27 ns. At the slow corner the longest path still has
+  <p>The sign-off clock is 27 ns (about 37.037 MHz). At the slow corner the longest path still has
   1.43 ns to spare, and the shortest path is held 0.109 ns longer than the flip-flops need.
-  The die is 33.5 % full and draws about 5.2 mW.</p>
+  The die is 33.5 % full and draws about 5.2 mW in the
+  <a href="https://github.com/shadow30812/tt-pex-jsc/actions/runs/46576076682">submitted layout run</a>.</p>
   <p>The red line is that longest path: engine 1's SRAM puts out an instruction bit 6.5 ns
   after the clock edge, 33 more cells decode it, and it reaches a flip-flop 25.3 ns after the
   edge. Half of the cells are buffers that spread one signal to dozens of loads.</p>

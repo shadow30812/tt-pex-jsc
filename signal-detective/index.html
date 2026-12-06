@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)"><title>Signal Detective · PEX Field Lab</title><link rel="stylesheet" href="../tapeout-assets/base.css"><link rel="stylesheet" href="style.css"></head><body><a class="skip" href="#main">Skip to experiment</a><header class="mast"><div class="frame"><span class="brand">PEX / FIELD LAB</span><nav class="series" aria-label="Tapeout websites"><a href="../signal-detective/index.html" aria-current="page">Signal Detective</a><a href="../after-the-freeze/index.html">After the Freeze</a><a href="../two-engines-one-bridge/index.html">Two Engines, One Bridge</a></nav></div></header>
+<main id="main" class="frame">
+<section class="intro"><div><p class="cap edition">Protocol forensics</p><h1>Signal <em>Detective</em></h1><p class="dek">Five mysteries from the pins of a programmable chip. Read the capture, follow the edges, and see what the hardware was asked to do.</p></div>
+<figure class="scope-art" aria-hidden="true"><div class="bench"><div class="instrument"><div class="device-screen"><svg viewBox="0 0 200 78"><path d="M0 29h14V9h18v20h12V9h18v20h12V9h18v20h12V9h18v20h12V9h18v20h12V9h18v20h20 M0 65h10V45h28v20h35V45h22v20h31V45h40v20h34"/></svg></div><div class="knobs"><i></i><i></i><b></b></div><span>PEX &nbsp; / &nbsp; LOGIC ANALYZER</span></div></div></figure></section>
+<div class="lab">
+<aside><div class="index-head"><h2>Case files</h2><span id="count">0 / 5</span></div><div id="cases" aria-label="Choose a case"></div></aside>
+<section class="case" aria-labelledby="case-title"><p id="case-tag" class="cap"></p><h2 id="case-title"></h2><p id="scenario"></p>
+<div class="scope"><div class="scope-head"><span>PEXsim / logic capture</span><span id="scale"></span></div><div id="plot"></div></div>
+<div class="tools"><div class="seg" aria-label="Capture window"><button id="focused">Detail</button><button id="full">Full capture</button></div><label><input id="guides" type="checkbox" checked> Sample guides</label></div>
+<details id="readout"><summary>Read capture as text</summary><pre id="edges" class="scope-text"></pre></details>
+<fieldset><legend id="question"></legend><div id="choices"></div></fieldset>
+<div id="feedback" role="status"></div><button class="btn" id="hint"></button><p class="hint" id="hint-text"></p><div id="next"></div>
+</section></div></main>
+<footer class="source frame"><span>Signal Detective · Captures generated with the PEX software model</span><a href="export_captures.py">Capture exporter</a><a href="../playground/index.html">Firmware playground</a></footer>
+<script src="../tapeout-assets/scope.js"></script><script src="captures.js"></script><script src="game.js"></script></body></html>
