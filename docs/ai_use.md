@@ -28,6 +28,8 @@ was structured to break that loop:
    before starting architectural or floorplan changes, and long lockstep campaigns
    were run against frozen git worktrees.
 
+Codex also helped build the [interactive exhibits](../README.md#explore-pex). Their capture exporters use the existing model and firmware. After the Freeze labels the reconstructed receiver delay and links to the original case-study record.
+
 ## Where the flow caught errors
 
 Across 45.2M retired instructions in random lockstep and full-chip concurrency tests,

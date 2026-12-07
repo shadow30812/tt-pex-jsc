@@ -29,8 +29,8 @@ has the SRAM runs in detail and [codec.md](codec.md) the codec ones.
 | 46852384467 | Same layout, CAN and Manchester chip tests added | **Green**: gds, precheck, gl_test 30/30 | First 30-case gate-level run |
 
 Use the [submitted layout run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/46576076682)
-and [submission release](../../releases/tag/v1.2-submission) for the archived evidence.
-See [GDS workflow runs](../../actions/workflows/gds.yaml) for the current CI status.
+and [submission release](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.2-submission) for the archived evidence.
+See [GDS workflow runs](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/gds.yaml) for the current CI status.
 
 ### The submitted layout in numbers (run 46674715183, `final/metrics.json`)
 
@@ -67,7 +67,7 @@ nearly always ones that end up failing.
 | 40 MHz (FF), 37 MHz (SRAM) | 50 MHz | 20 ns failed setup by 1.40 ns. The SRAM's 5.29 ns clock-to-out needs 27 ns. Every protocol divider is set from `f_clk`, so firmware does not change | A few MHz of headroom lost |
 | SRAM macro for the IMEM | FF IMEM at 32 words; density tweaks | Keeps the spec's 64 words and cuts routing to under 3 h ([sram.md](sram.md)) | A power plugin and a routing obstruction |
 | Keep the FF build buildable | Delete it | The fallback if the SRAM build had failed (`configs/config_ff.json`) | Two configs to keep tested |
-| Harden only when chip inputs change | Let every push harden | `gds` runs on changes to `src`, `test`, `macro`, `info.yaml` and `docs/info.md` only, never on tags; firmware and docs pushes skip it | Nothing |
+| Harden only when chip inputs change | Let every push harden | Branch pushes trigger `gds` for changes under `src/`, `test/` or `macro/`, or to `info.yaml`, `docs/info.md`, root-level Python files or the GDS workflow itself | Nothing |
 
 ## Reproduce
 

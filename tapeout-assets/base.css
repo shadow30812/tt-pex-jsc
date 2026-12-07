@@ -63,7 +63,7 @@ h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.023em;line-heigh
 h1{font-size:clamp(2.95rem,5.2vw,4.75rem)}
 h2{font-size:clamp(1.95rem,3vw,2.55rem)}
 p{line-height:1.55}
-h1 em{font-weight:400;color:var(--accent)}
+h1 em{font-weight:400;color:var(--title-accent)}
 .dek,#scenario,.story p:not(.cap),.lead>p:not(.cap),.bridge-head>div>p:last-child,.record>p,.wiring p{
   font:1.1875rem/1.56 var(--serif);
 }

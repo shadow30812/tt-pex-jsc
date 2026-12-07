@@ -11,6 +11,7 @@ first (level L1 in [tests.md](tests.md)).
 | `src/pex_clkdiv.v` | Fractional clock-enable divider | isa.md 3 |
 | `src/pex_pins.v` | Pin subsystem | isa.md 10 |
 | `src/pex_host_spi.v` | Host SPI bridge | regs.yaml `host_spi` |
+| `src/pex_imem.v` | Instruction memory | [SRAM and flip-flop variants](sram.md) |
 | `src/pex_csr.v` | Register block (generated) | regs.yaml |
 
 ---
@@ -43,6 +44,7 @@ reference written from the spec.
 | `unit_pins` | isa.md 10 in Python | every output and every synchronized/filtered input each cycle for 6000 cycles of random owners, inversion, open drain, filters, loopback, GPIO and glitchy inputs |
 | `unit_host_spi` | register file and real FIFOs in `tb_host_spi.v` | status byte, write/read bursts and address wrap, aborted frame, program load accepted and refused, bad engine number, TX FIFO overflow, RX level and underflow, bad command, SCK from fclk/8 to fclk/33 with random phase |
 | `unit_csr` | `sw/regs/pex_regs.py` | reset values, stored bit masks, read mux, external read/write strobes, w1s pulses, for 3000 random accesses |
+| `unit_imem` (32 and 64 words, FF and SRAM) | Python memory model | random reads and writes, including each implementation’s read behavior during a write |
 
 ### Bug found
 
@@ -58,8 +60,8 @@ compare is now "count + 1 ≥ L" in both the RTL and the reference.
 /usr/bin/python3 sw/regs/gen.py --check            # generated files up to date (system Python has PyYAML)
 for f in src/*.v; do verilator --lint-only -Wall -Wno-PINCONNECTEMPTY -Isrc $f --top-module $(basename $f .v); done
 yosys -q -p "read_verilog -sv src/pex_*.v; hierarchy -check"
-cd test/unit && python -m pytest -q                # 7 passed, about 10 s
-SEED=3 python -m pytest -q -k host_spi             # one block with a fixed seed
+python -m pytest -q test/unit                      # 11 parameterized cases
+SEED=3 python -m pytest -q test/unit -k host_spi             # one block with a fixed seed
 ```
 
 Each bench prints its seed (`SEED=...` in the log), so any failure can be replayed exactly.

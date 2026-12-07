@@ -159,7 +159,7 @@ h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.023em;line-heigh
 h1{font-size:clamp(2.95rem,5.2vw,4.75rem)}
 h2{font-size:clamp(1.95rem,3vw,2.55rem)}
 p{line-height:1.55}
-h1 em{font-weight:400;color:var(--accent)}
+h1 em{font-weight:400;color:var(--title-accent)}
 .dek,#scenario,.story p:not(.cap),.lead>p:not(.cap),.bridge-head>div>p:last-child,.record>p,.wiring p{
   font:1.1875rem/1.56 var(--serif);
 }
@@ -186,10 +186,11 @@ details summary{cursor:pointer;font-weight:600}
 @media(max-width:700px){.frame{width:92%}.mast .frame{align-items:flex-start;flex-direction:column;gap:.45rem;padding:.8rem 0 .5rem}.brand{font-size:.81rem}.series a{font-size:.97rem}.mast nav{width:100%;justify-content:space-between;gap:8px}.source{margin-top:2rem}.source span{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:0s!important;transition-duration:0s!important}}
 </style><style>
+:root{--title-accent:#af431e}
+@media(prefers-color-scheme:dark){:root{--title-accent:#f09a70}}
 .intro{display:grid;grid-template-columns:1.6fr 1fr;gap:4%;align-items:center;padding:clamp(32px,5vw,72px) 0;border-bottom:1px solid var(--rule)}
 .edition{display:flex;align-items:center;gap:10px;color:var(--accent);margin-bottom:.65rem}
 .edition:before{content:"";width:27px;height:3px;background:var(--accent)}
-h1 em{color:var(--accent);font-weight:400}
 .dek{font-size:clamp(1rem,1.4vw,1.28rem);max-width:62ch;color:var(--muted);margin-top:1rem}
 .scope-art{display:grid;place-items:center;min-height:170px;background:radial-gradient(#a9ad98 .8px,transparent .9px) 0 0/9px 9px;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
 .bench{transform:rotate(-5deg);padding:15px}

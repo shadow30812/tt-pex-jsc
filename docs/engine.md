@@ -85,5 +85,5 @@ flow-controlled `send()`.
 
 ```bash
 . ./env.sh
-cd test && make            # all chip tests; the log shows "UART received b'PEX!\x00\xffU'", "SPI sent ..."
+make -C test SRAM=yes CODEC1=yes   # all baseline chip tests; the log shows "UART received b'PEX!\x00\xffU'", "SPI sent ..."
 ```

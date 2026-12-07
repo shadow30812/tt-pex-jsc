@@ -1,3 +1,5 @@
+:root{--title-accent:#286478}
+@media(prefers-color-scheme:dark){:root{--title-accent:#a7dfec}}
 .exhibit{display:grid;grid-template-columns:minmax(240px,.76fr) minmax(0,1.4fr);gap:4%;align-items:center;padding:clamp(25px,3vw,50px) 0}
 .lead>.cap,.story>.cap{color:var(--accent)}.lead h1{margin:.7rem 0 1rem}
 .lead>p:not(.cap){font-size:1.32rem;max-width:32ch;color:var(--muted)}

@@ -3,7 +3,7 @@
 A four-page version is [summary.md](summary.md). To try the firmware without installing
 anything, the [playground](https://shadow30812.github.io/tt-pex-jsc/playground/) runs the golden
 model and assembler in the browser; the [die tour](https://shadow30812.github.io/tt-pex-jsc/tour/)
-walks through the hardened layout in 3D.
+walks through the hardened layout in 3D. The [exhibit guide](../README.md#explore-pex) also covers the waveform puzzles, the NEC timing experiment and the UART-to-SPI replay.
 
 This is the design story of PEX in one place: the problem, the choices and what they cost, what
 the chip does on its pins, how it was checked and where it falls short. The detail lives in the
@@ -309,7 +309,7 @@ The full report is [verification.md](verification.md). In short:
   and 5 spec gaps were found.
 - **Random lockstep.** Random legal programs run on the RTL and the model at once, compared
   every cycle: 45.2 million retired instructions over 8687 seeds, clean.
-- **Formal.** 17 k-induction properties over the FIFOs, pins, divider, host bridge and issue
+- **Formal.** 16 k-induction properties over the FIFOs, pins, divider, reset, host bridge and issue
   timing (SymbiYosys).
 - **Protocol tests** against third-party bus models and reference models written from the
   standards: 30 default chip tests, with archived gate-level results, and 565 software tests.
@@ -327,8 +327,7 @@ The full report is [verification.md](verification.md). In short:
 ## 7. Flexibility after the freeze
 
 The competition asks whether the chip can do protocols it was not designed for. With the
-hardware frozen, a protocol was picked at random (by a rule written down in advance) from six
-the design had never seen: **NEC infrared**. Its reference model was written from the
+hardware frozen, the short layout commit hash selected **NEC infrared** from six candidates. Its reference model was written from the
 protocol description first, then the firmware: a transmitter that makes its own 38 kHz
 carrier, with repeat codes and the 108 ms frame period, and a receiver tolerant to -20 % to
 +25 % timing error. The first RTL test passed eight minutes after the choice, followed by

@@ -49,7 +49,7 @@ that is never true. Two guards:
 | F-RET-2 | in a cycle with no retirement, host register write or restart, none of those registers changes | BMC | holds to depth 12; covers reach every checked class at step 4 |
 | F-CRC-1 | the CRC unit's result and residue check equal a long-division CRC spec, for every message fed in any split into 1–16-bit pieces, with init, preset and config changes at any time | BMC | holds: presets 0, 1, 2, 4, 5 for messages up to 24 bits (depth 30); preset 3 (CRC-15) up to 16 bits (depth 22); free 32-bit config (messages up to 10 bits): no counterexample through step 12, the solver did not finish step 13 within the hour (2026-11-30) |
 
-Each runs in about a second.
+The six block harnesses cover 16 named properties by induction. The two retirement properties and the CRC property use the bounds in the table.
 
 ### Host frames: predicting every strobe from the bits
 
@@ -177,8 +177,8 @@ Run by hand, not in CI (about 1.5 h for all tasks, 4 in parallel): `cd formal &&
 ```bash
 . ./env.sh
 sh formal/run.sh                     # fifo, pins, clkdiv, rst, spi, iss: PASS (about 1 min)
-cd formal && sby -f ret.sby bmc      # ISA retirement checker, depth 12 (about 25 min)
-cd formal && sby -f pins.sby         # one proof with the full log; output in formal/pins/
+(cd formal && sby -f ret.sby bmc)      # ISA retirement checker, depth 12 (about 25 min)
+(cd formal && sby -f pins.sby)         # one proof with the full log; output in formal/pins/
 ```
 
 A failing proof leaves a counterexample in `formal/<name>*/engine_0/trace*.vcd`; open it in

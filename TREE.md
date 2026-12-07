@@ -1,6 +1,6 @@
 # Repository tree
 
-Every tracked file, grouped by folder, with what it is. Start from [README.md](README.md);
+Source, tests, tools and exhibits, grouped by folder. Start from [README.md](README.md);
 the short write-up is [docs/summary.md](docs/summary.md).
 
 ```
@@ -61,7 +61,8 @@ pex/
 │   │                             board), pex_jtag.py (JTAG scans)
 │   ├── regs/                     gen.py (regs.yaml -> pex_csr.v, regs.md, pex_regs.py)
 │   ├── tools/figures.py          draws the waveforms in docs/figures
-│   └── tests/                    553 software tests: test_*.py, and *_ref.py reference models
+│   ├── bench/                    USB reference host and model cable shared by tests and playground
+│   └── tests/                    565 software tests: test_*.py, and *_ref.py reference models
 │                                 written from each protocol's standard
 │
 ├── test/                         tests of the RTL and the gate-level netlist (cocotb)
@@ -69,6 +70,9 @@ pex/
 │   ├── test.py                   chip-level protocol tests
 │   ├── test_pairs.py             both ends of a bus on one chip, bridges, arbitration
 │   ├── test_spi_modes.py         both SPI roles in modes 0–3 against independent bus models
+│   ├── test_uart_spi_bridge.py   UART-to-SPI bridge in modes 1–3 with host traffic counted
+│   ├── test_usb_turnaround.py    USB reply deadlines on submitted RTL
+│   ├── chip_timing.py            clock period and divider calculations for chip benches
 │   ├── test_host.py              host bridge errors
 │   ├── test_reset.py             reset and reload
 │   ├── pexhost.py, spi_host.py   host driver and SPI bus model used by the tests
@@ -78,16 +82,23 @@ pex/
 │   ├── coverage/                 Verilator coverage summary
 │   └── ip/ihp_sram/              IHP's behavioural SRAM model for simulation
 │
-├── formal/                       SymbiYosys proofs: *.sby with check_*.sv, run.sh runs them all
+├── formal/                       SymbiYosys proofs: *.sby with check_*.sv, run.sh runs six block checks, with separate CRC and retirement jobs
 ├── playground/                   the golden model in the browser (Pyodide); build.sh, driver.py
 ├── tour/                         the die tour page (three.js), see tour/README.md; tools/ export its data
+│
+├── signal-detective/             five mystery captures, answers and capture exporter
+├── after-the-freeze/             interactive NEC case study, die geometry and timing experiments
+├── two-engines-one-bridge/       byte-by-byte UART-to-SPI replay and capture exporter
+├── tapeout-assets/               shared styles, local fonts, waveform renderer and offline builder
+├── Signal Detective.html         standalone game with embedded captures, scripts and fonts
+├── Two Engines, One Bridge.html  standalone bridge replay
 │
 ├── .github/workflows/
 │   ├── gds.yaml                  hardening, precheck, gate-level tests, layout viewer
 │   ├── test.yaml                 chip tests on the RTL
 │   ├── pex.yaml                  lint, unit and model tests, lockstep, SRAM and codec chip tests, formal
 │   ├── docs.yaml                 Tiny Tapeout datasheet build
-│   ├── pages.yaml                playground, die tour and layout viewer on GitHub Pages
+│   ├── pages.yaml                playground, die tour, three exhibits and layout viewer on GitHub Pages
 │   └── fpga.yaml                 FPGA bitstream (from the Tiny Tapeout template)
 ├── .devcontainer/                container setup from the Tiny Tapeout template
 └── .vscode/                      editor settings

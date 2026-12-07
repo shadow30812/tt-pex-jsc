@@ -18,10 +18,7 @@ Hardening (LibreLane + IHP PDK) runs in GitHub Actions, so nothing for it is ins
 
 ## From scratch
 
-1. On GitHub, create a repository from `TinyTapeout/ttihp-verilog-template` ("Use this
-   template"). This project's is `shadow30812/tt-pex-jsc`. In Settings → Actions allow
-   workflows; in Settings → Pages set the source to "GitHub Actions".
-2. Clone it and create the Python env inside it (the env folder `pex/` is git-ignored):
+1. Clone PEX and create the Python env inside it (the env folder `pex/` is git-ignored):
 
 ```bash
 git clone https://github.com/shadow30812/tt-pex-jsc.git pex && cd pex
@@ -33,13 +30,17 @@ UV_LINK_MODE=copy uv pip install --python pex -r sw/requirements.txt
    uv's cache. A venv records absolute paths: if you move the repo, delete `pex/` and rerun
    the two `uv` lines.
 
-3. Every session: `. ./env.sh` from the repo root.
-4. From the repository root, run `python -m pytest -q sw/tests` for the model and
+2. Every session: `. ./env.sh` from the repo root.
+3. From the repository root, run `python -m pytest -q sw/tests` for the model and
    `make -C test` for the default RTL. The four codec cases are reported as skipped
    on the default build.
 
    For all four SPI modes in both roles, run `make -C test COCOTB_TEST_MODULES=test_spi_modes`
    from the repo root. Add `SRAM=yes CODEC1=yes` to use the submitted RTL configuration.
+
+## Browser exhibits
+
+Open `Signal Detective.html` or `Two Engines, One Bridge.html` directly from the repository root. For After the Freeze, open `after-the-freeze/index.html` with its assets alongside it. To serve all three together, run `python3 -m http.server 8000` from the root and open the exhibit folder in your browser. After editing shared CSS, scripts or captures, run `python3 tapeout-assets/build_offline.py` to refresh the two single-file editions. The [site index](../README.md#explore-pex) links to the hosted versions.
 
 ## CI
 
@@ -49,7 +50,7 @@ UV_LINK_MODE=copy uv pip install --python pex -r sw/requirements.txt
 | `test` (template) | every push | the cocotb chip tests on RTL with Icarus |
 | `docs` (template) | every push | Tiny Tapeout's datasheet check of `docs/info.md` |
 | `gds` (template) | chip inputs change | LibreLane hardening, Tiny Tapeout precheck, gate-level test, layout viewer |
-| `pages` | playground, tour or model change, after each green `gds` on `main` | the browser playground, the die tour and the 3D layout viewer on GitHub Pages |
+| `pages` | site, model, firmware or linked evidence changes on `main`, and after each green `gds` there | the playground, die tour, three exhibits and 3D layout viewer on GitHub Pages |
 
 Read results from the terminal:
 

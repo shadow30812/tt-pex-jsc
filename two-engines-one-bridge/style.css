@@ -1,3 +1,5 @@
+:root{--title-accent:#654bae}
+@media(prefers-color-scheme:dark){:root{--title-accent:#bca5fa}}
 .bridge-head{padding:clamp(32px,4.8vw,66px) 0 36px;display:grid;grid-template-columns:1.6fr .8fr;align-items:center;gap:5%}
 .bridge-head .cap{color:var(--accent);margin-bottom:.8rem}
 .bridge-head>div>p:last-child{color:var(--muted);max-width:59ch;margin-top:1.1rem}

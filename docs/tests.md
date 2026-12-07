@@ -7,9 +7,9 @@ Levels:
 | L1 | Each infrastructure block against a small Python reference | `test/unit` ([blocks](blocks.md)) | done |
 | L2 | Model directed tests: every opcode, timing rule and corner case | `sw/tests` ([model](model.md)) | done (model side) |
 | L3 | Random lockstep: RTL against the model, random programs | `test/lockstep` | clean; in CI on every push |
-| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py`, `test/test_reset.py` | UART TX, SPI controller, I2C write (ACK and NACK); 8 concurrent pairs incl. full-duplex UART and controller-vs-target SPI and I2C on one chip; I2C under 50 ns glitches with PIN_FILT; reset mid-transfer and reload |
+| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py`, `test/test_reset.py` | UART TX, SPI controller, I2C write (ACK and NACK); 8 concurrent pairs incl. full-duplex UART and controller-vs-target SPI and I2C on one chip; I2C under two-cycle glitches with PIN_FILT; reset mid-transfer and reload |
 | L5 | Gate level: L4 smoke test on the hardened netlist | `gds` workflow | passes on the submitted layout ([hardening.md](hardening.md)) |
-| F | Formal properties | [formal.md](formal.md) | proven; in CI |
+| F | Formal properties | [formal.md](formal.md) | six block checks in CI, separate bounded retirement and CRC runs |
 
 ---
 
@@ -94,6 +94,8 @@ below show mode 0. The host link also uses mode 0, regardless of the firmware un
 
 ## UART-to-SPI bridge and USB deadline
 
+[Two Engines, One Bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) replays a model capture for any byte from 00 to FF. Follow the UART input samples, the FIFO handoff and the SPI sample edges, then compare with the independent RTL measurements below.
+
 The playground runs both demos on `pexsim` at 27 ns (37.037 MHz). The UART-to-SPI waveform
 shows 250 kbaud UART RX on G8 and SPI on G14–G16. With the stock input `PEX`, MOSI decodes
 to `50 45 58` in each mode. SCK idles low in modes 0 and 1 and high in modes 2 and 3.
@@ -152,7 +154,7 @@ the stock control-transfer stimulus with the stated FIFO service and clock.
 ```bash
 make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_usb_turnaround
 python -m cocotb_tools.check_results test/results.xml
-cd sw && ../pex/bin/python -m pytest -q tests/test_playground.py -k usb
+python -m pytest -q sw/tests/test_playground.py -k usb
 ```
 
 ## PS/2 recovery and UART edge attribution
@@ -176,7 +178,7 @@ pull-up transitions show the source of the level on the wire.
 ```bash
 python3 playground/driver.py ps2_fault uart_edges
 sh playground/build.sh
-cd sw && ../pex/bin/python -m pytest -q tests/test_playground.py
+python -m pytest -q sw/tests/test_playground.py
 ```
 
 All 14 stock playground runs passed. The 12 playground cases are included in the
@@ -216,7 +218,7 @@ How it works, and the three problems the model tests found while writing it:
 
 Speed limit, measured on the model by sweeping SCK half period, CS_N-to-SCK lead and the gap
 between frames (290 combinations each): SCK high and low each need at least 8 cycles
-(f_sck <= f_clk / 16, 2.5 MHz at 40 MHz). 7 cycles fails for some phases, 6 always.
+(f_sck <= f_clk / 16, about 2.31 MHz at a 27 ns clock). 7 cycles fails for some phases, 6 always.
 `test_spi_periph_too_fast_fails` keeps that check honest.
 
 Tests: `sw/tests/test_e2e.py -k spi_periph` (model: three speeds, random frames with 1-cycle
@@ -248,7 +250,7 @@ How it sees the bus:
   host therefore slows the bus down; no byte is lost.
 
 Speed limit, measured on the model: SCL high and low phases of 7 cycles or more work, 6 fail.
-The header asks for 8 (200 ns at 40 MHz). I2C fast mode (400 kHz) has 600 ns high and 1300 ns
+The header asks for 8 (216 ns at the default 27 ns clock). I2C fast mode (400 kHz) has 600 ns high and 1300 ns
 low, so it is well inside.
 
 Tests: `sw/tests/test_e2e.py -k i2c_target` (model, with a cycle-level controller model that
@@ -309,9 +311,7 @@ directions of every byte (the controller gets the peripheral's queued reply, the
 receives the controller's byte); the I2C test also checks that a write to another address is
 NACKed.
 
-**Glitch injection** (`test.py::test_i2c_glitch`: I2C fast mode must ignore
-spikes under 50 ns. The bench pulls SDA or SCL low for 2 cycles (50 ns at 40 MHz) about once
-every 6 us while `cocotbext-i2c` writes 4 bytes at 400 kHz to the I2C target, then reads 2
+**Glitch injection** (`test.py::test_i2c_glitch`). The bench waits 150–349 core cycles between injection attempts and pulls a high SDA or SCL low for two cycles (54 ns at the default 27 ns clock). The controller writes four bytes at 400 kHz and reads two
 back without spikes (the bench controller has no filter of its own). With `PIN_FILT` length
 3 on G0/G1 all three seeds are exact after 21-31 spikes each; with the filter off all three
 fail (NACKs, lost bytes), so the spikes do reach the engine and the filter is what stops
@@ -355,9 +355,9 @@ The first run failed in the bench itself: it read address 0x04 as TSTAMP (it is 
 The file now uses the generated register names (`pex_regs`), never raw addresses.
 
 ```bash
-cd test && make                      # all 30 chip tests: test, test_pairs, test_reset, test_host
-cd test && make SRAM=yes             # the same with the SRAM IMEM
-SEED=123 make                        # replay the random host traffic of one run
+make -C test                         # default RTL, 26 run and four codec cases skipped
+make -C test SRAM=yes CODEC1=yes     # all 30 baseline cases on the submitted configuration
+SEED=123 make -C test                # replay the random host traffic of one run
 ```
 
 The pair tests are in `COCOTB_TEST_MODULES`, so the `gds` workflow also runs them on the
@@ -393,16 +393,13 @@ cd test && SEED=1 make COCOTB_TEST_MODULES=test_reset
 
 ## L4: the line codec on the chip (USB, CAN, Manchester)
 
-Three chip tests need the codec, so they run on the codec builds (`make SRAM=yes CODEC1=yes`,
-the submitted chip). The PEX workflow excludes the four unsupported chip tests from its
-SRAM-only run and reports them in the job summary. When run without that filter, these test
-bodies log the missing capability and return. Each finds out which engines have the
-codec and the CRC unit by writing a register and reading it back.
+Four baseline cases require a codec. Run them on the submitted configuration with `make -C test SRAM=yes CODEC1=yes`. On the default and SRAM-only builds, the Makefile sets `PEX_TEST_CODEC=0` and cocotb marks all four skipped.
 
 | Test | What it checks |
 |---|---|
 | `test_usb_ls` | USB low-speed packet out of D+/D- read by the reference USB decoder, and one received from the reference waveform ([codec.md](codec.md)) |
-| `test_can` | CAN 2.0A at 1 Mbit/s (40 cycles per bit at the bench's 40 MHz). Engine 0 (`can_crc.pex`) computes the CRC-15 of the frame the host gives it, engine 1 (`can_tx.pex`) sends the frame on G0, and the reference decoder (`sw/tests/can_ref.py`, written from the Bosch CAN 2.0 spec before the firmware) reads the pad: identifier, data, CRC, stuff bits, recessive trailer. The pad must also equal the reference bus levels cycle for cycle. Then `can_rx.pex` receives a different frame driven 1 % fast on G3, and engine 0's CRC over the received bits is 0. Two frames, one with long runs of equal bits so stuffing is exercised |
+| `test_usb_dev` | USB control transfer against the reference host, including handshake timing and the CRC-16 checked by engine 0 |
+| `test_can` | CAN 2.0A at 1 Mbit/s (37 cycles per bit at the default 27 ns clock). Engine 0 (`can_crc.pex`) computes the CRC-15 of the frame the host gives it, engine 1 (`can_tx.pex`) sends the frame on G0, and the reference decoder (`sw/tests/can_ref.py`, written from the Bosch CAN 2.0 spec before the firmware) reads the pad: identifier, data, CRC, stuff bits, recessive trailer. The pad must also equal the reference bus levels cycle for cycle. Then `can_rx.pex` receives a different frame driven 1 % fast on G3, and engine 0's CRC over the received bits is 0. Two frames, one with long runs of equal bits so stuffing is exercised |
 | `test_manchester` | Manchester (IEEE 802.3 polarity) at 20 cycles per bit: 64 bits on G0 equal the reference encoder cycle for cycle; four words received from the reference waveform driven 5 % slow on G3 |
 
 Before these, Manchester and CAN-style stuffing were only tested on the model and in codec
@@ -411,7 +408,7 @@ The CAN firmware is not a full controller: it does not read the bus back, so the
 arbitration, ACK check or error frame.
 
 ```bash
-cd test && make SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test COCOTB_TEST_FILTER=test_can
-cd test && make SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test COCOTB_TEST_FILTER=test_manchester
-cd sw && ../pex/bin/python -m pytest -q tests/test_can.py
+make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test COCOTB_TEST_FILTER=test_can
+make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test COCOTB_TEST_FILTER=test_manchester
+python -m pytest -q sw/tests/test_can.py
 ```

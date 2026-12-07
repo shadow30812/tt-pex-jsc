@@ -75,12 +75,13 @@ flip-flops. For 2 engines that is about 5,000 cells on a chip of about 25,000.
 
 | Test | What it shows |
 |---|---|
-| `sw/tests/test_codec.py` (19, model) | USB LS transmit equals the USB 2.0 reference symbol by symbol at 24, 26.69 and 32 cycles per bit; receive from the reference at ±1.5 % clock error; stuff error; loopback; underrun; Manchester against IEEE 802.3; CAN-style NRZ with equal-bit stuffing; traps with and without the codec. Each check mutation-tested |
+| `sw/tests/test_codec.py` (21, model) | USB LS transmit equals the USB 2.0 reference symbol by symbol at 24, 26.69 and 32 cycles per bit; receive from the reference at ±1.5 % clock error; stuff error; loopback; underrun; Manchester against IEEE 802.3; CAN-style NRZ with equal-bit stuffing; traps with and without the codec. Each check mutation-tested |
 | `test/lockstep` with `PEX_CODEC=1` | RTL against the model every cycle, **including all 27 codec state registers**: random programs use `in/out codec`, `codec …` and events 3–8 with random `CDC_*`; 70 % of seeds also set up a link, engine 0 sending frames over a virtual pin to engine 1, which hunts, receives and pushes (different bit periods on each side). Logs `CODEC COVERAGE` |
-| `sw/tests/test_can.py` (33, model) | CAN 2.0A on the one-engine codec chip: engine 0's CRC-15 equals the reference and is 0 over an intact frame; frames from `can_tx.pex` equal the reference encoder's bus levels, stuff bits included, at 1 Mbit/s and 500 kbit/s; `can_rx.pex` receives reference frames 1 % fast and 1 % slow; a stuff violation sets `stuff_err`; 20 random frames round trip. The reference (`can_ref.py`, Bosch CAN 2.0 part A) reproduces the published CRC-15 check value 0x059E |
-| `test/test.py::test_can` (codec build) | The same on the chip over the SPI bridge, 1 Mbit/s at 40 MHz: two frames out of the TXD pad decoded by the reference, two received on RXD 1 % fast, CRC remainder 0 from engine 0 |
+| `sw/tests/test_can.py` (33, model) | CAN 2.0A on the two-engine chip with the codec in engine 1: engine 0's CRC-15 equals the reference and is 0 over an intact frame; frames from `can_tx.pex` equal the reference encoder's bus levels, stuff bits included, at 1 Mbit/s and 500 kbit/s; `can_rx.pex` receives reference frames 1 % fast and 1 % slow; a stuff violation sets `stuff_err`; 20 random frames round trip. The reference (`can_ref.py`, Bosch CAN 2.0 part A) reproduces the published CRC-15 check value 0x059E |
+| `test/test.py::test_can` (codec build) | The same on the chip over the SPI bridge, 1 Mbit/s (37 cycles per bit at 27 ns): two frames out of the TXD pad decoded by the reference, two received on RXD 1 % fast, CRC remainder 0 from engine 0 |
 | `test/test.py::test_manchester` (codec build) | Manchester on the chip: 64 bits on the pad equal the IEEE 802.3 reference cycle for cycle; four words received from the reference waveform 5 % slow |
-| `test/test.py::test_usb_ls` (codec build) | On the chip, over the real SPI bridge: engine 0 sends SYNC, DATA0, 0xFF, 0x7E on G0/G1 at 40 MHz (`CDC_BITP` 0x01AB), and the **reference USB decoder** reads it back from the pads, EOP included; engine 1 receives the reference waveform on G2/G3 and its RX FIFO holds the three bytes after SYNC, with no error bits. On the default build it detects that `CDC_CTRL` reads 0 and returns early (the SRAM-only PEX CI run excludes it and reports it as unsupported) |
+| `test/test.py::test_usb_ls` (codec build) | The reference decoder checks SYNC, DATA0, 0xFF, 0x7E and EOP on G0/G1. The receiver reads a reference waveform on G2/G3. At 27 ns, `CDC_BITP` is 0x018B. Engine 1 does both jobs in turn on the submitted build. With two codecs, engine 0 transmits and engine 1 receives. |
+| `test/test.py::test_usb_dev` (codec build) | A reference host exercises the two-engine USB device and checks its replies. The [chip-test guide](tests.md#uart-to-spi-bridge-and-usb-deadline) gives the separate RTL deadline sweep. |
 
 What codec lockstep found:
 
@@ -93,10 +94,10 @@ What codec lockstep found:
 
 ```bash
 . ./env.sh
-cd test && make CODEC=yes                          # chip tests on the codec build, incl. test_usb_ls
-cd test/lockstep && PEX_CODEC=1 SEEDS=4 CYCLES=20000 python -m pytest -q -k random
-PEX_CODEC=1 SEED=4 CYCLES=30000 python -m pytest -q -s -k one   # replay, prints CODEC COVERAGE
-cd sw && python -m pytest -q tests/test_codec.py
+make -C test CODEC=yes                          # chip tests on the codec build, incl. test_usb_ls
+PEX_CODEC=1 SEEDS=4 CYCLES=20000 python -m pytest -q test/lockstep -k random
+PEX_CODEC=1 SEED=4 CYCLES=30000 python -m pytest -q test/lockstep -s -k one   # replay, prints CODEC COVERAGE
+python -m pytest -q sw/tests/test_codec.py
 ```
 
 ### One-engine codec build (`PEX_CODEC1`)
@@ -121,7 +122,7 @@ What changed:
   engine 1.
 - Chip test `test_usb_ls` finds which engines have the codec. With only engine 1, engine 1
   sends a packet on G0/G1 (checked by the reference decoder), then is reloaded and receives
-  the reference waveform on G2/G3. Run it with `make SRAM=yes CODEC1=yes`.
+  the reference waveform on G2/G3. Run it with `make -C test SRAM=yes CODEC1=yes`.
 - Lockstep `PEX_CODEC1=1`: each engine's random programs use only what that engine has.
   There are no engine-to-engine link seeds, because only one engine has a codec.
 
@@ -134,7 +135,7 @@ What changed:
 Reproduce:
 
 ```bash
-cd test && make SRAM=yes CODEC1=yes          # 30 chip tests, test_usb_ls on engine 1
-cd test/lockstep && PEX_CODEC1=1 PEX_SRAM=1 SEEDS=12 CYCLES=20000 python -m pytest -q -k random
-cd sw && python -m pytest -q tests/test_codec.py -k codec1
+make -C test SRAM=yes CODEC1=yes          # 30 chip tests, test_usb_ls on engine 1
+PEX_CODEC1=1 PEX_SRAM=1 SEEDS=12 CYCLES=20000 python -m pytest -q test/lockstep -k random
+python -m pytest -q sw/tests/test_codec.py -k codec1
 ```

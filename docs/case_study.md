@@ -11,6 +11,8 @@ reference in the Python model (12 tests) and in RTL simulation of all three chip
 Wall-clock time from choosing the protocol to the passing chip test: 8 minutes (05:48 to
 05:56 UTC in the log, section 6), then 2 minutes trimming the timing before the full suites ran.
 
+[After the Freeze](https://shadow30812.github.io/tt-pex-jsc/after-the-freeze/) pairs the die view with a carrier diagram and a [receiver timing experiment](https://shadow30812.github.io/tt-pex-jsc/after-the-freeze/#timing). The original late-sampling program was never committed. The exhibit reconstructs its longer loop delay and runs it alongside the shipped firmware at five pulse durations. On this frame the reconstruction fails at 80% and passes at 90%. Section 6 records the original failure at 90%.
+
 ## 1. Choosing the protocol
 
 | Index | Protocol | Encoding |

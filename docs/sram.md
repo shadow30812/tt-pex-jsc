@@ -32,9 +32,9 @@ build stays one config change away (below).
 
 ```bash
 . ./env.sh
-cd test/unit && python -m pytest -q -k imem            # FF and SRAM, depth 64 and 32
-cd test && make SRAM=yes                               # chip tests with the SRAM (30/30)
-cd test/lockstep && PEX_SRAM=1 SEEDS=6 python -m pytest -q   # lockstep with the SRAM
+python -m pytest -q test/unit -k imem            # FF and SRAM, depth 64 and 32
+make -C test SRAM=yes CODEC1=yes                       # all 30 baseline cases on the submitted build
+PEX_SRAM=1 SEEDS=6 python -m pytest -q test/lockstep   # lockstep with the SRAM
 ```
 
 `pytest -s -k imem` prints how many reads were checked and how many write-cycle holds the
@@ -51,7 +51,7 @@ What is in place, following TinyTapeout/ttihp-cmos5l-sram-example:
 | Blackbox for synthesis (skipped in simulation by `SIM`) | `src/sram_bb.v` |
 | `MACROS` with both instances, `g_eng[e].u_eng.u_imem.g_sram.u_sram`, at (452.96, 3.78) and (992.48, 3.78), orientation FS | `src/config.json` |
 | Power: the `Project.ExtendPowerStripes` step replaces PDN generation | `librelane_plugin_sram_pdn.py`, `odb_stripes.py`, `src/pdn_cfg.tcl` |
-| `VERILOG_DEFINES: ["PEX_SRAM"]` selects the SRAM | `src/config.json` |
+| `PEX_SRAM` selects the SRAM and `PEX_CODEC1` selects the submitted codec configuration | `src/config.json` |
 
 **Why power needs a plugin.** A CMOS5L tile only gets vertical Metal4 power stripes;
 TopMetal1 belongs to the chip-level grid. The SRAM's power pins are Metal4 columns every 11.24
@@ -102,9 +102,7 @@ shows where the router ran out of room.
 are off the 0.48 µm Metal2 pitch by different amounts, so no placement fixes them; the router
 reaches them anyway.
 
-The FF build still runs at 40 MHz; 37 MHz only applies to the SRAM build. Every protocol
-divider is set from `f_clk`, so firmware is unaffected; `info.yaml` `clock_hz` says 37 MHz on
-the branch.
+The FF layout targeted 25 ns. The submitted SRAM layout targets 27 ns, which is also the default period for chip tests on both memory configurations.
 
 ### Third run (46428739001): congestion, not the strip
 
@@ -135,10 +133,6 @@ Results below.
 **How to read congestion yourself.** In `40-openroad-globalrouting/*.log`, the last
 "Final congestion report" table: any layer with a large "Total Overflow" will produce
 detailed-routing DRC errors. Then compare `GPL-0019` utilization with the density target.
-
-The FF build still runs at 40 MHz; 37 MHz only applies to the SRAM build. Every protocol
-divider is set from `f_clk`, so firmware is unaffected; `info.yaml` `clock_hz` says 37 MHz on
-the branch.
 
 ### Fourth run: placement density (three in parallel)
 

@@ -1,14 +1,25 @@
 name: pages
-# GitHub Pages serves two things: the Tiny Tapeout 3D viewer at the root (what the gds
-# workflow's viewer job deploys) and the PEX playground at /playground/ (pexsim + pexasm in the
-# browser, playground/). Pages holds one deployment, so the viewer job alone would remove the
-# playground: this workflow rebuilds both, on playground or model changes and again after every
-# gds run on main, from the latest successful gds run's layout. The die tour at /tour/
-# (tour/) is built here too, from the same layout.
+# Pages holds one deployment. Rebuild the browser sites together and take the
+# viewer and die tour geometry from the latest successful main-branch layout.
 on:
   push:
     branches: [main]
-    paths: ['playground/**', 'tour/**', 'sw/pexsim/**', 'sw/pexasm/**', 'sw/firmware/**', 'sw/bench/**', '.github/workflows/pages.yaml']
+    paths:
+      - 'playground/**'
+      - 'tour/**'
+      - 'signal-detective/**'
+      - 'after-the-freeze/**'
+      - 'two-engines-one-bridge/**'
+      - 'tapeout-assets/**'
+      - 'docs/case_study.md'
+      - 'sw/tests/nec_ref.py'
+      - 'sw/tests/test_nec.py'
+      - 'test/test.py'
+      - 'sw/pexsim/**'
+      - 'sw/pexasm/**'
+      - 'sw/firmware/**'
+      - 'sw/bench/**'
+      - '.github/workflows/pages.yaml'
   workflow_run:
     workflows: [gds]
     types: [completed]
@@ -40,6 +51,16 @@ jobs:
           mkdir -p site
           cp -r playground/_site site/playground
 
+      - name: Copy the exhibits and their linked evidence
+        run: |
+          cp -R signal-detective after-the-freeze two-engines-one-bridge tapeout-assets site/
+          mkdir -p site/sw/tests site/sw/firmware site/test
+          cp sw/tests/{nec_ref,test_nec}.py site/sw/tests/
+          cp sw/firmware/*.pex site/sw/firmware/
+          cp test/test.py site/test/
+          # Open the rendered report and its cross-references at the revision of the exhibit.
+          sed -i "s|../docs/case_study.md|https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/case_study.md|" site/after-the-freeze/index.html
+
       - name: Viewer files from the latest green gds run on main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,7 +85,7 @@ jobs:
           <body>
             <p>Opening the 3D viewer. The PEX playground is at <a href="playground/">playground/</a>, the die tour at <a href="tour/">tour/</a>.</p>
             <script>
-              location.href = "https://gds-viewer.tinytapeout.com/?pdk=${PDK}&model=" + encodeURIComponent(location.href + '/tinytapeout.oas');
+              location.href = "https://gds-viewer.tinytapeout.com/?pdk=${PDK}&model=" + encodeURIComponent(new URL('tinytapeout.oas', document.baseURI).href);
             </script>
           </body>
           </html>

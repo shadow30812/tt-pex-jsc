@@ -38,8 +38,17 @@ cd sw
 The second command prints each instruction's ticks and every checked path. Change a delay
 in a copy of `uart_tx.pex` by one and watch the checker reject it.
 
-The browser playground: `sh playground/build.sh && python3 -m http.server -d playground/_site 8000`,
+From the repository root, run `sh playground/build.sh && python3 -m http.server -d playground/_site 8000`,
 then open http://localhost:8000 (or run `python3 playground/driver.py` for a text check of
 all 14 scenarios). The Pages build checks these runs and both sides of the USB timing
 boundary before publishing. For the 27 ns measurements, see [USB and the bridge](tests.md#uart-to-spi-bridge-and-usb-deadline)
 and [PS/2 recovery and UART edges](tests.md#ps2-recovery-and-uart-edge-attribution).
+
+The three [browser exhibits](../README.md#explore-pex) also use this model. To reproduce their saved captures, run these commands from the repository root after activating the Python environment.
+
+```sh
+python signal-detective/export_captures.py
+python after-the-freeze/export_timing.py
+python two-engines-one-bridge/export_bridge.py
+python tapeout-assets/build_offline.py
+```
