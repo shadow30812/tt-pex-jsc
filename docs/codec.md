@@ -89,6 +89,7 @@ What codec lockstep found:
 |---|---|---|
 | A blocked `out codec` (TX FIFO empty) still ORed its (undefined) data into the transmit buffer | RTL bug, invisible to the model (it never computes data for a blocked instruction) | The codec uses `put_bits` only when `put_n != 0` |
 | Bench: recovery counted stalls from reset, so it halted engine 0 before its first retire | bench | In link seeds, count from the start of traffic (regression seeds unchanged) |
+| Seed 709858222: engine 1 missed a receive edge as it started driving the differential pair | model bug | The receiver uses the drive state at the start of the cycle, before the transmitter advances. CI replays the seed on the dual-codec build. |
 
 ### Reproduce
 
@@ -97,6 +98,7 @@ What codec lockstep found:
 make -C test CODEC=yes                          # chip tests on the codec build, incl. test_usb_ls
 PEX_CODEC=1 SEEDS=4 CYCLES=20000 python -m pytest -q test/lockstep -k random
 PEX_CODEC=1 SEED=4 CYCLES=30000 python -m pytest -q test/lockstep -s -k one   # replay, prints CODEC COVERAGE
+PEX_CODEC=1 SEED=709858222 CYCLES=20000 python -m pytest -q test/lockstep/test_lockstep.py::test_one
 python -m pytest -q sw/tests/test_codec.py
 ```
 

@@ -136,8 +136,9 @@ class Codec:
             self.reset_state()
             self.lq = 0
             return
+        driving = self.drive()[0]   # The receiver sees the current cycle's drive state.
         self._tx_cycle()
-        self._rx_cycle(pins)
+        self._rx_cycle(pins, driving)
         self._apply_engine()
 
     def _send(self, bit):
@@ -232,7 +233,7 @@ class Codec:
             else:
                 self.overrun = 1
 
-    def _rx_cycle(self, pins):
+    def _rx_cycle(self, pins, driving):
         self.rxb_new_bits = []
         self.rx_added = 0
         if self.diff:
@@ -242,9 +243,8 @@ class Codec:
         else:
             level = pins.value(self.rx_pin)
             se0 = 0
-        drv = self.drive()[0]
-        listening = self.rstate in (HUNT, ACTIVE) and not (self.diff and drv)
-        if self.rstate in (HUNT, ACTIVE) and self.diff and drv:
+        listening = self.rstate in (HUNT, ACTIVE) and not (self.diff and driving)
+        if self.rstate in (HUNT, ACTIVE) and self.diff and driving:
             self.seen = 0
         edge = level != self.lq and not se0
         self.lq = level
