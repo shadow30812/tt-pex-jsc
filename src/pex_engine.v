@@ -193,7 +193,7 @@ module pex_engine #(
   wire [15:0] tx_dout, rx_dout;
   wire [LW-1:0] tx_lvl, rx_lvl;
   wire        tx_empty, rx_full;
-  reg         c_tx_pop, c_rx_push, c_chain_push;
+  reg         c_rx_push, c_chain_push;
   reg  [15:0] rx_din, c_chain_data;
   wire        tx_pop, rx_push;
 
@@ -364,7 +364,7 @@ module pex_engine #(
     n_flag = flag;  n_out = po;  n_dir = pd;  n_snap = snap;
     tmr_start = 1'b0;  tmr_stop = 1'b0;  tmr_value = 16'd0;
     do_halt = 1'b0;  do_bkpt = 1'b0;  is_sync = 1'b0;  irq_set_first = 1'b0;
-    c_tx_pop = 1'b0;  c_rx_push = 1'b0;  rx_din = isr;  c_chain_push = 1'b0;  c_chain_data = isr;
+    c_rx_push = 1'b0;  rx_din = isr;  c_chain_push = 1'b0;  c_chain_data = isr;
     c_crc_feed = 1'b0;  crc_bits = 16'd0;  crc_n = 5'd0;  c_crc_init = 1'b0;  c_crc_preset = 1'b0;
     c_irq_set = 8'd0;  c_irq_clr = 8'd0;
     c_cdc_put_n = 5'd0;  c_cdc_put_bits = 16'd0;  c_cdc_take_n = 5'd0;  c_cdc_cmd = 1'b0;
@@ -477,7 +477,7 @@ module pex_engine #(
         pull_now = autopull && (osr_cnt >= pull_thr);
         if (pull_now) begin
           if (tx_empty) blocked = 1'b1;
-          osr_eff = tx_dout;  cnt_eff = 5'd0;  c_tx_pop = 1'b1;
+          osr_eff = tx_dout;  cnt_eff = 5'd0;
         end
         if (out_right) begin
           dval  = osr_eff & lowmask(n16);
@@ -529,7 +529,7 @@ module pex_engine #(
             if (opr[5]) blocked = 1'b1;
             else        n_flag = 1'b1;
           end else begin
-            c_tx_pop = 1'b1;  n_osr = tx_dout;  n_osr_cnt = 5'd0;  n_flag = 1'b0;
+            n_osr = tx_dout;  n_osr_cnt = 5'd0;  n_flag = 1'b0;
           end
         end
       end
@@ -647,6 +647,20 @@ module pex_engine #(
   end
 
   // events that actually happen this cycle
+  // Only OUT, a successful PULL and MOV to OSR can change the output shifter.
+  // Keep their write and FIFO enables independent of WAIT and IRQ completion.
+  wire issue = attempt & ~bp_hit;
+  wire out_refill = autopull && (osr_cnt >= pull_thr);
+  wire out_ok = (op == 4'h4)
+             && !(out_refill && tx_empty)
+             && (!opr[4] || (HAS_CRC && crc_room >= n16))
+             && (opr[7:5] != 3'd4 || (HAS_CODEC && 5'd16 - cdc_txn >= n16));
+  wire pull_ok = (op == 4'h5) && opr[7] && (opr[4:0] == 5'd0)
+              && (!opr[6] || osr_cnt >= pull_thr) && !tx_empty;
+  wire mov_osr_ok = (op == 4'h6) && (opr[7:5] == 3'd6)
+                 && (opr[2:0] != 3'd5 || (HAS_CRC && !crc_busy));
+  wire osr_write = issue && (out_ok || pull_ok || mov_osr_ok);
+
   wire exec    = attempt & ~bp_hit & ~illegal;
   wire trap    = attempt & ~bp_hit &  illegal;
   wire retire  = exec & ~blocked;
@@ -663,7 +677,7 @@ module pex_engine #(
 
   // FIFO, CRC and IRQ side effects happen only when the instruction retires
   // (set-wait sets its flag on its first, failing, attempt)
-  assign tx_pop     = retire & c_tx_pop;
+  assign tx_pop     = issue && ((out_ok && out_refill) || pull_ok);
   assign rx_push    = retire & c_rx_push;
   assign chain_push = retire & c_chain_push;
   assign chain_data = c_chain_data;
@@ -735,11 +749,16 @@ module pex_engine #(
         if (is_sync && !sync_release && !sync_go) sync_arr <= 1'b1;
       end
 
+      if (osr_write) begin
+        osr <= n_osr;
+        osr_cnt <= n_osr_cnt;
+      end
+
       if (retire) begin
         stalled <= 1'b0;  bp_skip <= 1'b0;
         pc <= pc_next;
-        x <= n_x;  y <= n_y;  isr <= n_isr;  osr <= n_osr;
-        isr_cnt <= n_isr_cnt;  osr_cnt <= n_osr_cnt;  flag <= n_flag;  snap <= n_snap;
+        x <= n_x;  y <= n_y;  isr <= n_isr;
+        isr_cnt <= n_isr_cnt;  flag <= n_flag;  snap <= n_snap;
         delay <= dly;
         if (tmr_start) begin
           tmr_cnt <= tmr_value;  tmr_pre <= 16'd0;
