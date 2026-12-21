@@ -18,6 +18,9 @@ for f in "$run"/*-openroad-{globalplacement,repairdesign*,resizertiming*,globalr
 done
 for f in "$run"/*-openroad-stapostpnr/summary.rpt; do
     cat "$f"
+    for path in "${f%/*}"/nom_slow*/max.rpt; do
+        sed -n '1,/slack (/p' "$path" | head -100
+    done
     for c in "${f%/*}"/nom_*; do
         echo "${c##*/}"
         for r in max min; do

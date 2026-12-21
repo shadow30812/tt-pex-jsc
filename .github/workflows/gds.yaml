@@ -74,19 +74,3 @@ jobs:
           name: GDS_logs
           path: candidate
       - run: bash tools/timing/report.sh candidate
-
-  control:
-    if: github.ref == 'refs/heads/timing/c-routed'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v5
-        with:
-          name: GDS_logs
-          path: control
-          github-token: ${{ github.token }}
-          run-id: 50827766264
-      - run: bash tools/timing/report.sh control
