@@ -4,3 +4,8 @@ A0	355a5cb	50827544000	25	control before Pages guard	cancelled	-	-	-	-	-	-	-
 A	8930b13	50827766264	25	period and clock metadata only	setup failure	-0.5710	0.1088	228	131	44	33.486	5.583
 B	44bf317	50829636282	25	remove buffers and enable timing-driven placement with 0.50 ns post-CTS setup margin	setup failure	-1.5856	0.1079	265	177	6	31.322	5.589
 C	60d4536	50838213586	25	B plus routed setup and hold repair	setup failure	-1.6474	0.0975	257	145	7	31.326	5.585
+D	1a6464e	50874560251	25	C with routed electrical repair and fanout 8	setup failure	-3.7966	0.0694	154	123	6	31.407	5.554
+A-repair	c33983e	50874559883	25	A with routed timing and electrical repair	setup failure	-0.4799	0.1016	231	180	48	33.485	5.585
+OSR	2d7a0f9	50874826697	25	A with local OSR and TX enables	pass below setup margin	0.4013	0.1112	238	138	32	33.262	5.603
+autopush	43e4248	50882970480	25	A with precomputed autopush threshold	setup failure	-1.2111	0.0991	221	132	56	33.896	5.757
+strong	d83fe0d	50882392677	25	A excluding sg13cmos5l_buf_1	pass	1.2783	0.1142	221	109	6	34.289	5.611
