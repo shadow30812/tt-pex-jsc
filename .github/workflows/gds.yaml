@@ -50,6 +50,8 @@ jobs:
         uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
 
   viewer:
+    # The viewer deploys to the shared public Pages site.
+    if: github.ref == 'refs/heads/main'
     needs: gds
     runs-on: ubuntu-24.04
     permissions:

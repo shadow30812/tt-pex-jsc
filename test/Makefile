@@ -5,7 +5,10 @@
 SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 
-# RTL and gate-level sign-off period, in ns.
+# Gate simulation follows the physical constraint. Keep the 27 ns RTL regressions.
+ifeq ($(GATES),yes)
+export PEX_CLK_NS := $(shell python3 -c 'import json; print(json.load(open("../src/config.json"))["CLOCK_PERIOD"])')
+endif
 export PEX_CLK_NS ?= 27
 # The submitted gate-level build has a codec. Its testbench also probes the register.
 export PEX_TEST_CODEC := $(if $(filter yes,$(CODEC) $(CODEC1) $(GATES)),1,0)

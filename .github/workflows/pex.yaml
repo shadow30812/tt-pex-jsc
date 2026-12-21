@@ -74,6 +74,12 @@ jobs:
       - name: Codec in engine 1 only (PEX_CODEC1, SRAM), random lockstep (2 fresh seeds) and directed
         run: cd test/lockstep && PEX_CODEC1=1 PEX_SRAM=1 SEEDS=2 CYCLES=20000 python -m pytest -q -k 'random or directed'
 
+      - name: SRAM and engine 1 codec at the physical clock period
+        run: |
+          period=$(python -c 'import json; print(json.load(open("src/config.json"))["CLOCK_PERIOD"])')
+          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS="$period"
+          python -m cocotb_tools.check_results test/results.xml
+
       - name: Submitted RTL demonstrations at 27 ns
         run: |
           make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_turnaround
