@@ -479,6 +479,10 @@ async def test_usb_ls(dut):
     in both engines, engine 0 transmits while engine 1 receives; with the codec in engine 1
     only (CODEC1), engine 1 transmits, then is reloaded and receives. References and programs
     are those of sw/tests/test_codec.py (written from USB 2.0 section 7.1)."""
+    await check_usb_line(dut, full_speed=False)
+
+
+async def check_usb_line(dut, full_speed):
     import sys
     from cocotb.triggers import ReadOnly, RisingEdge
     here = os.path.dirname(os.path.abspath(__file__))
@@ -500,9 +504,12 @@ async def test_usb_ls(dut):
     etx, erx = (1, 1) if one else (0, 1)
     dut._log.info(f"codec in engines {[e for e in (0, 1) if built[e]]}: TX engine {etx}, RX engine {erx}")
 
-    period = USB_BIT_CYCLES
+    # Full speed reverses J and K on D+/D-. SE0 remains unchanged.
+    idle = (1, 0) if full_speed else (0, 1)
+    ctrl = U.USB_CTRL | (int(full_speed) << 10)
+    period = FCLK_HZ / 12_000_000 if full_speed else USB_BIT_CYCLES
     pkt = bytes([U.SYNC, 0xC3, 0xFF, 0x7E])            # SYNC, DATA0 PID, a stuffed run of ones
-    usb = {"SHIFTCTRL": U.SHIFT_R, "CDC_CTRL": U.USB_CTRL, "CDC_BITP": USB_BITP,
+    usb = {"SHIFTCTRL": U.SHIFT_R, "CDC_CTRL": ctrl, "CDC_BITP": U.bitp(period),
            "CDC_SYNC": 0x8000, "CDC_SMASK": 0xFF00}
     await pex.load(etx, U.TX_PROG)
     await pex.configure(etx, {**usb, "CDC_PINS": 0})
@@ -516,11 +523,13 @@ async def test_usb_ls(dut):
     if not one:
         await pex.run(erx)
 
-    # receiver: the reference waveform on G2 (D+) / G3 (D-); idle J = D- high
+    # receiver: the reference waveform on G2 (D+) / G3 (D-); idle J depends on speed
     wave_in = U.usb_wave(U.usb_symbols(pkt), period)
 
     async def drive():
         for dp, dm in wave_in + [U.LS["J"]] * 8:
+            if full_speed:
+                dp, dm = dm, dp
             await RisingEdge(dut.clk)
             dut.uio_drv.value = 0xF3 | dp << 2 | dm << 3
 
@@ -532,9 +541,9 @@ async def test_usb_ls(dut):
             await RisingEdge(dut.clk)
             await ReadOnly()
             oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
-            wave.append((out & 1 if oe & 1 else 0, (out >> 1) & 1 if (oe >> 1) & 1 else 1))
+            wave.append((out & 1 if oe & 1 else idle[0], (out >> 1) & 1 if (oe >> 1) & 1 else idle[1]))
     if one:                                            # transmit first, receive afterwards
-        dut.uio_drv.value = 0xF3 | 1 << 3
+        dut.uio_drv.value = 0xF3 | idle[0] << 2 | idle[1] << 3
         cocotb.start_soon(capture())
         await pex.run(etx)
         for _ in range(200):
@@ -548,7 +557,7 @@ async def test_usb_ls(dut):
         await ClockCycles(dut.clk, 20)
         cocotb.start_soon(drive())
     else:
-        dut.uio_drv.value = 0xF3 | 1 << 3
+        dut.uio_drv.value = 0xF3 | idle[0] << 2 | idle[1] << 3
         await ClockCycles(dut.clk, 20)
         cocotb.start_soon(drive())
         cocotb.start_soon(capture())
@@ -559,6 +568,8 @@ async def test_usb_ls(dut):
             break
     else:
         raise AssertionError("no end-of-packet IRQs")
+    if full_speed:
+        wave = [(dm, dp) for dp, dm in wave]
     data, eop = U.usb_decode(wave, period)
     dut._log.info(f"USB TX on the wire: {data.hex() if data else data}, EOP {eop}")
     assert data == pkt and eop
@@ -715,13 +726,17 @@ async def test_manchester(dut):
     engine 1 sends four 16-bit words on G0 at 20 cycles per bit and the pad matches the
     reference encoder of sw/tests/test_codec.py cycle for cycle; then it receives the reference
     waveform on G3 (5 % slow) and returns the four words. Skipped without a codec in engine 1."""
+    await check_manchester(dut, 20, 1.05)
+
+
+async def check_manchester(dut, period, rx_scale):
     from cocotb.triggers import ClockCycles
     pex, codec, _ = await _codec_bench(dut)
     if not codec[1]:
         dut._log.info("needs the codec in engine 1: skipped")
         return
     import test_codec as U
-    period, tx_pin, rx_pin = 20, 0, 3
+    tx_pin, rx_pin = 0, 3
     data = [0x5A0F, 0x8001, 0xFFFF, 0x0001]              # bit 0 is 1: the first edge is mid-bit
     man = {"SHIFTCTRL": U.SHIFT16, "CDC_BITP": period * 16}
 
@@ -749,8 +764,8 @@ async def test_manchester(dut):
     await pex.configure(1, {**man, "CDC_CTRL": U.ctrl(2), "CDC_PINS": rx_pin << 5, "PC": 0})
     await pex.run(1)
     await ClockCycles(dut.clk, 20)
-    slow = U.manchester(bits, period * 1.05)
-    _drive_pin(dut, rx_pin, [0] * 40 + slow + [0] * 200, rest=0)
+    rx_wave = U.manchester(bits, period * rx_scale)
+    _drive_pin(dut, rx_pin, [0] * 40 + rx_wave + [0] * 200, rest=0)
     got = await _pop_n(pex, 1, 4)
     dut._log.info(f"Manchester RX: {[hex(w) for w in got]}")
     assert got == data

@@ -86,6 +86,13 @@ jobs:
           make -C test SRAM=yes CODEC1=yes PEX_CLK_NS="$period" COCOTB_TEST_MODULES=test_usb_target
           python -m cocotb_tools.check_results test/results.xml
 
+      - name: Preloaded Manchester and USB line coding at four clocks per bit
+        run: |
+          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m
+          python -m cocotb_tools.check_results test/results.xml
+          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line
+          python -m cocotb_tools.check_results test/results.xml
+
       - name: Submitted RTL demonstrations at 27 ns
         run: |
           make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_turnaround
