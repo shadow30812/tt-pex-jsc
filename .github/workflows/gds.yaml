@@ -59,3 +59,34 @@ jobs:
       id-token: write # to verify the deployment originates from an appropriate source
     steps:
       - uses: TinyTapeout/tt-gds-action/viewer@ttihp27a
+
+  timing:
+    needs: gds
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: GDS_logs
+          path: candidate
+      - run: bash tools/timing/report.sh candidate
+
+  reference:
+    if: github.ref == 'refs/heads/timing/b-placement'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: GDS_logs
+          path: baseline
+          github-token: ${{ github.token }}
+          run-id: 47592110942
+      - run: bash tools/timing/report.sh baseline
