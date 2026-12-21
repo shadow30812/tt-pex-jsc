@@ -271,6 +271,11 @@ module pex_engine #(
   wire [3:0] ss_val    = ss_field & ((4'd1 << ss_n) - 4'd1);
 
   wire [4:0] n16 = (opr[3:0] == 4'd0) ? 5'd16 : {1'b0, opr[3:0]};   // IN/OUT bit count
+  // Compare the fetched width against space left before the threshold.
+  // The saturating sum still supplies the next counter value.
+  wire [4:0] push_remaining = (isr_cnt >= push_thr) ? 5'd0 : push_thr - isr_cnt;
+  wire push_now_fast = autopush && (n16 >= push_remaining);
+
 
   // min(16, cnt + n) for the shift counters; the sum needs 6 bits (16 + 16 = 32)
   function [4:0] sat16(input [4:0] cnt, input [4:0] n);
@@ -450,7 +455,7 @@ module pex_engine #(
         end
         n_isr     = ins;
         n_isr_cnt = sat16(isr_cnt, n16);
-        push_now  = autopush && (n_isr_cnt >= push_thr);
+        push_now  = push_now_fast;
             if (push_now && (chain_out ? chain_full : rx_full)) blocked = 1'b1;
         if (opr[4] && (crc_room < n16)) blocked = 1'b1;
         if (opr[4]) begin
