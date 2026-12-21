@@ -80,6 +80,12 @@ jobs:
           make -C test SRAM=yes CODEC1=yes PEX_CLK_NS="$period"
           python -m cocotb_tools.check_results test/results.xml
 
+      - name: USB low-speed deadline at the physical clock period
+        run: |
+          period=$(python -c 'import json; print(json.load(open("src/config.json"))["CLOCK_PERIOD"])')
+          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS="$period" COCOTB_TEST_MODULES=test_usb_target
+          python -m cocotb_tools.check_results test/results.xml
+
       - name: Submitted RTL demonstrations at 27 ns
         run: |
           make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_turnaround

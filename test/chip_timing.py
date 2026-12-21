@@ -1,13 +1,15 @@
 """Timing conversions for the RTL and gate-level chip benches."""
 
 import os
+from decimal import Decimal
 
-# The submitted sign-off period is 27 ns (37.037... MHz). The nominal
-# 37,000,000 Hz board clock in info.yaml has a period of about 27.027 ns.
-CLK_NS = int(os.environ.get("PEX_CLK_NS", "27"))
-if CLK_NS <= 0:
-    raise ValueError("PEX_CLK_NS must be a positive integer period in ns")
-FCLK_HZ = 1e9 / CLK_NS
+# The testbench resolves 1 ps. Require both clock edges to land on that grid.
+period_ps = Decimal(os.environ.get("PEX_CLK_NS", "27")) * 1000
+if not period_ps.is_finite() or period_ps <= 0 or period_ps % 2:
+    raise ValueError("PEX_CLK_NS must be a positive multiple of 2 ps")
+CLK_PS = int(period_ps)
+CLK_NS = CLK_PS // 1000 if CLK_PS % 1000 == 0 else CLK_PS / 1000
+FCLK_HZ = 1e12 / CLK_PS
 
 
 def tick_divider(tick_hz):

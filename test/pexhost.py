@@ -13,7 +13,7 @@ from chip_timing import CLK_NS  # noqa: E402
 
 
 class Pex:
-    def __init__(self, dut, half_ns=4 * CLK_NS + 1):  # fclk/8 limit, with drifting phase
+    def __init__(self, dut, half_ns=int(4 * CLK_NS) + 1):  # fclk/8 limit, with drifting phase
         self.spi = SpiHost(dut, half_ns=half_ns)
         self.dut = dut
 

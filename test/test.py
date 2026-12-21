@@ -50,7 +50,7 @@ from cocotbext.spi import SpiBus, SpiConfig
 from cocotbext.spi.devices.generic import SpiSlaveLoopback
 from cocotbext.uart import UartSink
 
-from chip_timing import CLK_NS, FCLK_HZ, tick_divider
+from chip_timing import CLK_NS, CLK_PS, FCLK_HZ, tick_divider
 from pexhost import Pex, R
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sw" / "firmware"))
@@ -80,7 +80,7 @@ def uart_cfg(baud):
 
 async def reset(dut):
     dut._log.info(f"Chip clock: {CLK_NS} ns ({FCLK_HZ / 1e6:.6f} MHz)")
-    cocotb.start_soon(Clock(dut.clk, CLK_NS, unit="ns").start())
+    cocotb.start_soon(Clock(dut.clk, CLK_PS, unit="ps").start())
     dut.ena.value = 1
     dut.ui_hi.value = 0
     dut.g9.value = 0

@@ -137,7 +137,7 @@ async def reset_reload(dut):
 
         # ---- reset at a random moment, at a random point in the clock period
         await ClockCycles(dut.clk, rng.randrange(200, 4000))
-        await Timer(rng.randrange(1, CLK_NS), "ns")
+        await Timer(rng.randrange(1, int(CLK_NS)), "ns")
         dut.rst_n.value = 0
         hold = rng.randrange(1, 30)
         for t in tasks + [hum]:
