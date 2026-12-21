@@ -10,7 +10,8 @@ if [ -f "$run/pdk.json" ]; then cat "$run/pdk.json"; fi
 if [ -f "$run/error.log" ]; then tail -30 "$run/error.log"; fi
 if [ -f "$run/flow.log" ]; then tail -35 "$run/flow.log"; fi
 if [ ! -f "$run/resolved.json" ]; then find "$run" -name summary.rpt; exit 1; fi
-grep -E '"(CLOCK_PERIOD|SYNTH_STRATEGY|SYNTH_ABC_BUFFERING|MAX_FANOUT_CONSTRAINT|PL_TARGET_DENSITY_PCT|PL_TIMING_DRIVEN|PL_ROUTABILITY_DRIVEN|DESIGN_REPAIR_REMOVE_BUFFERS|RUN_POST_GRT.*|.*SLACK_MARGIN)"' "$run/resolved.json"
+grep -E '"(EXTRA_EXCLUDED_CELLS|CLOCK_PERIOD|SYNTH_STRATEGY|SYNTH_ABC_BUFFERING|MAX_FANOUT_CONSTRAINT|PL_TARGET_DENSITY_PCT|PL_TIMING_DRIVEN|PL_ROUTABILITY_DRIVEN|DESIGN_REPAIR_REMOVE_BUFFERS|RUN_POST_GRT.*|.*SLACK_MARGIN)"' "$run/resolved.json"
+grep -h -m1 '_PNR_EXCLUDED_CELLS' "$run"/*-openroad-repairdesignpostgpl/_env*.tcl | head -2
 for f in "$run"/*-yosys-synthesis/*.abc; do cat "$f"; done
 for f in "$run"/*-openroad-{globalplacement,repairdesign*,resizertiming*,globalrouting}/*.log; do
     echo "$f"
