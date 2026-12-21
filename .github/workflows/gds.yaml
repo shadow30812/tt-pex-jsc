@@ -75,8 +75,8 @@ jobs:
           path: candidate
       - run: bash tools/timing/report.sh candidate
 
-  reference:
-    if: github.ref == 'refs/heads/timing/b-placement'
+  control:
+    if: github.ref == 'refs/heads/timing/c-routed'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: GDS_logs
-          path: baseline
+          path: control
           github-token: ${{ github.token }}
-          run-id: 47592110942
-      - run: bash tools/timing/report.sh baseline
+          run-id: 50827766264
+      - run: bash tools/timing/report.sh control

@@ -1,0 +1,5 @@
+stage	commit	run_id	period_ns	change	gds	setup_ns	hold_ns	slow_fanout	slow_slew	slow_cap	utilization_pct	power_mw
+baseline	1950c5d	47592110942	27	submitted SRAM and codec	pass	1.428969	0.108771	228	131	44	33.486	5.173
+A0	355a5cb	50827544000	25	control before Pages guard	cancelled	-	-	-	-	-	-	-
+A	8930b13	50827766264	25	period and clock metadata only	pending	-	-	-	-	-	-	-
+B	44bf317	50829636282	25	remove buffers and enable timing-driven placement with 0.50 ns post-CTS setup margin	pending	-	-	-	-	-	-	-
