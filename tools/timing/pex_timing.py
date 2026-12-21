@@ -42,7 +42,7 @@ def load_run(path, corner):
                          n.endswith('/max.rpt') and corner in n.split('/')[-2]], 'post-route max.rpt')
         base = report.rsplit('/', 3)[0] + '/' if report.count('/') >= 3 else ''
         cfg = json.loads(read(base + 'resolved.json'))
-        metrics = json.loads(read(base + 'final/metrics.json'))
+        metrics = json.loads(read(base + ('final/metrics.json' if base + 'final/metrics.json' in names else 'sta-metrics.json')))
         return cfg, metrics, report.split('/')[-2], read(report)
     finally:
         if archive:

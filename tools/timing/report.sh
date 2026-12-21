@@ -5,7 +5,11 @@ shopt -s nullglob
 dirs=("$1"/runs/*)
 [ "${#dirs[@]}" -eq 1 ]
 run=${dirs[0]}
-cat "$run/pdk.json"
+ls "$run"
+if [ -f "$run/pdk.json" ]; then cat "$run/pdk.json"; fi
+if [ -f "$run/error.log" ]; then tail -30 "$run/error.log"; fi
+if [ -f "$run/flow.log" ]; then tail -35 "$run/flow.log"; fi
+if [ ! -f "$run/resolved.json" ]; then find "$run" -name summary.rpt; exit 1; fi
 grep -E '"(CLOCK_PERIOD|SYNTH_STRATEGY|SYNTH_ABC_BUFFERING|MAX_FANOUT_CONSTRAINT|PL_TARGET_DENSITY_PCT|PL_TIMING_DRIVEN|PL_ROUTABILITY_DRIVEN|DESIGN_REPAIR_REMOVE_BUFFERS|RUN_POST_GRT.*|.*SLACK_MARGIN)"' "$run/resolved.json"
 for f in "$run"/*-yosys-synthesis/*.abc; do cat "$f"; done
 for f in "$run"/*-openroad-{globalplacement,repairdesign*,resizertiming*,globalrouting}/*.log; do
@@ -26,5 +30,8 @@ if [ -f "$run/final/metrics.json" ]; then
     grep -E '"(design__instance__area__(stdcell|macros)|design__instance__utilization|power__total|design__max_.*violation__count__corner:.*|timing__.*__tns|.*unconstrained.*)"' "$run/final/metrics.json"
     python3 "$(dirname "$0")/pex_timing.py" "$1"
 else
-    tail -30 "$run/error.log"
+    for state in "$run"/*-openroad-stapostpnr/state_out.json; do
+        python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["metrics"]))' "$state" > "$run/sta-metrics.json"
+        python3 "$(dirname "$0")/pex_timing.py" "$1"
+    done
 fi

@@ -1,0 +1,23 @@
+name: Extract timing reports
+on:
+  push:
+    branches: [timing/reports]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [50827766264, 50829636282, 50838213586]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: GDS_logs
+          path: reports
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.run }}
+      - run: bash tools/timing/report.sh reports
