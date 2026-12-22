@@ -10,3 +10,7 @@ OSR	2d7a0f9	50874826697	25	A with local OSR and TX enables	pass below setup marg
 autopush	43e4248	50882970480	25	A with precomputed autopush threshold	setup failure	-1.2111	0.0991	221	132	56	33.896	5.757
 strong	d83fe0d	50882392677	25	A excluding sg13cmos5l_buf_1	pass	1.2783	0.1142	221	109	6	34.289	5.611
 strong-repeat	d83fe0d	50930195455	25	independent rebuild of strong	pass	1.2783	0.1142	221	109	6	34.289	5.611
+41-control	ea9108e	50977803252	24.39	40 MHz layout retargeted	pass below setup margin	0.2221	0.1068	224	114	5	34.300	5.747
+41-nor-odb	85c938f	50988198191	24.39	swap without Liberty	OpenROAD callback crash	-	-	-	-	-	-	-
+41-nor	b2379f2	50989726918	24.39	size one long NOR with Liberty loaded	pass	1.2392	0.1047	225	104	7	34.296	5.754
+41-repeat	b2379f2	51007478400	24.39	independent rebuild of 41-nor	pass	1.2392	0.1047	225	104	7	34.296	5.754

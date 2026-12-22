@@ -126,3 +126,18 @@ to 221, 109 and 6. The 37 MHz submission remains separate.
 
 Run `make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25` for RTL and
 `bash tools/timing/report.sh /path/to/GDS_logs` for the extracted reports.
+
+## 41 MHz with one stronger NOR gate
+
+At 24.390 ns, the 40 MHz design passed setup by 0.222 ns, short of the 0.500 ns target.
+The weakest three-input NOR on the critical path drove five loads spanning over 500 µm.
+Its slew measured 3.394 ns against a 2.507 ns limit. The placement step in
+`size_long_nor.tcl` selects that driver by connectivity and span before detailed placement.
+Changing its drive strength from 1 to 2 cut its delay from 2.672 to 1.293 ns.
+
+Commit `b2379f2` passed [run 50989726918](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50989726918)
+and [run 51007478400](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51007478400).
+Both had +1.239 ns setup and +0.105 ns hold, zero TNS, clean routing, LVS and antenna checks,
+and passing precheck and functional gate tests. Hold cleared the target by only 4.7 ps.
+Slow-corner fanout, slew and capacitance violations remain at 225, 104 and 7.
+Run `make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=24.39` to reproduce the RTL test.
