@@ -119,5 +119,51 @@ dict for {label group} $groups {
     puts "Buffered $label from [$cell getName] to [llength $targets] loads"
 }
 
+# Reconnect only buffer inputs. Trace every hop to prove that both ends
+# carry the same polarity and that each original branch retains a load.
+proc shortcut {root leaf hops max_um} {
+    global block
+    set src [$block findInst $root]
+    set dst [$block findInst $leaf]
+    if {$src eq "NULL" || $dst eq "NULL"} { error "Missing $root or $leaf" }
+    set distance [expr {abs([[$src getBBox] xMin]-[[$dst getBBox] xMin]) +
+                        abs([[$src getBBox] yMin]-[[$dst getBBox] yMin])}]
+    if {$distance > $max_um * [$block getDbUnitsPerMicron]} { error "Long $root to $leaf" }
+    set cell $dst
+    for {set i 0} {$i <= $hops} {incr i} {
+        if {![regexp {^sg13cmos5l_buf_(2|4|8|16)$} [[$cell getMaster] getName]]} {
+            error "Unexpected cell [$cell getName] on $leaf"
+        }
+        set net [[$cell findITerm A] getNet]
+        if {$net eq "NULL" || [llength [$net getBTerms]]} { error "Bad net at $leaf" }
+        set drivers {}
+        foreach term [$net getITerms] {
+            if {[[$term getMTerm] getIoType] eq "OUTPUT"} { lappend drivers $term }
+        }
+        if {[llength $drivers] != 1} { error "Expected one driver at [$net getName]" }
+        set pin [lindex $drivers 0]
+        set cell [$pin getInst]
+        if {[[$pin getMTerm] getName] ne "X" ||
+            ![regexp {^sg13cmos5l_buf_(2|4|8|16)$} [[$cell getMaster] getName]]} {
+            error "Unexpected driver on [$net getName]"
+        }
+    }
+    set sink [$dst findITerm A]
+    set old [$sink getNet]
+    if {[$cell getName] ne $root || [llength [$old getITerms]] < 3 ||
+        [llength [$net getITerms]] > 8} { error "Unexpected tree for $root to $leaf" }
+    $sink disconnect
+    $sink connect $net
+    if {[[$sink getNet] getName] ne [$net getName]} { error "Reconnect failed for $leaf" }
+    puts "Bypassed $hops buffers from $root to $leaf"
+}
+
+# Post-CTS buffer chains shared by all 66 sampled paths short of 0.5 ns
+# at 20.832 ns. Original root-X to leaf-A delays were 3.92, 2.23 and
+# 1.26–1.39 ns respectively. Keep the original trees for all other loads.
+shortcut _26973_ _27429_ 10 200
+shortcut _26974_ _27016_ 5 250
+shortcut _24222_ _24293_ 3 800
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
