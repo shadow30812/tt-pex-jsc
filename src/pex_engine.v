@@ -271,6 +271,11 @@ module pex_engine #(
   wire [3:0] ss_val    = ss_field & ((4'd1 << ss_n) - 4'd1);
 
   wire [4:0] n16 = (opr[3:0] == 4'd0) ? 5'd16 : {1'b0, opr[3:0]};   // IN/OUT bit count
+  // Compare the fetched width against space left before the threshold.
+  // The saturating sum still supplies the next counter value.
+  wire [4:0] push_remaining = (isr_cnt >= push_thr) ? 5'd0 : push_thr - isr_cnt;
+  wire push_now_fast = autopush && (n16 >= push_remaining);
+
 
   // min(16, cnt + n) for the shift counters; the sum needs 6 bits (16 + 16 = 32)
   function [4:0] sat16(input [4:0] cnt, input [4:0] n);
@@ -450,7 +455,7 @@ module pex_engine #(
         end
         n_isr     = ins;
         n_isr_cnt = sat16(isr_cnt, n16);
-        push_now  = autopush && (n_isr_cnt >= push_thr);
+        push_now  = push_now_fast;
             if (push_now && (chain_out ? chain_full : rx_full)) blocked = 1'b1;
         if (opr[4] && (crc_room < n16)) blocked = 1'b1;
         if (opr[4]) begin
@@ -664,8 +669,16 @@ module pex_engine #(
   // FIFO, CRC and IRQ side effects happen only when the instruction retires
   // (set-wait sets its flag on its first, failing, attempt)
   assign tx_pop     = retire & c_tx_pop;
-  assign rx_push    = retire & c_rx_push;
-  assign chain_push = retire & c_chain_push;
+  // Only IN and PUSH write these FIFOs. Decode already suppresses the
+  // requests on codec underflow, skipped PUSH and PUSH to a full FIFO.
+  // Check IN destination space and both encodings locally so WAIT, IRQ
+  // and unrelated stalls do not drive the other engine's FIFO.
+  wire in_can_push = (op == 4'h3) && (opr[7:5] != 3'd4 || HAS_CODEC)
+                  && (!opr[4] || (HAS_CRC && crc_room >= n16));
+  wire push_valid = (op == 4'h5) && !opr[7] && (opr[3:0] == 4'd0);
+  wire fifo_issue = attempt && !bp_hit && (in_can_push || push_valid);
+  assign rx_push    = fifo_issue && c_rx_push && !rx_full;
+  assign chain_push = fifo_issue && c_chain_push && !chain_full;
   assign chain_data = c_chain_data;
   assign crc_feed   = retire & c_crc_feed;
   assign crc_init   = retire & c_crc_init;
