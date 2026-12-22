@@ -170,5 +170,62 @@ shortcut _24222_ _24293_ 3 800
 # root X and the last intervening buffer X in the extracted path.
 shortcut _26972_ _27428_ 11 250
 
+# Trace both candidate nets back to their first common buffer. Stop at
+# any inversion, logic gate, port, ambiguous driver or disconnected pin.
+proc buffer_depth {net root} {
+    for {set depth 0} {$depth <= 16} {incr depth} {
+        if {$net eq "NULL" || [llength [$net getBTerms]]} { error "Not an internal net" }
+        set drivers {}
+        foreach term [$net getITerms] {
+            if {[[$term getMTerm] getIoType] eq "OUTPUT"} { lappend drivers $term }
+        }
+        if {[llength $drivers] != 1} { error "Expected a single driver for [$net getName]" }
+        set pin [lindex $drivers 0]
+        set cell [$pin getInst]
+        if {[[$pin getMTerm] getName] ne "X" ||
+            ![regexp {^sg13cmos5l_buf_(2|4|8|16)$} [[$cell getMaster] getName]]} {
+            error "Not a noninverting buffer on [$net getName]"
+        }
+        if {[$cell getName] eq $root} { return $depth }
+        set net [[$cell findITerm A] getNet]
+    }
+    error "Cannot trace to $root"
+}
+
+proc retap {root tap leaf type port max_um} {
+    global block
+    set src [$block findInst $tap]
+    set dst [$block findInst $leaf]
+    if {$src eq "NULL" || $dst eq "NULL" ||
+        [[$dst getMaster] getName] ne "sg13cmos5l_$type"} { error "Unexpected $tap to $leaf" }
+    set pin [$dst findITerm $port]
+    if {[[$pin getMTerm] getIoType] ne "INPUT"} { error "Expected input $leaf/$port" }
+    set old [$pin getNet]
+    set new [[$src findITerm X] getNet]
+    set before [buffer_depth $old $root]
+    set after [buffer_depth $new $root]
+    set span [expr {abs([[$src getBBox] xMin]-[[$dst getBBox] xMin]) +
+                    abs([[$src getBBox] yMin]-[[$dst getBBox] yMin])}]
+    if {$after >= $before || $span > $max_um * [$block getDbUnitsPerMicron] ||
+        [llength [$old getITerms]] < 3 || [llength [$new getITerms]] > 8} {
+        error "Unsafe tap $tap to $leaf/$port"
+    }
+    $pin disconnect
+    $pin connect $new
+    if {[[$pin getNet] getName] ne [$new getName]} { error "Bad tap $leaf/$port" }
+    puts "Retapped $leaf/$port via $tap from depth $before to $after"
+}
+
+# Both NAND inputs can select the same long path to the opposite TX FIFO.
+retap _26973_ _27429_ _27040_ nand2_1 B 120
+retap _26972_ _27428_ _27040_ nand2_1 A 80
+retap _26972_ _27428_ _28468_ a221oi_1 C1 130
+retap _24222_ _24293_ _25042_ a21oi_1 A2 160
+retap _24221_ _24221_ _25042_ a21oi_1 A1 160
+
+# Shorten the inverted decode branch on both sides of the inverter.
+retap _26981_ _26981_ _27612_ inv_1 A 110
+retap _27613_ _27613_ _27614_ nor2_1 B 280
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
