@@ -2,7 +2,7 @@
 import os
 
 from librelane.steps import Step
-from librelane.steps.openroad import OpenROADStep
+from librelane.steps.openroad import DetailedPlacement, OpenROADStep
 
 
 @Step.factory.register()
@@ -12,3 +12,12 @@ class SizeLongNor(OpenROADStep):
 
     def get_script_path(self):
         return os.path.join(os.path.dirname(os.path.abspath(__file__)), "size_long_nor.tcl")
+
+
+@Step.factory.register()
+class PadVirtualReadback(DetailedPlacement):
+    id = "Project.PadVirtualReadback"
+    name = "Pad the short virtual pin 23 readback path"
+
+    def get_script_path(self):
+        return os.path.join(os.path.dirname(os.path.abspath(__file__)), "pad_readback.tcl")
