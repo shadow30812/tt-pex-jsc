@@ -1353,6 +1353,7 @@ async def test_i2c_glitch(dut):
     transfer is exact; the same run without the filter must go wrong, which shows the spikes
     do reach the engine."""
     from cocotbext.i2c import I2cMaster
+    from cocotb.triggers import SimTimeoutError
     import random as rnd
 
     async def run(filt, seed):
@@ -1387,8 +1388,9 @@ async def test_i2c_glitch(dut):
                     spikes[0] += 1
         g = cocotb.start_soon(glitches())
         data = [r.randrange(256) for _ in range(4)]
-        ok = True
-        try:
+        # A spike can wedge the unfiltered target with SCL held low.
+        # Bound the bus exchange, leaving setup and all assertions outside.
+        async def exchange():
             await ctrl.send_start()
             acks = [not await ctrl.send_byte(I2C_TARGET_ADDR << 1)]
             for b in data:
@@ -1410,12 +1412,18 @@ async def test_i2c_glitch(dut):
             ok = acks == [True] * 6 and got == data and back == [0xA5, 0x3C]
             dut._log.info(f"I2C glitch, filter {'on' if filt else 'off'}: {spikes[0]} spikes, "
                           f"sent {data}, got {got}, read back {back}, ACKs {acks}")
-        except Exception as ex:                       # a confused bus may also hang or raise
-            ok = False
-            dut._log.info(f"I2C glitch, filter off: {spikes[0]} spikes, transfer failed ({ex!r})")
-        g.cancel()
-        dut.uio_drv.value = 0xFF
-        return ok
+            return ok
+
+        try:
+            return await with_timeout(exchange(), 2, "ms")
+        except SimTimeoutError:
+            if filt:
+                raise
+            dut._log.info(f"I2C glitch, filter off: seed {seed} timed out after {spikes[0]} spikes")
+            return False
+        finally:
+            g.cancel()
+            dut.uio_drv.value = 0xFF
 
     for seed in (1, 2, 3):
         assert await run(True, seed), f"seed {seed}: spikes got through the filter"
