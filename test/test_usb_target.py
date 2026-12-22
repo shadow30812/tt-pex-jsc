@@ -11,7 +11,7 @@ from test import check_usb_dev
 async def usb_deadline(dut, late):
     # Measured worst EOP-to-timer and timer-to-drive overhead for these fixtures.
     limit = 5_000_000 // CLK_PS
-    ticks = limit - {25000: 29, 23000: 8, 22000: 8, 20832: 8, 20000: 8}[CLK_PS] + int(late)
+    ticks = limit - {25000: 29, 24390: 8, 23000: 8, 22000: 8, 20832: 8, 20000: 8}[CLK_PS] + int(late)
     setup, *other = await check_usb_dev(dut, turnaround_ticks=ticks)
     dut._log.info(f"timer {ticks}, replies {[setup, *other]} cycles at {CLK_NS} ns")
     assert max(setup, *other) == limit + int(late)
