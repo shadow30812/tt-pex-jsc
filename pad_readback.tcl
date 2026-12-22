@@ -165,5 +165,10 @@ shortcut _26973_ _27429_ 10 200
 shortcut _26974_ _27016_ 5 250
 shortcut _24222_ _24293_ 3 800
 
+# The 20.832 ns report exposed bit 1 at the same FIFO endpoints.
+# Its root and final buffer are 203 um apart, with 3.65 ns between
+# root X and the last intervening buffer X in the extracted path.
+shortcut _26972_ _27428_ 11 250
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
