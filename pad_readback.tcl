@@ -170,5 +170,9 @@ shortcut _24222_ _24293_ 3 800
 # root X and the last intervening buffer X in the extracted path.
 shortcut _26972_ _27428_ 11 250
 
+# Both paths below +0.5 ns at 22 ns share this second bit 0 branch.
+# The three intervening buffers added 1.05 ns before the last wire.
+shortcut _26981_ _27000_ 3 300
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
