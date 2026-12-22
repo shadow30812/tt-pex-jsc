@@ -109,3 +109,20 @@ make -C test COCOTB_TEST_MODULES=test_spi_modes             # L4: both SPI roles
 sh formal/run.sh                                       # F (about a minute)
 python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 3   # mutation (~40 min, worktrees)
 ```
+
+## Reproducing the 40 MHz fallback
+
+Commit `d83fe0d` keeps the 37 MHz design's RTL and SRAM locations. At 25 ns the control
+missed setup by 0.571 ns. Excluding `sg13cmos5l_buf_1` let the resizer choose stronger
+buffers. The worst path now runs from engine 1 instruction bit 2 to engine 0 TX FIFO word 2,
+bit 13. The old worst path ended at engine 1's output shifter.
+
+[Run 50882392677](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50882392677)
+and [run 50930195455](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50930195455)
+both measured +1.278 ns setup and +0.114 ns hold with zero total negative slack.
+Both passed precheck and all 30 functional gate tests at 25 ns. Extracted timing comes
+from STA. Slow-corner fanout, slew and capacitance violations fell from 228, 131 and 44
+to 221, 109 and 6. The 37 MHz submission remains separate.
+
+Run `make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25` for RTL and
+`bash tools/timing/report.sh /path/to/GDS_logs` for the extracted reports.
