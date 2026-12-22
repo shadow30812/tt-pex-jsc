@@ -227,5 +227,17 @@ retap _24221_ _24221_ _25042_ a21oi_1 A1 160
 retap _26981_ _26981_ _27612_ inv_1 A 110
 retap _27613_ _27613_ _27614_ nor2_1 B 280
 
+# The last two complementary decoders drew bits 0 and 2 from different
+# levels of their trees. Keep both polarities on the same pair of taps.
+foreach {gate zero two} {_27946_ B_N A _27009_ A B_N} {
+    retap _26974_ _27016_ $gate nor2b_1 $two 60
+    retap _26973_ _27429_ $gate nor2b_1 $zero 140
+}
+# Bit 1 feeds two successive gates. Preserve the direct and decoded legs.
+retap _26972_ _27428_ _27614_ nor2_1 A 400
+retap _26972_ _27428_ _27616_ a221oi_1 A1 400
+# Engine 0 bit 2 crosses the same region twice on its way to the shifter.
+shortcut _24239_ _24414_ 3 450
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
