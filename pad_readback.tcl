@@ -55,7 +55,7 @@ readback_sink $link sg13cmos5l_and2_1 B
 puts "Padded [$delay getName] to [$gate getName] on virtual pin 23"
 # In the 23 ns report, all 23 paths below the 22 ns setup margin share
 # one of these two drivers. Identify each load cluster before changing it.
-proc decode_loads {cell expected dbu} {
+proc decode_loads {cell expected dbu {count 3}} {
     set net [[$cell findITerm Y] getNet]
     if {$net eq "NULL" || [llength [$net getBTerms]] ||
         [llength [$net getITerms]] != 1 + [llength $expected]} { return {} }
@@ -71,7 +71,7 @@ proc decode_loads {cell expected dbu} {
         lappend types "[string range $kind 11 end]/[[$pin getMTerm] getName]"
         if {$dist > 180 * $dbu} { lappend pins $pin }
     }
-    if {[lsort $types] ne [lsort $expected] || [llength $pins] != 3} { return {} }
+    if {[lsort $types] ne [lsort $expected] || [llength $pins] != $count} { return {} }
     return $pins
 }
 set groups [dict create]
@@ -94,8 +94,25 @@ foreach cell [$block getInsts] {
 }
 if {[dict size $groups] != 2} { error "Expected two decode nets" }
 
-# Keep the near NOR4 directly on the XNOR. The other three loads on each
-# net use a buffer next to the driver. The subsequent DPL legalizes both.
+# The 48 MHz paths with less than 0.5 ns slack cross these drivers.
+# Require the expected load pins and number of remote sinks (>180 um).
+# Preserve the short branches on the original driver.
+foreach {label name kind count loads} {
+    select2 _34135_ nor2_1 1 {o21ai_1/A1 a22oi_1/A2}
+    data9 _35517_ a221oi_1 3 {nand2b_1/A_N a21o_1/A2 nand2_1/B}
+    select1 _27614_ nor2_1 2 {a221oi_1/A1 nand2_1/B a221oi_1/B1}
+    merge1 _27699_ a21oi_1 2 {a21oi_1/A2 and4_1/D nand2_1/B nand4_1/D}
+    shift0 _38808_ a21oi_1 4 {a21oi_1/A1 mux2_1/A0 nor2_1/B o21ai_1/A2}
+} {
+    set cell [$block findInst $name]
+    if {$cell eq "NULL" || [[$cell getMaster] getName] ne "sg13cmos5l_$kind"} {
+        error "Missing $label driver $name"
+    }
+    set targets [decode_loads $cell $loads [$block getDbUnitsPerMicron] $count]
+    if {![llength $targets]} { error "Unexpected $label loads" }
+    dict set groups $label [list $cell $targets]
+}
+
 dict for {label group} $groups {
     lassign $group cell targets
     set origin [[$cell findITerm Y] getNet]
@@ -115,7 +132,7 @@ dict for {label group} $groups {
         $pin connect $outnet
         if {[[$pin getNet] getName] ne [$outnet getName]} { error "Load reconnection failed" }
     }
-    if {[llength [$outnet getITerms]] != 4} { error "Unexpected decode load count" }
+    if {[llength [$outnet getITerms]] != 1 + [llength $targets]} { error "Unexpected decode load count" }
     puts "Buffered $label from [$cell getName] to [llength $targets] loads"
 }
 
