@@ -244,5 +244,9 @@ retap _24221_ _24221_ _25042_ a21oi_1 A1 160
 retap _26981_ _26981_ _27612_ inv_1 A 110
 retap _27613_ _27613_ _27614_ nor2_1 B 280
 
+# The bit 0 branch to the XNOR loops back to within 15 um of its
+# upstream buffer. Keep the other loads on their existing trees.
+shortcut _26981_ _27001_ 5 50
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
