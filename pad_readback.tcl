@@ -97,11 +97,14 @@ if {[dict size $groups] != 2} { error "Expected two decode nets" }
 # The 48 MHz paths with less than 0.5 ns slack cross these drivers.
 # Require the expected load pins and number of remote sinks (>180 um).
 # Preserve the short branches on the original driver.
+# On 948fc43, _35204_/Y drives three loads 698-709 um away. Its
+# 2.384 ns delay lies on the sole path below the 0.500 ns setup goal.
 foreach {label name kind count loads} {
     select2 _34135_ nor2_1 1 {o21ai_1/A1 a22oi_1/A2}
     data9 _35517_ a221oi_1 3 {nand2b_1/A_N a21o_1/A2 nand2_1/B}
     select1 _27614_ nor2_1 2 {a221oi_1/A1 nand2_1/B a221oi_1/B1}
     merge1 _27699_ a21oi_1 2 {a21oi_1/A2 and4_1/D nand2_1/B nand4_1/D}
+    fifoLink _35204_ o21ai_1 3 {a21oi_1/A1 o21ai_1/A2 o21ai_1/A2}
     fifo12 _35289_ a22oi_1 3 {nor2_1/A a21o_1/A2 nor2_1/B}
     fifo13 _33318_ o21ai_1 2 {a21oi_1/A1 nand2_1/B}
     fifo6 _35428_ o21ai_1 3 {nand2_1/A o21ai_1/A2 o21ai_1/A2}
