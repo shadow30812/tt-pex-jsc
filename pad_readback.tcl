@@ -259,5 +259,11 @@ shortcut _26981_ _27001_ 5 50
 retap _24230_ _24230_ _24841_ nor2b_1 B_N 100
 retap _26974_ _27016_ _26988_ inv_1 A 100
 
+# In the first 48 MHz pass these three branches account for all ten
+# sampled endpoints below +0.5 ns. Trace back to the same source on each.
+retap _26788_ _26788_ _33708_ nand3_1 A 210
+shortcut _24239_ _24414_ 3 450
+retap _26974_ _27016_ _27890_ nor2_1 B 100
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
