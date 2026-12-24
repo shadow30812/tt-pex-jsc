@@ -126,3 +126,6 @@ Links open the workflow with its artifacts. Durations include downstream jobs. S
 | [47-clock](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51557133249) | `6e8109b` | retarget 48-eight without changing physical scripts | 21.276 | 0.7159 | 0.1140 | 214/92/4 | 34.293 | 6.578 | 71 | pass |
 | [48-fifo](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51557603708) | `948fc43` | two FIFO buffers after 48-margin | 20.832 | 0.4855 | 0.1137 | 230/78/4 | 34.311 | 6.722 | 108 | pass below setup margin |
 | [47-repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51566292108) | `6e8109b` | independent rebuild of 47-clock | 21.276 | 0.7159 | 0.1140 | 214/92/4 | 34.293 | 6.578 | 65 | pass |
+| [48-bit12](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51575172746) | `7b8c414` | retap the last bit 12 endpoint using the adjacent buffer | 20.832 | -0.3853 | 0.1142 | 217/88/5 | 34.315 | 6.724 | 61 | setup failure |
+
+The bit 12 retap moved the worst paths to engine 0 instruction bit 13. Setup fell by 0.871 ns. Use 48-fifo for the USB tests and discard the retap.
