@@ -36,3 +36,4 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 48-fifo	948fc43	51557603708	20.832	two FIFO buffers after 48-margin	pass below setup margin	0.4855	0.1137	230	78	4	34.311	6.722
 47-repeat	6e8109b	51566292108	21.276	independent rebuild of 47-clock	pass	0.7159	0.1140	214	92	4	34.293	6.578
 48-bit12	7b8c414	51575172746	20.832	retap the last short bit 12 endpoint using the adjacent buffer	setup failure	-0.3853	0.1142	217	88	5	34.315	6.724
+48-usb	886e1f6	51586496688	20.832	full-speed firmware and gate tests on unchanged 48-fifo layout	pass below setup margin	0.4855	0.1137	230	78	4	34.311	6.722

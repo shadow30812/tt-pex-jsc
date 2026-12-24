@@ -127,5 +127,22 @@ Links open the workflow with its artifacts. Durations include downstream jobs. S
 | [48-fifo](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51557603708) | `948fc43` | two FIFO buffers after 48-margin | 20.832 | 0.4855 | 0.1137 | 230/78/4 | 34.311 | 6.722 | 108 | pass below setup margin |
 | [47-repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51566292108) | `6e8109b` | independent rebuild of 47-clock | 21.276 | 0.7159 | 0.1140 | 214/92/4 | 34.293 | 6.578 | 65 | pass |
 | [48-bit12](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51575172746) | `7b8c414` | retap the last bit 12 endpoint using the adjacent buffer | 20.832 | -0.3853 | 0.1142 | 217/88/5 | 34.315 | 6.724 | 61 | setup failure |
+| [48-usb](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51586496688) | `886e1f6` | add full-speed firmware and gate checks to 48-fifo | 20.832 | 0.4855 | 0.1137 | 230/78/4 | 34.311 | 6.722 | 89 | pass below setup margin |
 
 The bit 12 retap moved the worst paths to engine 0 instruction bit 13. Setup fell by 0.871 ns. Use 48-fifo for the USB tests and discard the retap.
+
+## Protocol results
+
+[Archived gate simulations](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51588657595)
+passed all 25 checks at 40 MHz and all 14 supplemental checks at each of
+47 and 48 MHz. The separate 48-usb build passed 32 gate tests, including
+a full-speed control read, and passed precheck. Its netlist and LEF match
+48-fifo byte for byte. GDS and SPEF match after timestamp normalization.
+See [protocol clocks](protocol-clocks.md) for coverage and limitations.
+
+The only reported 48-fifo endpoint below the setup target is engine 1
+instruction bit 12 to `_46343_/D`. The gate `_35204_/Y` contributes
+2.384 ns while driving three loads 698–709 µm away. The next candidate
+places one buffer on this branch. A Tcl check selected exactly those three
+loads in both 48-margin and 48-fifo placement files. Retain the change
+only if it clears the setup and hold margins and all checks pass.
