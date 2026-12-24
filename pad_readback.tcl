@@ -102,6 +102,10 @@ foreach {label name kind count loads} {
     data9 _35517_ a221oi_1 3 {nand2b_1/A_N a21o_1/A2 nand2_1/B}
     select1 _27614_ nor2_1 2 {a221oi_1/A1 nand2_1/B a221oi_1/B1}
     merge1 _27699_ a21oi_1 2 {a21oi_1/A2 and4_1/D nand2_1/B nand4_1/D}
+    word13 _35680_ inv_1 1 {o21ai_1/A1 o21ai_1/A2}
+    decode1 _28454_ nor3_1 3 {nor4_1/A nor3_1/A nor2_1/A nor2_1/B}
+    cross0 _33149_ o21ai_1 3 {nand3_1/B a21oi_1/B1 o21ai_1/A2}
+    cross2 _33438_ nor2b_1 1 {a21oi_1/B1}
     shift0 _38808_ a21oi_1 4 {a21oi_1/A1 mux2_1/A0 nor2_1/B o21ai_1/A2}
 } {
     set cell [$block findInst $name]
