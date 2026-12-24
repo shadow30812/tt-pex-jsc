@@ -90,7 +90,7 @@ jobs:
         run: |
           make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m
           python -m cocotb_tools.check_results test/results.xml
-          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line
+          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device
           python -m cocotb_tools.check_results test/results.xml
 
       - name: Submitted RTL demonstrations at 27 ns

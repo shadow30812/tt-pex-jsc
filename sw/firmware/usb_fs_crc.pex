@@ -1,0 +1,46 @@
+; Engine 0. Check 8-byte SETUP DATA0 and zero-length status DATA1.
+; The line engine chains a PID word, bytes in bits 15:8 and a 0xFFFF marker.
+; Only the eight SETUP bytes enter the SPI host FIFO, two per word.
+; Drain them even on CRC failure. IRQ 4 and G19 carry the verdict to engine 1.
+.program usb_fs_crc
+.config in_shift=right out_shift=right set_base=19 set_count=1 autopush=1 push_thresh=16
+        crc preset crc16_usb
+.wrap_target
+pkt:    crc init
+        mov isr, null
+        pull
+        out null, 8
+        out x, 8
+        set y, 0
+        ldy 0xC3
+        jmpf x!=y, status
+        set y, 10                 ; setup payload plus CRC
+        jmp byte
+status: set y, 2                  ; CRC only
+byte:   pull
+        mov osr, ><osr
+        mov x, osr
+        shr x, 8
+        jmp !x, feed
+        jmpf !y, check
+        jmp bad
+check:  crc check
+        jmpf flag, good
+bad:    set pins, 0 [2]
+        jmp done
+good:   set pins, 1 [2]
+done:   irq set 4
+.wrap
+feed:   jmpf !y, extra
+        sub y, 1
+        mov x, y
+        shr x, 1
+        jmp !x, skip
+        in osr, 8
+skip:   out null, 8, crc
+        jmp byte
+extra:  pull
+        mov x, osr
+        shl x, 8
+        jmp !x, extra
+        jmp bad

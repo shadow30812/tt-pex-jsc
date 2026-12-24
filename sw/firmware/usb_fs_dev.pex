@@ -1,0 +1,72 @@
+; Full-speed endpoint 0 control-read demo, address 0, engine 1 at 48 MHz.
+; Configure CDC_CTRL=0x055B, CDC_BITP=64, SYNC=0x8000, SMASK=0xFF00.
+; The host queues a short DATA1 reply including CRC before the IN token.
+; Same header format as usb_dev.pex. Four FIFO words allow four data bytes.
+.program usb_fs_dev
+.config in_shift=right out_shift=right autopull=1 pull_thresh=16 jmp_pin=19
+.wrap_target
+top:    codec hunt
+        in codec, 8
+        jmpf flag, top
+        mov osr, ><isr
+        in codec, 16
+        jmpf flag, top
+        mov y, isr
+        in codec, 8
+        jmpf flag, token
+        jmp top
+token:  codec hunt                ; rearm before decoding the token at minimum spacing
+        ldx 0x10
+        ldx 0
+        jmpf x!=y, top            ; ADDR=0 ENDP=0 CRC5=2
+        out y, 8
+        ldx 0x69
+        jmpf x!=y, other
+        ldx 0x5A
+        ldx 0x80
+        jmp turn
+other:  set x, 0
+        ldx 0x2D
+        jmpf x!=y, outtok
+        set x, 0
+        ldx 0xC3
+        jmp receive
+outtok: set x, 0
+        ldx 0xE1
+        jmpf x!=y, top
+        set x, 0
+        ldx 0x4B
+receive: irq clear 4
+        in codec, 8
+        jmpf flag, top
+        mov osr, ><isr
+        out y, 8
+        jmpf x!=y, top
+        push chain                ; PID in high byte selects the expected length
+dloop:  in codec, 8
+        jmpf flag, dend
+        push chain
+        jmp dloop
+dend:   mov isr, !null
+        push chain
+        ldx 0xD2                  ; prepare ACK while CRC completes
+        ldx 0x80
+        set y, 0
+        irq take 4
+        jmpf pin, turn
+        jmp top
+turn:   wait 0 event se0
+        mov osr, x
+        out codec, 8
+        jmp !y, hs
+        pull noblock
+        jmpf flag, hs
+        out codec, 8
+        out x, 8
+pl:     out codec, 8
+        jmp x--, pl
+        jmp tail
+hs:     out codec, 8
+tail:   codec eop
+        wait 1 event txidle
+.wrap

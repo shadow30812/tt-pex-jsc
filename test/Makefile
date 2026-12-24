@@ -79,6 +79,11 @@ TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
 COCOTB_TEST_MODULES = test,test_pairs,test_reset,test_host
+ifeq ($(GATES),yes)
+ifeq ($(PEX_CLK_NS),20.832)
+COCOTB_TEST_MODULES := $(COCOTB_TEST_MODULES),test_usb_fs_line,test_usb_fs_device
+endif
+endif
 
 # cocotb's recipes interpolate the filter into a shell assignment. Pass it
 # via the environment so regex metacharacters reach cocotb intact.
