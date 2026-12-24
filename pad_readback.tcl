@@ -267,5 +267,9 @@ retap _26788_ _26788_ _33708_ nand3_1 A 210
 shortcut _24239_ _24414_ 3 450
 retap _26974_ _27016_ _27890_ nor2_1 B 100
 
+# Bit 12 missed the setup margin by 14.5 ps. Feed this one NAND
+# input from the preceding buffer 36 um away, skipping a 291 ps stage.
+retap _27759_ _27759_ _32465_ nand2b_1 B 60
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
