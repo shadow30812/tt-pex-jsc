@@ -1,0 +1,83 @@
+name: Archived protocol checks
+on:
+  push:
+    branches: [timing/ethernet-40]
+    paths:
+      - 'sw/bench/rtl_*.py'
+      - 'sw/firmware/eth_*.pex'
+      - 'sw/host/pex_eth.py'
+      - '.github/workflows/protocols.yaml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  protocols:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mhz: 40
+            period: '25'
+            run: '50882392677'
+            digest: 79c944a5fab2de08c6591c94bc50145b1f1eea7016b01d5713c775b4940becb8
+          - mhz: 47
+            period: '21.276'
+            run: '51557133249'
+            digest: 542440654b206e9ed7712d723051df68f9d313d8ab25fb97a2ac4a9f51f3646e
+          - mhz: 48
+            period: '20.832'
+            run: '51557603708'
+            digest: 231d214e4707f6b88c786b861bba347061d1e15380b6a2ffe203fe64aed77bc0
+    name: Protocols at ${{ matrix.mhz }} MHz
+    env:
+      PDK: ihp-sg13cmos5l
+      PDK_ROOT: /home/runner/pdk
+      PDK_VERSION: 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: archive
+      - name: Verify the archived netlist and process
+        run: |
+          cd archive/tt_submission
+          echo "${{ matrix.digest }}  tt_um_shadow30812_pex.v" | sha256sum -c -
+          test "$(jq -r .PDK pdk.json)" = "$PDK"
+          test "$(jq -r .PDK_VERSION pdk.json)" = "$PDK_VERSION"
+          cp tt_um_shadow30812_pex.v ../../test/gate_level_netlist.v
+      - uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install the same simulator as the submission flow
+        run: |
+          pip install -r test/requirements.txt
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+      - name: Exercise the pads on the saved netlist
+        run: |
+          export PYTHONPATH="$PWD/sw:$PYTHONPATH"
+          if [ "${{ matrix.mhz }}" = 40 ]; then
+            modules=test_manchester_10m,bench.rtl_ethernet
+          else
+            # The original gate suites already cover the other 30 tests.
+            modules=test_spi_modes,test_uart_spi_bridge,bench.rtl_extra_pins
+          fi
+          make -C test GATES=yes PEX_CLK_NS=${{ matrix.period }} COCOTB_TEST_MODULES="$modules"
+          python -m cocotb_tools.check_results test/results.xml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: protocols-${{ matrix.mhz }}
+          path: test/results.xml

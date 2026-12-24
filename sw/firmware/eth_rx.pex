@@ -1,0 +1,68 @@
+; Engine 1 fixed-frame checker. Match preamble, SFD, addresses, type and
+; countdown payload, then compare both FCS words. Preload the same four
+; words as eth_tx. IRQ 0 = exact match, IRQ 1 = mismatch. Restart per frame.
+.program eth_rx
+.config in_shift=right out_shift=right autopull=1 pull_thresh=16
+        codec hunt
+        ldy 0x55
+        ldy 0x55
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        ldy 0xD5
+        ldy 0x55
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        mov y, !null
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        set y, 2
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        set y, 0
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        pull
+        out y, 16
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        out y, 16
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        set y, 22
+data:   in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        jmp y--, data
+        out y, 16
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        out y, 16
+        in codec, 16
+        mov x, isr
+        jmpf x!=y, bad
+        codec rxoff
+        irq set 0
+        halt
+bad:    codec rxoff
+        irq set 1
+        halt

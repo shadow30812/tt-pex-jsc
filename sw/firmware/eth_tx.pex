@@ -1,0 +1,41 @@
+; Engine 1 at 40 MHz. Manchester CDC_CTRL=0x205, CDC_BITP=64.
+; Queue four little-endian words before starting: source suffix, EtherType,
+; FCS low and high. Broadcast from 02:00:00:00:xx:xx (sw/host/pex_eth.py).
+; Payload is 23 little-endian words counting down from 22 to zero.
+.program eth_tx
+.config out_shift=right
+        ldx 0x55
+        ldx 0x55
+        set y, 2
+pre:    mov osr, x
+        out codec, 16
+        jmp y--, pre
+        ldx 0xD5
+        ldx 0x55
+        mov osr, x
+        out codec, 16
+        set y, 2
+dest:   mov osr, !null
+        out codec, 16
+        jmp y--, dest
+        set x, 2
+        mov osr, x
+        out codec, 16
+        mov osr, null
+        out codec, 16
+        pull
+        out codec, 16
+        pull
+        out codec, 16
+        set x, 22
+data:   mov osr, x
+        out codec, 16
+        jmp x--, data
+        pull
+        out codec, 16
+        pull
+        out codec, 16
+        codec eop
+        wait 1 event txidle
+        irq set 0
+        halt
