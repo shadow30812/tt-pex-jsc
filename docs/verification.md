@@ -141,3 +141,86 @@ Both had +1.239 ns setup and +0.105 ns hold, zero TNS, clean routing, LVS and an
 and passing precheck and functional gate tests. Hold cleared the target by only 4.7 ps.
 Slow-corner fanout, slew and capacitance violations remain at 225, 104 and 7.
 Run `make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=24.39` to reproduce the RTL test.
+
+## 23 ns clock (43.478 MHz)
+
+The first 23 ns layout passed setup but left only 0.086 ns of hold slack
+on the virtual pin 23 readback path. One noninverting buffer before the
+readback AND gate raised worst-case hold to 0.1143 ns. The setup changes
+strengthened a NAND and NOR pair in the instruction decoder and one FIFO driver.
+
+Commit `42a8a13` produced the same extracted slacks in
+[run 51043656118](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51043656118)
+and [run 51058739641](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51058739641).
+Setup reached +0.5780 ns and hold reached +0.1143 ns, with zero total negative
+slack. Hold clears the 0.1 ns target by just 14.3 ps. The slow corner still
+has 215 fanout, 101 slew and 8 capacitance violations. Both runs passed all
+10 prechecks and 30 functional gate tests. The gate tests check behavior.
+The extracted timing reports supply the slack measurements.
+
+Run `make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=23` for the RTL suite.
+For the USB deadline tests, add `COCOTB_TEST_MODULES=test_usb_target`.
+Run `bash tools/timing/report.sh /path/to/GDS_logs` on each downloaded
+artifact to compare the extracted results.
+
+## 45 MHz with shorter instruction paths
+
+The 45 MHz build uses a 22.222 ns constraint, rounded down to a whole
+picosecond. It buffers six distant decode loads and connects four branches
+to earlier points on their instruction buffer trees. Each change checks
+that the intervening cells are noninverting buffers. The RTL is unchanged.
+
+Commit `237459b` reached +0.5592 ns setup and +0.1143 ns hold in
+[run 51146829391](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51146829391)
+and [run 51161850009](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51161850009).
+Both reported zero total negative slack. The slow corner still has 220
+fanout, 100 slew and 5 capacitance violations. Each build passed 10 prechecks
+and 30 functional gate tests. The extracted reports supply the timing results.
+
+Run `make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=22.222` for the chip suite.
+Add `COCOTB_TEST_MODULES=test_usb_target` to check the USB low-speed
+turnaround boundary at 225 and 226 clocks. The I²C glitch test gives each
+exchange 2 ms. A timeout fails a filtered transfer and counts as a broken
+transfer in the unfiltered control. All three seeds run in each mode.
+
+Use `bash tools/timing/report.sh /path/to/GDS_logs` on both artifacts.
+At 22 ns the same design had only +0.3372 ns setup, below the +0.5 ns target.
+
+## 46 MHz with a shorter path to the FIFO
+
+Commit `b6b4311` passed [run 51244626258](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51244626258)
+and [run 51261420146](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51261420146).
+Each run passed precheck and all 30 functional gate tests at 21.738 ns,
+a slightly tighter constraint than the nominal 46 MHz period.
+
+The layout reuses nearby instruction buffers and isolates twelve distant
+loads on five drivers. One branch that feeds an XNOR crossed five buffers
+between points about 15 µm apart. Connecting it to the earlier buffer
+removed the detour without changing the RTL.
+
+Both runs measured +0.8107 ns setup and +0.1139 ns hold with zero total
+negative slack. Hold clears the target by 13.9 ps. Slow-corner fanout,
+slew and capacitance violations remain at 225, 100 and 4. The 45 MHz
+fallback has five fewer fanout violations and one more capacitance violation.
+
+Run `make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=21.738` to repeat the RTL
+tests. Add `COCOTB_TEST_MODULES=test_usb_target` for the USB low-speed
+turnaround test. At this period 230 clocks fit within 5 µs and 231 do not.
+Use `bash tools/timing/report.sh /path/to/GDS_logs` for extracted timing.
+
+## 47 MHz on the first passing 48 MHz layout
+
+The 20.832 ns run on `6eb9747` passed the flow with +0.2719 ns setup,
+below the +0.500 ns target. Changing the constraint to 21.276 ns added
+0.444 ns of setup slack. No RTL or physical design script changed.
+
+Commit `6e8109b` passed [run 51557133249](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51557133249)
+and [run 51566292108](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51566292108).
+Each measured +0.7159 ns setup and +0.1140 ns hold with zero total negative
+slack. Both passed 10 prechecks and 30 functional gate tests. The slow
+corner still has 214 fanout, 92 slew and 4 capacitance violations.
+
+Run `make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=21.276` for the RTL suite.
+Add `COCOTB_TEST_MODULES=test_usb_target` to check the USB low-speed
+turnaround boundary at 235 and 236 clocks. Use
+`bash tools/timing/report.sh /path/to/GDS_logs` for extracted timing.

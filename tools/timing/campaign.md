@@ -1,0 +1,128 @@
+# PEX timing decision, 24 December 2026
+
+**Keep 47 MHz at [6e8109b](https://github.com/shadow30812/tt-pex-jsc/tree/timing/47mhz).** Two independent builds cleared the margins at 21.276 ns. The best 48 MHz build to complete all tests so far measured +0.4855 ns setup, 14.5 ps below the target. Keep main unchanged until 50 MHz clears verification or the owner requests an earlier merge.
+
+## Evidence
+
+Both 47 MHz runs passed 10 prechecks and 30 functional gate tests. GDS and extracted parasitics matched after removing timestamps. The netlists and LEFs matched byte for byte. No simulation here measures silicon speed. Extracted static timing gives the following worst slacks in ns.
+
+| Corner | Setup | Hold |
+|---|---:|---:|
+| Slow, 1.08 V, 125 °C | +0.7159 | +0.6225 |
+| Typical, 1.20 V, 25 °C | +8.4259 | +0.2966 |
+| Fast, 1.32 V, −40 °C | +12.8423 | +0.1140 |
+
+Both total negative slacks are zero. Hold clears the target by only 14.0 ps. No critical pins were disconnected. Only the unused top-level ena input appears in the disconnect report. Before stripe extension, the grid check warned about SRAM power. The final IR-drop step confirmed connectivity on both VPWR and VGND. Metal3 had 15 global routing overflows. Detailed routing, DRC, antenna and LVS passed. Slow-corner fanout, slew and capacitance still have 214, 92 and 4 violations. This is timing closure with outstanding electrical warnings. Standard cells occupy 383,838 µm² and the two macros occupy 30,480.9 µm². Power is a tool estimate.
+
+## What changed
+
+At 25 ns, retargeting the submission missed setup by 0.571 ns. Excluding the weakest buffer raised slack to +1.278 ns. At 41 MHz a five-load NOR took 2.672 ns. The stronger version took 1.293 ns. Further sizing and a buffer on virtual pin 23 brought 23 ns hold from +0.0858 to +0.1143 ns. At 45 MHz, two buffers isolate six remote loads and four earlier taps bypass 29 intermediate buffer stages across the branches. Other consumers retain their original connections.
+
+The worst 45 MHz path starts at engine 1 instruction bit 0 and ends at engine 0 TX FIFO word 1 bit 9. In 1,000 sampled internal setup paths, 10 project negative at 48 MHz and 88 at 50 MHz. At 20.832 ns, 46 miss the +0.5 ns target. This projection keeps placement and wire delays fixed. In the actual 48 MHz taps run the worst launch changed to bit 2 at the same destination. Six endpoints failed and 30 missed the margin. Isolating twelve remote loads on five drivers reduced the worst setup miss from 0.6792 to 0.4920 ns. The last two failing paths start at bit 0 of engine 1 and end at _46366_/D and _46350_/D. The FIFO RTL rewrite proved equivalent and reduced generic logic depth, but routed setup fell by 0.2713 ns against the identical 40 MHz physical control.
+
+The 46 MHz design shortens a five-buffer detour near an XNOR. The slowest path now goes from engine 1 instruction bit 2 to engine 0 TX FIFO word 2 bit 13. Of 1,000 internal paths, two project negative at 48 MHz and 68 at 50 MHz. At 20.832 ns, 32 fall below +0.5 ns.
+
+## After 46 MHz
+
+| Stage | Evidence and decision |
+|---|---|
+| 48-four | Isolating eight loads on four drivers reduced the setup miss to 12.8 ps. Eight paths still fell below +0.500 ns. |
+| 48-eight | Two output buffers and two input changes brought setup to +0.2719 ns. All checks passed. Preserve as the 47 MHz starting point. |
+| 48-margin | Three shorter instruction branches exposed different launch bits at the same FIFO entries. Setup regressed to −0.0637 ns. All ten paths below margin now crossed one of two gates. |
+| 47-clock | Reuse 48-eight at 21.276 ns. The 0.444 ns period increase produced exactly 0.444 ns more setup slack. Hold stayed at +0.1140 ns. |
+| 48-fifo | Isolate three loads 654–715 µm away and two loads 337–345 µm away on the 48-margin branch. Setup reached +0.4855 ns. Only one endpoint missed the margin. Fanout rose to 230. |
+| 48-bit12 | Feed the NAND input from the preceding buffer 36 µm away. It bypasses a 0.291 ns stage. Check for displacement of the critical path before accepting the change. |
+
+The sampled path list contains the worst reported paths for the current layout. A newly critical launch bit can be absent from the previous list even when it reaches the same endpoint. All estimates therefore require fresh routing and extraction.
+
+At 47 MHz the worst path starts at engine 1 instruction bit 6 and reaches RX FIFO word 3 bit 15 in that engine. At 50 MHz, 28 of 1,000 reported paths project negative and 116 miss +0.5 ns. The 48-fifo layout reduces those counts to 10 and 47.
+
+At four clocks per bit the 47 MHz ceiling is 11.75 Mbit/s. The [protocol tests](protocol-clocks.md) cover Manchester at 40, 48 and 50 MHz and USB line coding at 48 MHz. USB low-speed turnaround at 47 MHz fits at 235 clocks and exceeds 5 µs at 236.
+
+## Reproduce
+
+Check out 6e8109b on a separate branch. Use the pinned GitHub Actions flow. Run the following from the repository root, replacing the artifact path with the extracted directory.
+
+```sh
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=21.276
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=21.276 COCOTB_TEST_MODULES=test_usb_target
+sh formal/run.sh
+bash tools/timing/report.sh /path/to/GDS_logs
+python3 tools/timing/pex_timing.py /path/to/GDS_logs --mhz 39 40 42 45 48 50
+```
+
+## Routes in the original difficulty order
+
+| Rank | Route | Decision |
+|---:|---|---|
+| 1 | Period only | Measured in A. Keep as control. |
+| 2 | Buffer removal | B regressed. Retain synthesis buffers. |
+| 3 | Timing-driven placement | Bundled with B. No isolated gain established. |
+| 4 | Routed timing repair | C worsened setup and missed hold margin. |
+| 5 | Routed electrical repair | D also changed fanout. A-repair alone still missed setup. |
+| 6 | Repair margins | B and C did not justify larger global margins. Local hold padding worked. |
+| 7 | Synthesis recipes | Deferred. Changing mapping invalidates the verified physical selectors. |
+| 8 | Fanout | D reduced fanout violations to 154 but missed setup by 3.797 ns. Other values untested. |
+| 9 | Density | Retain placement. Metal3 already overflowed at global routing. |
+| 10 | Move SRAM | Deferred. Cross-engine FIFO wires dominate and the present rails connect. |
+| 11 | WAIT and GPIO | No WAIT condition dominates the current reported paths. |
+| 12 | Autopush | Standalone and combined versions regressed physical setup. |
+| 13 | FIFO occupancy | Predicate work stayed local. The measured bottleneck crosses the data path. |
+| 14 | Local enables | OSR reached +0.401 ns. FIFO issue passed equivalence but lost to the control. |
+| 15 | Replicated decode | Physical taps reuse existing signals. RTL replication remains untested. |
+| 16 | Precomputed controls | Threshold tested. Other controls need same-edge CSR proofs. |
+| 17 | Parallel PC | Deferred. No PC endpoint among the limiting 45 MHz paths. |
+| 18 | Targeted physical edits | Winner through 47 MHz. Verify topology guards on every new placement. |
+| 19 | Soft regions | Cross-engine FIFO traffic limits the benefit of clustering by engine. Untested. |
+| 20 | Re-encoding | Preserve the ISA and existing firmware. Internal remapping adds decode work. |
+| 21 | Shadow storage | Deferred. Adds 384 flops plus read muxes and synchronized writes. |
+| 22 | Useful skew | A 14.0 ps hold cushion leaves little room for a clock change. |
+| 23 | Fetch register | Extra latency affects redirect and stall timing. |
+| 24 | Prefetch | Requires invalidation and redirection proofs. |
+| 25 | Split commit | Forwarding and interlocks require a separate architecture review. |
+| 26 | Split clocks | A faster pin subsystem would not establish the same instruction throughput. |
+
+## Run ledger
+
+Links open the workflow with its artifacts. Durations include downstream jobs. Slacks are in ns. F/S/C counts refer to slow-corner fanout, slew and capacitance. Utilization is in percent and power in mW. A failed GDS cannot validate precheck or gate simulation. A dash means the measurement was unavailable.
+
+
+
+| Run | Commit | Change | ns | Setup | Hold | F/S/C | Util. | Power | Min | Result |
+|---|---|---|---:|---:|---:|---|---:|---:|---:|---|
+| [baseline](https://github.com/shadow30812/tt-pex-jsc/actions/runs/47592110942) | `1950c5d` | submitted SRAM and codec | 27 | 1.428969 | 0.108771 | 228/131/44 | 33.486 | 5.173 | 68 | pass |
+| [A0](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50827544000) | `355a5cb` | control before Pages guard | 25 | - | - | -/-/- | - | - | 1 | cancelled |
+| [A](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50827766264) | `8930b13` | period and clock metadata only | 25 | -0.5710 | 0.1088 | 228/131/44 | 33.486 | 5.583 | 50 | setup failure |
+| [B](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50829636282) | `44bf317` | remove buffers and enable timing-driven placement with 0.50 ns post-CTS setup margin | 25 | -1.5856 | 0.1079 | 265/177/6 | 31.322 | 5.589 | 45 | setup failure |
+| [C](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50838213586) | `60d4536` | B plus routed setup and hold repair | 25 | -1.6474 | 0.0975 | 257/145/7 | 31.326 | 5.585 | 31 | setup failure |
+| [D](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50874560251) | `1a6464e` | C with routed electrical repair and fanout 8 | 25 | -3.7966 | 0.0694 | 154/123/6 | 31.407 | 5.554 | 39 | setup failure |
+| [A-repair](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50874559883) | `c33983e` | A with routed timing and electrical repair | 25 | -0.4799 | 0.1016 | 231/180/48 | 33.485 | 5.585 | 44 | setup failure |
+| [OSR](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50874826697) | `2d7a0f9` | A with local OSR and TX enables | 25 | 0.4013 | 0.1112 | 238/138/32 | 33.262 | 5.603 | 93 | pass below setup margin |
+| [autopush](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50882970480) | `43e4248` | A with precomputed autopush threshold | 25 | -1.2111 | 0.0991 | 221/132/56 | 33.896 | 5.757 | 48 | setup failure |
+| [strong](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50882392677) | `d83fe0d` | A excluding sg13cmos5l_buf_1 | 25 | 1.2783 | 0.1142 | 221/109/6 | 34.289 | 5.611 | 99 | pass |
+| [strong-repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50930195455) | `d83fe0d` | independent rebuild of strong | 25 | 1.2783 | 0.1142 | 221/109/6 | 34.289 | 5.611 | 105 | pass |
+| [41-control](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50977803252) | `ea9108e` | 40 MHz layout retargeted | 24.39 | 0.2221 | 0.1068 | 224/114/5 | 34.300 | 5.747 | 71 | pass below setup margin |
+| [41-nor-odb](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50988198191) | `85c938f` | swap without Liberty | 24.39 | - | - | -/-/- | - | - | 6 | OpenROAD callback crash |
+| [41-nor](https://github.com/shadow30812/tt-pex-jsc/actions/runs/50989726918) | `b2379f2` | size one long NOR with Liberty loaded | 24.39 | 1.2392 | 0.1047 | 225/104/7 | 34.296 | 5.754 | 106 | pass |
+| [41-repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51007478400) | `b2379f2` | independent rebuild of 41-nor | 24.39 | 1.2392 | 0.1047 | 225/104/7 | 34.296 | 5.754 | 83 | pass |
+| [23-drivers](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51026232092) | `b055295` | strengthen decode pair and FIFO driver | 23.000 | 0.6972 | 0.0858 | 224/94/8 | 34.272 | 6.090 | 93 | pass below hold margin |
+| [23-hold](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51043656118) | `42a8a13` | pad virtual pin 23 readback | 23.000 | 0.5780 | 0.1143 | 215/101/8 | 34.278 | 6.087 | 76 | pass |
+| [23-repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51058739641) | `42a8a13` | independent rebuild of 23-hold | 23.000 | 0.5780 | 0.1143 | 215/101/8 | 34.278 | 6.087 | 105 | pass |
+| [22-loads](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51065803942) | `1ecb1b2` | isolate six remote decode loads | 22.000 | -0.1575 | 0.1117 | 223/106/5 | 34.288 | 6.366 | 56 | setup failure |
+| [48-tree](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51080254076) | `5e98f00` | bypass 18 buffers on three instruction branches | 20.832 | -1.0832 | 0.1100 | 218/104/7 | 34.289 | 6.728 | 74 | setup failure |
+| [22-bit1](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51097371712) | `89be79d` | shorten bit 1 by eleven buffers | 22.000 | 0.3372 | 0.1143 | 220/100/5 | 34.299 | 6.366 | 86 | pass below setup margin |
+| [22-bit0](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51118964140) | `56c4379` | shorten second bit 0 branch | 22.000 | 0.3177 | 0.1129 | 223/115/5 | 34.291 | 6.367 | 119 | pass below setup margin |
+| [45-clock](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51146829391) | `237459b` | 45 MHz retarget of 22-bit1 with bounded I2C negative control | 22.222 | 0.5592 | 0.1143 | 220/100/5 | 34.299 | 6.303 | 83 | pass |
+| [45-repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51161850009) | `237459b` | independent rebuild of 45-clock | 22.222 | 0.5592 | 0.1143 | 220/100/5 | 34.299 | 6.303 | 87 | pass |
+| [48-taps](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51162944319) | `004149a` | retap decode inputs from equivalent buffer outputs | 20.832 | -0.6792 | 0.1140 | 206/101/8 | 34.257 | 6.723 | 50 | setup failure |
+| [48-pairs](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51175795822) | `5040ebd` | paired bit 0 and bit 2 taps plus engine 0 detour | 20.832 | -0.8693 | 0.1137 | 218/111/6 | 34.303 | 6.718 | 80 | setup failure |
+| [fifo-local](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51192366663) | `1c86517` | local issue and remaining autopush threshold on strong control | 25.000 | 1.0070 | 0.1089 | 229/64/7 | 33.885 | 5.600 | 75 | pass below control |
+| [48-remote](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51231158746) | `0b96a57` | isolate 12 remote sinks on five data and select drivers | 20.832 | -0.4920 | 0.1133 | 220/76/6 | 34.312 | 6.722 | 83 | setup failure |
+| [46-clock](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51244626258) | `b6b4311` | bypass five buffers on the XNOR branch of 48-remote | 21.738 | 0.8107 | 0.1139 | 225/100/4 | 34.313 | 6.443 | 119 | pass |
+| [46-repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51261420146) | `b6b4311` | independent rebuild of 46-clock | 21.738 | 0.8107 | 0.1139 | 225/100/4 | 34.313 | 6.443 | 109 | pass |
+| [48-four](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51519880547) | `7265e38` | isolate eight remote sinks on four limiting drivers | 20.832 | -0.0128 | 0.1142 | 223/90/5 | 34.301 | 6.713 | 77 | setup failure |
+| [48-eight](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51533813818) | `6eb9747` | isolate five loads and retap two inputs | 20.832 | 0.2719 | 0.1140 | 214/92/4 | 34.293 | 6.717 | 76 | pass below setup margin |
+| [48-margin](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51546103255) | `f1f875d` | shorten three instruction branches from 48-eight | 20.832 | -0.0637 | 0.1133 | 224/90/4 | 34.318 | 6.721 | 63 | setup failure |
+| [47-clock](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51557133249) | `6e8109b` | retarget 48-eight without changing physical scripts | 21.276 | 0.7159 | 0.1140 | 214/92/4 | 34.293 | 6.578 | 71 | pass |
+| [48-fifo](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51557603708) | `948fc43` | two FIFO buffers after 48-margin | 20.832 | 0.4855 | 0.1137 | 230/78/4 | 34.311 | 6.722 | 108 | pass below setup margin |
+| [47-repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51566292108) | `6e8109b` | independent rebuild of 47-clock | 21.276 | 0.7159 | 0.1140 | 214/92/4 | 34.293 | 6.578 | 65 | pass |
