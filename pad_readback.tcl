@@ -102,6 +102,8 @@ foreach {label name kind count loads} {
     data9 _35517_ a221oi_1 3 {nand2b_1/A_N a21o_1/A2 nand2_1/B}
     select1 _27614_ nor2_1 2 {a221oi_1/A1 nand2_1/B a221oi_1/B1}
     merge1 _27699_ a21oi_1 2 {a21oi_1/A2 and4_1/D nand2_1/B nand4_1/D}
+    fifo6 _35428_ o21ai_1 3 {nand2_1/A o21ai_1/A2 o21ai_1/A2}
+    shift7 _38953_ o21ai_1 2 {mux2_1/A1 o21ai_1/A2}
     word13 _35680_ inv_1 1 {o21ai_1/A1 o21ai_1/A2}
     decode1 _28454_ nor3_1 3 {nor4_1/A nor3_1/A nor2_1/A nor2_1/B}
     cross0 _33149_ o21ai_1 3 {nand3_1/B a21oi_1/B1 o21ai_1/A2}
@@ -251,6 +253,11 @@ retap _27613_ _27613_ _27614_ nor2_1 B 280
 # The bit 0 branch to the XNOR loops back to within 15 um of its
 # upstream buffer. Keep the other loads on their existing trees.
 shortcut _26981_ _27001_ 5 50
+
+# The last four shortfalls outside the bit 6 cone share these two
+# inputs. Trace to the original driver before using the nearer output.
+retap _24230_ _24230_ _24841_ nor2b_1 B_N 100
+retap _26974_ _27016_ _26988_ inv_1 A 100
 
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
