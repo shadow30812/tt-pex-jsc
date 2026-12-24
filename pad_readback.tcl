@@ -102,6 +102,8 @@ foreach {label name kind count loads} {
     data9 _35517_ a221oi_1 3 {nand2b_1/A_N a21o_1/A2 nand2_1/B}
     select1 _27614_ nor2_1 2 {a221oi_1/A1 nand2_1/B a221oi_1/B1}
     merge1 _27699_ a21oi_1 2 {a21oi_1/A2 and4_1/D nand2_1/B nand4_1/D}
+    fifo12 _35289_ a22oi_1 3 {nor2_1/A a21o_1/A2 nor2_1/B}
+    fifo13 _33318_ o21ai_1 2 {a21oi_1/A1 nand2_1/B}
     fifo6 _35428_ o21ai_1 3 {nand2_1/A o21ai_1/A2 o21ai_1/A2}
     shift7 _38953_ o21ai_1 2 {mux2_1/A1 o21ai_1/A2}
     word13 _35680_ inv_1 1 {o21ai_1/A1 o21ai_1/A2}
