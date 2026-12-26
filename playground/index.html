@@ -6,12 +6,12 @@
 <title>pex playground</title>
 <style>
 :root {
-  --bg: #ececea; --pane: #fbfbf9; --ink: #111; --dim: #666; --rule: #a9a9a4;
+  --link: #064b86; --bg: #ececea; --pane: #fbfbf9; --ink: #111; --dim: #666; --rule: #a9a9a4;
   --mono: "DejaVu Sans Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --scope: #050805; --trace: #39d353; --trace2: #f0c419; --grid: #1a2a1a; --err: #b00020; --okc: #0a7a2a;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #1b1b1a; --pane: #232322; --ink: #ddd; --dim: #999; --rule: #4a4a47; --err: #ff6e6e; --okc: #5bd17a; }
+  :root { --link: #90d2ff; --bg: #1b1b1a; --pane: #232322; --ink: #ddd; --dim: #999; --rule: #4a4a47; --err: #ff6e6e; --okc: #5bd17a; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 Arial, Helvetica, sans-serif; }
@@ -19,7 +19,11 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 Arial
 .top { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; border-bottom: 1px solid var(--rule); padding-bottom: 6px; }
 .top b { font: bold 16px var(--mono); }
 .top span { color: var(--dim); font-size: 13px; }
-.top a { color: inherit; }
+a, a:visited { color: var(--link); text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.related { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 15px; padding: 12px 0 3px; border-top: 1px solid var(--rule); }
+.related a { font-weight: 600; }
 .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; font: 13px var(--mono); }
 .bar label { color: var(--dim); }
 select, input, button { font: 13px var(--mono); color: var(--ink); background: var(--pane); border: 1px solid var(--rule); border-radius: 0; padding: 3px 6px; }
@@ -99,9 +103,14 @@ button:disabled { color: var(--dim); cursor: default; }
   <p class="note" id="edgeinfo" hidden><label for="edge">edge</label> <select id="edge"></select>
     <output id="cause" aria-live="polite"></output></p>
   <p class="note">In <b>UART waveform to source</b>, select a TX edge, then change <code>[3]</code>
-    to <code>[2]</code> on the start bit and run again. The first low pulse gets shorter.
-    Try identifying a trace in <a href="https://shadow30812.github.io/tt-pex-jsc/signal-detective/">Signal Detective</a> or follow a single byte in <a href="https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/">Two Engines, One Bridge</a>.
-    ISA: <a href="https://github.com/shadow30812/tt-pex-jsc/blob/main/docs/isa.md">docs/isa.md</a>.</p>
+    to <code>[2]</code> on the start bit and run again. The first low pulse gets shorter.</p>
+  <nav class="related" aria-label="More PEX examples and documentation">
+    <a href="../signal-detective/">Signal Detective</a>
+    <a href="../two-engines-one-bridge/">Two Engines, One Bridge</a>
+    <a href="../after-the-freeze/">After the Freeze</a>
+    <a href="../tour/">Die tour</a>
+    <a href="https://github.com/shadow30812/tt-pex-jsc/blob/main/docs/isa.md">Instruction set</a>
+  </nav>
 </div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
 <script>
