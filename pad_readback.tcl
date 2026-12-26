@@ -331,5 +331,10 @@ shortcut _24879_ _24882_ 5 255
 shortcut _25331_ _25334_ 5 250
 shortcut _26787_ _27435_ 1 175
 
+# eab8d16: nine bit 1 paths traverse fanout1392 (0.460 ns),
+# two bit 2 paths traverse fanout1631. Preserve their other loads.
+retap _24566_ _24566_ _24570_ nor2_1 A 235
+retap _24240_ _24240_ _24774_ nor2_1 B 25
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views

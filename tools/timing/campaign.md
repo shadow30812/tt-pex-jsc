@@ -244,3 +244,16 @@ lie within 245 µm of their proposed sources. The connection checks passed
 on all four 50 MHz post-CTS placements. This trial reconnects just the
 three buffer inputs. The routed timing report must check for new critical
 loads on the source branches.
+
+[The first passing 50 MHz build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51978007204)
+at `eab8d16` measured +0.2168 ns setup and +0.1141 ns hold. All 10
+prechecks, 30 baseline gate cases at 20 ns and 25 Manchester and Ethernet
+cases at 25 ns passed. The 48 MHz USB enumeration test is clock-specific
+and is outside that 30-case suite. The new layout and source are archived.
+The setup margin still needs 0.2832 ns. Keep the 48 MHz submission.
+
+Nine of the 11 sampled paths below +0.500 ns share fanout1392, with
+0.460 ns cell delay. The remaining two share fanout1631, with only 20 µm
+between its upstream driver and the target load. Bypass one noninverting
+stage on each input and leave the other loads on their existing branches.
+Both connection checks passed against the two most recent post-CTS DEFs.
