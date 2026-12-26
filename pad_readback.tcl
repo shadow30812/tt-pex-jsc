@@ -341,32 +341,40 @@ retap _24240_ _24240_ _24774_ nor2_1 B 25
 shortcut _25109_ fanout564 2 105
 shortcut _24231_ _24248_ 5 175
 
-# All seven late paths in 85ccc7a share this 0.239 pF net. Check
-# the whole load set because the tool assigns fanout names by order.
-set driver [$block findInst fanout1755]
-if {$driver eq "NULL" || [[$driver getMaster] getName] ne "sg13cmos5l_buf_2"} {
-    error "Unexpected bit 1 driver"
+proc strengthen_tree {name source_name expected} {
+    global block
+    set driver [$block findInst $name]
+    if {$driver eq "NULL" || [[$driver getMaster] getName] ne "sg13cmos5l_buf_2"} {
+        error "Unexpected $name driver"
+    }
+    set upstream [$block findInst $source_name]
+    set input [[$driver findITerm A] getNet]
+    set output [[$driver findITerm X] getNet]
+    if {$upstream eq "NULL" || $input eq "NULL" || $output eq "NULL" ||
+        [$input getName] ne [[[$upstream findITerm X] getNet] getName] ||
+        [llength [$output getBTerms]]} { error "Unexpected $name driver nets" }
+    set actual {}
+    lappend expected $name/X
+    foreach term [$output getITerms] {
+        lappend actual "[[$term getInst] getName]/[[$term getMTerm] getName]"
+    }
+    if {[lsort $actual] ne [lsort $expected]} { error "Unexpected $name loads" }
+    set large_buf [[[$driver getMaster] getLib] findMaster sg13cmos5l_buf_16]
+    if {$large_buf eq "NULL"} { error "Missing buf_16" }
+    set original [pin_map $driver]
+    $driver swapMaster $large_buf
+    if {[[$driver getMaster] getName] ne "sg13cmos5l_buf_16" || [pin_map $driver] ne $original} {
+        error "$name buffer resize changed connectivity"
+    }
+    puts "Resized $name with unchanged connections"
 }
-set upstream [$block findInst _24222_]
-set input [[$driver findITerm A] getNet]
-set output [[$driver findITerm X] getNet]
-if {$upstream eq "NULL" || $input eq "NULL" || $output eq "NULL" ||
-    [$input getName] ne [[[$upstream findITerm X] getNet] getName] ||
-    [llength [$output getBTerms]]} { error "Unexpected bit 1 driver nets" }
-set actual {}
-foreach term [$output getITerms] {
-    lappend actual "[[$term getInst] getName]/[[$term getMTerm] getName]"
-}
-set expected {_24831_/B _24799_/C _24788_/B1 _24783_/B _24759_/A _24749_/B_N _24565_/B _24223_/A fanout1755/X}
-if {[lsort $actual] ne [lsort $expected]} { error "Unexpected bit 1 loads" }
-set large_buf [[[$driver getMaster] getLib] findMaster sg13cmos5l_buf_16]
-if {$large_buf eq "NULL"} { error "Missing buf_16" }
-set original [pin_map $driver]
-$driver swapMaster $large_buf
-if {[[$driver getMaster] getName] ne "sg13cmos5l_buf_16" || [pin_map $driver] ne $original} {
-    error "Bit 1 buffer resize changed connectivity"
-}
-puts "Resized fanout1755 with unchanged connections"
+
+# Both eight-load trees appear on the worst paths in consecutive runs.
+strengthen_tree fanout1755 _24222_ {_24831_/B _24799_/C _24788_/B1 _24783_/B _24759_/A _24749_/B_N _24565_/B _24223_/A}
+strengthen_tree fanout1752 _24239_ {_24980_/D _24831_/C _24783_/D _24766_/B _24579_/A _24571_/B _24563_/S _24240_/A}
+
+# Avoid the 0.519 ns fanout1388 stage on the nearby OR input only.
+retap _24832_ _24832_ _24833_ or2_1 B 55
 
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views

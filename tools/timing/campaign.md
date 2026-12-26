@@ -297,3 +297,17 @@ takes 0.143 ns at 0.178 pF on this path. Check whether the stronger driver
 saves 0.3004 ns after accounting for its input capacitance and placement.
 The script checks the source and all eight loads, then compares the pin map
 before and after resizing. It passed replay on three post-CTS layouts.
+
+The shared branch run passed all 10 prechecks, 30 baseline gate tests and
+25 Manchester and Ethernet cases. The archive contains all three reports.
+
+[The stronger bit 1 driver](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52016550067)
+at `bf4e9e9` cleared the seven bit 1 misses. Setup failed at −0.0133 ns,
+with +0.1137 ns hold. All three paths below +0.500 ns now start at E0 bit 2.
+The gate and precheck jobs were skipped.
+
+The three paths share fanout1752 (0.500 ns) and fanout1388 (0.519 ns).
+Apply the same checked drive change to fanout1752. Connect only the OR
+input `_24833_/B` directly to `_24832_` across 50 µm to avoid the second
+delay. The source and load checks passed on all four recent placements.
+Check whether the new source loads affect other branches after routing.
