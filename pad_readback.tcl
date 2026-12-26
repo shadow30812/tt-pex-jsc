@@ -325,5 +325,11 @@ if {[[$gate getMaster] getName] ne "sg13cmos5l_nor4_2" || [pin_map $gate] ne $ma
 }
 puts "Resized [$gate getName] with unchanged connections"
 
+# On 70ccd4e all 14 paths short of +0.5 ns use one of these
+# noninverting trees. Only reconnect the final buffer input.
+shortcut _24879_ _24882_ 5 255
+shortcut _25331_ _25334_ 5 250
+shortcut _26787_ _27435_ 1 175
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views

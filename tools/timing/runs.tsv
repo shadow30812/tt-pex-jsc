@@ -43,3 +43,4 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 48-main	85429ac	51924651173	20.832	merged build with 47 gate cases at 48 MHz and 25 at 40 MHz	pass	0.7745	0.1136	222	88	5	34.314	6.724
 50-e0-loads	dca0159	51934261516	20	two engine 0 retaps and three remote buffers	setup failure	-0.1163	0.1148	222	89	5	34.287	7.007
 50-bit2	a3c3473	51941779305	20	shorten bit 2 decode and isolate one FIFO branch	setup failure	-0.5665	0.1147	225	80	6	34.336	7.000
+50-shared-decode	70ccd4e	51968541599	20	shorten bit 2 and bit 7 paths and strengthen a NOR	setup failure	-0.0673	0.1134	224	84	6	34.337	6.996

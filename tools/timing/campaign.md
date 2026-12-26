@@ -228,3 +228,19 @@ connection. The three archived post-CTS DEFs passed the Tcl replay.
 Deliberately changing the driver, distance limit or NOR load made it fail.
 Both low-speed USB boundary tests passed at 20 ns. A fresh route must
 measure any new loads on the upstream nets and check setup and hold.
+
+[Run 51968541599](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51968541599)
+reduced the sampled setup shortfalls from 38 to 14. One endpoint still failed,
+at −0.0673 ns. Hold was +0.1134 ns. Routing DRC and LVS had zero errors.
+Precheck and gate simulation were skipped after the setup failure.
+
+## Three FIFO buffer trees
+
+Of the 14 paths short of +0.500 ns, 11 cross five buffers between
+`_24879_` and `_24882_`. Two cross a similar five-buffer chain between
+`_25331_` and `_25334_`. The last path has +0.4421 ns slack and a
+0.34 ns buffer between `_26787_` and `_27435_`. All three destinations
+lie within 245 µm of their proposed sources. The connection checks passed
+on all four 50 MHz post-CTS placements. This trial reconnects just the
+three buffer inputs. The routed timing report must check for new critical
+loads on the source branches.
