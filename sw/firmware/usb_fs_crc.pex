@@ -9,8 +9,9 @@
 pkt:    crc init
         mov isr, null
         pull
-        out null, 8
+        out y, 8
         out x, 8
+        jmp !x, relay
         set y, 0
         ldy 0xC3
         jmpf x!=y, status
@@ -44,3 +45,12 @@ extra:  pull
         shl x, 8
         jmp !x, extra
         jmp bad
+
+; SPI command 0x00nn forwards nn+1 words after the device FIFO fills.
+; Neither DATA PID has a zero high byte. Chain backpressure holds the
+; first extra word until the IN token consumes the queued header.
+relay:  pull
+        mov isr, osr
+        push chain
+        jmp y--, relay
+        jmp pkt

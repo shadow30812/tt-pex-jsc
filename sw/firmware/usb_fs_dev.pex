@@ -1,7 +1,7 @@
 ; Full-speed endpoint 0 control-read demo, address 0, engine 1 at 48 MHz.
 ; Configure CDC_CTRL=0x055B, CDC_BITP=64, SYNC=0x8000, SMASK=0xFF00.
 ; The host queues a short DATA1 reply including CRC before the IN token.
-; Same header format as usb_dev.pex. Four FIFO words allow four data bytes.
+; Use engine 0 to relay the tail of a long reply. Report handshake PIDs to SPI.
 .program usb_fs_dev
 .config in_shift=right out_shift=right autopull=1 pull_thresh=16 jmp_pin=19
 .wrap_target
@@ -10,16 +10,18 @@ top:    codec hunt
         jmpf flag, top
         mov osr, ><isr
         in codec, 16
-        jmpf flag, top
+        jmpf flag, report
         mov y, isr
         in codec, 8
         jmpf flag, token
+report: push noblock
         jmp top
 token:  codec hunt                ; rearm before decoding the token at minimum spacing
         ldx 0x10
         ldx 0
         jmpf x!=y, top            ; ADDR=0 ENDP=0 CRC5=2
         out y, 8
+        set x, 0
         ldx 0x69
         jmpf x!=y, other
         ldx 0x5A
@@ -36,9 +38,9 @@ outtok: set x, 0
         jmpf x!=y, top
         set x, 0
         ldx 0x4B
-receive: irq clear 4
-        in codec, 8
-        jmpf flag, top
+; IRQ take clears the previous verdict. With no PID the old token high
+; byte has bits 2:0 zero for endpoint zero, unlike either DATA PID.
+receive: in codec, 8
         mov osr, ><isr
         out y, 8
         jmpf x!=y, top
