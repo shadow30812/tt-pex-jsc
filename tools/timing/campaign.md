@@ -257,3 +257,22 @@ Nine of the 11 sampled paths below +0.500 ns share fanout1392, with
 between its upstream driver and the target load. Bypass one noninverting
 stage on each input and leave the other loads on their existing branches.
 Both connection checks passed against the two most recent post-CTS DEFs.
+
+## 27 December 2026 — 50 MHz load comparison
+
+[The second layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51990062076)
+at `d3e828a` passed CI with +0.1439 ns setup and +0.1125 ns hold.
+All 10 prechecks, 30 baseline gate cases at 20 ns and 25 Manchester and
+Ethernet cases at 25 ns passed. The source, layout and reports are archived.
+
+Neither targeted input appears among the nine sampled paths below +0.500 ns.
+Seven now pass through `_24980_` from E0 instruction bit 1 and two through
+`_24246_` from bit 7. The count fell from 11 to nine, but worst setup fell
+by 0.0729 ns. Keep `eab8d16` as the best 50 MHz result. These layouts differ,
+so neither run establishes repeatability for the other.
+
+The common driver `_25109_` appears on nine of 11 paths in the first layout
+and seven of nine in the second. Only four paths in each reach `_25111_/C`.
+Before another run, compare the loads on all branches of that driver and
+check bit 7 separately. A shortcut to that one pin leaves most paths intact.
+Keep the verified 48 MHz release unchanged.

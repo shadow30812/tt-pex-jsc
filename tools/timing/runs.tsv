@@ -45,3 +45,4 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 50-bit2	a3c3473	51941779305	20	shorten bit 2 decode and isolate one FIFO branch	setup failure	-0.5665	0.1147	225	80	6	34.336	7.000
 50-shared-decode	70ccd4e	51968541599	20	shorten bit 2 and bit 7 paths and strengthen a NOR	setup failure	-0.0673	0.1134	224	84	6	34.337	6.996
 50-fifo-trees	eab8d16	51978007204	20	shorten three shared FIFO buffer trees	pass below setup margin	0.2168	0.1141	207	91	4	34.290	7.001
+50-final-loads	d3e828a	51990062076	20	bypass fanout1392 and fanout1631 on two limiting loads	pass below setup margin	0.1439	0.1125	222	85	7	34.323	7.002
