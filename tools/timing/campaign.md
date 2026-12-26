@@ -284,3 +284,16 @@ bit 7 paths, drive `_24248_` from `_24231_` across 169 µm. The five
 intervening buffers remain available to their other loads. Both archived
 50 MHz post-CTS layouts passed the full Tcl connectivity replay. Check
 the new source loads and all paths after routing.
+
+[The shared branch run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52004270127)
+at `85ccc7a` reached +0.1996 ns setup and +0.1129 ns hold. The bit 7 paths
+cleared the target. Seven paths still need extra margin, all from E0 bit 1.
+The worst now passes through `_24831_/B`, while another goes to `_24223_/A`.
+Their common buffer fanout1755 drives eight loads and 0.239 pF. It takes
+0.6255 ns on the worst path with a 0.7604 ns output transition.
+
+Change only this buffer from drive 2 to 16. The upstream drive 16 buffer
+takes 0.143 ns at 0.178 pF on this path. Check whether the stronger driver
+saves 0.3004 ns after accounting for its input capacitance and placement.
+The script checks the source and all eight loads, then compares the pin map
+before and after resizing. It passed replay on three post-CTS layouts.
