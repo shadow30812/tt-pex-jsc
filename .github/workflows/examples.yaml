@@ -1,0 +1,63 @@
+name: Eight firmware examples on the 48 MHz release
+on:
+  push:
+    branches: [firmware/eight-protocols]
+    paths:
+      - 'sw/firmware/**'
+      - 'sw/host/pex_examples.py'
+      - 'sw/bench/example_pins.py'
+      - 'sw/bench/rtl_examples.py'
+      - '.github/workflows/examples.yaml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  pins:
+    runs-on: ubuntu-24.04
+    env:
+      PDK: ihp-sg13cmos5l
+      PDK_ROOT: /home/runner/pdk
+      PDK_VERSION: 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: '51924651173'
+          github-token: ${{ github.token }}
+          path: archive
+      - name: Verify the archived netlist and process
+        run: |
+          cd archive/tt_submission
+          test "$(jq -r .commit commit_id.json)" = "85429ac26e733acd7d6dad3d9945da537fd37acd"
+          echo "c7c551c83bf11db6a3a26bfa3c470cad0419e03a61f8277131a45d770a279e45  tt_um_shadow30812_pex.v" | sha256sum -c -
+          test "$(jq -r .PDK pdk.json)" = "$PDK"
+          test "$(jq -r .PDK_VERSION pdk.json)" = "$PDK_VERSION"
+          cp tt_um_shadow30812_pex.v ../../test/gate_level_netlist.v
+      - uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install the same simulator as the submission flow
+        run: |
+          pip install -r test/requirements.txt
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+      - name: Check all eight programs against the released gates
+        run: |
+          export PYTHONPATH="$PWD/sw:$PYTHONPATH"
+          make -C test GATES=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.rtl_examples
+          python -m cocotb_tools.check_results test/results.xml
+          python -c "import xml.etree.ElementTree as ET; cases = ET.parse('test/results.xml').findall('.//testcase'); assert len(cases) == 8 and all(c.find('skipped') is None for c in cases)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: firmware-eight-gates
+          path: test/results.xml

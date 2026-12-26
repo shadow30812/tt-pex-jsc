@@ -1,0 +1,19 @@
+; Two stereo sample pairs, 16 bits per channel. WS switches on the previous LSB.
+.program i2s
+.side_set 2
+.config ss_base=1 out_base=0 out_count=1 set_base=0 set_count=3 autopull=1 pull_thresh=16 out_shift=left
+        set pindirs, 7 side 2
+        set y, 1 side 2
+        set x, 14 side 0 [1]
+        nop side 1 [1]
+left:   out pins, 1 side 0 [1]
+        jmp x--, left side 1 [1]
+        out pins, 1 side 2 [1]
+        set x, 14 side 3 [1]
+right:  out pins, 1 side 2 [1]
+        jmp x--, right side 3 [1]
+        out pins, 1 side 0 [1]
+        set x, 14 side 1
+        jmp y--, left side 1
+        nop side 0
+        halt side 0

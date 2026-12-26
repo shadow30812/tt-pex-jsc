@@ -1,5 +1,12 @@
 # Verification report
 
+## Additional firmware checks
+
+The [eight pin tests](firmware_examples.md) use the 48 MHz netlist from run
+51924651173. They run separately from the release suite. The testbench
+compares pad transitions, checks the SWD response and drives the 1-Wire
+presence and HDMI-CEC ACK slots. The model also covers absent devices.
+
 ## 48 MHz release
 
 The 48 MHz layout meets the 20.832 ns constraint with +0.7745 ns setup and +0.1136 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.

@@ -4,6 +4,14 @@ This is the short version. The full write-up, with a waveform figure for every p
 the reasons behind each choice, is [writeup.md](writeup.md). Every number below comes from
 it or from the page it links to, and each has a command that reproduces it.
 
+## Eight more protocols at 48 MHz
+
+Engine 0 can run a 1-Wire conversion command, an SWD ID read, an MDIO write,
+a stereo I²S burst, a DShot600 throttle frame, a LIN publisher frame,
+a DMX512 packet or an HDMI-CEC address poll. The [firmware examples](firmware_examples.md)
+list pins, dividers, checks and limits for each operation. Each program fits
+in 6 to 43 words. The examples use the unchanged 48 MHz design.
+
 ## What it is
 
 PEX is a Tiny Tapeout chip (IHP SG13CMOS5L, 8x4 tiles, 48 MHz) that speaks other chips'

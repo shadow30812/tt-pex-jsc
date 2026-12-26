@@ -1,0 +1,33 @@
+; Single-drop 1-Wire, standard speed. G0 open drain, 5 us per tick.
+; Detect presence then send Skip ROM and Convert T to an externally powered sensor.
+.program onewire
+.config set_base=0 set_count=1 in_base=0 jmp_pin=0 out_shift=right
+        set pins, 1
+        pull block [15]
+        set pins, 0 [15]
+        nop [15]
+        nop [15]
+        nop [15]
+        nop [15]
+        nop [15]
+        nop [3]
+        set pins, 1 [13]
+        jmpf pin, absent
+        nop [15]
+        nop [15]
+        nop [15]
+        nop [15]
+        nop [15]
+        set y, 15
+bit:    out x, 1
+        set pins, 0
+        jmp !x, zero
+        set pins, 1 [10]
+        jmp advance
+zero:   nop [9]
+        set pins, 1 [1]
+advance: jmp y--, bit
+        irq set 0
+        halt
+absent: irq set 1
+        halt

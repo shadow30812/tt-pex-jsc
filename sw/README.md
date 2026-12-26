@@ -12,6 +12,14 @@ Both packages were written from `docs/isa.md` and `docs/regs.yaml` alone, withou
 RTL, so the model is an independent check on it. Every place where the spec left a choice
 is listed in `docs/spec_questions.md`.
 
+## Loading the eight 48 MHz examples
+
+[Host settings](host/pex_examples.py) give each program's clock divider,
+pin count and FIFO words. [The examples](../docs/firmware_examples.md)
+cover 1-Wire, SWD, MDIO, I²S, DShot600, LIN, DMX512 and HDMI-CEC.
+Run one program at a time on engine 0. Set PIN_OD before handing G0 to
+1-Wire or CEC. Both programs release the line before the blocking pull.
+
 ## Running
 
 ```sh

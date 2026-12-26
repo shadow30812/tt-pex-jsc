@@ -1,0 +1,22 @@
+; DMX512 transmitter, 1 us ticks. Null start code and two channel values.
+.program dmx512
+.config set_base=0 set_count=1 out_base=0 out_count=1 out_shift=right
+        set pins, 1
+        set pindirs, 1 [15]
+        set pins, 0 [15]
+        nop [15]
+        nop [15]
+        nop [15]
+        nop [15]
+        nop [15]
+        nop [3]
+        set pins, 1 [13]
+        set y, 2
+byte:   pull block
+        set pins, 0 [2]
+        set x, 7
+bit:    out pins, 1 [2]
+        jmp x--, bit
+        set pins, 1 [7]
+        jmp y--, byte
+        halt
