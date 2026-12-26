@@ -16,7 +16,7 @@ It is my entry for the Jane Street protocol-emulator ASIC competition, built for
 nominal 48 MHz with a 20.832 ns timing constraint). The RTL, golden model, assembler, firmware, tests, formal proofs
 and hardened layout are available under Apache-2.0.
 
-[48 MHz layout and measured timing](docs/hardening.md) · [Protocol tests](tools/timing/protocol-clocks.md) · [Run ledger](tools/timing/runs.tsv)
+[48 MHz layout and measured timing](docs/hardening.md) · [Protocol matrix and test evidence](docs/protocols.md) · [Run ledger](tools/timing/runs.tsv)
 
 After [hardening the 48 MHz design](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924651173)
 at `85429ac`, I added [eight firmware demos](docs/firmware_examples.md)

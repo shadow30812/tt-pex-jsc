@@ -1,0 +1,66 @@
+# Protocols and verification evidence
+
+**23 protocol families. All 23 have passed RTL and functional gate simulation for the operations below.** USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
+
+## How to read the evidence
+
+- **Model** links to Python tests of the firmware or the named subset. The slowest examples use shorter dividers in the model. The model does not establish physical timing.
+- **RTL** names a pin-level simulation on the Verilog design with SRAM and the line codec. The last eight rows use the same [SPI loading and pin capture bench](../sw/bench/rtl_examples.py). Their names are the test parameters.
+- **Gates** identifies the passing suite on the routed netlist. A pass covers the stated operation and clock. Gate tests use functional cell models. They do not include interconnect delays.
+- **GDS** is the shared physical layout. Extracted static timing, DRC, LVS and precheck apply to that layout. There is no separate GDS for each protocol.
+
+## Protocol matrix
+
+The clock column is the chip clock in MHz. Wire speeds appear in the operation column. Each USB row gives separate evidence for one speed.
+
+| Family | Operation demonstrated | Clock | Model | RTL test | Gates | Limits |
+|---|---|---:|---|---|---|---|
+| UART | 8N1 send and receive, ±3% baud offset | 48 | [TX/RX](../sw/tests/test_e2e.py) | [test_project, test_uart_rx](../test/test.py) | A | Tested framing only |
+| SPI | Controller and peripheral in modes 0 to 3 | 48 | [Loopback and peripheral](../sw/tests/test_e2e.py) | [All eight role/mode pairs](../test/test_spi_modes.py) | A | 8-bit MSB-first examples |
+| I²C | Controller write, target read/write, stretching, repeated START, arbitration | 48 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A | No busy-bus detection. Keep G2 through G7 quiet in target mode |
+| USB low speed | 1.5 Mbit/s line coding, CRC, ACK/NAK/DATA turnaround | 48 | [Device](../sw/tests/test_usb_dev.py) | [test_usb_ls, test_usb_dev](../test/test.py) | A | The [adjacent timer settings](../test/test_usb_target.py) ran on RTL only. No enumeration at this speed |
+| USB full speed | 12 Mbit/s descriptor reads, retries, address and configuration changes | 48 | [Codec only](../sw/tests/test_codec.py) | [control_read, enumeration](../test/test_usb_fs_device.py) | A | [Scheduled host and SPI service](usb_full_speed.md). No real PC, bus-reset recovery or general endpoints |
+| NEC infrared | 38 kHz carrier, TX/RX and repeat codes | 48 | [NEC](../sw/tests/test_nec.py) | [test_nec_ir](../test/test.py) | A | [Firmware-only addition](case_study.md). No optical link |
+| WS2812 | 800 kbit/s LED pulses | 48 | [Receiver](../sw/tests/test_ws2812.py) | [test_ws2812](../test/test.py) | A | Continuous strings depend on FIFO refill |
+| DHT22 / AM2302 | Sensor response and pulse-width decoding | 48 | [Sensor](../sw/tests/test_dht22.py) | [test_dht22](../test/test.py) | A | Simulated sensor |
+| TM1637 | Display commands and byte acknowledgements | 48 | [Display](../sw/tests/test_tm1637.py) | [test_tm1637](../test/test.py) | A | Display drive only |
+| HD44780 | LCD initialization and transfers over four data pins | 48 | [LCD](../sw/tests/test_hd44780.py) | [test_hd44780](../test/test.py) | A | Uses delays for busy time |
+| SDI-12 | Half-duplex recorder, 1200 baud 7E1 | 48 | [Sensors](../sw/tests/test_sdi12.py) | [test_sdi12](../test/test.py) | A | Recorder role |
+| Wiegand | Send and receive DATA0/DATA1 pulses | 48 | [Cards](../sw/tests/test_wiegand.py) | [test_wiegand](../test/test.py) | A | Includes 26-bit H10301 examples |
+| JTAG | TAP control and IDCODE scans | 48 | [Chains](../sw/tests/test_jtag.py) | [jtag_idcode](../sw/bench/rtl_extra_pins.py) | A | Host supplies TAP sequence. Longer chains tested in model |
+| PS/2 | Keyboard receive and recovery after a truncated frame | 48 | [Keyboard](../sw/tests/test_ps2.py) | [keyboard](../sw/bench/rtl_extra_pins.py) | A | Receive only |
+| CAN 2.0A | 1 Mbit/s TX/RX data frames, CRC-15 and stuffing | 48 | [Frames](../sw/tests/test_can.py) | [test_can](../test/test.py) | A | No arbitration or ACK check |
+| Ethernet | 10 Mbit/s Manchester, fixed 64-byte broadcast TX/RX, 16 phases and corrupt frames | 40 | [Manchester only](../sw/tests/test_codec.py) | [transmit, receive](../sw/bench/rtl_ethernet.py) | B | Host supplies expected FCS. No Ethernet PHY or network stack |
+| 1-Wire | Reset, presence, Skip ROM and Convert T | 48 | [Presence and absence](../sw/tests/test_eight_examples.py) | onewire | C | Single externally powered device. No temperature readback |
+| SWD | Switch to SWD and read DPIDR with ACK and parity | 48 | [ID and error checks](../sw/tests/test_eight_examples.py) | swd | C | No WAIT retry, fault recovery or memory access |
+| MDIO | Clause 22 register write at 2 MHz MDC | 48 | [Write](../sw/tests/test_eight_examples.py) | mdio | C | No reads or Clause 45 |
+| I²S | Two 16-bit stereo pairs with a 1.5 MHz bit clock | 48 | [Stereo](../sw/tests/test_eight_examples.py) | i2s | C | Burst only |
+| DShot600 | Throttle word and checksum | 48 | [Frame](../sw/tests/test_eight_examples.py) | dshot | C | Transmit only, no telemetry |
+| LIN | 19,200 baud publisher frame with protected ID, two data bytes and enhanced checksum | 48 | [Frame](../sw/tests/test_eight_examples.py) | lin | C | No subscriber or scheduling |
+| DMX512 | Break, mark, null start and two lighting channels at 250 kbaud | 48 | [Packet](../sw/tests/test_eight_examples.py) | dmx512 | C | Single short packet, no RDM |
+| HDMI-CEC | Logical address poll with a simulated follower | 48 | [ACK and NACK](../sw/tests/test_eight_examples.py) | cec | C | Idle bus, no arbitration or HDMI video |
+
+## Gate runs and physical evidence
+
+| Suite | Netlist and clock | Passing cases | Evidence |
+|---|---|---:|---|
+| A | 85429ac at 20.832 ns | 47/47 | [Release run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924651173), gatelevel_test_results |
+| B | Same netlist at 25 ns | 25/25 | [Release run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924651173), ethernet_gate_results |
+| C | Same netlist at 20.832 ns, later firmware at 75c1e9a | 8/8 | [Post-hardening run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51949373707), firmware-eight-gates |
+
+The suites total **80 passing gate cases**. Some check reset, error handling or two protocols together. Suite C verified the netlist digest before loading the eight new programs over SPI. [Firmware settings and scope](firmware_examples.md) give each program's pin assignments, divider and instruction count.
+
+The [48 MHz release](hardening.md) measured +0.7745 ns worst setup and +0.1136 ns worst hold. All 10 hosted prechecks passed. Slow-corner fanout, slew and capacitance violations remain at 222, 88 and 5. The [timing campaign](../tools/timing/campaign.md) separates experimental frequencies from this verified layout.
+
+## Reproduce
+
+Follow [setup](setup.md). Use [the test instructions](tests.md) for RTL, [clock-specific results](../tools/timing/protocol-clocks.md) for historical comparisons and [the gate workflow](../.github/workflows/examples.yaml) for the archived netlist. From the repository root with the environment active, run
+
+```sh
+(cd sw && python -m pytest -q tests)
+export PYTHONPATH="$PWD/sw:$PYTHONPATH"
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device,test_spi_modes,test_uart_spi_bridge,bench.rtl_extra_pins,test_usb_target
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m,bench.rtl_ethernet
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.rtl_examples
+```

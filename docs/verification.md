@@ -1,5 +1,7 @@
 # Verification report
 
+See the [protocol matrix](protocols.md) for the tested operation, clock, model, RTL and gate evidence for each family.
+
 ## Additional firmware checks
 
 [Run 51949373707](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51949373707)

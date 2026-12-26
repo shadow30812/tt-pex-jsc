@@ -101,8 +101,9 @@ The first short-gap SETUP test missed DATA0. Rearming before token decoding
 fixed reception at an eight-clock gap. The test now sees ACK after 28 clocks
 and NAK or DATA1 after 14. It checks a four-byte descriptor read at address
 zero, endpoint zero. A short rejected SETUP can leave partial words in the
-host FIFO, which the host must drain. Enumeration, retries and electrical
-operation remain unverified.
+host FIFO, which the host must drain. This first demo did not cover enumeration or retries. The later
+[endpoint-zero test](../../docs/usb_full_speed.md) covers both with a scheduled host.
+Electrical operation remains unverified.
 
 The [USB gate run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51586496688)
 passed both full-speed cases and the 30 standard tests with no skips. ACK
