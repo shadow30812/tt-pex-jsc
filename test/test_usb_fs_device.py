@@ -1,4 +1,4 @@
-"""Short USB full-speed control read through the real SPI bridge and G2/G3."""
+"""Full-speed endpoint zero over the SPI bridge and G2/G3."""
 import sys
 from pathlib import Path
 
@@ -14,8 +14,7 @@ from bench import usb as U
 from helpers import firmware
 
 
-@cocotb.test(timeout_time=4, timeout_unit="ms")
-async def control_read(dut):
+async def device(dut):
     assert CLK_PS == 20832
     await reset(dut)
     pex = Pex(dut)
@@ -78,9 +77,19 @@ async def control_read(dut):
 
     async def queue_reply(packet):
         body = packet[1:]
-        await pex.push(1, [packet[0] | ((len(body) - 1) << 8)] +
-                       [int.from_bytes(body[i:i+2], "little") for i in range(0, len(body), 2)])
+        words = [packet[0] | ((len(body) - 1) << 8)] + [
+            int.from_bytes(body[i:i+2], "little") for i in range(0, len(body), 2)]
+        assert 2 <= len(words) <= 6
+        await pex.push(1, words[:4])
+        if len(words) > 4:
+            await pex.push(0, [len(words) - 5, *words[4:]])
 
+    return pex, exchange, queue_reply
+
+
+@cocotb.test(timeout_time=4, timeout_unit="ms")
+async def control_read(dut):
+    pex, exchange, queue_reply = await device(dut)
     setup = bytes(U.GET_DESCRIPTOR[:6] + [4, 0])
     await exchange(U.token("IN", addr=1))
     await exchange(U.token("IN", endp=1))
@@ -117,3 +126,62 @@ async def control_read(dut):
     await exchange(U.token("IN"), stuffed)
     await exchange(bytes([U.PID["ACK"]]))
     assert (await pex.eread(0, "FIFO_STAT")) & 0xFF == 0
+
+
+@cocotb.test(timeout_time=15, timeout_unit="ms")
+async def enumeration(dut):
+    """Reference USB host and independent SPI service, with inter-transaction idle time."""
+    import struct
+    from host.pex_usb_ep0 import EndpointZero
+    pex, exchange, _ = await device(dut)
+    ep = EndpointZero(pex, firmware("usb_fs_dev").words)
+    addr = 0
+
+    async def request(kind, req, value, length, expected, retry=False):
+        setup = struct.pack("<BBHHH", kind, req, value, 0, length)
+        await exchange(U.token("SETUP", addr), gap=8)
+        await exchange(U.data_packet("DATA0", setup), bytes([U.PID["ACK"]]))
+        await ep.setup()
+        for offset in range(0, max(1, len(expected)), 8):
+            pid = "DATA0" if offset // 8 % 2 else "DATA1"
+            packet = U.data_packet(pid, expected[offset:offset+8])
+            await ep.queue()
+            await exchange(U.token("IN", addr), packet)
+            if retry and offset == 0:
+                assert not await ep.acknowledge()
+                await ep.queue()
+                await exchange(U.token("IN", addr), packet)
+            await exchange(bytes([U.PID["ACK"]]))
+            assert await ep.acknowledge()
+        assert not ep.packets
+        if kind == 0x80:
+            await exchange(U.token("OUT", addr), gap=8)
+            await exchange(U.data_packet("DATA1", []), bytes([U.PID["ACK"]]))
+        dut._log.info(f"EP0 addr={addr} request={req} value={value:04x} length={length} passed")
+
+    # A failed CRC still leaves speculative words. The service must drain
+    # them without applying the untrusted SET_ADDRESS request.
+    await exchange(U.token("SETUP"), gap=8)
+    await exchange(U.data_packet("DATA0", struct.pack("<BBHHH", 0, 5, 9, 0, 0), corrupt=True))
+    try:
+        await ep.setup()
+    except ValueError as err:
+        assert str(err) == "SETUP validation failed"
+    else:
+        raise AssertionError("accepted corrupt SET_ADDRESS")
+    assert ep.addr == 0 and not (await pex.eread(0, "FIFO_STAT") & 0xF0)
+    descriptor = bytes.fromhex("1201000200000008ffff0100000100000001")
+    config = bytes.fromhex("0902120001010080320904000000ff000000")
+    await request(0x80, 6, 0x100, 8, descriptor[:8], retry=True)
+    await request(0, 5, 7, 0, b"", retry=True)
+    addr = 7
+    assert ep.addr == addr
+    await exchange(U.token("IN", 0))
+    await exchange(U.token("IN", addr), bytes([U.PID["NAK"]]))
+    await request(0x80, 6, 0x100, 18, descriptor)
+    await request(0x80, 6, 0x200, 9, config[:9])
+    await request(0x80, 6, 0x200, 255, config)
+    await request(0x80, 8, 0, 1, b"\x00")
+    await request(0, 9, 1, 0, b"")
+    await request(0x80, 8, 0, 1, b"\x01")
+    assert ep.config == 1
