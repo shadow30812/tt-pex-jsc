@@ -38,3 +38,8 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 48-bit12	7b8c414	51575172746	20.832	retap the last short bit 12 endpoint using the adjacent buffer	setup failure	-0.3853	0.1142	217	88	5	34.315	6.724
 48-usb	886e1f6	51586496688	20.832	full-speed firmware and gate tests on unchanged 48-fifo layout	pass below setup margin	0.4855	0.1137	230	78	4	34.311	6.722
 48-fifo-link	77b32f4	51612302152	20.832	buffer three distant FIFO loads of _35204_	pass	0.7745	0.1136	222	88	5	34.314	6.724
+50-three-paths	aabcbf9	51924106427	20	three retaps and two isolated remote branches	setup failure	-0.4907	0.1133	220	87	8	34.297	6.996
+48-repeat	77b32f4	51923059828	20.832	independent rebuild of 48-fifo-link	pass	0.7745	0.1136	222	88	5	34.314	6.724
+48-main	85429ac	51924651173	20.832	merged build with 47 gate cases at 48 MHz and 25 at 40 MHz	pass	0.7745	0.1136	222	88	5	34.314	6.724
+50-e0-loads	dca0159	51934261516	20	two engine 0 retaps and three remote buffers	setup failure	-0.1163	0.1148	222	89	5	34.287	7.007
+50-bit2	a3c3473	51941779305	20	shorten bit 2 decode and isolate one FIFO branch	setup failure	-0.5665	0.1147	225	80	6	34.336	7.000

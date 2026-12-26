@@ -5,9 +5,9 @@ over `948fc43`. Hold changed by −0.0001 ns. The slow-corner counts changed
 from 230/78/4 to 222/88/5 for fanout, slew and capacitance. Keep 47 MHz
 as the fallback. The next target is 50 MHz. At 20 ns, four of the 1,000
 sampled setup paths project negative, with a worst estimate of −0.0575 ns.
-Those are projections. A new physical run is needed to verify any speedup.
+The best of three routed 50 MHz trials missed setup by 0.1163 ns. See the routing results below.
 
-## Evidence
+## 47 MHz fallback evidence
 
 Both 47 MHz runs passed 10 prechecks and 30 functional gate tests. GDS and extracted parasitics matched after removing timestamps. The netlists and LEFs matched byte for byte. No simulation here measures silicon speed. Extracted static timing gives the following worst slacks in ns.
 
@@ -152,7 +152,18 @@ instruction bit 12 to `_46343_/D`. The gate `_35204_/Y` contributes
 places one buffer on this branch. A Tcl check selected exactly those three
 loads in both 48-margin and 48-fifo placement files. The first build passed both margins and all physical checks.
 
-## Next timing experiment
+## Reproducing the 48 MHz release
+
+[The independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51923059828)
+of `77b32f4` matched [the first run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51612302152). Both passed 30 gate cases and 10 prechecks.
+[The merged build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924651173)
+at `85429ac` passed all 10 prechecks, 47 gate cases at 20.832 ns and 25 at
+25 ns. The 48 MHz suite includes scheduled USB enumeration. The 40 MHz
+suite covers Manchester and fixed Ethernet frames. The three builds have
+identical netlists and LEFs. Their GDS and nominal SPEF files match after
+excluding timestamps.
+
+## First 50 MHz experiment
 
 The 20 ns projection from 48-fifo-link puts 41 sampled endpoints below
 +0.500 ns. All 18 from engine 0 bit 13 cross two loaded buffers. All
@@ -163,3 +174,40 @@ Both archived placement files passed the Tcl connection checks. At 50 MHz,
 low-speed USB met its deadline at 250 clocks and missed at 251 as expected.
 The 50 MHz candidate stays separate unless two builds meet both margins
 and all required checks.
+
+## 50 MHz routing results
+
+[The first 20 ns route](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924106427) reduced the sampled paths below +0.500 ns from 41 to 33. Seven missed setup, up from four in the projection. Three came from engine 0 bit 0 and four from bit 1. Worst setup was −0.4907 ns and hold was +0.1133 ns. The setup failure prevented precheck and gate testing.
+
+The 48 and 50 MHz DEF files match through step 39. On the new route, capacitance on `_39026_/Y` increased from 0.0928 to 0.1836 pF and gate delay rose from 1.111 to 1.997 ns. This explains the new worst path. It does not isolate which single edit changed routing.
+
+The next trial buffers the remote loads on `_39026_`, `_33390_` and `_35761_` (2.00, 1.73 and 1.19 ns respectively). It also connects two inputs directly to their upstream buffers. One is 11 µm away. The other sits beside a mux select already on the upstream net. Replay on both archived step 39 DEFs matched all five loads and traced each shortened branch through one noninverting buffer.
+
+[The follow-up run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51934261516)
+uses `dca0159` on `timing/50mhz-e0-loads`. Its RTL, formal and documentation checks passed.
+
+Worst setup improved by 0.3744 ns to −0.1163 ns. Hold reached +0.1148 ns.
+One endpoint failed setup, down from seven. Of the 23 sampled endpoints
+below +0.500 ns, 13 share engine 0 bit 2 and nine share engine 1 bit 0.
+One comes from engine 0 bit 1 at +0.4567 ns. Precheck and gate simulation
+were skipped because of the setup failure.
+
+The next trial takes `_24781_/B` directly from `_24239_`, bypassing three
+noninverting buffers whose delays sum to 1.256 ns. The driver already
+reaches a more distant mux. The second change buffers just the 632 µm
+branch of `_35469_/Y`. Its 1.523 ns delay affects all nine engine 1 paths.
+Both archived 50 MHz placements passed the connectivity and distance checks.
+These changes cover 22 of 23 shortfalls. The remaining 43 ps deficit may
+change with routing, so the new run must also check that endpoint.
+
+[The bit 2 trial](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51941779305)
+at `a3c3473` regressed to −0.5665 ns setup and +0.1147 ns hold.
+Eight endpoints missed setup. All start at engine 0 bit 2. The new worst
+path goes through `fanout1752`, `_24240_` and `_25042_/B1`, bypassing
+the input we shortened. The root now drives six loads and 0.2457 pF,
+up from four loads and 0.2220 pF. The two simultaneous edits do not
+establish how much each contributed. Precheck and gate tests did not run.
+
+Keep `dca0159` as the 50 MHz comparison point. It still needs 0.6163 ns
+for the setup target. Compare both bit 2 branches and their load changes
+before trying another route. The submission remains at 48 MHz.

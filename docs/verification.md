@@ -4,8 +4,15 @@
 
 The 48 MHz layout meets the 20.832 ns constraint with +0.7745 ns setup and +0.1136 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.
 
-[Run 51612302152](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51612302152)
-at `77b32f4` passed the 30 baseline gate cases and all 10 prechecks.
+[The independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51923059828)
+of `77b32f4` matched [the first run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51612302152). Both passed 30 gate cases and 10 prechecks.
+[The merged build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924651173)
+at `85429ac` passed all 10 prechecks, 47 gate cases at 20.832 ns and 25 at
+25 ns. The 48 MHz suite includes scheduled USB enumeration. The 40 MHz
+suite covers Manchester and fixed Ethernet frames. The three builds have
+identical netlists and LEFs. Their GDS and nominal SPEF files match after
+excluding timestamps.
+
 The flow inserts a buffer between `_35204_/Y` and three FIFO loads
 698 to 709 µm away. This moved the worst path from instruction bit 12
 to bit 0 of engine 1. The HDL and SRAM configuration did not change.
