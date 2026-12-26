@@ -276,3 +276,11 @@ and seven of nine in the second. Only four paths in each reach `_25111_/C`.
 Before another run, compare the loads on all branches of that driver and
 check bit 7 separately. A shortcut to that one pin leaves most paths intact.
 Keep the verified 48 MHz release unchanged.
+
+All seven bit 1 paths share fanout564 before splitting between the AND3
+and AND4 inputs. Drive that buffer from `_25109_` to skip two stages
+(0.644 ns on the worst path) while keeping its loads together. For both
+bit 7 paths, drive `_24248_` from `_24231_` across 169 µm. The five
+intervening buffers remain available to their other loads. Both archived
+50 MHz post-CTS layouts passed the full Tcl connectivity replay. Check
+the new source loads and all paths after routing.

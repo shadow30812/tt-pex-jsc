@@ -336,5 +336,10 @@ shortcut _26787_ _27435_ 1 175
 retap _24566_ _24566_ _24570_ nor2_1 A 235
 retap _24240_ _24240_ _24774_ nor2_1 B 25
 
+# d3e828a: keep both sinks of fanout564 together (7 paths).
+# The other two paths cross the bit 7 tree into _24248_.
+shortcut _25109_ fanout564 2 105
+shortcut _24231_ _24248_ 5 175
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
