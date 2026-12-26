@@ -142,7 +142,7 @@ fit in 8x4 tiles. The Ethernet and USB demos cover specific digital transactions
 
 - [48 MHz layout](docs/hardening.md) with 34.31% utilisation and 6.724 mW estimated power.
   Setup is +0.7745 ns. Hold is +0.1136 ns.
-  [Layout, precheck and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51612302152).
+  [Layout, precheck and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924651173).
   The [47 MHz fallback](tools/timing/campaign.md) clears both margins.
 - **Verified four independent ways**: a golden Python model written from the spec by a
   separate AI session that never saw the RTL, random lockstep of RTL against that model

@@ -17,6 +17,46 @@ The [eight pin tests](firmware_examples.md) use the 48 MHz netlist from run
 compares pad transitions, checks the SWD response and drives the 1-Wire
 presence and HDMI-CEC ACK slots. The model also covers absent devices.
 
+## Independent pin decoding
+
+The [sigrok workflow](../.github/workflows/sigrok.yaml) runs 15 existing
+transactions twice, once on SRAM and codec RTL and once on the archived
+48 MHz functional netlist. The gate job verifies the release commit, PDK
+revision and netlist SHA-256 before simulation. Neither job changes the layout.
+
+[The capture bench](../sw/bench/sigrok_capture.py) records one byte per chip
+clock at 20.832 ns, or 48,003,072 samples/s rounded to the nearest hertz.
+[The checker](../sw/bench/sigrok_check.py) sends these bytes to stock
+sigrok-cli decoders and checks ordered annotations against fixed values.
+Missing captures, wrong payloads and decoder errors fail the job. Download
+the binary traces and annotation text from the workflow artifacts.
+
+| Traffic | What sigrok checks |
+|---|---|
+| UART, SPI, I²C | Seven UART bytes, five MOSI bytes, I²C write to 0x50 and NACK at 0x51 |
+| Low-speed USB | Control read, retry, descriptor prefix and status ACK on the shared pair |
+| CAN, WS2812 | Two CAN identifiers and payloads, first CRC, eight LED colours |
+| JTAG, SWD | TAP scan and IDCODE, SWD mode switch and IDCODE response |
+| PS/2, 1-Wire | First keyboard byte and parity, presence and CC 44 command bits |
+| MDIO, I²S | Clause 22 write to PHY 3 register 5, two stereo pairs |
+| LIN, DMX512, HDMI-CEC | ID 0x12, data and checksum, two DMX channels, address 4 poll and ACK |
+
+The keyboard drives PS/2. Simulated peers supply the debug IDs, USB host
+packets, presence and acknowledgements. The CAN trace observes TXD without
+an acknowledging receiver. The USB check covers low speed only. These are
+independent interpretations of simulated traffic, not additional protocols
+or tests on silicon.
+
+To reproduce the RTL check from the repository root, install the test
+requirements, Icarus Verilog and Ubuntu 24.04's sigrok-cli package.
+
+```sh
+export PYTHONPATH="$PWD/sw:$PYTHONPATH"
+export PEX_CAPTURES="$(mktemp -d)"
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.sigrok_capture
+python sw/bench/sigrok_check.py "$PEX_CAPTURES"
+```
+
 ## 48 MHz release
 
 The 48 MHz layout meets the 20.832 ns constraint with +0.7745 ns setup and +0.1136 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.
@@ -77,7 +117,7 @@ keys, none of them derived from the RTL:
 | Level | What | Where | Result |
 |---|---|---|---|
 | L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block and FF/SRAM instruction memory against Python references, random stimulus | `test/unit` | 11 parameterized cases |
-| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 565 tests |
+| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 577 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
 | L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with two-cycle spikes (54 ns at 27 ns) on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 30 baseline cases; four need the codec and are exercised on the codec builds |
 | L4 SPI modes | Both SPI roles in modes 0–3 against `cocotbext-spi` at 27 ns | `test/test_spi_modes.py` | 8/8 on both flip-flop and SRAM+CODEC1 RTL |
