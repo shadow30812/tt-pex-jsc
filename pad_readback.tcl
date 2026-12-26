@@ -104,6 +104,7 @@ foreach {label name kind count loads} {
     data9 _35517_ a221oi_1 3 {nand2b_1/A_N a21o_1/A2 nand2_1/B}
     select1 _27614_ nor2_1 2 {a221oi_1/A1 nand2_1/B a221oi_1/B1}
     merge1 _27699_ a21oi_1 2 {a21oi_1/A2 and4_1/D nand2_1/B nand4_1/D}
+    fifoZero _35469_ a21oi_1 1 {nand2_1/B nand2_1/B}
     shiftBit0 _39026_ nand3_1 1 {a21oi_1/A2 a22oi_1/A2}
     fifoBit1 _33390_ a22oi_1 3 {nor2_1/B nor2_1/A a21oi_1/A2}
     fifoBit12B _35761_ a221oi_1 1 {nand3_1/B a221oi_1/B1}
@@ -285,6 +286,9 @@ retap _26981_ _26981_ _27859_ xor2_1 A 200
 
 # The bit 0 NAND is 11 um from its upstream driver. Bit 1's select
 # sits beside the other mux already driven directly by _24223_.
+# Thirteen short paths share this input. The full drive chain
+# crosses three buffers even though the root already spans 1 mm.
+retap _24239_ _24239_ _24781_ and2_1 B 660
 retap _24221_ _24221_ _24769_ nand2_2 A 20
 retap _24223_ _24223_ _24574_ mux2_1 S 670
 
