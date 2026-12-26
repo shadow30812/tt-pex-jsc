@@ -104,6 +104,8 @@ foreach {label name kind count loads} {
     data9 _35517_ a221oi_1 3 {nand2b_1/A_N a21o_1/A2 nand2_1/B}
     select1 _27614_ nor2_1 2 {a221oi_1/A1 nand2_1/B a221oi_1/B1}
     merge1 _27699_ a21oi_1 2 {a21oi_1/A2 and4_1/D nand2_1/B nand4_1/D}
+    fifoBit12 _35687_ o21ai_1 3 {nand2_1/A o21ai_1/A2 o21ai_1/A2}
+    fifoBit0 _35578_ a22oi_1 1 {o21ai_1/A1 inv_1/A}
     fifoLink _35204_ o21ai_1 3 {a21oi_1/A1 o21ai_1/A2 o21ai_1/A2}
     fifo12 _35289_ a22oi_1 3 {nor2_1/A a21o_1/A2 nor2_1/B}
     fifo13 _33318_ o21ai_1 2 {a21oi_1/A1 nand2_1/B}
@@ -269,6 +271,14 @@ retap _26974_ _27016_ _26988_ inv_1 A 100
 retap _26788_ _26788_ _33708_ nand3_1 A 210
 shortcut _24239_ _24414_ 3 450
 retap _26974_ _27016_ _27890_ nor2_1 B 100
+
+# At 20 ns, 18 sampled shortfalls cross two heavily loaded first-stage
+# fanout cells on E0 bit 13. Keep the nearest logic on the preceding taps.
+retap _24884_ _24884_ _24887_ nor2_1 A 75
+retap _24888_ _24888_ _25057_ a22oi_1 A2 35
+
+# All 17 E1 bit 0 shortfalls enter this XOR via an eight-load buffer.
+retap _26981_ _26981_ _27859_ xor2_1 A 200
 
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
