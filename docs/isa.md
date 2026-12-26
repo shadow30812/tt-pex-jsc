@@ -469,7 +469,7 @@ tested, and results are read 16 bits at a time. **[D13]**
 | D10 | IRQ modes: set, clear, set-wait, take; "raise" is an alias of set | One flag file serves engines and host; take = PIO's wait-and-clear |
 | D11 | Timer counts cycles with a prescaler, not ticks | Protocol timeouts are in real time |
 | D12 | Barrier uses latched arrival and per-engine release | Works with unequal dividers without deadlock |
-| D13 | CRC presets fixed, results 16 bits, CRC-32 untested in core | Core scope; Ethernet is future work |
+| D13 | CRC presets fixed, results 16 bits, CRC-32 untested in core | Core scope; the Ethernet demo uses a host-computed FCS |
 | D14 | Host SPI max SCK = fclk/8 (plan: below fclk/4); MISO changes after the detected rising edge | 2-flop sync + edge detect + output register needs ~4 cycles inside one half period at fclk/4; see regs.yaml |
 | D15 | FIFO join and SHIFTCTRL/EXECCTRL fields not listed here are reserved in v1 | Core scope |
 | D16 | Codec (section 13): one profile, hard resync on every edge, RX and TX share one bit period | Smallest codec that still runs USB low-speed, CAN-style NRZ and Manchester; the plan's two profiles, resync window and lock threshold are dropped |
@@ -663,7 +663,7 @@ USB's SYNC byte 0x80 is CDC_SYNC = 0x8000, CDC_SMASK = 0xFF00.
 
 At fclk = 36 MHz a USB low-speed bit is exactly 24 cycles (CDC_BITP = 0x0180); at 40 MHz it
 is 26.67 cycles and 26 11/16 (0x01AB) is within 0.1 %, well inside USB's ±1.5 %.
-At the submitted 27 ns period it is 24.691 cycles, rounded to 24 11/16 (0x018B).
+At 48 MHz it is 32 cycles (0x0200). The original 27 ns test uses 24 11/16 (0x018B).
 CDC_CTRL = en | NRZI | diff | stuff_en | (6 − 1) << 6 = 0x015B, CDC_PINS = D+ pin,
 CDC_SYNC = 0x8000, CDC_SMASK = 0xFF00, `in_right` = `out_right` = 1 (USB is LSB first).
 A 1.5 kΩ pull-up from D− to 3.3 V is external.

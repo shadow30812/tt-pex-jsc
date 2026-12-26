@@ -1,5 +1,7 @@
 # Flexibility case study: NEC infrared, after the hardware freeze
 
+The NEC study preserves its original 37 MHz calculations and captures. The same firmware also passed the [47 and 48 MHz regressions](../tools/timing/protocol-clocks.md).
+
 The competition FAQ says flexibility is the main judging question: can the chip be
 reprogrammed for protocols it was not designed for? This page is the record of one such
 protocol, added after the RTL and layout were frozen, as firmware only.

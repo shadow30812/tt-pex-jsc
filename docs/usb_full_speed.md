@@ -1,29 +1,53 @@
-# USB full-speed control read at 48 MHz
+# Full-speed USB enumeration at 48 MHz
 
-This experiment uses the SRAM and single-codec design from 948fc43 unchanged.
-Its worst extracted setup slack was +0.48546 ns, 14.54 ps short of the
-campaign target. The test clock is 20.832 ns, or four clocks per USB bit.
+The endpoint-zero demo exchanges real USB packets on simulated G2 (D+) and
+G3 (D−). A reference USB host drives the bus. A separate SPI service reads
+the requests the chip received and queues its responses. The host allows
+time for that service between transactions. The test checks the device's
+response time within each transaction.
 
-Engine 1 runs `usb_fs_dev` on G2 (D+) and G3 (D−). It rearms the receiver
-before decoding each token so DATA0 can follow SETUP after eight clocks.
-Engine 0 runs `usb_fs_crc`, checks the length and CRC-16, and signals the
-result through G19 and IRQ 4. Reserve G19 for this handshake. The SPI host
-must drain speculative SETUP words even on rejection. A truncated packet
-can leave a partial record. FIFO contents alone do not establish acceptance.
+## What the host sees
 
-The test requests four descriptor bytes at address 0, endpoint 0. The device
-ACKs SETUP, returns NAK until the SPI host queues DATA1 with its CRC, sends
-the four bytes and ACKs a valid empty status packet. In RTL, ACK took 28
-clocks and IN responses took 14 clocks from the end of SE0. The test also
-checks rejected tokens, invalid data packets and a stuffed reply.
+1. Read the first eight device descriptor bytes at address zero. Drop an
+   ACK and check that the repeated IN returns the same bytes and toggle.
+2. Set address 7. The address changes only after the status ACK. The old
+   address goes silent and an unprepared IN at the new address gets NAK.
+3. Read the 18-byte device descriptor in packets of 8, 8 and 2 bytes.
+   Read the nine-byte configuration header and then the complete 18-byte
+   configuration. Each read ends with a zero-length OUT status packet.
+4. Read configuration zero, select configuration one and read it back.
+   A separate negative case corrupts SET_ADDRESS and checks that the
+   service drains the speculative FIFO words without adopting the address.
 
-The host model uses synchronous bit timing. This demo lacks enumeration,
-address assignment, general transfer state, automatic retransmission and
-electrical validation. The four-word transmit FIFO limits preloaded replies
-to four payload bytes. No physical USB host was tested.
+## How eight bytes fit
 
-Run from the repository root with the simulation environment active.
+Engine 1 runs `usb_fs_dev` (64 instructions). Set CDC_CTRL to 0x055B,
+CDC_BITP to 64, CDC_PINS to 2, CDC_SYNC to 0x8000 and CDC_SMASK to 0xFF00.
+Engine 0 runs `usb_fs_crc` (44 instructions). Reserve G19 and IRQ 4 for
+the length and CRC verdict. Both engines run at divider 1.
+
+The SPI service in `sw/host/pex_usb_ep0.py` queues the header and three
+body words in engine 1. Engine 0 holds the remaining words and forwards
+them as engine 1 makes space. The host supplies the transmit CRC. On receive,
+engine 0 checks CRC-16. Read G19 before acting on the SETUP words. The
+service patches two address comparison instructions over SPI while the
+engine is halted, after the host acknowledges SET_ADDRESS.
+
+At 20.832 ns per clock, the RTL test measured 28 clocks for ACK and 15 for
+IN replies (7 and 3.75 bit times). The earlier [four-byte demo](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51586496688)
+used 14 clocks for IN. The new firmware clears the comparison register
+before decoding the PID at a nonzero address.
+
+## Reproduce
+
+From the project root with the simulation environment active, run
 
 ```sh
 make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device
+python -m cocotb_tools.check_results test/results.xml
 ```
+
+The fixture starts after chip reset and uses synchronous bit timing.
+It does not exercise USB attach, bus reset recovery, arbitrary host pacing,
+unsupported requests, general endpoints or electrical compliance.
+The descriptor IDs are test placeholders. No real computer or USB PHY was used.

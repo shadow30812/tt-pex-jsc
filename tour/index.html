@@ -66,7 +66,7 @@
   NAND, a flip-flop, a buffer, drawn once by the library and placed thousands of times. The
   rows are 3.78 µm tall. Metal1 is the wiring inside and between neighbouring cells. One
   cell, in orange, is lifted out of its row; next, a cell like it drawn flat.</p>
-  <p>Of the 109,324 cells on PEX, about 28,000 do logic. The rest are fillers and
+  <p>Of the 108,370 cells on PEX, 28,112 do logic. The rest are fillers and
   decoupling capacitors that pad the rows.</p>
 </section>
 
@@ -113,7 +113,7 @@
 
 <section class="step" data-step="netlist" data-part="2">
   <h3>The netlist</h3>
-  <p>Synthesis turns the Verilog into a netlist: 29,730 nets joining about 28,000 logic cells (fillers and taps aside). Each
+  <p>Synthesis turns the Verilog into a netlist: 29,848 nets joining 28,112 logic cells (fillers and taps aside). Each
   grey line runs from the cell that drives a net to one that listens to it, at their real
   places on the die. Placement put connected cells close together, so most lines are short.</p>
   <p class="note">A sample of 3,000 nets of 2 to 12 pins; the clock and reset nets, with
@@ -164,13 +164,13 @@
 
 <section class="step" id="timing" data-step="timing" data-part="2">
   <h3>Timing</h3>
-  <p>The sign-off clock is 27 ns (about 37.037 MHz). At the slow corner the longest path still has
-  1.43 ns to spare, and the shortest path is held 0.109 ns longer than the flip-flops need.
-  The die is 33.5 % full and draws about 5.2 mW in the
-  <a href="https://github.com/shadow30812/tt-pex-jsc/actions/runs/46576076682">submitted layout run</a>.</p>
-  <p>The red line is that longest path: engine 1's SRAM puts out an instruction bit 6.5 ns
-  after the clock edge, 33 more cells decode it, and it reaches a flip-flop 25.3 ns after the
-  edge. Half of the cells are buffers that spread one signal to dozens of loads.</p>
+  <p>The 48 MHz build uses a 20.832 ns clock constraint. Setup slack is
+  +0.7745 ns at the slow corner and hold slack is +0.1136 ns at the fast corner.
+  The <a href="https://github.com/shadow30812/tt-pex-jsc/actions/runs/51612302152">layout</a>
+  uses 34.31% of the available cell area. Estimated power is 6.724 mW.</p>
+  <p>The red path starts at engine 1’s SRAM and crosses 36 intermediate cells.
+  Instruction bit 0 reaches the capture flip-flop at 20.806 ns against a
+  required time of 21.580 ns. The difference gives the setup slack.</p>
 </section>
 
 <section class="part" id="part3" data-part="3">
@@ -194,7 +194,7 @@
 
 <section class="step" data-step="stuff" data-part="3">
   <h3>Engine 1 stuffs and sends</h3>
-  <p>Engine 1's codec puts the bits on the wire at 1 Mbit/s, 37 clock cycles each. After five
+  <p>Engine 1's codec puts the bits on the wire at 1 Mbit/s, 48 clock cycles each. After five
   equal bits it inserts one of the opposite level, so receivers always see edges to stay in
   step with.</p>
   <figure class="inline">
@@ -247,7 +247,7 @@ bit:    out   codec, 1      ; 2 ticks per bit
 
 <footer>
   <p>Try the USB reply deadline and the UART-to-SPI bridge in the
-  <a href="../playground/">playground</a> at the same 27 ns clock.</p>
+  <a href="../playground/">playground</a> at the same 20.832 ns clock.</p>
   <p>Explore the same die in <a href="../after-the-freeze/">After the Freeze</a> to see how its engines learned to send and receive infrared after tapeout.</p>
   <p>The layout of this page is inspired by
   <a href="https://kjartanvandriel.github.io/asic/">Reverse engineering an ASIC</a> by Kjartan

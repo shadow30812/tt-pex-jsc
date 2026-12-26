@@ -1,5 +1,26 @@
 # PEX chip tests, lockstep, and mutation testing
 
+## Clock-specific protocol tests
+
+From the repository root with the project environment active, run
+
+```sh
+export PYTHONPATH="$PWD/sw:${PYTHONPATH:-}"
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test,test_pairs,test_reset,test_host,test_usb_fs_line,test_usb_fs_device
+python -m cocotb_tools.check_results test/results.xml
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_target,bench.rtl_extra_pins
+python -m cocotb_tools.check_results test/results.xml
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m,bench.rtl_ethernet
+python -m cocotb_tools.check_results test/results.xml
+```
+
+Use an even number of picoseconds for the period. Gate simulation reads
+CLOCK_PERIOD from src/config.json. RTL defaults to 27 ns for the original
+regression. At 20.832 ns the first command runs 33 cases, including USB
+full speed, and the second runs 16 including PS/2 timeout recovery and
+JTAG IDCODE. At 25 ns the Ethernet and Manchester tests run 25 cases.
+See the [gate and RTL results](../tools/timing/protocol-clocks.md).
+
 This directory holds the cocotb chip-level testbenches (RTL and gate-level), block unit tests,
 RTL-vs-model random lockstep, and mutation testing.
 

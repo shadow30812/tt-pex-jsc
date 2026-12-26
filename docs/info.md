@@ -28,31 +28,37 @@ Full specification: `docs/isa.md` and `docs/regs.md` in the repository.
 ## How to test
 
 Start in the [browser model](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=usb_deadline).
-Try 176 and 177 timer ticks in the USB scene to see one 27 ns tick move the reply past
+Try 231 and 232 timer ticks in the USB scene to see one 20.832 ns tick move the reply past
 the 5 µs deadline. The [RTL verification results](https://github.com/shadow30812/tt-pex-jsc/blob/main/docs/tests.md#one-timer-tick-across-the-usb-deadline)
 show the corresponding experiment through the host SPI link.
 
 For physical bring-up after fabrication:
 
-1. Clock at the nominal board rate of 37 MHz or slower and reset. The hardened design
-   closes timing at a 27 ns period (about 37.037 MHz). Exactly 37 MHz is about 27.027 ns.
+1. Start at 10 MHz and reset. The nominal clock is 48 MHz. At the 20.832 ns constraint,
+   setup slack is +0.7745 ns and hold slack is +0.1136 ns. Use 40 MHz for Ethernet.
    Calculate protocol dividers from the actual clock.
 2. Over SPI (SCK at most fclk/8): read register 0x00, which returns 0x5045.
 3. Load the UART transmitter example into engine 0, configure it, set G13's owner to engine 0
    and write bytes to engine 0's TX FIFO: they appear as 8N1 serial data on `uo[2]`.
 
-The RTL and gate-level cocotb suites use a 27 ns clock by default. From the repository
+RTL defaults to 27 ns. Gate tests read the 20.832 ns constraint. From the repository
 root with the test environment active, run `make -C test SRAM=yes CODEC1=yes` for the 30 default
 chip tests with the submitted SRAM and codec configuration, or
 `make -C test COCOTB_TEST_MODULES=test_pairs` for the eight paired-protocol tests.
 To check both SPI roles in all four modes, run `make -C test COCOTB_TEST_MODULES=test_spi_modes`.
-Set `PEX_CLK_NS` to override the integer-ns period for local experiments.
+Set `PEX_CLK_NS=20.832` for the target RTL tests.
 
 The submitted-clock checks include fractional UART timing, SPI controller and peripheral
 timing, I2C open-drain signaling, and USB low-speed replies within 7.5 bit times.
-WS2812 uses an 8 MHz engine tick (divider 4 + 161/256 at 27 ns). The test checks all four
+WS2812 uses an 8 MHz engine tick (divider 6 at 48 MHz). The test checks all four
 pulse-width classes against the WS2812B datasheet windows. For a board demo with an
-integer divider, use a 24 or 32 MHz core clock.
+integer divider, use a 24, 32 or 48 MHz core clock.
+
+At 48 MHz the two engines handle a 12 Mbit/s USB enumeration sequence
+with a scheduled host. At 40 MHz, engine 1 sends or checks a 64-byte
+Ethernet broadcast at 10 Mbit/s, with two clocks per Manchester half-bit.
+The host supplies the expected Ethernet FCS. These are digital tests.
+Neither protocol has been tested on physical hardware.
 
 ## Protocol scope
 
@@ -67,9 +73,10 @@ integer divider, use a 24 or 32 MHz core clock.
   Real-PC enumeration has not been demonstrated.
 - CAN 2.0A data frame examples cover transmit and receive, CRC, and bit stuffing.
   They do not implement arbitration or ACK checking.
-- JTAG and PS/2 examples are verified in the software model.
+- JTAG IDCODE and PS/2 receive and recovery passed RTL and gate tests.
 
 ## External hardware
 
 A host with SPI (the demo board's RP2350 or any microcontroller). Protocol-specific parts go
-on Pmods: pull-up resistors for I2C, a USB-UART adapter for UART tests.
+on Pmods, including I2C pull-ups and a USB-UART adapter for UART tests.
+Use appropriate external line interfaces for USB and Ethernet. Never connect GPIO directly to a twisted pair.

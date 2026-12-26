@@ -1,5 +1,31 @@
 # Verification report
 
+## 48 MHz release
+
+The 48 MHz layout meets the 20.832 ns constraint with +0.7745 ns setup and +0.1136 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.
+
+[Run 51612302152](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51612302152)
+at `77b32f4` passed the 30 baseline gate cases and all 10 prechecks.
+The flow inserts a buffer between `_35204_/Y` and three FIFO loads
+698 to 709 µm away. This moved the worst path from instruction bit 12
+to bit 0 of engine 1. The HDL and SRAM configuration did not change.
+The [campaign report](../tools/timing/campaign.md) records failures and the
+[protocol report](../tools/timing/protocol-clocks.md) separates test clocks.
+
+The FF and SRAM regressions retain their 27 ns reference clock. The
+48 MHz suite passed all 49 RTL cases, including the configured-state readback. The gate target runs 47 of them,
+including scheduled USB enumeration, JTAG, both PS/2 receivers and all
+SPI modes. Only RTL exercises the adjacent low-speed timer settings.
+After the standard gate job saves its results, the workflow drives the
+same routed netlist at 40 MHz and saves 25 Manchester and Ethernet
+test cases separately in `ethernet_gate_results`.
+The earlier USB layout passed 32 gate cases and another 14 on its archived
+netlist. See the linked reports for the exact coverage of each build.
+
+Gate simulation uses functional cell models. Static timing analysis checks
+the extracted design at three corners. Formal properties cover individual
+RTL blocks, not USB firmware or post-route equivalence.
+
 This page summarises how PEX was verified, what each method found, and how to rerun it. The
 detailed record, with design choices and every failure, is in:
 [tests.md](tests.md), [formal.md](formal.md),

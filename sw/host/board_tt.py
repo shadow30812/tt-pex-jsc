@@ -88,9 +88,8 @@ def ws2812_words(leds):
 
 def demo_ws2812(pex, leds=((32, 0, 0), (0, 0, 32))):
     """WS2812 LEDs on G14 = uo_out[3] (5 V strips need a 3.3 V to 5 V buffer on the data line).
-    The firmware needs 8 MHz ticks. Use a project clock of 24 or 32 MHz for an integer
-    divider. At the submitted nominal 37 MHz clock, the fractional divider adds up to
-    one cycle of jitter per edge. A line pause over 50 us
+    The firmware needs 8 MHz ticks. Use a project clock of 24, 32 or 48 MHz for an integer
+    divider. At 48 MHz the divider is 6. A line pause over 50 us
     latches the LEDs, and a bit-banged host is far too slow to refill the FIFO in time, so
     this loads up to 4 words (2 LEDs) before starting the engine. Longer strips need a host
     SPI of a few Mbit/s (hardware or PIO SPI) that streams with pex.send()."""

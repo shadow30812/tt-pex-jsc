@@ -1,5 +1,26 @@
 # Verification details: lockstep and protocol tests
 
+## Clock-specific protocol tests
+
+From the repository root with the project environment active, run
+
+```sh
+export PYTHONPATH="$PWD/sw:${PYTHONPATH:-}"
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test,test_pairs,test_reset,test_host,test_usb_fs_line,test_usb_fs_device
+python -m cocotb_tools.check_results test/results.xml
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_target,bench.rtl_extra_pins
+python -m cocotb_tools.check_results test/results.xml
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m,bench.rtl_ethernet
+python -m cocotb_tools.check_results test/results.xml
+```
+
+Use an even number of picoseconds for the period. Gate simulation reads
+CLOCK_PERIOD from src/config.json. RTL defaults to 27 ns for the original
+regression. At 20.832 ns the first command runs 33 cases, including USB
+full speed, and the second runs 16 including PS/2 timeout recovery and
+JTAG IDCODE. At 25 ns the Ethernet and Manchester tests run 25 cases.
+See the [gate and RTL results](../tools/timing/protocol-clocks.md).
+
 Levels:
 
 | Level | What | Where | State |
@@ -96,11 +117,11 @@ below show mode 0. The host link also uses mode 0, regardless of the firmware un
 
 [Two Engines, One Bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) replays a model capture for any byte from 00 to FF. Follow the UART input samples, the FIFO handoff and the SPI sample edges, then compare with the independent RTL measurements below.
 
-The playground runs both demos on `pexsim` at 27 ns (37.037 MHz). The UART-to-SPI waveform
+The playground runs both demos on `pexsim` at 20.832 ns (48.003 MHz). The UART-to-SPI waveform
 shows 250 kbaud UART RX on G8 and SPI on G14–G16. With the stock input `PEX`, MOSI decodes
 to `50 45 58` in each mode. SCK idles low in modes 0 and 1 and high in modes 2 and 3.
-The first UART start edge is at cycle 149 and the first SCK edge at cycle 1437 in each
-stock capture (1288 cycles apart, 34.776 us).
+The first UART start edge is at cycle 193 and the first SCK edge at cycle 1842 in each
+stock capture (1649 cycles apart, 34.352 us).
 
 The chip tests watch the host link's CS_N while 32 UART bytes cross the bridge. All 32
 bytes matched in every mode, and the monitor counted 0 host SPI frames during each
@@ -117,12 +138,12 @@ The USB waveform marks EOP, the 7.5-bit deadline and the first edge of the reply
 FIFOs through model registers; the SRAM+CODEC1 chip test uses the host SPI link. Real-PC
 enumeration is still outside the check.
 
-| Host packet | Device reply | Playground EOP to reply | SRAM+CODEC1 RTL EOP to reply |
+| Host packet | Device reply | 20.832 ns playground EOP to reply | 27 ns SRAM+CODEC1 RTL EOP to reply |
 |---|---|---|---|
-| SETUP data | ACK (`D2`) | 1863 ns (2.795 bit times) | 2430 ns (3.645 bit times) |
-| IN, TX FIFO empty | NAK (`5A`) | 1863 ns (2.795 bit times) | 1836 ns (2.754 bit times) |
-| IN, reply queued | DATA1 (`4B 12 01 10 01 00 00 00 08 11 77`) | 1863 ns (2.795 bit times) | 1836 ns (2.754 bit times) |
-| Zero-length OUT status data | ACK (`D2`) | 1863 ns (2.795 bit times) | 1836 ns (2.754 bit times) |
+| SETUP data | ACK (`D2`) | 1437.408 ns (2.156 bit times) | 2430 ns (3.645 bit times) |
+| IN, TX FIFO empty | NAK (`5A`) | 1437.408 ns (2.156 bit times) | 1836 ns (2.754 bit times) |
+| IN, reply queued | DATA1 (`4B 12 01 10 01 00 00 00 08 11 77`) | 1437.408 ns (2.156 bit times) | 1836 ns (2.754 bit times) |
+| Zero-length OUT status data | ACK (`D2`) | 1437.408 ns (2.156 bit times) | 1836 ns (2.754 bit times) |
 
 ```bash
 python3 playground/driver.py usb_deadline uart_spi_m0 uart_spi_m1 uart_spi_m2 uart_spi_m3
@@ -134,19 +155,20 @@ python -m cocotb_tools.check_results test/results.xml
 ### One timer tick across the USB deadline
 
 Open the [USB low-speed reply deadline](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=usb_deadline)
-scene. Run with 176 ticks and then with 177. The result above the waveform shows the
+scene. Run with 231 ticks and then with 232. The result above the waveform shows the
 measured reply time and verdict for each run. The timer field changes only
 `tmr_reload0`. The demo uses `tmr reload0` in place of the stock
 firmware's six-bit `tmr start 60` immediate. It assembles to the same 59 words, and the
 default reload of 60 gives the stock model timing above. The host keeps listening past
 the deadline so that it can decode the late reply and report its margin.
 
-| 27 ns test | Timer reload, on time / late | Slowest reply | On time | Late |
+| Test and period | Timer reload, on time / late | Slowest reply | On time | Late |
 |---|---|---|---|---|
-| Playground model, direct register FIFO service | 176 / 177 | All four tie | 185 cycles, 4995 ns (+5 ns) | 186 cycles, 5022 ns (−22 ns) |
-| SRAM+CODEC1 RTL, host SPI FIFO service | 155 / 156 | SETUP data ACK | 185 cycles, 4995 ns (+5 ns) | 186 cycles, 5022 ns (−22 ns) |
+| Playground model, 20.832 ns | 231 / 232 | All four tie | 240 cycles, 4999.680 ns | 241 cycles, 5020.512 ns |
+| SRAM+CODEC1 RTL, 20.832 ns | 232 / 233 | All four tie | 240 cycles, 4999.680 ns | 241 cycles, 5020.512 ns |
+| SRAM+CODEC1 RTL, 27 ns host SPI FIFO service | 155 / 156 | SETUP data ACK | 185 cycles, 4995 ns (+5 ns) | 186 cycles, 5022 ns (−22 ns) |
 
-The other three RTL replies take 163 cycles (4401 ns) at reload 155 and 164 cycles
+At 27 ns the other three RTL replies take 163 cycles (4401 ns) at reload 155 and 164 cycles
 (4428 ns) at reload 156. The read succeeds at the packet level in both cases. Only the
 SETUP ACK misses its deadline in the second RTL run. These are adjacent settings for
 the stock control-transfer stimulus with the stated FIFO service and clock.
@@ -159,18 +181,18 @@ python -m pytest -q sw/tests/test_playground.py -k usb
 
 ## PS/2 recovery and UART edge attribution
 
-Both demos run on the model at 27 ns. The PS/2 keyboard trace sends four bits of `5A`,
+Both demos run on the model at 20.832 ns. The PS/2 keyboard trace sends four bits of `5A`,
 holds CLK high, then sends a complete `1C` frame. The two receivers share G8 CLK and
-G9 DATA. CLK stops at cycle 13329. The timeout receiver raises IRQ 0 at cycle 50335
-(999.162 us later) and delivers valid `1C` at cycle 90730. The plain receiver delivers
-`C2` with invalid framing at cycle 78881. The demo checks that the partial frame is
+G9 DATA. CLK stops at cycle 17280. The timeout receiver raises IRQ 0 at cycle 54286
+(770.909 us later) and delivers valid `1C` at cycle 117608. The plain receiver delivers
+`C2` with invalid framing at cycle 102247. The demo checks that the partial frame is
 discarded and that the complete frame is the timeout receiver's only output.
 
 In the UART scene, select an edge on G13 to see the engine, PC and source line. With
 `55` as the input, PC 1 sets TX low at cycle 3 and the pad falls at cycle 5. PC 2
 writes the first data bit high at cycle 15 and the pad rises at cycle 17. Change
 `[3]` to `[2]` on the start bit. The rise moves to cycle 14 and the start pulse goes
-from 324 ns (12 cycles) to 243 ns (9 cycles). Both runs decode `55`. A blocked
+from 249.984 ns (12 cycles) to 187.488 ns (9 cycles). Both runs decode `55`. A blocked
 instruction may apply side-set before retiring, so the viewer reports whether an
 instruction retired on the write cycle. PS/2 keyboard edges and USB host, codec and
 pull-up transitions show the source of the level on the wire.

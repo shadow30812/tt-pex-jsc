@@ -91,7 +91,7 @@ The software around the chip:
 |---|---|
 | `pexasm` | Assembler: `.pex` source to program words, register settings and a timing listing |
 | `pexsim` | Golden model, cycle exact, written from the spec only |
-| `sw/firmware/*.pex` | Fifteen protocol demonstrations and the logic analyzer (the table in the [README](../README.md#highlights)) |
+| `sw/firmware/*.pex` | Protocol demonstrations and the logic analyzer (the table in the [README](../README.md#highlights)) |
 | `sw/host/pex_host.py` | Host driver for the RP2350 (MicroPython) and CPython, tested against `pexsim` |
 
 ## 4. Protocols on the pins
@@ -147,10 +147,16 @@ the packet the host CPU queued in its TX FIFO, or NAK if there is none. The host
 descriptors, addresses and the DATA0/1 toggle at its own pace, because a USB host retries an
 IN that got NAK. The two programs use 59 and 22 of their 64 words. Against a reference USB host
 written from USB 2.0 chapter 8, a control read (SETUP and DATA0, IN, OUT with a zero-length
-status) gets every answer within USB's 2–7.5 bit-time window. At 27 ns the playground measures
-2.795 bit times and the chip test (`test_usb_dev`) measures 2.754–3.645 bit times over the
+status) gets every answer within USB's 2–7.5 bit-time window. The 20.832 ns playground measures
+2.156 bit times and the original 27 ns chip test (`test_usb_dev`) measures 2.754–3.645 bit times over the
 host SPI link. The software tests also use 36 and 40 MHz model clocks and check a USB host
 clock offset of 1.5 % (`sw/tests/test_usb_dev.py`). Not done yet: a full enumeration with a real PC.
+
+At 48 MHz the two engines handle a 12 Mbit/s USB enumeration sequence
+with a scheduled host. At 40 MHz, engine 1 sends or checks a 64-byte
+Ethernet broadcast at 10 Mbit/s, with two clocks per Manchester half-bit.
+The host supplies the expected Ethernet FCS. These are digital tests.
+Neither protocol has been tested on physical hardware.
 
 **NEC infrared.** The engine makes its own 38 kHz carrier with side-set and sends a 9 ms
 leader burst, a 4.5 ms space, 32 bits coded by space length and a stop burst. The lower
@@ -272,14 +278,19 @@ SDI-12 specification, IEEE 1149.1, the PS/2 interface and the Bosch CAN 2.0 spec
 The chip is hardened with LibreLane on GitHub Actions for IHP SG13CMOS5L
 ([hardening.md](hardening.md)).
 
-| | Submitted build (codec in engine 1, SRAM program memories) |
+| | 48 MHz build (codec in engine 1, SRAM program memories) |
 |---|---|
 | Size | 8x4 tiles, 1724 x 711 um |
-| Clock | 37 MHz (27 ns), setup slack +1.43 ns at the slow corner |
-| Hold slack | +0.109 ns |
-| Utilisation | 33.5 % |
-| Power | 5.2 mW |
+| Clock | 48 MHz (20.832 ns), setup slack +0.7745 ns at the slow corner |
+| Hold slack | +0.1136 ns |
+| Utilisation | 34.31 % |
+| Power | 6.724 mW estimated |
 | DRC, LVS, antenna | clean |
+
+The slowest path runs from engine 1 instruction memory to the capture flip-flop `_46366_`.
+Targeted buffering and shorter connections reduced the delay without changing the ISA.
+One buffer driving three distant loads lifted setup slack from +0.4855 ns to +0.7745 ns. The [run ledger](../tools/timing/campaign.md)
+includes failed changes and electrical violations.
 
 Three hardening problems shaped the chip:
 
@@ -352,8 +363,7 @@ Claude Code was used to accelerate implementation and testbench work under a spe
 
 - **Two engines, 64 instructions each, 4-word FIFOs.** Enough for every protocol here; a
   USB low-speed device needs both engines (59 + 22 words).
-- **Bit rates up to a few MHz** at a 37 MHz clock. USB full speed and 10BASE-T are out of
-  reach ([codec.md](codec.md#fastest-bit-rate) has the arithmetic).
+- The [Ethernet and USB limits](codec.md#fastest-bit-rate) depend on the selected clock and FIFO service.
 - **One codec and one CRC unit**, in different engines.
 - **The host must be present** to load programs after every reset.
 - **Not on silicon yet.** The bring-up plan, from the first SPI read to real parts, is

@@ -97,7 +97,7 @@ jobs:
           pip install -q gdstk numpy pillow
           python tour/tools/export_gds.py sub/tt_submission/*.gds tour/data
           # the block map, timing path, pins and netlist come from the local DEF and STA report
-          # of the v1.2 layout and are committed; a new layout with a different cell count makes
+          # of the selected 48 MHz layout and are committed; a new layout with a different cell count makes
           # them stale, so drop them and keep the rest
           python - << 'EOF'
           import json, os

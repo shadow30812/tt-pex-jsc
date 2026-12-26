@@ -9,7 +9,7 @@
 ;
 ; Register setup (engine e):
 ;   PINCTRL1.ss_base = DATA pin; PIN_OWNER[DATA] = 2 + e
-;   CLKDIV for 8 MHz ticks: at 37 MHz INT 4, FRAC 160 (4.625 cycles; jitter under one cycle)
+;   CLKDIV for 8 MHz ticks: at 48 MHz INT 6, FRAC 0 (six cycles per tick)
 ;   Host writes 12 bits per TX word, in bits [15:4]: two words per LED, so no padding.
 ;   When the TX FIFO runs dry, OUT blocks with the line low: a pause longer than the latch
 ;   time ends the frame. The 4-word FIFO holds 60 us of data, so the host must keep up.

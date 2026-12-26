@@ -6,7 +6,8 @@
 ;   PINCTRL0.in_base = DATA    (the .config below uses CLK = G8 = ui_in[3], DATA = G9 = ui_in[4])
 ;   CLKDIV 1 (the program waits for edges, the timer counts cycles).
 ;   Timeout = TMR_RELOAD0 * (TMR_PRESCALE + 1) cycles for each half period of CLK: the .config
-;   below gives 1 ms at 37 MHz (RELOAD0 1000, PRESCALE 36). It must be longer than the longest
+;   below gives 1 ms at 37 MHz (RELOAD0 1000, PRESCALE 36). Use PRESCALE 47 at 48 MHz.
+;   It must be longer than the longest
 ;   CLK phase (50 us) and is not used between frames, so the line may idle for any time.
 ;   RX word: as ps2_rx.pex (byte = (word >> 6) & 0xFF; start bit 5, parity bit 14, stop bit 15).
 ;   IRQ flag 0 = a partial frame was dropped (the host clears it).

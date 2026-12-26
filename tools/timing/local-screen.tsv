@@ -1,0 +1,7 @@
+commit	engine	generic_cells	rx_push_depth	chain_push_depth	rx_irq_inputs	chain_irq_inputs
+42a8a13	0	7243	29	29	8	8
+42a8a13	1	7494	29	29	8	8
+6f70d70	0	7245	24	21	0	0
+6f70d70	1	7541	24	22	0	0
+a07ff5b	0	7346	18	19	0	0
+a07ff5b	1	7531	18	18	0	0

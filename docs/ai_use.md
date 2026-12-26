@@ -1,5 +1,10 @@
 # AI-assisted design and verification workflow
 
+Codex inspected extracted timing reports, proposed and tested buffer changes,
+and compared the two 48 MHz layouts after removing timestamps. It also wrote
+the fixed-frame Ethernet and full-speed USB experiments, including the SPI-side enumeration service. Gemini compared a public experimental branch with other entries. I checked timing and test claims against the archived runs. The [experiment log](../tools/timing/campaign.md)
+lists the failed trials. The evidence comes from CI and simulation. No hardware measurements were available.
+
 Anthropic's Claude (through Claude Code), Google Gemini and OpenAI's ChatGPT (through Codex)
 were used as coding and exploration assistants during the development of PEX— helping
 accelerate boilerplate, testbenches, reference models, and LibreLane log analysis under a

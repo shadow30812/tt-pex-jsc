@@ -1,5 +1,11 @@
 # Repository tree
 
+The 48 MHz flow adds `librelane_plugin_drive.py`, `size_long_nor.tcl` and `pad_readback.tcl`.
+[Timing records](tools/timing/campaign.md) include the run ledger and [protocol checks](tools/timing/protocol-clocks.md).
+`test/test_usb_target.py` covers low-speed deadlines, `test/test_usb_fs_*.py` full-speed exchanges,
+and `test/test_manchester*.py` clock selection. The archived netlist workflow runs the
+Ethernet and extra pin benches in `sw/bench/rtl_*.py` with `sw/host/pex_eth.py` and the new firmware.
+
 Source, tests, tools and exhibits, grouped by folder. Start from [README.md](README.md);
 the short write-up is [docs/summary.md](docs/summary.md).
 

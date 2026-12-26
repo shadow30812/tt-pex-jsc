@@ -186,6 +186,8 @@ program's clkdiv.
 | `i2c_write.pex` | SDA = G0, SCL = G1, both open-drain. START, address, any number of data bytes, STOP; clock stretching via `wait 1 pin 1`; ACK check via `jmpf pin`; arbitration (SDA read back after every bit). A NACK raises IRQ 0, lost arbitration IRQ 1. Does not detect an already-busy bus; after arbitration loss, the host must not queue a retry until the winning controller finishes. TX words = byte << 8 \| last << 7. |
 | `logic_analyzer.pex` | Watches the IN window (8 pins from `in_base`); CLKDIV 1. Each change gives two RX words: TSTAMP, then the levels in [7:0]; the first record is the starting levels. TSTAMP is 4 cycles after the pad change. 5 words. |
 | `ps2_rx.pex` | PS/2 receiver (keyboard or mouse to host): CLK = G8, DATA = G9 (`in_base`). CLKDIV 1: the program waits for CLK edges, so any tick rate works. Each RX word holds one 11-bit frame in [15:5]: byte = (word >> 6) & 0xFF, start bit 5, parity bit 14 (odd), stop bit 15; the host checks them. 4 words. |
+| `eth_tx.pex`, `eth_rx.pex` | 35 and 63 instructions. Generate or check a broadcast, including preamble and expected FCS. |
+| `usb_fs_dev.pex`, `usb_fs_crc.pex` | Engine 1 handles the wire. Engine 0 checks received CRC-16 and length and relays long replies. The SPI service is `host/pex_usb_ep0.py`. |
 | `ps2_rx_resync.pex` | `ps2_rx` plus a clock timeout: a CLK phase longer than TMR_RELOAD0 · (TMR_PRESCALE + 1) cycles (1 ms at 37 MHz in `.config`) drops the partial frame and raises IRQ 0; no timeout between frames. Same RX words. 17 words. |
 | `jtag.pex` | JTAG controller: TMS = G13, TDI = G14, TCK = G15 (side-set), TDO = G8. One TCK per (TMS, TDI) pair, TDO read back every TCK; TCK = fclk / (14 · CLKDIV). TX word = 8 pairs, pair k in bits [2k+1:2k]; RX word = their 8 TDO bits in [15:8]. TAP states, IR lengths and chains are host software: `host/pex_jtag.py`. 3 words. |
 | `can_crc.pex` | CRC-15/CAN of a bit string (engine with the CRC unit). TX FIFO: bit count − 1, then the bits MSB first, 16 per word; RX FIFO: the CRC. Over a whole frame up to its CRC it returns 0 when the frame is intact. 8 words. |
@@ -208,7 +210,7 @@ Set the controller divider to `fclk / (ticks_per_bit * f_sck)`. Use at least
 four core cycles per tick for pad and input synchronizer latency, and keep CS
 high until SCK is idle. Modes 1 and 3 pause SCK at idle between bytes while
 loading the next byte. For a common speed across all four peripheral variants,
-allow at least 16 core cycles per SCK half-period (about 1.16 MHz at 27 ns).
+allow at least 16 core cycles per SCK half-period (1.5 MHz at 48 MHz).
 The mode 0 peripheral also has coverage at higher rates. Queue each reply byte
 before its first clock and drain the RX FIFO. G13 drives MISO continuously, so
 use a single peripheral on that wire or buffer it externally. Restart the
@@ -236,9 +238,13 @@ STOP or repeated START. With `run=False`, the installer leaves the pins
 unowned and the engine halted. Use the helper with `run=True` when ready
 to join the bus.
 
-The submitted design uses a nominal 37 MHz clock and a 27 ns sign-off
-constraint. The 40/50 MHz figures in firmware comments and tests are example
-or simulation settings. Compute dividers from the clock actually in use.
+The nominal clock is 48 MHz and the constraint is 20.832 ns. Use divider 6 for
+8 MHz WS2812 ticks, PS/2 timeout prescale 47 with reload 1000 for 1 ms, and
+CDC_BITP 512 for low-speed USB. Recalculate from the actual board clock.
+
+For Ethernet at 40 MHz, load either engine 1 program and preload the four words
+from `host/pex_eth.py` before starting. See [pin setup and host data](../tools/timing/protocol-clocks.md).
+For USB at 48 MHz, see [enumeration setup](../docs/usb_full_speed.md).
 
 
 `tests/test_e2e.py` runs UART TX (decoded from the pin waveform at the right baud, including
@@ -252,7 +258,7 @@ against a bus-level target model, with ACK, NACK and clock stretching.
 library). The standalone SPI scene uses the mode 0 controller. The UART-to-SPI scenes use
 `uart_rx` and the selected mode's controller, with `chain_out` and no host accesses during
 the transfer. The USB deadline scene measures each ACK, NAK or DATA1 from the end of the host
-packet at the submitted 27 ns period. Enter a timer value or edit `tmr_reload0` to see
+packet at the 20.832 ns period. Enter a timer value or edit `tmr_reload0` to see
 the measured margin change. Its reference host lives in `bench/usb.py`.
 The PS/2 fault scene runs both receivers against the same cut-off frame. The UART waveform
 scene links TX edges to the editor; the PS/2 and USB traces identify who drives the wire.

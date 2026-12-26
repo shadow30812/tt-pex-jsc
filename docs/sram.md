@@ -1,5 +1,9 @@
 # Instruction memory in an SRAM macro
 
+The 48 MHz layout meets the 20.832 ns constraint with +0.7745 ns setup and +0.1136 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.
+
+Both 64-word SRAMs remain in the lower corners. See [hardening](hardening.md) for the drive changes. The runs below document the original macro integration.
+
 | File | What |
 | --- | --- |
 | `src/pex_imem.v` | `IMPL = "FF"` (flip-flops, default) or `IMPL = "SRAM"` (one IHP `RM_IHPSG13_1P_64x16_c2` macro) |
@@ -11,7 +15,7 @@
 State: **on the submitted chip.** The SRAM was first hardened green without the codec (run
 46500860635, branch `sram-gds-d30`, commit 72018dc, 2026-12-01: setup +3.84 ns at 37 MHz,
 hold +0.085 ns, utilization 32.5 %; tag `green-sram-2026-12-01`). This page tells that story.
-The submitted layout adds the line codec in engine 1 and puts the macros in the bottom
+The original submission adds the line codec in engine 1 and puts the macros in the bottom
 corners (run 46576076682, then 46674715183 on the final tests: setup +1.43 ns, hold
 +0.109 ns, utilization 33.5 %); its numbers are in [hardening.md](hardening.md). The FF
 build stays one config change away (below).
@@ -102,7 +106,7 @@ shows where the router ran out of room.
 are off the 0.48 µm Metal2 pitch by different amounts, so no placement fixes them; the router
 reaches them anyway.
 
-The FF layout targeted 25 ns. The submitted SRAM layout targets 27 ns, which is also the default period for chip tests on both memory configurations.
+The FF layout targeted 25 ns. The original SRAM layout targeted 27 ns, which is also the default period for chip tests on both memory configurations.
 
 ### Third run (46428739001): congestion, not the strip
 

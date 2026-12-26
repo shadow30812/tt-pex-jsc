@@ -61,7 +61,7 @@ button:disabled { color: var(--dim); cursor: default; }
     <b>pex playground</b>
     <span><code>sw/pexsim</code> and <code>sw/pexasm</code> from
       <a href="https://github.com/shadow30812/tt-pex-jsc">tt-pex-jsc</a>, unmodified, running under Pyodide.
-      The model uses the submitted clock period: 27 ns per cycle (about 37.037 MHz).</span>
+      The model uses the 48 MHz build’s clock constraint of 20.832 ns per cycle.</span>
   </div>
   <div class="bar">
     <label for="scn">program</label><select id="scn"></select>
@@ -75,7 +75,7 @@ button:disabled { color: var(--dim); cursor: default; }
     <label for="usb-ticks">USB timer ticks</label>
     <input id="usb-ticks" type="number" min="1" max="65535" step="1" required>
     <button type="submit">run with this delay</button>
-    <span>In the stock model, 176 ticks is on time and 177 ticks is late.
+    <span>In the stock model, 231 ticks is on time and 232 ticks is late.
       The deadline is 5000 ns after the host packet ends (EOP).</span>
   </form>
   <div id="boot"><b>Loading Python in the browser</b> <span id="bootstep">(1/2: runtime, about 10 MB, first visit only)</span> <span id="bootsec"></span><br>The output below is the shipped program's result, computed when the site was built. You can read and edit the program now; <b>run</b> works once loading finishes.</div>

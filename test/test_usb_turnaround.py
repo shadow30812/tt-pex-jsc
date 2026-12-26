@@ -1,4 +1,4 @@
-"""Opt-in USB deadline boundary check at the submitted 27 ns clock."""
+"""Opt-in USB deadline boundary check at the original 27 ns reference clock."""
 
 import cocotb
 

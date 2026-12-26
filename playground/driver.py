@@ -20,9 +20,9 @@ from bench.usb import (DEVICE_DESC, DM, DP, GET_DESCRIPTOR, PID, USB_CTRL, VERDI
 from pexsim import Chip  # noqa: E402
 from pexsim import regs as R  # noqa: E402
 
-CLK_NS = 27                       # submitted layout's clock period
+CLK_NS = 20.832                   # constrained clock period
 WS2812_DIV = divmod(round(256 * 1e9 / (CLK_NS * 8_000_000)), 256)
-USB_TIMER_PRESETS = (176, 177)    # adjacent settings in the stock model run
+USB_TIMER_PRESETS = (231, 232)    # adjacent settings in the stock model run
 
 
 def owner(c, pin, code):
@@ -278,7 +278,7 @@ def run_usb_deadline(prog, data, cycles):
         if expected is None:
             good &= reply is None
             return
-        deadline = end + 5000 // CLK_NS          # last sampled cycle within 7.5 bit times
+        deadline = end + int(5000 // CLK_NS)          # last sampled cycle within 7.5 bit times
         marks.extend([{"cycle": end, "label": f"{name} EOP"},
                       {"cycle": deadline, "label": "last on-time sample"}])
         windows.append((end, deadline))
@@ -286,14 +286,14 @@ def run_usb_deadline(prog, data, cycles):
             lines.append(f"{name}: no reply in the capture")
         else:
             delay = round(ta * period)
-            margin = 5000 - delay * CLK_NS
+            margin = round(5000 - delay * CLK_NS, 3)
             late = margin < 0
             replies.append(dict(name=name, end=end, cycle=end + delay, ns=delay * CLK_NS,
                                 margin=margin, correct=reply == expected, on_time=turnaround_ok(ta)))
             marks.append({"cycle": end + delay, "label": "late reply" if late else "reply",
                           "late": late})
-            lines.append(f"{name}: {fmt(reply)}   {ta:.3f} bit times ({delay * CLK_NS} ns), "
-                         f"deadline margin {margin:+d} ns")
+            lines.append(f"{name}: {fmt(reply)}   {ta:.3f} bit times ({delay * CLK_NS:.3f} ns), "
+                         f"deadline margin {margin:+.3f} ns")
         good &= reply == expected and ta is not None and turnaround_ok(ta)
 
     b.idle(20)
@@ -317,7 +317,7 @@ def run_usb_deadline(prog, data, cycles):
                     for t, v in runlength(traces[name])[1:]]
              for name in ("G0 D+", "G1 D-")}
     if replies:
-        lines.append(f"Smallest observed margin to the 5000 ns deadline: {min(r['margin'] for r in replies):+d} ns")
+        lines.append(f"Smallest observed margin to the 5000 ns deadline: {min(r['margin'] for r in replies):+.3f} ns")
     lines.append("Allowed turnaround: 2 to 7.5 bit times; FIFO service uses model registers.")
     return c, traces, "\n".join(lines), good, marks, edges, replies
 
@@ -491,7 +491,7 @@ SCENARIOS = {
                       data="0xA0 0x5A 0x01", cycles=4200,
                       note="Open drain on G0 SDA / G1 SCL against a bus-level target that ACKs address 0x50. The first byte is the address byte."),
     "ws2812": dict(title="WS2812 LEDs", firmware="ws2812", run=run_ws2812,
-                   data="0xFF 0x00 0x80", cycles=1400,
+                   data="0xFF 0x00 0x80", cycles=1800,
                    note=f"One LED: G, R, B, MSB first, 8 MHz ticks (CLKDIV {WS2812_DIV[0]} + {WS2812_DIV[1]}/256). A 1 is a long high pulse."),
     "ps2_rx": dict(title="PS/2 keyboard receiver", firmware="ps2_rx", run=run_ps2,
                    data="0x4D 0xF0 0x4D", cycles=950,
@@ -506,14 +506,14 @@ SCENARIOS.update({
     f"uart_spi_m{mode}": dict(
         title=f"UART-to-SPI bridge, mode {mode}", firmware=f"spi_ctrl_m{mode}",
         run=lambda prog, data, cycles, mode=mode: run_bridge(prog, data, cycles, mode),
-        data="PEX", cycles=5200, engine=1, test="test/test_pairs.py",
+        data="PEX", cycles=7200, engine=1, test="test/test_pairs.py",
         note="Engine 0's UART RX feeds engine 1 with chain_out. Edit the SPI program "
              "or select another mode. CS stays low; the host is idle once the UART starts.")
     for mode in range(4)
 })
 SCENARIOS["usb_deadline"] = dict(
     title="USB low-speed reply deadline", firmware="usb_dev", run=run_usb_deadline,
-    data=" ".join(f"0x{b:02X}" for b in DEVICE_DESC), cycles=17000, engine=1,
+    data=" ".join(f"0x{b:02X}" for b in DEVICE_DESC), cycles=23000, engine=1,
     test="test/test_usb_turnaround.py",
     note="Engine 0 checks the CRC; engine 1 replies. The host model tries IN before and after "
          "the CPU queues a reply. Change tmr_reload0 to move the reply. "
@@ -521,7 +521,7 @@ SCENARIOS["usb_deadline"] = dict(
 
 SCENARIOS["ps2_fault"] = dict(
     title="PS/2 recovery after a cut-off frame", firmware="ps2_rx_resync",
-    run=run_ps2_fault, data="0x1C", cycles=100_000, test="sw/tests/test_ps2.py",
+    run=run_ps2_fault, data="0x1C", cycles=140_000, test="sw/tests/test_ps2.py",
     note="Both engines see the same keyboard. It stops after four bits of 0x5A, "
          "then sends the byte below. Engine 0 has a timeout; engine 1 runs ps2_rx.")
 SCENARIOS["uart_edges"] = dict(
@@ -581,7 +581,7 @@ def prerun():
         if not (result["ok"] and result["match"]):
             raise ValueError(f"{name}: {result.get('errors', result.get('decoded'))}")
     boundary = usb_boundary_results()
-    for ticks, margin in zip(USB_TIMER_PRESETS, (5, -22)):
+    for ticks, margin in zip(USB_TIMER_PRESETS, (0.320, -20.512)):
         result = boundary[ticks]
         if not (result["ok"] and result["match"] == (margin > 0)
                 and len(result["replies"]) == 4

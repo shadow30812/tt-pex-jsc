@@ -50,18 +50,19 @@ and WAIT event 3–8 traps as before, and the `CDC_*` registers read 0.
 
 ### Fastest bit rate
 
-The spec requires a bit period of at least 4.0 cycles (`CDC_BITP`, isa.md section 13). At the
-37 MHz clock of the submitted layout that is at most 37 / 4 = 9.25 Mbit/s.
+The codec needs at least four clocks per bit. Its digital ceiling at 48 MHz is 12 Mbit/s.
 
-| Link | Bit rate | Cycles per bit at 37 MHz | |
+| Link | Bit rate | Clocks per bit | Tested mode |
 |---|---|---|---|
-| USB low speed | 1.5 Mbit/s | 24.7 | runs (tested on the chip build) |
-| CAN, classic, fastest | 1 Mbit/s | 37 | in range |
-| USB full speed | 12 Mbit/s | 3.08 | below 4.0: out of reach |
-| 10BASE-T (Manchester) | 10 Mbit/s | 3.7 | below 4.0: out of reach |
+| USB low speed | 1.5 Mbit/s | 32 | CDC_BITP 512 at 48 MHz |
+| CAN | 1 Mbit/s | 48 | Classic data frames at 48 MHz |
+| USB full speed | 12 Mbit/s | 4 | [Scheduled enumeration](usb_full_speed.md) at 48 MHz |
+| Ethernet | 10 Mbit/s | 4 | [Known broadcast](../tools/timing/protocol-clocks.md) at 40 MHz |
 
-A faster clock would not be enough on its own: USB full speed at 4.0 cycles per bit needs
-48 MHz, above what the layout meets (37 MHz, [hardening.md](hardening.md)).
+At 40 MHz each Manchester half-bit lasts 50 ns. The nearest 48 MHz divider
+gives 9.974 Mbit/s, and five clocks per bit at 50 MHz gives unequal halves.
+Use 40 MHz for this demo. A four-word FIFO cannot hold an Ethernet frame.
+Firmware generates the payload and the host supplies the expected FCS.
 
 ### Size
 

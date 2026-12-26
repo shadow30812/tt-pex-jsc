@@ -49,6 +49,18 @@ jobs:
       - name: GL test
         uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
 
+      # The regular action has already saved its own 48 MHz results.
+      - name: Check Ethernet at 40 MHz on the same routed netlist
+        run: |
+          export PYTHONPATH="$PWD/sw:$PYTHONPATH"
+          make -C test GATES=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m,bench.rtl_ethernet
+          python -m cocotb_tools.check_results test/results.xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ethernet_gate_results
+          path: test/results.xml
+          if-no-files-found: error
+
   viewer:
     # The viewer deploys to the shared public Pages site.
     if: github.ref == 'refs/heads/main'

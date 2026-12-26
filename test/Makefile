@@ -81,7 +81,8 @@ TOPLEVEL = tb
 COCOTB_TEST_MODULES = test,test_pairs,test_reset,test_host
 ifeq ($(GATES),yes)
 ifeq ($(PEX_CLK_NS),20.832)
-COCOTB_TEST_MODULES := $(COCOTB_TEST_MODULES),test_usb_fs_line,test_usb_fs_device
+export PYTHONPATH := $(abspath ../sw):$(PYTHONPATH)
+COCOTB_TEST_MODULES := $(COCOTB_TEST_MODULES),test_usb_fs_line,test_usb_fs_device,test_spi_modes,test_uart_spi_bridge,bench.rtl_extra_pins
 endif
 endif
 

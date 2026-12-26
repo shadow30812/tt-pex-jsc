@@ -32,7 +32,7 @@ why they exist and how to trust them.
 . ./env.sh
 cd sw
 ../pex/bin/python -m pytest -q tests          # 565 passed
-../pex/bin/python -m pexasm firmware/uart_tx.pex -o /tmp/uart_tx.hex --timing --fclk 37e6
+../pex/bin/python -m pexasm firmware/uart_tx.pex -o /tmp/uart_tx.hex --timing --fclk 48e6
 ```
 
 The second command prints each instruction's ticks and every checked path. Change a delay
@@ -41,7 +41,7 @@ in a copy of `uart_tx.pex` by one and watch the checker reject it.
 From the repository root, run `sh playground/build.sh && python3 -m http.server -d playground/_site 8000`,
 then open http://localhost:8000 (or run `python3 playground/driver.py` for a text check of
 all 14 scenarios). The Pages build checks these runs and both sides of the USB timing
-boundary before publishing. For the 27 ns measurements, see [USB and the bridge](tests.md#uart-to-spi-bridge-and-usb-deadline)
+boundary before publishing. For the 20.832 ns model and 27 ns reference measurements, see [USB and the bridge](tests.md#uart-to-spi-bridge-and-usb-deadline)
 and [PS/2 recovery and UART edges](tests.md#ps2-recovery-and-uart-edge-attribution).
 
 The three [browser exhibits](../README.md#explore-pex) also use this model. To reproduce their saved captures, run these commands from the repository root after activating the Python environment.

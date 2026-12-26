@@ -20,7 +20,7 @@ def run(scene, data, cycles=None, firmware=None, source=None):
 @pytest.mark.parametrize("mode", range(4))
 def test_uart_spi_bridge(mode):
     burst = "0x96 0x01 0x80 0xA5 0xFF 0x00 0x69 0x3C"
-    r = run(f"uart_spi_m{mode}", burst, cycles=14_000)
+    r = run(f"uart_spi_m{mode}", burst, cycles=18_000)
     assert r["ok"] and r["match"]
     assert "96 01 80 A5 FF 00 69 3C" in r["decoded"]
     assert r["traces"]["G14 SCK"][-1][1] == mode >> 1
@@ -35,7 +35,7 @@ def test_uart_spi_bridge_rejects_wrong_polarity():
 
 def test_usb_deadline():
     r = run("usb_deadline", "0xFF 0xFF 0x00")
-    assert r["ok"] and r["match"] and r["clock_ns"] == 27
+    assert r["ok"] and r["match"] and r["clock_ns"] == 20.832
     assert "empty IN -> NAK: 5A" in r["decoded"]
     assert "queued IN -> DATA1: 4B FF FF 00" in r["decoded"]
     for end, deadline, reply in zip(r["markers"][::3], r["markers"][1::3], r["markers"][2::3]):
@@ -58,8 +58,8 @@ def test_usb_deadline_reports_no_reply_and_cycle_limit():
 
 def test_usb_one_tick_crosses_the_deadline():
     on_time, late = driver.usb_boundary_results().values()
-    for r, delay, margin in ((on_time, 185, "+5"), (late, 186, "-22")):
-        assert r["ok"] and r["match"] == (delay == 185)
+    for r, delay, margin in ((on_time, 240, "+0.320"), (late, 241, "-20.512")):
+        assert r["ok"] and r["match"] == (delay == 240)
         assert len(r["listing"]) == 59
         assert r["decoded"].count(f"deadline margin {margin} ns") == 4
         assert len(r["replies"]) == 4
@@ -69,13 +69,13 @@ def test_usb_one_tick_crosses_the_deadline():
         assert "empty IN -> NAK: 5A" in r["decoded"]
         assert "queued IN -> DATA1: 4B 12 01 10 01 00 00 00 08 11 77" in r["decoded"]
         for end, deadline, reply in zip(r["markers"][::3], r["markers"][1::3], r["markers"][2::3]):
-            assert deadline["cycle"] - end["cycle"] == 185
+            assert deadline["cycle"] - end["cycle"] == 240
             assert reply["cycle"] - end["cycle"] == delay
-            assert reply["late"] == (delay == 186)
+            assert reply["late"] == (delay == 241)
     source = driver.turnaround_source(driver.firmware_text("usb_dev"), 80)
     custom = run("usb_deadline", "0x12", source=source)
     assert custom["match"]
-    assert {reply["ns"] for reply in custom["replies"]} == {2403}
+    assert {reply["ns"] for reply in custom["replies"]} == {1854.048}
 
 
 def test_ps2_fault_recovery():

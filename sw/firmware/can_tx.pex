@@ -10,7 +10,7 @@
 ;   end of frame. IRQ flag 0 says the frame is out.
 ; Register setup (e = the codec engine):
 ;   CDC_CTRL = en | NRZ | stuff_en | stuff_equal | (5 - 1) << 6 | idle_drive | idle_level = 0x0731
-;   CDC_BITP = fclk / bit rate, 12.4 (37 MHz, 1 Mbit/s: 37.0 = 0x0250)
+;   CDC_BITP = fclk / bit rate, 12.4 (48 MHz, 1 Mbit/s: 48.0 = 0x0300)
 ;   CDC_PINS = TXD pin (to the transceiver's TXD), PIN_OWNER[TXD] = 2 + e.
 ; Not a full CAN controller: it does not read the bus back, so there is no arbitration, no
 ;   ACK check and no error frames.

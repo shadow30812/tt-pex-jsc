@@ -1,5 +1,40 @@
 # Hardening
 
+## 48 MHz release
+
+The 48 MHz layout meets the 20.832 ns constraint with +0.7745 ns setup and +0.1136 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.
+
+[Run 51612302152](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51612302152)
+at `77b32f4` passed the 30 baseline gate cases and all 10 prechecks.
+The flow inserts a buffer between `_35204_/Y` and three FIFO loads
+698 to 709 µm away. This moved the worst path from instruction bit 12
+to bit 0 of engine 1. The HDL and SRAM configuration did not change.
+The [campaign report](../tools/timing/campaign.md) records failures and the
+[protocol report](../tools/timing/protocol-clocks.md) separates test clocks.
+
+| Extracted corner | Setup (ns) | Hold (ns) | Setup and hold TNS (ns) |
+|---|---:|---:|---:|
+| Slow, 1.08 V, 125 °C | +0.7745 | +0.6215 | 0 |
+| Typical, 1.20 V, 25 °C | +8.3196 | +0.2960 | 0 |
+| Fast, 1.32 V, −40 °C | +12.6926 | +0.1136 | 0 |
+
+The design uses 30,404 standard cells covering 384,089 µm², with 34.31% utilisation
+and 6.724 mW estimated power. Routing DRC, LVS and antenna checks passed.
+The slow corner still reports 222 fanout, 88 slew and 5 capacitance violations.
+The fast and typical corners each have five capacitance violations. The previous layout had 230 fanout, 78 slew and four capacitance violations at the slow corner.
+
+The pinned LibreLane 3.1.0.dev4 build uses IHP SG13CMOS5L revision
+`89d42ee6d2fd9b50b86a1aada6fee6673c3e6008`. The drive plugin loads the
+NOR sizing and readback scripts. The latter adds hold delay and buffers
+remote loads, with topology checks before reconnecting pins.
+In the preceding build, two FIFO buffers moved setup from −0.0637 to +0.4855 ns. A later bit 12
+retap exposed a different critical path and was discarded. To reproduce the
+numbers, download GDS_logs from the first run and use
+`bash tools/timing/report.sh /path/to/GDS_logs`. The slow path is in
+`runs/wokwi/58-openroad-stapostpnr/nom_slow_1p08V_125C/max.rpt`.
+
+## Original 37 MHz release and design history
+
 | File | What |
 |---|---|
 | `.github/workflows/gds.yaml` | Tiny Tapeout's flow: `gds` (LibreLane, RTL to GDS), then `precheck`, `gl_test`, `viewer` |
@@ -64,7 +99,7 @@ nearly always ones that end up failing.
 |---|---|---|---|
 | Harden in GitHub Actions only | Run LibreLane locally | That is what Tiny Tapeout checks, and the laptop has too little RAM for this flow next to everything else | ~1h (SRAM) to 6h+ (FF) per attempt, one per push |
 | 8x4 tiles | Smaller | Two engines with 64-word IMEMs, CRC and host SPI need it; utilisation is 42 % even at 32 words | The largest Tiny Tapeout size |
-| 40 MHz (FF), 37 MHz (SRAM) | 50 MHz | 20 ns failed setup by 1.40 ns. The SRAM's 5.29 ns clock-to-out needs 27 ns. Every protocol divider is set from `f_clk`, so firmware does not change | A few MHz of headroom lost |
+| 40 MHz (FF), 37 MHz (SRAM) | 50 MHz | 20 ns failed setup by 1.40 ns. This initial build used 27 ns. Every protocol divider is set from `f_clk`, so firmware does not change | A few MHz of headroom lost |
 | SRAM macro for the IMEM | FF IMEM at 32 words; density tweaks | Keeps the spec's 64 words and cuts routing to under 3 h ([sram.md](sram.md)) | A power plugin and a routing obstruction |
 | Keep the FF build buildable | Delete it | The fallback if the SRAM build had failed (`configs/config_ff.json`) | Two configs to keep tested |
 | Harden only when chip inputs change | Let every push harden | Branch pushes trigger `gds` for changes under `src/`, `test/` or `macro/`, or to `info.yaml`, `docs/info.md`, root-level Python files or the GDS workflow itself | Nothing |

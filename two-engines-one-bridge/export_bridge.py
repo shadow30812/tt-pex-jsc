@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "playground"))
 import driver
 
-CYCLES = 1950
+CYCLES = 2500
 BAUD = 250_000
 CHANNELS = {"uart": "G8 UART", "sck": "G14 SCK", "mosi": "G15 MOSI", "cs": "G16 CS_N"}
 

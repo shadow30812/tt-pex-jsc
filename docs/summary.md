@@ -6,11 +6,21 @@ it or from the page it links to, and each has a command that reproduces it.
 
 ## What it is
 
-PEX is a Tiny Tapeout chip (IHP SG13CMOS5L, 8x4 tiles, 37 MHz) that speaks other chips'
+PEX is a Tiny Tapeout chip (IHP SG13CMOS5L, 8x4 tiles, 48 MHz) that speaks other chips'
 protocols. It has two small I/O processors, called engines, whose timing is exact to the
 clock cycle. A host microcontroller loads their programs over SPI after power-up, so each
-protocol is a firmware file of a few instructions, not fixed logic. Fifteen protocol demonstrations and a
-logic analyzer run on it today.
+protocol is a firmware file of a few instructions, not fixed logic. The protocol tests also exercise a logic analyzer.
+
+At 48 MHz the two engines handle a 12 Mbit/s USB enumeration sequence
+with a scheduled host. At 40 MHz, engine 1 sends or checks a 64-byte
+Ethernet broadcast at 10 Mbit/s, with two clocks per Manchester half-bit.
+The host supplies the expected Ethernet FCS. These are digital tests.
+Neither protocol has been tested on physical hardware.
+
+See the [clock-specific tests](../tools/timing/protocol-clocks.md).
+
+The [mutation tests](../test/mutation/results_1.md) caught 28 of 29 detectable faults.
+The [timing report](hardening.md) explains why a single buffer on a 700 µm branch mattered.
 
 ## Three things worth checking
 
@@ -49,6 +59,8 @@ writing both sides would have filled the same way and never noticed.
 | UART TX/RX | 5 instructions to send a frame; +-3 % baud tolerance on receive |
 | SPI controller and peripheral | modes 0–3, MSB first, 8-bit words; the controller drives SCK with side-set |
 | I2C controller and target | open drain, repeated START, clock stretching, glitch filter, two controllers in arbitration (no busy-bus detection) |
+| USB full speed | 12 Mbit/s endpoint-zero enumeration with a scheduled host |
+| Ethernet | Known broadcast with host-computed FCS at 40 MHz |
 | USB low speed | TX/RX, and a device answering within the turnaround time (no real-PC enumeration) |
 | NEC infrared | TX with its own carrier, RX tolerant to -20 % to +25 % timing |
 | WS2812, DHT22, TM1637, HD44780, SDI-12, Wiegand | each against a model built from its datasheet's timing windows |
@@ -66,11 +78,11 @@ engines and the host, a `sync` barrier, and debug (halt, single step, breakpoint
 Every unstalled instruction takes 1 + D ticks, so the assembler can print the timing of each one.
 No pad is driven until the host gives it an owner, and a formal proof shows it.
 
-| Layout (submitted build) | |
+| 48 MHz layout | |
 |---|---|
-| Area | 8x4 tiles, 1724 x 711 um, 33.5 % utilisation |
-| Timing | 37 MHz, setup +1.43 ns at the slow corner, hold +0.109 ns |
-| Sign-off | DRC, LVS and antenna clean; precheck passes; gate-level tests 30/30 |
+| Area | 8x4 tiles, 1724 x 711 um, 34.31 % utilisation |
+| Timing | 48 MHz, setup +0.7745 ns, hold +0.1136 ns, estimated power 6.724 mW |
+| Sign-off | DRC, LVS and antenna clean; precheck passes; 30/30 baseline gate tests |
 
 Three problems shaped it. Flip-flop program memories made routing too slow for GitHub's job
 limit, so they became SRAM macros. Metal3 is the only free horizontal layer, so the macros
@@ -100,8 +112,7 @@ caught each one.
 
 ## Limits
 
-Two engines at 37 MHz, 64 instructions each. Bit rates go up to a few MHz, so USB full speed
-and 10BASE-T are out of reach. The host has to load the programs after every reset. The chip
+Each engine has 64 instructions. The host has to load the programs after every reset. The chip
 is not on silicon yet; the bring-up plan is [bringup.md](bringup.md).
 
 ## Try it

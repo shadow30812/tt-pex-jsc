@@ -1,5 +1,10 @@
 # Setup
 
+Use the pinned LibreLane 3.1.0.dev4 workflow for physical builds. Keep
+`librelane_plugin_drive.py`, `size_long_nor.tcl` and `pad_readback.tcl` in the checkout.
+To inspect an extracted GDS_logs artifact, run `bash tools/timing/report.sh /path/to/GDS_logs`.
+See [die tour exports](../tour/README.md) for the geometry dependencies.
+
 ## What you need
 
 | Tool | Version used | Why | Where it comes from |

@@ -1,5 +1,10 @@
 # Die tour
 
+The 48 MHz export uses [run 51612302152](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51612302152).
+Its DEF contains 108,370 components and 29,848 nets. Check path.json for
+38 stages, arrival 20.805677 ns and slack +0.774493 ns. Keep all geometry,
+the DEF and the extracted report from the same run.
+
 A scrolling essay with a 3D view of the PEX layout, published by the `pages` workflow at
 https://shadow30812.github.io/tt-pex-jsc/tour/. Plain ES modules and three.js 0.160 from a
 CDN; no build step. The static layout is shown while the 3D view loads.
@@ -42,7 +47,7 @@ The DEF and report are in the `gds` run's `GDS_logs` artifact: `runs/wokwi/final
   instanced cube per box (1.4 M boxes) was unusable on an integrated GPU.
 - Custom shaders must end with `#include <colorspace_fragment>`, or colours come out dark.
 - The block map is traced from flip-flop net names through the netlist; the pin matrix label
-  spreads too far (8833 cells), so its outline is rough.
+  spreads too far (8613 cells), so its outline is rough.
 - In a hidden browser tab, requestAnimationFrame and IntersectionObserver do not run. To test
   there: `window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16)`,
   then `tourGo("cells", true)` in the console.
