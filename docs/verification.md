@@ -22,6 +22,7 @@ test cases separately in `ethernet_gate_results`.
 The earlier USB layout passed 32 gate cases and another 14 on its archived
 netlist. See the linked reports for the exact coverage of each build.
 
+The 25 Manchester and Ethernet RTL tests also passed at 40 MHz.
 Gate simulation uses functional cell models. Static timing analysis checks
 the extracted design at three corners. Formal properties cover individual
 RTL blocks, not USB firmware or post-route equivalence.

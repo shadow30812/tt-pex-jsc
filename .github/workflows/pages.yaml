@@ -61,11 +61,17 @@ jobs:
           # Open the rendered report and its cross-references at the revision of the exhibit.
           sed -i "s|../docs/case_study.md|https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/case_study.md|" site/after-the-freeze/index.html
 
-      - name: Viewer files from the latest green gds run on main
+      - name: Select a layout matching the die tour
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow gds.yaml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
+          # During the first deployment main still points to the 37 MHz
+          # artifact. Use the measured layout that supplied the tour data
+          # until the integrated build finishes.
+          if [[ -z "$RUN" || "$RUN" == null || "$RUN" -lt 51612302152 ]]; then
+            RUN=51612302152
+          fi
           echo "layout from gds run $RUN"
           # artifact downloads sometimes fail with a 503 from GitHub's storage; retry
           get() { for i in 1 2 3 4 5; do rm -rf "$3.tmp"; gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$1" -D "$3.tmp" && break; echo "retry $i"; sleep 60; done; mkdir -p "$3"; cp -r "$3.tmp"/. "$3"; rm -rf "$3.tmp"; }

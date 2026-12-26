@@ -46,7 +46,7 @@ pin subsystem decides who drives each of the 19 external protocol pins and five 
 |---|---|---|---|
 | Programmable I/O engines in the style of the RP2040's PIO | Fixed protocol blocks; a small CPU | Exact timing and field-loadable behaviour at once; the PIO model is proven and familiar to firmware writers | Each protocol needs firmware; per-bit work (CRC, NRZI) needs hardware helpers |
 | Every instruction takes 1 + D ticks, no stalls except explicit waits | Pipelined core with hazards | Timing is known when the program is assembled; the assembler prints it | No instruction-level parallelism |
-| Fractional clock divider (16.8 bits) per engine | Integer divider | Standard baud rates from any board clock (37 MHz / 115200 is not an integer) | Up to one cycle of jitter per tick, bounded and tested |
+| Fractional clock divider (16.8 bits) per engine | Integer divider | Standard baud rates from any board clock (48 MHz / 115200 is not an integer) | Up to one cycle of jitter per tick, bounded and tested |
 | Host loads programs over SPI | Programs in ROM | New protocols after tape-out, which is the point of the competition | The chip does nothing without a host |
 | Pin ownership: no pad is driven until the host assigns an owner | Engines drive their configured pins directly | A wrong program cannot short a pin before it is handed over; formally proven (F-RST-1) | One register write per pin at setup |
 | Two engines | One; four | Two protocols at once, or both ends of a link; four did not fit (section 5) | Two links at a time |
@@ -112,8 +112,8 @@ while SCK is still high. Side-set drives SCK. Mode 2 reverses the clock levels a
 the same four ticks per bit. Modes 1 and 3 shift data on the leading edge and sample it
 on the trailing edge. They take six ticks per bit and can pause at idle between bytes.
 The peripheral variants wait for the corresponding edges and use the FIFOs for replies
-and received bytes. All eight programs were tested against independent bus models at the
-27 ns chip clock, on both RTL builds. See [SPI setup](../sw/README.md#spi-modes) for the
+and received bytes. All eight programs passed independent bus-model tests at
+48 MHz on the SRAM build. The original 27 ns regression covers both RTL builds. See [SPI setup](../sw/README.md#spi-modes) for the
 pin setup, dividers, and limits. The host SPI bridge still uses mode 0.
 
 ![Mode 0 SPI controller waveform](figures/spi_ctrl.svg)
@@ -302,7 +302,7 @@ Three hardening problems shaped the chip:
 2. **Metal3 is the only horizontal routing layer** above the cells in this process, so
    horizontal wires run out first. Placing the macros in the bottom corners, away from the
    cell rows, left the middle of the chip free and raised setup slack from +0.32 ns to
-   +1.43 ns (same netlist).
+   +1.43 ns in the original 27 ns experiment (same netlist).
 3. **Four engines, or the codec in both engines, did not fit.** Four engines are 35,669 cells
    in generic Yosys (+89 %), 29,607 even without CRC units. The codec in both engines (+30 %)
    failed global routing twice. The codec in engine 1 only, with engine 1's CRC unit removed,
