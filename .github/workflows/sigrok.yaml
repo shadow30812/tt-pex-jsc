@@ -1,4 +1,4 @@
-name: Independent sigrok pin checks
+name: sigrok
 on:
   push:
     branches: [verification/sigrok, main]

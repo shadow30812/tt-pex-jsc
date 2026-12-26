@@ -1,4 +1,4 @@
-name: Extract timing reports
+name: timing
 on:
   push:
     branches: [timing/reports]

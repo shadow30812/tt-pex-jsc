@@ -1,4 +1,4 @@
-name: Archived protocol checks
+name: protocols
 on:
   push:
     branches: [timing/ethernet-40]

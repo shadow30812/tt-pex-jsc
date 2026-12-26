@@ -1,4 +1,4 @@
-name: Eight firmware examples on the 48 MHz release
+name: examples
 on:
   push:
     branches: [firmware/eight-protocols]
