@@ -1,5 +1,19 @@
 # Protocol clock tests
 
+## Firmware added after hardening
+
+[Run 51949373707](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51949373707)
+passed all eight gate tests at firmware commit `75c1e9a`. All eight also
+passed RTL simulation at 20.832 ns. The software suite passed 577 tests.
+The gate job checked the commit, process revision and SHA-256 digest of the
+netlist from [run 51924651173](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924651173).
+It loaded the new programs over SPI without rerunning synthesis or layout.
+These tests supplement the original 47 gate cases at 48 MHz and 25 at 40 MHz.
+
+See [the eight operations and limits](../../docs/firmware_examples.md).
+
+## Clock selection
+
 Use 40 MHz for Ethernet and 48 MHz for full-speed USB. The updated
 [enumeration test](../../docs/usb_full_speed.md) adds a 49th RTL case.
 The phase sweep below compares clock choices. The historical tables name

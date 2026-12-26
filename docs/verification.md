@@ -1,5 +1,20 @@
 # Verification report
 
+## Additional firmware checks
+
+[Run 51949373707](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51949373707)
+passed all eight gate tests at firmware commit `75c1e9a`. All eight also
+passed RTL simulation at 20.832 ns. The software suite passed 577 tests.
+The gate job checked the commit, process revision and SHA-256 digest of the
+netlist from [run 51924651173](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924651173).
+It loaded the new programs over SPI without rerunning synthesis or layout.
+These tests supplement the original 47 gate cases at 48 MHz and 25 at 40 MHz.
+
+The [eight pin tests](firmware_examples.md) use the 48 MHz netlist from run
+51924651173. They run separately from the release suite. The testbench
+compares pad transitions, checks the SWD response and drives the 1-Wire
+presence and HDMI-CEC ACK slots. The model also covers absent devices.
+
 ## 48 MHz release
 
 The 48 MHz layout meets the 20.832 ns constraint with +0.7745 ns setup and +0.1136 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.

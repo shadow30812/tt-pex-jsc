@@ -1,0 +1,49 @@
+; JTAG-to-SWD selection. Two line resets bracket 0xE79E, LSB first.
+.program swd
+.side_set 1
+.config ss_base=1 out_base=0 out_count=1 set_base=0 set_count=2 out_shift=right in_base=0 in_shift=right autopush=1 push_thresh=16
+        set pins, 1 side 0
+        set pindirs, 3 side 0
+        pull block side 0
+        set x, 27 side 0
+first:  nop side 0 [1]
+        nop side 1 [1]
+        nop side 0 [1]
+        jmp x--, first side 1 [1]
+        set x, 15 side 0
+select: out pins, 1 side 0 [1]
+        jmp x--, select side 1 [1]
+        set x, 27 side 0
+        set pins, 1 side 0
+second: nop side 0 [1]
+        nop side 1 [1]
+        nop side 0 [1]
+        jmp x--, second side 1 [1]
+        set x, 7 side 0
+idle:   set pins, 0 side 0 [1]
+        jmp x--, idle side 1 [1]
+; Read DPIDR (0xA5). One turnaround clock each way. Only OK responses
+; carry a word here. The host checks ACK and parity before using the result.
+        pull block side 0
+        set x, 7 side 0
+req:    out pins, 1 side 0 [1]
+        jmp x--, req side 1 [1]
+        set pindirs, 2 side 0 [1]
+        set x, 2 side 1 [1]
+ack:    nop side 0 [1]
+        in pins, 1 side 1
+        jmp x--, ack side 1
+        push block side 0
+        set x, 31 side 0
+data:   nop side 0 [1]
+        in pins, 1 side 1
+        jmp x--, data side 1
+        nop side 0 [1]
+        in pins, 1 side 1 [1]
+        push block side 0 [1]
+        set x, 7 side 1 [1]
+        set pins, 0 side 0
+        set pindirs, 3 side 0
+finish: nop side 0 [1]
+        jmp x--, finish side 1 [1]
+        halt side 0

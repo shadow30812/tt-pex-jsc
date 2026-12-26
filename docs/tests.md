@@ -1,5 +1,15 @@
 # Verification details: lockstep and protocol tests
 
+## Eight more protocols at 48 MHz
+
+See [the waveform and response checks](firmware_examples.md).
+
+From the repository root after activating the environment, run the pin tests with
+
+```sh
+PYTHONPATH="$PWD/sw:$PYTHONPATH" make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.rtl_examples
+```
+
 ## Clock-specific protocol tests
 
 From the repository root with the project environment active, run

@@ -96,6 +96,12 @@ The software around the chip:
 
 ## 4. Protocols on the pins
 
+The [eight additional firmware programs](firmware_examples.md) each run
+on one engine. The shortest uses six words to shift an MDIO write. The
+longest uses 43 to switch to SWD, reverse the data pin direction and
+read a debug port ID. Both fit in the same instruction memory.
+[All eight passed on the archived netlist](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51949373707).
+
 Each figure is the pin waveform of the real firmware running on the golden model, made by
 `sw/tools/figures.py` from the same setup as a test in `sw/tests`. The same firmware passes
 the chip tests on the RTL and on the gate-level netlist. The time axis is in clock cycles

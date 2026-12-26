@@ -1,0 +1,13 @@
+; DShot600, 5 clocks per tick. TXFIFO contains one MSB-first frame.
+.program dshot
+.side_set 1
+.config ss_base=0 set_base=0 set_count=1 out_shift=left
+        set pindirs, 1 side 0
+        pull block side 0
+        set y, 15 side 0
+bit:    out x, 1 side 0 [2]
+        jmp !x, zero side 1 [5]
+        jmp tail side 1 [5]
+zero:   nop side 0 [5]
+tail:   jmp y--, bit side 0
+        halt side 0

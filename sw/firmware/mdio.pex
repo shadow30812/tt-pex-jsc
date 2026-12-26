@@ -1,0 +1,10 @@
+; Clause 22 write, four clocks per tick. Host queues preamble and frame.
+.program mdio
+.side_set 1
+.config ss_base=1 out_base=0 out_count=1 set_base=0 set_count=2 autopull=1 pull_thresh=16 out_shift=left
+        set pindirs, 3 side 0
+        ldx 63 side 0
+bit:    out pins, 1 side 0 [2]
+        jmp x--, bit side 1 [2]
+        set pindirs, 2 side 0
+        halt side 0

@@ -5,6 +5,12 @@ Use the pinned LibreLane 3.1.0.dev4 workflow for physical builds. Keep
 To inspect an extracted GDS_logs artifact, run `bash tools/timing/report.sh /path/to/GDS_logs`.
 See [die tour exports](../tour/README.md) for the geometry dependencies.
 
+## Running the additional firmware examples
+
+After completing the setup below, follow [the eight examples](firmware_examples.md).
+They use the standard SRAM and CODEC1 build at 20.832 ns. No extra packages
+or layout run are needed for RTL simulation.
+
 ## What you need
 
 | Tool | Version used | Why | Where it comes from |
