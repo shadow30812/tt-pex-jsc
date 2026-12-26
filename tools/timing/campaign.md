@@ -211,3 +211,20 @@ establish how much each contributed. Precheck and gate tests did not run.
 Keep `dca0159` as the 50 MHz comparison point. It still needs 0.6163 ns
 for the setup target. Compare both bit 2 branches and their load changes
 before trying another route. The submission remains at 48 MHz.
+
+## Comparing the two bit 2 branches
+
+On run 51941779305, 23 of 38 sampled paths below +0.500 ns passed through
+`_25042_/B1` on bit 2. The other 15 crossed `_24235_/B` on bit 7. The bit 2
+path reached `_25042_/Y` at 8.24 ns, close to 8.19 ns on the previous route.
+The endpoint changed because the remaining logic and routing also changed.
+On 15 bit 2 paths the single-load NOR `_37717_` took 1.327 ns, up from
+0.761 ns. Its load rose from 0.0298 to 0.0592 pF.
+
+The shared-decode experiment keeps the previous changes and shortens
+the two common input paths by two and three noninverting buffers. It
+also changes the single-load NOR from drive 1 to drive 2 and checks every
+connection. The three archived post-CTS DEFs passed the Tcl replay.
+Deliberately changing the driver, distance limit or NOR load made it fail.
+Both low-speed USB boundary tests passed at 20 ns. A fresh route must
+measure any new loads on the upstream nets and check setup and hold.

@@ -104,6 +104,12 @@ foreach {label name kind count loads} {
     data9 _35517_ a221oi_1 3 {nand2b_1/A_N a21o_1/A2 nand2_1/B}
     select1 _27614_ nor2_1 2 {a221oi_1/A1 nand2_1/B a221oi_1/B1}
     merge1 _27699_ a21oi_1 2 {a21oi_1/A2 and4_1/D nand2_1/B nand4_1/D}
+    fifoZero _35469_ a21oi_1 1 {nand2_1/B nand2_1/B}
+    shiftBit0 _39026_ nand3_1 1 {a21oi_1/A2 a22oi_1/A2}
+    fifoBit1 _33390_ a22oi_1 3 {nor2_1/B nor2_1/A a21oi_1/A2}
+    fifoBit12B _35761_ a221oi_1 1 {nand3_1/B a221oi_1/B1}
+    fifoBit12 _35687_ o21ai_1 3 {nand2_1/A o21ai_1/A2 o21ai_1/A2}
+    fifoBit0 _35578_ a22oi_1 1 {o21ai_1/A1 inv_1/A}
     fifoLink _35204_ o21ai_1 3 {a21oi_1/A1 o21ai_1/A2 o21ai_1/A2}
     fifo12 _35289_ a22oi_1 3 {nor2_1/A a21o_1/A2 nor2_1/B}
     fifo13 _33318_ o21ai_1 2 {a21oi_1/A1 nand2_1/B}
@@ -269,6 +275,55 @@ retap _26974_ _27016_ _26988_ inv_1 A 100
 retap _26788_ _26788_ _33708_ nand3_1 A 210
 shortcut _24239_ _24414_ 3 450
 retap _26974_ _27016_ _27890_ nor2_1 B 100
+
+# At 20 ns, 18 sampled shortfalls cross two heavily loaded first-stage
+# fanout cells on E0 bit 13. Keep the nearest logic on the preceding taps.
+retap _24884_ _24884_ _24887_ nor2_1 A 75
+retap _24888_ _24888_ _25057_ a22oi_1 A2 35
+
+# All 17 E1 bit 0 shortfalls enter this XOR via an eight-load buffer.
+retap _26981_ _26981_ _27859_ xor2_1 A 200
+
+# The bit 0 NAND is 11 um from its upstream driver. Bit 1's select
+# sits beside the other mux already driven directly by _24223_.
+# Thirteen short paths share this input. The full drive chain
+# crosses three buffers even though the root already spans 1 mm.
+retap _24239_ _24239_ _24781_ and2_1 B 660
+retap _24221_ _24221_ _24769_ nand2_2 A 20
+retap _24223_ _24223_ _24574_ mux2_1 S 670
+
+# On a3c3473 the 23 short bit 2 paths and 15 short bit 7 paths
+# each traverse one of these loads. Prove common polarity before retapping.
+retap _24239_ _24239_ _25042_ a21oi_1 B1 590
+retap _24233_ _24233_ _24235_ nand2_1 B 280
+
+# Fifteen bit 2 endpoints crossed this single-load NOR at 1.327 ns.
+# Check every signal and rail before and after changing only its drive.
+proc pin_map {inst} {
+    set result {}
+    foreach pin [$inst getITerms] {
+        set net [$pin getNet]
+        if {$net eq "NULL"} { error "Disconnected NOR pin" }
+        lappend result [list [[$pin getMTerm] getName] [$net getName]]
+    }
+    return [lsort $result]
+}
+set gate [$block findInst _37717_]
+set load [$block findInst _37722_]
+if {$gate eq "NULL" || $load eq "NULL" ||
+    [[$gate getMaster] getName] ne "sg13cmos5l_nor4_1" ||
+    [[$load getMaster] getName] ne "sg13cmos5l_a221oi_1"} { error "Unexpected bit 2 NOR topology" }
+set wire [[$gate findITerm Y] getNet]
+if {$wire eq "NULL" || [llength [$wire getBTerms]] || [llength [$wire getITerms]] != 2 ||
+    [$wire getName] ne [[[$load findITerm A1] getNet] getName]} { error "Unexpected bit 2 NOR load" }
+set larger [[[$gate getMaster] getLib] findMaster sg13cmos5l_nor4_2]
+if {$larger eq "NULL"} { error "Missing NOR4 drive variant" }
+set mapping [pin_map $gate]
+$gate swapMaster $larger
+if {[[$gate getMaster] getName] ne "sg13cmos5l_nor4_2" || [pin_map $gate] ne $mapping} {
+    error "NOR resize changed connectivity"
+}
+puts "Resized [$gate getName] with unchanged connections"
 
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
