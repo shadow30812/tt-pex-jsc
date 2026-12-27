@@ -466,3 +466,24 @@ at 51 MHz after ten changes. The table uses the checked-in version. Both
 experiments hold the old wire parasitics fixed and omit legalization, new
 routing and fast hold. Keep the 50 MHz submission frozen. Use fresh
 parasitics from the branch experiment before choosing another change.
+
+### 51 MHz passed CI but missed the setup target by 64 ps
+
+[Run 52110278074](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52110278074)
+at `ddbebaa` passed GDS, timing, precheck and gate simulation. The shortened
+branches improved setup from −0.229599 to +0.436115 ns. Hold was +0.113970 ns.
+Both TNS values were zero. Five sampled paths missed +0.500 ns, four from E0
+bit 0 and one from E1 bit 0. The worst ended at `_46756_/D`.
+
+Routing DRC and LVS reported zero errors. The final OpenROAD antenna check
+reported one Metal3 violation on `net1267` at `_25218_/A1`. The detailed
+report gives a cumulative area ratio of 258.44 against 200.00. The routed
+DEF already connects `ANTENNA_383` to this net. Investigate its placement
+and the affected branch before trying another route. Precheck passed
+independently. Slow fanout, slew and capacitance counts were 227, 81 and 4.
+
+The sizing screen reproduced setup at +0.436117 ns. Increasing
+`fanout1756` and `_26973_` from buf_4 to buf_8 and `_26772_` from buf_2
+to buf_4 projected +0.554428 ns with the existing parasitics. That estimate
+does not establish new routing, antenna or hold results. Archive this trial
+separately. Keep the independently repeated 50 MHz layout as the release.
