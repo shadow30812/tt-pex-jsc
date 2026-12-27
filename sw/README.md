@@ -1,5 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
+[Bus recovery and two transmitters](../docs/bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.
+
 [Six pin tests](../docs/line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.
 
 The [register reader](../docs/register-reads.md) covers seven I²C devices and SMBus Read Word with host PEC checking.

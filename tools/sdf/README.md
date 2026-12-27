@@ -8,7 +8,7 @@ under its own name in `archive/` and fetch the two model files as in the workflo
 
 ```sh
 for corner in fast slow; do
-  for suite in core usb ethernet; do
+  for suite in core usb ethernet codes registers; do
     bash tools/sdf/run.sh archive models "$corner" "out/$corner/$suite" "$suite"
   done
 done
@@ -19,6 +19,19 @@ done
 | core | 20 ns | UART transmit, SPI controller, I²C write with ACK and NACK |
 | usb | 20.832 ns | Full-speed control read and enumeration with host SPI service |
 | ethernet | 25 ns | Two digital Manchester transmit frames and one receive phase |
+| codes | 20 ns | Two MIL-STD-1553 commands and four MFM pulse patterns |
+| registers | 20 ns | Seven register reads, valid and corrupt PEC, address NACK |
+
+The original eight cases per corner passed in run 52071485970.
+The two added suites bring the requested count to 24 per corner.
+The first delayed command test saw a brief 00 state between 01 and 10.
+The two output pins have different delays. The delayed monitor records
+the maximum duration and count of both 00 and 11 during reversals.
+It rejects extra transitions, an intermediate state lasting a full clock
+or a wrong settled value. It still checks sync, half-bit timing, parity
+and the return to idle. Functional tests keep the original simultaneous
+pin checks. Any 11 interval matters for the external driver. Do not use
+these digital results to qualify a physical differential interface.
 
 Icarus crashed on the original INTERCONNECT section. The adapter applies
 98,810 standard-cell IOPATH entries through `$sdf_annotate`. It translates

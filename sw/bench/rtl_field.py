@@ -12,7 +12,7 @@ def now():
     return int(get_sim_time("ps")) // CLK_PS
 
 
-async def output(dut, name, pins, div, words, duration):
+async def output(dut, name, pins, div, words, duration, *, raw_ps=False):
     pex = await prepare(dut, name, pins, div, words)
     edges = []
 
@@ -20,7 +20,8 @@ async def output(dut, name, pins, div, words, duration):
         while True:
             await ValueChange(dut.uio_out)
             await ReadOnly()
-            edges.append((now(), int(dut.uio_out.value) & ((1 << pins)-1)))
+            stamp = int(get_sim_time("ps")) if raw_ps else now()
+            edges.append((stamp, int(dut.uio_out.value) & ((1 << pins)-1)))
 
     task = cocotb.start_soon(watch())
     await pex.run(0)

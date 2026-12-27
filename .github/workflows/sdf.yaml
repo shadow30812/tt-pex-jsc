@@ -2,7 +2,7 @@ name: sdf
 on:
   workflow_dispatch:
   push:
-    branches: [verification/sdf]
+    branches: [verification/sdf, firmware/bus-recovery]
     paths: ['tools/sdf/**', '.github/workflows/sdf.yaml']
 permissions:
   contents: read
@@ -40,7 +40,7 @@ jobs:
       - name: Run delayed gate tests and check clock edges
         run: |
           status=0
-          for suite in core usb ethernet; do
+          for suite in core usb ethernet codes registers; do
             bash tools/sdf/run.sh archive models ${{ matrix.corner }} "evidence/$suite" "$suite" || status=1
           done
           exit "$status"
@@ -52,3 +52,4 @@ jobs:
             evidence/*/coverage.json
             evidence/*/results.xml
             evidence/*/run.log
+            evidence/registers/traces/*.bin

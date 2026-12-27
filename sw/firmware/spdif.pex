@@ -1,0 +1,60 @@
+; First stereo frame of an IEC 60958 block. One tick per 49.15 MHz clock.
+; Queue 56 bits LSB-first, packed consecutively in four words. Each channel
+; has 24 sample bits, V, U, C and even parity. B and W violate normal BMC.
+.program spdif
+.config out_shift=right autopull=1 pull_thresh=16 set_base=0 set_count=1
+        set pins, 0
+        set pindirs, 1
+b:      set pins, 1 [15]
+        set y, 27 [7]
+        set pins, 0 [7]
+        set pins, 1 [7]
+        set pins, 0 [15]
+        nop [6]
+b1:     nop
+        set pins, 1 [5]
+        out x, 1
+        jmp !x, b1zero
+        set pins, 0 [5]
+        jmp y--, b1
+        jmp w
+b1zero: set pins, 1 [5]
+        jmp y--, b0
+        jmp w
+b0:     nop
+        set pins, 0 [5]
+        out x, 1
+        jmp !x, b0zero
+        set pins, 1 [5]
+        jmp y--, b0
+        jmp w
+b0zero: set pins, 0 [5]
+        jmp y--, b1
+        jmp w
+w:      set pins, 1 [15]
+        set y, 27 [7]
+        set pins, 0 [15]
+        set pins, 1 [7]
+        set pins, 0 [14]
+w1:     nop
+        set pins, 1 [5]
+        out x, 1
+        jmp !x, w1zero
+        set pins, 0 [5]
+        jmp y--, w1
+        jmp done
+w1zero: set pins, 1 [5]
+        jmp y--, w0
+        jmp done
+w0:     nop
+        set pins, 0 [5]
+        out x, 1
+        jmp !x, w0zero
+        set pins, 1 [5]
+        jmp y--, w0
+        jmp done
+w0zero: set pins, 0 [5]
+        jmp y--, w1
+        jmp done
+done:   set pins, 1
+        halt

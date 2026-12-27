@@ -1,0 +1,26 @@
+; NMRA DCC digital input for an external booster. Tick 2 us.
+; Three MSB-first FIFO words contain 44 bits and four ignored low bits.
+.program dcc
+.config set_base=0 set_count=1 out_shift=left autopull=1 pull_thresh=16
+        set pins, 0
+        set pindirs, 1
+        ldy 0
+        ldy 43
+bit:    out x, 1
+        jmp !x, zero
+        set pins, 1 [15]
+        nop [12]
+        set pins, 0 [15]
+        nop [8]
+        jmp next
+zero:   set pins, 1 [15]
+        nop [15]
+        nop [15]
+        nop [1]
+        set pins, 0 [15]
+        nop [15]
+        nop [14]
+next:   jmp y--, bit
+        nop [1]
+        set pins, 1
+        halt

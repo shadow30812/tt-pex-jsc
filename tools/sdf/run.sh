@@ -32,6 +32,8 @@ endmodule
 VERILOG
 export PYTHONPATH="$PWD/sw:$PWD/test:${PYTHONPATH:-}"
 case ${5:-core} in
+  codes) ns=20; module=bench.rtl_codes; filter='mil1553|mfm'; count=6; export PEX_MEASURE_SKEW=1 ;;
+  registers) ns=20; module=bench.rtl_register; filter='capture'; count=10; export PEX_CAPTURES="$work/traces" ;;
   core) ns=20; module=test; filter='test_project|test_spi_controller|test_i2c_write'; count=3 ;;
   usb) ns=20.832; module=test_usb_fs_device; filter='control_read|enumeration'; count=2 ;;
   ethernet) ns=25; module=bench.rtl_ethernet; filter='transmit|receive/case=0$'; count=3 ;;
