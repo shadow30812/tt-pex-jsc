@@ -1,5 +1,7 @@
 # Setup
 
+The [public draw and follow-up](blind-challenge.md) add six SPI-loaded programs at 50 MHz. The tests check four-slot TDM audio and five device transactions on RTL and the archived netlist, with independent sigrok decoding.
+
 ## New pin tests at 50 MHz
 
 [APA102 and Microwire](clocked-pins.md) run dedicated firmware.

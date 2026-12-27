@@ -1,12 +1,14 @@
 # Protocols and verification evidence
 
-**27 protocol families, 11 host-framed formats and four device commands.** The first 23 families are tabulated below. APA102, Microwire, the NES controller and HX711 each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
+**28 protocol families, 11 host-framed formats and nine device commands.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
+
+The [blind draw and follow-up](blind-challenge.md) cover TDM and five device commands on RTL and gates. Four [host-framed streams](stream-replay.md#external-decoding-at-50-mhz) also have external decoder checks.
 
 ## How to read the evidence
 
 - **Model** links to Python tests of the firmware or the named subset. The slowest examples use shorter dividers in the model. The model does not establish physical timing.
 - **RTL** names a pin-level simulation on the Verilog design with SRAM and the line codec. The last eight rows use the same [SPI loading and pin capture bench](../sw/bench/rtl_examples.py). Their names are the test parameters.
-- **Gates** identifies the passing suite on the routed netlist. A pass covers the stated operation and clock. Gate tests use functional cell models. They do not include interconnect delays.
+- **Gates** identifies the passing suite on the routed netlist. A pass covers the stated operation and clock. The numbered suites use functional cell models. A separate [delayed replay](../tools/sdf/README.md) covers eight cases per corner.
 - **GDS** is the shared physical layout. Extracted static timing, DRC, LVS and precheck apply to that layout. There is no separate GDS for each protocol.
 
 ## Protocol matrix

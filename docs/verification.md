@@ -1,5 +1,7 @@
 # Verification report
 
+The [public draw and follow-up](blind-challenge.md) add six SPI-loaded programs at 50 MHz. The tests check four-slot TDM audio and five device transactions on RTL and the archived netlist, with independent sigrok decoding.
+
 ## 50 MHz release
 
 The [first run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270) and
@@ -39,6 +41,17 @@ The [eight pin tests](firmware_examples.md) use the 48 MHz netlist from run
 51924651173. They run separately from the release suite. The testbench
 compares pad transitions, checks the SWD response and drives the 1-Wire
 presence and HDMI-CEC ACK slots. The model also covers absent devices.
+
+## Delayed simulations on the released layout
+
+The [SDF replay](../tools/sdf/README.md) exercises the 50 MHz layout at two
+corners. UART, SPI and I²C run at 20 ns, USB full-speed control transfers at
+20.832 ns, and Ethernet at 25 ns. Each run checks both edges at the first
+clock buffer against the extracted delays. The standard cells use SDF paths.
+The bench converts wire and SRAM output delays into Verilog assignments.
+Icarus skips timing checks, so setup and hold still come from static analysis.
+See [the replay jobs](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52071485970)
+for the XML, coverage counts and logs.
 
 ## Independent pin decoding
 

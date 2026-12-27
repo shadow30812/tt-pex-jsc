@@ -369,3 +369,13 @@ used the same commit, `38378f8`, and passed all 30 baseline gate cases,
 Only timestamps differed in the GDS, nominal SPEF and three SDF files.
 This comparison checks repeatability. The simulations used functional
 models without SDF annotation. Keep the electrical warnings visible.
+
+### Delayed replay after 50 MHz signoff
+
+Direct annotation of the release SDF crashed Icarus on the interconnect
+section. A cell-only trial also exposed unsupported SRAM instance names and
+timing checks. The [adapter](../sdf/README.md) keeps cell annotation and
+models individual wire and SRAM output delays in a scratch netlist.
+Local tests passed at both corners, eight per corner. The measured first
+clock-buffer rising edge moved from 206 ps to 440 ps between corners.
+These are delay simulations of the release, with no new GDS run.

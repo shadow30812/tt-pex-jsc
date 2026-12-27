@@ -53,7 +53,7 @@ async def record(dut, name, case, pins, args):
     changes = []
     stop = Event()
     task = cocotb.start_soon(observe(dut, [getattr(dut, p) for p in pins.split()], changes, stop))
-    await case.func(dut, *args)
+    await getattr(case, 'func', case)(dut, *args)
     # LIN 2.x decoder finalizes the checksum after two idle UART frames.
     # CEC needs two bit periods after ACK release before labeling it.
     await ClockCycles(dut.clk, {"lin": 60000, "cec": 120000}.get(name, 96))

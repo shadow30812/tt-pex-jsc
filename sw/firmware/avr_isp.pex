@@ -1,0 +1,15 @@
+; Hold RESET low for programming enable. G0 MOSI, G1 SCK, G2 RESET_N, G8 MISO.
+; Two 16-bit words, receive one word per 16 clocks. Keep RESET low at halt.
+.program avr_isp
+.side_set 2
+.config ss_base=1 set_base=0 set_count=3 out_base=0 out_count=1 out_shift=left in_base=8 in_shift=left autopush=1 push_thresh=16
+        set pindirs, 7 side 2
+        set y, 1 side 0
+word:   pull block side 0
+        set x, 15 side 0
+bit:    out pins, 1 side 0 [1]
+        nop side 1
+        in pins, 1 side 1
+        jmp x--, bit side 0
+        jmp y--, word side 0
+        halt side 0

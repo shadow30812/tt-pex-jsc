@@ -1,0 +1,12 @@
+; Two RGB pixels packed across three FIFO words. G0 data, G1 clock.
+.program rgb_led_spi
+.side_set 1
+.config ss_base=1 set_base=0 set_count=2 out_base=0 out_count=1 out_shift=left
+        set pindirs, 3 side 0
+        set y, 2 side 0
+word:   pull block side 0
+        set x, 15 side 0
+bit:    out pins, 1 side 0 [1]
+        jmp x--, bit side 1 [1]
+        jmp y--, word side 0
+        halt side 0

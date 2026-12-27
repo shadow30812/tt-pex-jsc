@@ -43,6 +43,25 @@ short divider and check that truncated captures fail. RTL and gate
 tests use the actual divider and clock. These cases are separate from the
 15 sigrok checks.
 
+## External decoding at 50 MHz
+
+Four [sigrok checks](../sw/bench/stream_check.py) read the observed G0 edges.
+Modbus RTU must request ten holding registers from address zero on slave 1
+with a valid CRC. MIDI must set channel 1 volume to 64. DALI must broadcast
+arc power level 128. For RC5 the decoder reports toggle 1, address 5 and
+command 17. It has no label for that command on the selected VCR, so the
+test checks the number. The capture starts before RUN and ends after the
+idle interval. It contains one sample per chip clock.
+
+```sh
+export PYTHONPATH="$PWD/sw" PEX_STREAM_CAPTURES="$PWD/stream-captures"
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=bench.rtl_stream COCOTB_TEST_FILTER='midi|modbus|dali|rc5'
+python3 sw/bench/stream_check.py "$PEX_STREAM_CAPTURES"
+```
+
+The [gate job](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52071284643)
+uses the same filter on the archived netlist.
+
 ## Reproduce locally
 
 ```sh

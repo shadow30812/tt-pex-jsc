@@ -1,5 +1,7 @@
 # Peripheral transactions on the frozen layout
 
+The [public draw and follow-up](blind-challenge.md) add six SPI-loaded programs at 50 MHz. The tests check four-slot TDM audio and five device transactions on RTL and the archived netlist, with independent sigrok decoding.
+
 The [device workflow](../.github/workflows/devices.yaml) uses the same
 50 MHz netlist as the [stream replay](stream-replay.md). Six programs
 were added after routing. A seventh test repeats Microwire with an

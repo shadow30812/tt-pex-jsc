@@ -52,3 +52,4 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 50-e1-shortcut	faa23a8	52034418635	20	shorten engine 1 bit 1 path	pass below setup margin	0.3723	0.1140	214	81	5	34.314	7.002
 50-near-nor	38378f8	52041031270	20	shorten NOR input by three buffer stages	pass	0.618767	0.114219	222	96	4	34.331	6.992
 50-repeat	38378f8	52047971659	20	independent repeat of exact NOR layout	pass	0.618767	0.114219	222	96	4	34.331	6.992
+50-main	c6dc64e	52060174204	20	release layout used for delayed replay	pass	0.618767	0.114219	222	96	4	34.331	6.992

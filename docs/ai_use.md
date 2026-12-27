@@ -63,3 +63,9 @@ Using AI assistants compressed the iteration loop on test infrastructure,
 documentation, and RTL exploration, while leaving architectural trade-offs (ISA
 semantics, SRAM floorplanning, asymmetric codec/CRC partitioning, and verification
 sign-off) governed by explicit specifications and independent checks.
+
+Codex drafted the SDF adapter, the public draw rules, the six additional
+programs and their pin monitors. The same assistant wrote the expected
+annotations. The stock sigrok decoders provide a separate implementation
+of the wire decoding. They do not establish that a physical device accepts
+the transaction.
