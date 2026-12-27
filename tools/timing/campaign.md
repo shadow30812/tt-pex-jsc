@@ -487,3 +487,21 @@ The sizing screen reproduced setup at +0.436117 ns. Increasing
 to buf_4 projected +0.554428 ns with the existing parasitics. That estimate
 does not establish new routing, antenna or hold results. Archive this trial
 separately. Keep the independently repeated 50 MHz layout as the release.
+
+### Recheck the 51 MHz route at 50 MHz
+
+The same routed Verilog and nominal SPEF from 52110278074 were read in
+OpenSTA with the 20 ns release SDC from 52060174204. Clock uncertainty
+and derates stay fixed. Each input and output delay goes from 3.9212 to
+4 ns. The slow, typical and fast models use the pinned process revision.
+
+| Corner | Setup (ns) | Hold (ns) |
+| --- | ---: | ---: |
+| Slow | +0.830118 | +0.622908 |
+| Typical | +8.052072 | +0.296738 |
+| Fast | +12.200611 | +0.113970 |
+
+All six TNS values were zero. Changing the operating clock leaves the
+Metal3 antenna finding intact. Rebuild at 20 ns with the same routing
+edits and the release test fixtures. Compare the new route, antenna
+report and margins with the archived release before considering a repeat.

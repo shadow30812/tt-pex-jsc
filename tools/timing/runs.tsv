@@ -56,3 +56,4 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 51-drive	9d5ef78	52081838881	19.606	eight stronger drivers	setup failure	-0.229599	0.110543	232	93	6	34.325	7.138
 60-mirror	6d60805	52086493726	16.666	six-bit banked instruction mirror	setup failure	-7.763191	0.101882	241	80	10	45.506	11.823
 51-retap	ddbebaa	52110278074	19.606	shorten three buffer paths and resize fanout1387	pass below margin, one antenna violation	0.436115	0.113970	227	81	4	34.308	7.144
+50-retap-replay	ddbebaa	52110278074	20	OpenSTA replay of unchanged 51 MHz route with release SDC	STA only, one antenna violation	0.830118	0.113970	227	81	4	34.308	NA

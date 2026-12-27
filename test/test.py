@@ -809,14 +809,9 @@ async def check_usb_dev(dut, turnaround_ticks=None):
     dut._log.info(f"USB CDC_BITP={USB_BITP:#06x}: {USB_BITP / 16 * CLK_NS:.4f} ns/bit")
     dp_pin = 2
     crc_fw, dev_fw = firmware("usb_crc"), firmware("usb_dev")
-    # Above 50 MHz, scale the low-speed wait to at least 1.2 us.
-    # Keep the normal turnaround assertions active for this firmware variant.
-    reload_ticks = turnaround_ticks
-    if reload_ticks is None and CLK_PS < 20000:
-        reload_ticks = (1_200_000 + CLK_PS - 1) // CLK_PS
-    if reload_ticks is not None:
+    if turnaround_ticks is not None:
         source = Path(__file__).resolve().parents[1] / "sw" / "firmware" / "usb_dev.pex"
-        dev_fw = pexasm.assemble(turnaround_source(source.read_text(), reload_ticks))
+        dev_fw = pexasm.assemble(turnaround_source(source.read_text(), turnaround_ticks))
     await pex.load(0, crc_fw.words)
     await pex.configure(0, {**crc_fw.config, "CLKDIV_INT": 1})
     await pex.load(1, dev_fw.words)
