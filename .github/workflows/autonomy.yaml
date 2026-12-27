@@ -2,7 +2,7 @@ name: autonomy
 on:
   push:
     branches: [verification/host-independence]
-    paths: ['sw/bench/rtl_autonomy.py', 'sw/bench/rtl_service.py', 'sw/firmware/uart_*.pex', '.github/workflows/autonomy.yaml']
+    paths: ['tools/autonomy/**', 'sw/bench/rtl_hdq.py', 'sw/firmware/hdq_read.pex', 'sw/bench/rtl_autonomy.py', 'sw/bench/rtl_service.py', 'sw/firmware/uart_*.pex', '.github/workflows/autonomy.yaml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,9 +59,10 @@ jobs:
           mkdir -p "$PEX_CAPTURES"
           flags=(SRAM=yes CODEC1=yes)
           if [ "$mode" = gate ]; then flags=(GATES=yes); fi
-          for suite in autonomy service; do
+          for suite in autonomy service hdq; do
             ns=20 count=4
             if [ "$suite" = service ]; then ns=20.832 count=3; fi
+            if [ "$suite" = hdq ]; then count=1; fi
             make -C test "${flags[@]}" SIM_BUILD="sim_$mode" PEX_CLK_NS="$ns" COCOTB_TEST_MODULES="bench.rtl_$suite" COCOTB_PLUSARGS=-none
             cp test/results.xml "$PEX_CAPTURES/$suite.xml"
             python -m cocotb_tools.check_results test/results.xml
@@ -74,3 +75,24 @@ jobs:
           path: |
             test/results.xml
             captures/
+
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y yosys
+      - name: Check both deadlines and reject both shifted deadlines
+        run: python3 tools/autonomy/display_proof.py
+  compare:
+    needs: pins
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: autonomy-*
+      - name: Require identical recorded transactions and timestamps
+        run: |
+          for name in bridge-12 bridge-13 bridge-25 display ep0-1 ep0-8 ep0-32 hdq; do
+            diff -u "autonomy-rtl/captures/rtl/$name.json" "autonomy-gate/captures/gate/$name.json"
+          done

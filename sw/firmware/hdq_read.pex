@@ -1,0 +1,39 @@
+; HDQ8 read. G0 open drain via direction, low data latch, 5 us ticks.
+; Supply a seven-bit address (R/W=0). RX high byte is data, FFFF is timeout.
+.program hdq_read
+.config set_base=0 set_count=1 in_base=0 in_shift=right out_shift=right
+.config tmr_reload0=350 tmr_prescale=49
+        set pins, 0
+.wrap_target
+        pull block
+        mov isr, null
+        set pindirs, 1 [15]
+        nop [15]
+        nop [11]
+        set pindirs, 0 [8]
+        set y, 7
+tx:     out x, 1
+        set pindirs, 1 [6]
+        jmp !x, zero
+        set pindirs, 0 [15]
+        nop [12]
+        jmp next
+zero:   nop [15]
+        set pindirs, 0
+        jmp !y, reply
+        nop [11]
+next:   jmp y--, tx
+reply:  set y, 7
+rx:     tmr reload0
+        wait 0 pin 0
+        jmpf flag, lost
+        nop [9]
+        in pins, 1
+        wait 1 pin 0
+        jmpf flag, lost
+        jmp y--, rx
+        jmp finish
+lost:   mov isr, !null
+finish: tmr stop
+        push block
+.wrap

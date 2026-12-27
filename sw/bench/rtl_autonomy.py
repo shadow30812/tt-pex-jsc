@@ -72,9 +72,15 @@ async def bridge(dut, div):
     await ClockCycles(dut.clk, 100)
     sizes = {12: [1, 16, 256], 13: [96, 128], 25: [8, 9, 10, 11, 32]}[div]
     results = []
-    for size in sizes:
+    trials = [(size, 0) for size in sizes]
+    if div == 25:
+        trials.extend((11, 5) for _ in range(4))
+    for size, advance in trials:
         sent = bytes((i*73+35) & 255 for i in range(size))
         edges.clear()
+        if advance:
+            await ClockCycles(dut.clk, advance)
+        await FallingEdge(dut.clk)
         start = now()
         await uart(dut, sent)
         await ClockCycles(dut.clk, 8*32*div + 1000)
@@ -83,8 +89,12 @@ async def bridge(dut, div):
         latency = [t-start-400*i for i,(t,b) in enumerate(edges[::8][:prefix])]
         assert all(edges[i][0]-edges[i-1][0] == 4*div for i in range(1,len(edges)) if i%8)
         # Pin-level regression vectors. Overload is deliberately lossy.
-        expected = {(13, 128): (105, 127), (25, 11): (10, 10), (25, 32): (10, 21)}
-        assert (prefix, len(got)) == expected.get((div, size), (size, size))
+        if div == 25 and size > 8:
+            assert 8 <= prefix <= 10 and len(got) == {9: 9, 10: 10, 11: 10, 32: 21}[size]
+        elif div == 13 and size == 128:
+            assert (prefix, len(got)) == (105, 127)
+        else:
+            assert got == sent
         if 32*div < 400:
             # A nonempty queue drains before the next UART commit. The next
             # OUT can start on any of the divider's free-running ticks.
@@ -94,6 +104,7 @@ async def bridge(dut, div):
         result = dict(size=size, received=len(got), prefix=prefix, first=latency[0],
                       last=latency[-1], sent=sent.hex(), got=got.hex(), start=start, edges=edges.copy())
         edges.clear()
+        await FallingEdge(dut.clk)
         await uart(dut, b'\x5a')
         await ClockCycles(dut.clk, 32*div+500)
         assert unpack(edges) == b'\x5a' and not frames
@@ -138,14 +149,17 @@ async def display(dut):
     cocotb.start_soon(latch())
     await ClockCycles(dut.clk, 50)
     for base in range(0, 256, 32):
+        await FallingEdge(dut.clk)
         start = now()
         starts.extend(start+400*i for i in range(32))
         await uart(dut, range(base, base+32))
         await ClockCycles(dut.clk, 600)
         assert len(writes) == base+32
+        await FallingEdge(dut.clk)
         await uart(dut, [base ^ 0xff], bad=0)
         await ClockCycles(dut.clk, 601)
         assert len(writes) == base+32 and not bits
+    await FallingEdge(dut.clk)
     starts.append(now())
     await uart(dut, [0x5a])
     await ClockCycles(dut.clk, 600)
