@@ -432,3 +432,37 @@ which switched 0.184 pF in 0.467 ns.
 OpenROAD replayed these changes on the post-CTS databases from 52081838881,
 52041031270, 52047971659 and 52060174204. All topology, distance and pin
 checks passed. Only a fresh route can measure the effect on shared loads.
+
+### Replaying the extracted network before committing another route
+
+[The sizing screen](size_screen.tcl) loads the routed Verilog, SDC, nominal
+SPEF and slow Liberty files into a separate OpenSTA process. For example,
+from the checkout with the 51 MHz macro models, set FINAL to the extracted
+`GDS_logs/runs/wokwi/final` directory and SLOW_LIB to the pinned slow
+standard-cell library. Run the following command with both variables exported.
+
+```sh
+EXPECT_NS=-0.229599 sta -no_init -exit tools/timing/size_screen.tcl
+```
+
+The script checks the original worst slack to within 1 ps and reports
+the worst path through each active SRAM output. It tries larger drive
+strengths on the current worst path and undoes each trial before picking
+the best improvement in global setup slack. The smaller drive wins a tie.
+The script leaves the source layout and extracted files untouched.
+
+| Run | Replayed setup (ns) | Changes | Estimated setup (ns) | Estimated TNS (ns) |
+| --- | ---: | ---: | ---: | ---: |
+| 52081838881 | −0.229599 | 16 | +0.578948 | 0 |
+| 52086493726 | −7.763200 | 30 | −3.386966 | −359.162 |
+
+The 51 MHz replay found an alternative path through E1 bit 0 at −0.0156 ns.
+The endpoint report had shown only the slower path through bit 2. In the
+60 MHz replay, E0 bits 15, 13, 5, 14 and 4 each missed setup by over 6 ns.
+Adding bit 3 alone to the mirror would leave all five paths exposed.
+
+The first sizing script tried larger buffers first and projected +0.556206 ns
+at 51 MHz after ten changes. The table uses the checked-in version. Both
+experiments hold the old wire parasitics fixed and omit legalization, new
+routing and fast hold. Keep the 50 MHz submission frozen. Use fresh
+parasitics from the branch experiment before choosing another change.
