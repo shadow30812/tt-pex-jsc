@@ -36,3 +36,30 @@ Any later implementation of an unselected option earns no draw points.
 Reproduce the selection with `python3 tools/blind/diverse.py round.json`.
 The script checks round identity and digest consistency. It does not
 authenticate the beacon signature.
+
+## Selection and test fixtures
+
+[GitHub recorded the rules](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52148600603)
+at 17:57:06 UTC, 174 seconds before the round. The
+[saved response](../tools/blind/diverse-round.json) gives digest
+`42021c29ee982123aed9b6a1449eb34d10e97e78559f4c30b14f2e2fe014e54c`.
+The first three bytes are even, so all three selections came from the left.
+
+| Selection | Engine 0 program | What the receiver checks |
+| --- | --- | --- |
+| USB Power Delivery | [pd_crc](../sw/firmware/pd_crc.pex), 24 words | G0 biphase mark timing, alternating preamble, SOP, sink GoodCRC header 0041, CRC a8bb6cbb and EOP |
+| EM4100 | [em4100](../sw/firmware/em4100.pex), 16 words | G0 Manchester halves of 256 µs, header, tag 123456789A, ten row and four column parity bits, stop |
+| Native SD | [sd_native](../sw/firmware/sd_native.pex), 13 words | G0 CMD on G1 rising edges at 250 kHz, 80 idle clocks, 48 CMD0 bits including CRC7 and end bit, eight trailing clocks |
+
+The [host](../sw/bench/rtl_diverse.py) supplies PD symbols, tag data with
+parity and the SD command. PEX generates transitions. These examples stop
+at the digital interface. They exercise no PD negotiation, RFID coil,
+SD card response or data transfer. Native SD and the earlier SPI-mode
+SD transaction count as one family in the catalogue.
+
+Run the [diverse workflow](../.github/workflows/diverse.yaml) to collect
+one byte per 50 MHz sample, G0 in bit 0 and G1 in bit 1 for SD. Each
+artifact includes the raw files, sigrok annotations and cocotb results.
+To repeat the [receiver checks](../sw/bench/diverse_check.py) with
+sigrok-cli installed, run `PYTHONPATH=sw python3 sw/bench/diverse_check.py captures/rtl`
+and repeat with `captures/gate`.

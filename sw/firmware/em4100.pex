@@ -1,0 +1,20 @@
+; Manchester envelope. One preceding stop, four MSB-first frame words,
+; then the first header bit of the next frame. Tick = 51.2 us.
+.program em4100
+.config set_base=0 set_count=1 out_shift=left autopull=1 pull_thresh=16
+        set pins, 1
+        set pindirs, 1
+        ldy 63 [4]
+        set pins, 0 [2]
+bit:    out x, 1
+        jmp !x, zero
+        set pins, 0 [4]
+        set pins, 1
+        jmp tail
+zero:   set pins, 1 [4]
+        set pins, 0 [1]
+tail:   jmp y--, bit
+        nop [1]
+        set pins, 0 [4]
+        set pins, 1
+        halt

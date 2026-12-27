@@ -1,0 +1,17 @@
+; Native command bus. G0 CMD, G1 CLK. No CS or SPI polling.
+.program sd_native
+.side_set 1
+.config ss_base=1 set_base=0 set_count=2 out_base=0 out_count=1 out_shift=left autopull=1 pull_thresh=16
+        set pins, 1 side 0
+        set pindirs, 3 side 0
+        ldy 47 side 0
+        ldx 79 side 0
+warm:   nop side 0 [1]
+        jmp x--, warm side 1 [1]
+cmd:    out pins, 1 side 0 [1]
+        jmp y--, cmd side 1 [1]
+        set pins, 1 side 0
+        set x, 7 side 0
+tail:   nop side 1 [1]
+        jmp x--, tail side 0 [1]
+        halt side 0

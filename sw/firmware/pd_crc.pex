@@ -1,0 +1,28 @@
+; USB PD CC envelope. FIFO supplies 149 bits LSB first including preamble,
+; symbols and EOP. Branches preserve BMC polarity at 16 ticks per bit.
+.program pd_crc
+.config set_base=0 set_count=1 out_shift=right autopull=1 pull_thresh=16
+        set pins, 0
+        set pindirs, 1
+        ldy 0 [15]
+        ldy 148 [15]
+high:   set pins, 1 [5]
+        out x, 1
+        jmp !x, high0
+        set pins, 0 [6]
+        jmp y--, high
+        jmp end1
+high0:  set pins, 1 [6]
+        jmp y--, low
+end0:   set pins, 0
+        halt
+low:    set pins, 0 [5]
+        out x, 1
+        jmp !x, low0
+        set pins, 1 [6]
+        jmp y--, low
+        jmp end0
+low0:   set pins, 0 [6]
+        jmp y--, high
+end1:   set pins, 1
+        halt
