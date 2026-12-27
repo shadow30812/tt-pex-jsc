@@ -379,3 +379,21 @@ models individual wire and SRAM output delays in a scratch netlist.
 Local tests passed at both corners, eight per corner. The measured first
 clock-buffer rising edge moved from 206 ps to 440 ps between corners.
 These are delay simulations of the release, with no new GDS run.
+
+### First step toward 60 MHz
+
+Holding the 52060174204 delays fixed, 9 of 1,000 sampled slow paths would
+miss +0.500 ns at 51 MHz, 52 at 52 MHz, 309 at 55 MHz and 547 at 60 MHz.
+These counts project the period change only. The trial uses 19.606 ns.
+
+The nine paths start at E1 bit 12, E0 and E1 bit 0, or E0 bit 7. Increase
+drive on the 0.900 ns NOR and 1.265 ns NAND2B on E1 bit 12, the 1.342 ns
+NOR on E1 bit 0, two gates and a shared buffer on E0 bit 0, and two
+buffers on E0 bit 7. Replaying the Tcl on four archived post-CTS DEFs
+preserved the pin maps. A new placement could change these paths.
+
+At 19.606 ns the fixed low-speed USB delay produced 1.999812 bit times,
+below the two-bit minimum. Load a 62-tick timer using the existing reload
+instruction. All four USB tests then passed locally. At timer settings
+247 and 248 the replies took 255 and 256 cycles, straddling 5 us.
+The full-speed tests remain at 20.832 ns.

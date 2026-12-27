@@ -383,5 +383,31 @@ shortcut _26994_ _27019_ 3 45
 # faa23a8: one NOR input is 28 um from the upstream buffer.
 retap _25298_ _25298_ _25337_ nor4_1 A 30
 
+# Slow paths in 52060174204. Use only higher-drive versions of the same
+# function. Reject a changed topology instead of resizing an unrelated gate.
+foreach {name old new} {
+    _34814_ nor4_1 nor4_2
+    _35727_ nand2b_1 nand2b_2
+    _42343_ nor2_1 nor2_2
+    _25042_ a21oi_1 a21oi_2
+    _33364_ nor2_1 nor2_2
+    fanout1756 buf_2 buf_4
+    fanout911 buf_2 buf_4
+    fanout669 buf_2 buf_4
+} {
+    set gate [$block findInst $name]
+    if {$gate eq "NULL" || [[$gate getMaster] getName] ne "sg13cmos5l_$old"} {
+        error "Unexpected driver $name, expected $old"
+    }
+    set drive_master [[[$gate getMaster] getLib] findMaster sg13cmos5l_$new]
+    if {$drive_master eq "NULL"} { error "Missing drive variant $new" }
+    set original [pin_map $gate]
+    $gate swapMaster $drive_master
+    if {[[$gate getMaster] getName] ne "sg13cmos5l_$new" || [pin_map $gate] ne $original} {
+        error "Drive change on $name altered connectivity"
+    }
+    puts "Resized $name from $old to $new with unchanged connections"
+}
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
