@@ -68,3 +68,27 @@ The first RTL pass decoded PD and SD. The tag passed the independent
 Manchester and parity checks, but sigrok's default polarity produced no
 tag. Selecting the stock decoder's `polarity=active-low` option decoded
 the same unmodified samples. The firmware and selection stayed fixed.
+
+## Unscored follow-up
+
+The other three choices have separate [program tests](../sw/bench/rtl_more.py),
+[receivers](../sw/bench/more_check.py) and a [workflow](../.github/workflows/signals.yaml).
+Each uses engine 0 and G0 at a 50 MHz chip clock. None earns a draw point.
+
+| Program | Host input | Pin check and limits |
+| --- | --- | --- |
+| [qi_strength](../sw/firmware/qi_strength.pex), 25 words | Three FIFO words, 15 preamble ones then 01 55 54 hex with start, odd parity and stop | 2 kbit/s signal strength 85 and XOR checksum. Digital modulation envelope only. |
+| [rc6](../sw/firmware/rc6.pex), 27 words | One word 0511 hex | Mode 0 leader, double-width toggle 1, address 05, command 11 hex. A half-bit lasts 22,220 clocks. An external transmitter must supply the IR carrier. |
+| [swim_srst](../sw/firmware/swim_srst.pex), 11 words | No FIFO input. The host reads two reply samples. | On an already active bus, send start, SRST 000 and even parity. Release G0 for a simulated ACK, NACK or silence. No device entry or memory operations. |
+
+For [low-speed SWIM](https://www.st.com/resource/en/user_manual/cd00173911-stm8-swim-communication-protocol-and-debug-module-stmicroelectronics.pdf),
+a zero drives low for 20 ticks then releases for two. A one reverses those
+durations. At 4 MHz that gives 250 and 25 chip clocks. PEX samples the reply
+at ticks 1 and 11. The installed sigrok SWIM decoder failed on startup
+with a missing `samplerate` attribute. Only the pin receiver and returned
+samples count for SWIM. Run `PYTHONPATH=sw python3 sw/bench/more_check.py captures/rtl`
+on the follow-up artifact and repeat for gates.
+
+For RC6, sigrok printed the mode, toggle and all 16 payload bits but
+omitted the final address and command summaries. The checker requires
+the complete bit sequence, including the leading zeros in 05 and 11.

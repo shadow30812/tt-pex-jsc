@@ -1,0 +1,31 @@
+; RC6 mode 0, active-high envelope. Half-bit 5 ticks at 11.25 kHz.
+; Leader 6T/2T, start 1, mode 000, double-width toggle 1. FIFO address/data.
+.program rc6
+.config set_base=0 set_count=1 out_shift=left autopull=1 pull_thresh=16
+        set pins, 0
+        set pindirs, 1
+        set pins, 1 [14]
+        nop [14]
+        set pins, 0 [9]
+        set pins, 1 [4]
+        set pins, 0 [4]
+        set pins, 0 [4]
+        set pins, 1 [4]
+        set pins, 0 [4]
+        set pins, 1 [4]
+        set pins, 0 [4]
+        set pins, 1 [4]
+        set pins, 1 [9]
+        set pins, 0 [6]
+        set y, 15
+bit:    out x, 1
+        jmp !x, zero
+        set pins, 1 [4]
+        set pins, 0
+        jmp tail
+zero:   set pins, 0 [4]
+        set pins, 1 [1]
+tail:   jmp y--, bit
+        nop [1]
+        set pins, 0
+        halt

@@ -1,0 +1,16 @@
+; Already active SWIM bus, 4 MHz ticks. Drive low or release G0.
+; Start, SRST 000 and even parity all use the long low zero shape.
+; Capture two samples from the target ACK slot (01 ACK, 00 NACK, 11 absent).
+.program swim_srst
+.config set_base=0 set_count=1 in_base=0 in_shift=left
+        set pins, 0
+        set y, 4
+bit:    set pindirs, 1 [15]
+        nop [3]
+        set pindirs, 0
+        jmp y--, bit
+        nop
+        in pins, 1 [9]
+        in pins, 1
+        push block
+        halt

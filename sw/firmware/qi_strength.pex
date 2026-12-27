@@ -1,0 +1,29 @@
+; Qi 2 kbit/s load-modulation envelope. Ten ticks per bit.
+; FIFO has 15 preamble ones then three 11-bit characters, LSB first.
+.program qi_strength
+.config set_base=0 set_count=1 out_shift=right autopull=1 pull_thresh=16
+        set pins, 0
+        set pindirs, 1
+        ldy 47 [15]
+high:   set pins, 1 [2]
+        out x, 1
+        jmp !x, high0
+        set pins, 0 [3]
+        jmp y--, high
+        set pins, 1
+        halt
+high0:  set pins, 1 [3]
+        jmp y--, low
+end0:   set pins, 0
+        halt
+low:    set pins, 0 [2]
+        out x, 1
+        jmp !x, low0
+        set pins, 1 [3]
+        jmp y--, low
+        set pins, 0
+        halt
+low0:   set pins, 0 [3]
+        jmp y--, high
+end1:   set pins, 1
+        halt
