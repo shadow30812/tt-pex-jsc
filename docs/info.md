@@ -57,7 +57,13 @@ The separate bus-clear program clocks SDA free on an exclusive bus or
 reports a stuck line. DCC sends two model railway packet examples at
 50 MHz. S/PDIF sends one stereo frame at a 49.150 MHz chip clock.
 
-The catalogue covers 38 protocol families. The 40 sigrok cases include
+The second public draw selected USB Power Delivery GoodCRC, an EM4100
+tag and native SD CMD0. Each passed independent pin checks and sigrok
+decoding on RTL and functional gates at 50 MHz. The three other choices
+were tested separately. Qi and RC6 passed sigrok decoding. SWIM reset
+used pin checks for ACK, NACK and silence from a simulated target.
+
+The catalogue covers 44 protocol families. The 45 sigrok cases include
 peer replies and error cases. Delayed simulations on the archived layout
 passed 24 cases at each of two corners. Static timing covers setup and hold.
 See docs/protocols.md for the pin assignments, test clocks and limits.

@@ -20,8 +20,8 @@ The six cover USB Power Delivery GoodCRC on CC, EM4100 tag modulation,
 native SD CMD0, Qi signal strength, RC6 mode 0 and SWIM reset. The earlier
 SPI-mode SD command remains a device example. USB PD has separate signaling
 from USB data. These are specific transactions, all at 50 MHz on functional
-models. None of the six has delayed simulation coverage. The tapeout datasheet
-describes the 38-family submission that preceded this draw.
+models. None of the six has delayed simulation coverage. All eight new pin traces
+matched byte for byte between SRAM RTL and functional gates.
 
 [Run 52127388497](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388497)
 passed 27 cases on each of RTL and gates. Eleven were new and 16 repeated
