@@ -1,4 +1,5 @@
 """Send host-framed streams over the real SPI port and decode G0."""
+import os
 import sys
 from pathlib import Path
 
@@ -37,10 +38,22 @@ async def stream(dut, name):
             edges.append((int(get_sim_time("ps")) // CLK_PS, int(dut.sda.value)))
 
     monitor = cocotb.start_soon(receiver())
+    start = int(get_sim_time("ps")) // CLK_PS
+    idle = int(dut.sda.value)
     await pex.run(0)
     if len(payload) > 4:
         await pex.send(0, payload[4:])
     await Timer(round((len(levels)+3)*1e12/rate), unit="ps")
     await ClockCycles(dut.clk, 2)
     monitor.cancel()
-    check(name, edges, FCLK_HZ, int(get_sim_time("ps")) // CLK_PS)
+    end = int(get_sim_time("ps")) // CLK_PS
+    check(name, edges, FCLK_HZ, end)
+    folder = os.environ.get("PEX_STREAM_CAPTURES")
+    if folder and name in {"midi", "modbus", "rc5", "dali"}:
+        assert FCLK_HZ == 50_000_000 and idle == 1
+        path = Path(folder) / (name + ".bin")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("wb") as capture:
+            for tick, value in edges + [(end, None)]:
+                capture.write(bytes([idle]) * (tick - start))
+                start, idle = tick, value
