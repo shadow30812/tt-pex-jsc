@@ -211,3 +211,129 @@ establish how much each contributed. Precheck and gate tests did not run.
 Keep `dca0159` as the 50 MHz comparison point. It still needs 0.6163 ns
 for the setup target. Compare both bit 2 branches and their load changes
 before trying another route. The submission remains at 48 MHz.
+
+## Comparing the two bit 2 branches
+
+On run 51941779305, 23 of 38 sampled paths below +0.500 ns passed through
+`_25042_/B1` on bit 2. The other 15 crossed `_24235_/B` on bit 7. The bit 2
+path reached `_25042_/Y` at 8.24 ns, close to 8.19 ns on the previous route.
+The endpoint changed because the remaining logic and routing also changed.
+On 15 bit 2 paths the single-load NOR `_37717_` took 1.327 ns, up from
+0.761 ns. Its load rose from 0.0298 to 0.0592 pF.
+
+The shared-decode experiment keeps the previous changes and shortens
+the two common input paths by two and three noninverting buffers. It
+also changes the single-load NOR from drive 1 to drive 2 and checks every
+connection. The three archived post-CTS DEFs passed the Tcl replay.
+Deliberately changing the driver, distance limit or NOR load made it fail.
+Both low-speed USB boundary tests passed at 20 ns. A fresh route must
+measure any new loads on the upstream nets and check setup and hold.
+
+[Run 51968541599](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51968541599)
+reduced the sampled setup shortfalls from 38 to 14. One endpoint still failed,
+at −0.0673 ns. Hold was +0.1134 ns. Routing DRC and LVS had zero errors.
+Precheck and gate simulation were skipped after the setup failure.
+
+## Three FIFO buffer trees
+
+Of the 14 paths short of +0.500 ns, 11 cross five buffers between
+`_24879_` and `_24882_`. Two cross a similar five-buffer chain between
+`_25331_` and `_25334_`. The last path has +0.4421 ns slack and a
+0.34 ns buffer between `_26787_` and `_27435_`. All three destinations
+lie within 245 µm of their proposed sources. The connection checks passed
+on all four 50 MHz post-CTS placements. This trial reconnects just the
+three buffer inputs. The routed timing report must check for new critical
+loads on the source branches.
+
+[The first passing 50 MHz build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51978007204)
+at `eab8d16` measured +0.2168 ns setup and +0.1141 ns hold. All 10
+prechecks, 30 baseline gate cases at 20 ns and 25 Manchester and Ethernet
+cases at 25 ns passed. The 48 MHz USB enumeration test is clock-specific
+and is outside that 30-case suite. The new layout and source are archived.
+The setup margin still needs 0.2832 ns. Keep the 48 MHz submission.
+
+Nine of the 11 sampled paths below +0.500 ns share fanout1392, with
+0.460 ns cell delay. The remaining two share fanout1631, with only 20 µm
+between its upstream driver and the target load. Bypass one noninverting
+stage on each input and leave the other loads on their existing branches.
+Both connection checks passed against the two most recent post-CTS DEFs.
+
+## 27 December 2026 — 50 MHz load comparison
+
+[The second layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51990062076)
+at `d3e828a` passed CI with +0.1439 ns setup and +0.1125 ns hold.
+All 10 prechecks, 30 baseline gate cases at 20 ns and 25 Manchester and
+Ethernet cases at 25 ns passed. The source, layout and reports are archived.
+
+Neither targeted input appears among the nine sampled paths below +0.500 ns.
+Seven now pass through `_24980_` from E0 instruction bit 1 and two through
+`_24246_` from bit 7. The count fell from 11 to nine, but worst setup fell
+by 0.0729 ns. Keep `eab8d16` as the best 50 MHz result. These layouts differ,
+so neither run establishes repeatability for the other.
+
+The common driver `_25109_` appears on nine of 11 paths in the first layout
+and seven of nine in the second. Only four paths in each reach `_25111_/C`.
+Before another run, compare the loads on all branches of that driver and
+check bit 7 separately. A shortcut to that one pin leaves most paths intact.
+Keep the verified 48 MHz release unchanged.
+
+All seven bit 1 paths share fanout564 before splitting between the AND3
+and AND4 inputs. Drive that buffer from `_25109_` to skip two stages
+(0.644 ns on the worst path) while keeping its loads together. For both
+bit 7 paths, drive `_24248_` from `_24231_` across 169 µm. The five
+intervening buffers remain available to their other loads. Both archived
+50 MHz post-CTS layouts passed the full Tcl connectivity replay. Check
+the new source loads and all paths after routing.
+
+[The shared branch run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52004270127)
+at `85ccc7a` reached +0.1996 ns setup and +0.1129 ns hold. The bit 7 paths
+cleared the target. Seven paths still need extra margin, all from E0 bit 1.
+The worst now passes through `_24831_/B`, while another goes to `_24223_/A`.
+Their common buffer fanout1755 drives eight loads and 0.239 pF. It takes
+0.6255 ns on the worst path with a 0.7604 ns output transition.
+
+Change only this buffer from drive 2 to 16. The upstream drive 16 buffer
+takes 0.143 ns at 0.178 pF on this path. Check whether the stronger driver
+saves 0.3004 ns after accounting for its input capacitance and placement.
+The script checks the source and all eight loads, then compares the pin map
+before and after resizing. It passed replay on three post-CTS layouts.
+
+The shared branch run passed all 10 prechecks, 30 baseline gate tests and
+25 Manchester and Ethernet cases. The archive contains all three reports.
+
+[The stronger bit 1 driver](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52016550067)
+at `bf4e9e9` cleared the seven bit 1 misses. Setup failed at −0.0133 ns,
+with +0.1137 ns hold. All three paths below +0.500 ns now start at E0 bit 2.
+The gate and precheck jobs were skipped.
+
+The three paths share fanout1752 (0.500 ns) and fanout1388 (0.519 ns).
+Apply the same checked drive change to fanout1752. Connect only the OR
+input `_24833_/B` directly to `_24832_` across 50 µm to avoid the second
+delay. The source and load checks passed on all four recent placements.
+Check whether the new source loads affect other branches after routing.
+
+[The bit 2 change](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52023321244)
+at `5ca8008` reached +0.47136 ns setup and +0.1146 ns hold. One of 1,000
+paths still misses the margin, E1 bit 1 to `_47075_/D`. The next path has
++0.60505 ns. The limiting path goes from `_26994_` through fanout1542,
+`_26995_` and fanout1353 to `_27019_`. Those three buffers take 1.218 ns.
+The endpoints are 38 µm apart. Reconnect only the destination buffer input.
+All five recent post-CTS placements passed replay.
+
+The [two clocked programs](../../docs/clocked-pins.md) passed RTL at 20 and
+20.832 ns before this trial. An earlier APA102 loop reused the decremented
+X register and stalled after 96 clocks. A separate Y counter fixed the
+128-clock transfer. Neither program changes the hardware inputs to synthesis.
+
+The bit 2 layout passed 30 baseline gate cases, 25 Manchester and Ethernet
+cases and 10 prechecks. Its source, physical outputs and reports are archived.
+
+[The engine 1 shortcut](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52034418635)
+at `faa23a8` cleared that path. Setup fell to +0.37231 ns with +0.1140 ns
+hold. Only E0 bit 1 to `_46759_/D` misses the target. The next path
+has +0.66937 ns. Keep `5ca8008` as the fallback.
+
+The final NOR input `_25337_/A` lies 28 µm from `_25298_`, but traverses
+fanout770, `_25330_` and fanout704 (1.132 ns combined cell delay).
+Move just this one input to the nearby buffer. All six recent post-CTS
+layouts passed the buffer polarity, load and distance checks.

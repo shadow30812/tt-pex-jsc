@@ -104,6 +104,12 @@ foreach {label name kind count loads} {
     data9 _35517_ a221oi_1 3 {nand2b_1/A_N a21o_1/A2 nand2_1/B}
     select1 _27614_ nor2_1 2 {a221oi_1/A1 nand2_1/B a221oi_1/B1}
     merge1 _27699_ a21oi_1 2 {a21oi_1/A2 and4_1/D nand2_1/B nand4_1/D}
+    fifoZero _35469_ a21oi_1 1 {nand2_1/B nand2_1/B}
+    shiftBit0 _39026_ nand3_1 1 {a21oi_1/A2 a22oi_1/A2}
+    fifoBit1 _33390_ a22oi_1 3 {nor2_1/B nor2_1/A a21oi_1/A2}
+    fifoBit12B _35761_ a221oi_1 1 {nand3_1/B a221oi_1/B1}
+    fifoBit12 _35687_ o21ai_1 3 {nand2_1/A o21ai_1/A2 o21ai_1/A2}
+    fifoBit0 _35578_ a22oi_1 1 {o21ai_1/A1 inv_1/A}
     fifoLink _35204_ o21ai_1 3 {a21oi_1/A1 o21ai_1/A2 o21ai_1/A2}
     fifo12 _35289_ a22oi_1 3 {nor2_1/A a21o_1/A2 nor2_1/B}
     fifo13 _33318_ o21ai_1 2 {a21oi_1/A1 nand2_1/B}
@@ -269,6 +275,113 @@ retap _26974_ _27016_ _26988_ inv_1 A 100
 retap _26788_ _26788_ _33708_ nand3_1 A 210
 shortcut _24239_ _24414_ 3 450
 retap _26974_ _27016_ _27890_ nor2_1 B 100
+
+# At 20 ns, 18 sampled shortfalls cross two heavily loaded first-stage
+# fanout cells on E0 bit 13. Keep the nearest logic on the preceding taps.
+retap _24884_ _24884_ _24887_ nor2_1 A 75
+retap _24888_ _24888_ _25057_ a22oi_1 A2 35
+
+# All 17 E1 bit 0 shortfalls enter this XOR via an eight-load buffer.
+retap _26981_ _26981_ _27859_ xor2_1 A 200
+
+# The bit 0 NAND is 11 um from its upstream driver. Bit 1's select
+# sits beside the other mux already driven directly by _24223_.
+# Thirteen short paths share this input. The full drive chain
+# crosses three buffers even though the root already spans 1 mm.
+retap _24239_ _24239_ _24781_ and2_1 B 660
+retap _24221_ _24221_ _24769_ nand2_2 A 20
+retap _24223_ _24223_ _24574_ mux2_1 S 670
+
+# On a3c3473 the 23 short bit 2 paths and 15 short bit 7 paths
+# each traverse one of these loads. Prove common polarity before retapping.
+retap _24239_ _24239_ _25042_ a21oi_1 B1 590
+retap _24233_ _24233_ _24235_ nand2_1 B 280
+
+# Fifteen bit 2 endpoints crossed this single-load NOR at 1.327 ns.
+# Check every signal and rail before and after changing only its drive.
+proc pin_map {inst} {
+    set result {}
+    foreach pin [$inst getITerms] {
+        set net [$pin getNet]
+        if {$net eq "NULL"} { error "Disconnected NOR pin" }
+        lappend result [list [[$pin getMTerm] getName] [$net getName]]
+    }
+    return [lsort $result]
+}
+set gate [$block findInst _37717_]
+set load [$block findInst _37722_]
+if {$gate eq "NULL" || $load eq "NULL" ||
+    [[$gate getMaster] getName] ne "sg13cmos5l_nor4_1" ||
+    [[$load getMaster] getName] ne "sg13cmos5l_a221oi_1"} { error "Unexpected bit 2 NOR topology" }
+set wire [[$gate findITerm Y] getNet]
+if {$wire eq "NULL" || [llength [$wire getBTerms]] || [llength [$wire getITerms]] != 2 ||
+    [$wire getName] ne [[[$load findITerm A1] getNet] getName]} { error "Unexpected bit 2 NOR load" }
+set larger [[[$gate getMaster] getLib] findMaster sg13cmos5l_nor4_2]
+if {$larger eq "NULL"} { error "Missing NOR4 drive variant" }
+set mapping [pin_map $gate]
+$gate swapMaster $larger
+if {[[$gate getMaster] getName] ne "sg13cmos5l_nor4_2" || [pin_map $gate] ne $mapping} {
+    error "NOR resize changed connectivity"
+}
+puts "Resized [$gate getName] with unchanged connections"
+
+# On 70ccd4e all 14 paths short of +0.5 ns use one of these
+# noninverting trees. Only reconnect the final buffer input.
+shortcut _24879_ _24882_ 5 255
+shortcut _25331_ _25334_ 5 250
+shortcut _26787_ _27435_ 1 175
+
+# eab8d16: nine bit 1 paths traverse fanout1392 (0.460 ns),
+# two bit 2 paths traverse fanout1631. Preserve their other loads.
+retap _24566_ _24566_ _24570_ nor2_1 A 235
+retap _24240_ _24240_ _24774_ nor2_1 B 25
+
+# d3e828a: keep both sinks of fanout564 together (7 paths).
+# The other two paths cross the bit 7 tree into _24248_.
+shortcut _25109_ fanout564 2 105
+shortcut _24231_ _24248_ 5 175
+
+proc strengthen_tree {name source_name expected} {
+    global block
+    set driver [$block findInst $name]
+    if {$driver eq "NULL" || [[$driver getMaster] getName] ne "sg13cmos5l_buf_2"} {
+        error "Unexpected $name driver"
+    }
+    set upstream [$block findInst $source_name]
+    set input [[$driver findITerm A] getNet]
+    set output [[$driver findITerm X] getNet]
+    if {$upstream eq "NULL" || $input eq "NULL" || $output eq "NULL" ||
+        [$input getName] ne [[[$upstream findITerm X] getNet] getName] ||
+        [llength [$output getBTerms]]} { error "Unexpected $name driver nets" }
+    set actual {}
+    lappend expected $name/X
+    foreach term [$output getITerms] {
+        lappend actual "[[$term getInst] getName]/[[$term getMTerm] getName]"
+    }
+    if {[lsort $actual] ne [lsort $expected]} { error "Unexpected $name loads" }
+    set large_buf [[[$driver getMaster] getLib] findMaster sg13cmos5l_buf_16]
+    if {$large_buf eq "NULL"} { error "Missing buf_16" }
+    set original [pin_map $driver]
+    $driver swapMaster $large_buf
+    if {[[$driver getMaster] getName] ne "sg13cmos5l_buf_16" || [pin_map $driver] ne $original} {
+        error "$name buffer resize changed connectivity"
+    }
+    puts "Resized $name with unchanged connections"
+}
+
+# Both eight-load trees appear on the worst paths in consecutive runs.
+strengthen_tree fanout1755 _24222_ {_24831_/B _24799_/C _24788_/B1 _24783_/B _24759_/A _24749_/B_N _24565_/B _24223_/A}
+strengthen_tree fanout1752 _24239_ {_24980_/D _24831_/C _24783_/D _24766_/B _24579_/A _24571_/B _24563_/S _24240_/A}
+
+# Avoid the 0.519 ns fanout1388 stage on the nearby OR input only.
+retap _24832_ _24832_ _24833_ or2_1 B 55
+
+# The only path below +0.500 ns in 5ca8008 makes a 3-buffer
+# detour between these engine 1 buffers, only 38 um apart.
+shortcut _26994_ _27019_ 3 45
+
+# faa23a8: one NOR input is 28 um from the upstream buffer.
+retap _25298_ _25298_ _25337_ nor4_1 A 30
 
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
