@@ -1,5 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
+[Six pin tests](../docs/line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.
+
 The [register reader](../docs/register-reads.md) covers seven I²C devices and SMBus Read Word with host PEC checking.
 
 The [field tests](../docs/field-interfaces.md) add six wire formats, two motion

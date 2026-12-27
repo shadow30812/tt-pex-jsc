@@ -6,7 +6,7 @@ The controller ACKs each byte except the last, then sends NACK and STOP. An addr
 
 ## What the pins showed
 
-All ten cases passed locally in SRAM RTL and functional simulation of the archived 50 MHz netlist. Sigrok decoded the observed SCL and SDA samples in both modes. The [checker](../sw/bench/register_check.py) compares the complete I²C event sequence and, for the first seven cases, the stock device decoder output.
+All ten cases passed in [run 52107913942](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52107913942) in SRAM RTL and functional simulation of the archived 50 MHz netlist. Sigrok decoded the observed SCL and SDA samples in both modes. The [checker](../sw/bench/register_check.py) compares the complete I²C event sequence and, for the first seven cases, the stock device decoder output.
 
 | Model | Address | Pointer | Observed reply |
 |---|---|---|---|

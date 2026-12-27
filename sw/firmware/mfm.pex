@@ -1,0 +1,27 @@
+; MFM write pulses at 250 kbit/s, 5 MHz ticks. Prior data bit is zero.
+; G0 active low. Clock pulse only between consecutive zero data bits.
+.program mfm
+.config set_base=0 set_count=1 out_shift=left autopull=1 pull_thresh=16
+        set pins, 1
+        set pindirs, 1
+        set y, 15
+prev0:  out x, 1
+        jmp !x, clock
+        jmp one
+prev1:  out x, 1
+        jmp !x, skip
+        jmp one
+clock:  nop
+        set pins, 0
+        set pins, 1 [14]
+        jmp y--, prev0
+        halt
+skip:   nop
+        nop [15]
+        jmp y--, prev0
+        halt
+one:    nop [9]
+        set pins, 0
+        set pins, 1 [4]
+        jmp y--, prev1
+        halt

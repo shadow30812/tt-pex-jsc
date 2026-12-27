@@ -1,7 +1,7 @@
 name: registers
 on:
   push:
-    branches: [firmware/register-bus]
+    branches: [firmware/register-bus, firmware/line-codes]
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,6 +59,17 @@ jobs:
             python -m cocotb_tools.check_results test/results.xml
             python -c "import xml.etree.ElementTree as ET; tests = ET.parse('test/results.xml').findall('.//testcase'); assert len(tests) == 10 and all(t.find('skipped') is None for t in tests)"
             python sw/bench/register_check.py "$PEX_CAPTURES"
+          done
+      - name: Check command sync, Manchester parity and MFM pulse spacing
+        run: |
+          export PYTHONPATH="$PWD/sw:$PYTHONPATH"
+          for mode in rtl gate; do
+            flags=(SRAM=yes CODEC1=yes)
+            if [ "$mode" = gate ]; then flags=(GATES=yes); fi
+            make -C test "${flags[@]}" SIM_BUILD="sim_$mode" PEX_CLK_NS=20 COCOTB_TEST_MODULES=bench.rtl_codes
+            cp test/results.xml "captures/$mode/codes.xml"
+            python -m cocotb_tools.check_results test/results.xml
+            python -c "import xml.etree.ElementTree as ET; tests = ET.parse('test/results.xml').findall('.//testcase'); assert len(tests) == 6 and all(t.find('skipped') is None for t in tests)"
           done
       - uses: actions/upload-artifact@v7
         if: always()

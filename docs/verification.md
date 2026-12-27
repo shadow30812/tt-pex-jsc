@@ -1,5 +1,7 @@
 # Verification report
 
+[Six pin tests](line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.
+
 The [register reader](register-reads.md) covers seven I²C devices and SMBus Read Word with host PEC checking.
 
 The [field tests](field-interfaces.md) add six wire formats, two motion

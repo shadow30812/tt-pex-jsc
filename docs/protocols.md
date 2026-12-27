@@ -1,5 +1,7 @@
 # Protocols and verification evidence
 
+[Six pin tests](line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.
+
 The [register reader](register-reads.md) covers seven I²C devices and SMBus Read Word with host PEC checking.
 
 The [field tests](field-interfaces.md) add six wire formats, two motion
@@ -8,7 +10,7 @@ interfaces, two converter reads and an optional I²C line check at 50 MHz.
 40 MHz and includes 13 host-built packet examples. These examples share one
 transmitter and have a separate count from protocol families.
 
-**35 protocol families, 11 host-framed streams, 18 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
+**36 protocol families, 11 host-framed streams, 18 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
 
 The [blind draw and follow-up](blind-challenge.md) cover TDM and five device commands on RTL and gates. Four [host-framed streams](stream-replay.md#external-decoding-at-50-mhz) also have external decoder checks.
 

@@ -1,0 +1,20 @@
+; Command sync then 16 command bits and host odd parity, MSB first.
+; G0 positive, G1 negative, both low to release. 10 MHz ticks.
+.program mil1553
+.config set_base=0 set_count=2 out_shift=left autopull=1 pull_thresh=16
+        set pins, 0
+        set pindirs, 3
+        set y, 16
+        set pins, 1 [14]
+        set pins, 2 [12]
+next:   out x, 1
+        jmp !x, zero
+        set pins, 1 [4]
+        set pins, 2
+        jmp tail
+zero:   set pins, 2 [4]
+        set pins, 1 [1]
+tail:   jmp y--, next
+        nop [1]
+        set pins, 0
+        halt
