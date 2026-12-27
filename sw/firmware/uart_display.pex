@@ -1,0 +1,18 @@
+; Turn each high-byte sample into MAX7219 register 1 + data.
+; An initialized display uses G0 DIN, G1 CLK and G2 LOAD.
+.program uart_display
+.side_set 2
+.config ss_base=1 set_base=0 set_count=3 out_base=0 out_count=1 out_shift=left
+        set pindirs, 7 side 2
+.wrap_target
+        pull block side 2
+        set x, 6 side 0
+addr:   set pins, 0 side 0 [1]
+        jmp x--, addr side 1 [1]
+        set pins, 1 side 0 [1]
+        set x, 7 side 1 [1]
+data:   out pins, 1 side 0 [1]
+        jmp x--, data side 1 [1]
+        nop side 0 [1]
+        nop side 2 [1]
+.wrap
