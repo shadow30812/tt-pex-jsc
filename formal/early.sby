@@ -1,0 +1,13 @@
+[options]
+mode prove
+
+[engines]
+abc pdr
+
+[script]
+read_verilog -formal -sv pex_imem.v check_early.sv
+prep -top check_early
+
+[files]
+../src/pex_imem.v
+check_early.sv

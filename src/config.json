@@ -18,11 +18,11 @@
   "//": "the SRAMs (55 shorts). A lower target spreads cells and wires over the whole die (docs/sram.md).",
   "//": "PEX run 5: 30 (35 gave 1063 GRT overflow and 20 shorts, 60 gave 5920 and 55).",
   "//": "sram-codec1-corner: the green corner layout (green-sram-corner-2026-12-01, density 35) plus PEX_CODEC1.",
-  "PL_TARGET_DENSITY_PCT": 35,
+  "PL_TARGET_DENSITY_PCT": 42,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
-  "CLOCK_PERIOD": 20.0,
+  "CLOCK_PERIOD": 16.666,
   "EXTRA_EXCLUDED_CELLS": ["sg13cmos5l_buf_1"],
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
@@ -46,9 +46,7 @@
   "meta": {
     "flow": "Classic",
     "substituting_steps": {
-      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
-      "+OpenROAD.RepairDesignPostGPL": "Project.SizeLongNor",
-      "+OpenROAD.ResizerTimingPostCTS": "Project.PadVirtualReadback"
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes"
     }
   },
 

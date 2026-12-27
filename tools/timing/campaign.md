@@ -379,3 +379,33 @@ models individual wire and SRAM output delays in a scratch netlist.
 Local tests passed at both corners, eight per corner. The measured first
 clock-buffer rising edge moved from 206 ps to 440 ps between corners.
 These are delay simulations of the release, with no new GDS run.
+
+### Six-bit instruction mirror at 60 MHz
+
+From release run 52060174204, 547 sampled slow paths have slack below
+3.834 ns, the margin needed to remove 3.334 ns and retain 0.5 ns. All
+start at SRAM outputs 0, 1, 2, 6, 7 or 12. The SRAM clock-to-output
+delay on the worst path was 5.294 ns. Ten affected paths also reach
+an SRAM address, making another full read mux before the clock risky.
+
+Mirror only these bits in eight banks. The low three next-PC bits select
+a row before the existing clock edge. The registered high bits select a
+bank afterward. There is no extra fetch cycle. On writes the bank ID and
+all eight read registers hold. No defined instruction or pin timing changes.
+
+An isolated Yosys map with the pinned slow Liberty file used 435 flops
+and 34,834 µm² per engine. OpenSTA estimated 0.69 ns from row address
+to register input and 1.72 ns from clock to output with 0.15 ns input
+transition and 0.05 pF load. These figures exclude interconnect. The
+gross area addition is 5.77 percentage points of the original core.
+Use 42% placement density for this experiment. Remove both instance-specific
+drive and readback steps because re-synthesis changes their targets.
+Keep the SRAM power-stripe step and all timing checks.
+
+Run `cd formal && sby -f early.sby` for the arbitrary-address proof of
+the integrated 16-bit read against a single-port reference. It checks
+every address after its first write. A swapped output bit failed BMC at
+step three. Two lockstep seeds plus directed cases passed locally. At
+16.666 ns the low-speed timer settings 292 and 293 yielded 300 and 301
+cycles, respectively. The normal fixture scales the wait using reload0.
+The full-speed and Ethernet suites keep their original clock periods.

@@ -38,3 +38,5 @@ tour/data/*
 !tour/data/pins.json
 !tour/data/netlist.bin
 !tour/data/netlist.json
+
+/formal/early/

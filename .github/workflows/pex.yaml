@@ -116,3 +116,5 @@ jobs:
           version: '2026-12-02'
       - name: Formal proofs (SymbiYosys)
         run: sh formal/run.sh
+      - name: Prove mirrored instruction reads and write holds
+        run: cd formal && sby -f early.sby
