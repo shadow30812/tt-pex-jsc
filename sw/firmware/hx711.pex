@@ -1,0 +1,14 @@
+; G0 PD_SCK, G8 DOUT. Wait for ready and read 24 bits MSB first.
+; The 25th rising edge selects channel A gain 128 for the next conversion.
+.program hx711
+.side_set 1
+.config ss_base=0 set_base=0 set_count=1 in_base=8 in_shift=left autopush=1 push_thresh=16
+        set pindirs, 1 side 0
+        wait 0 gpio 8 side 0
+        set x, 23 side 0
+read:   nop side 1 [1]
+        in pins, 1 side 0
+        jmp x--, read side 0
+        nop side 1 [1]
+        push block side 0
+        halt side 0

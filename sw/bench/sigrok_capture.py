@@ -45,10 +45,14 @@ async def observe(dut, signals, changes, stop):
 async def capture(dut, name):
     assert CLK_PS == 20832
     case, pins = CASES[name]
+    args = (name,) if case is rtl_examples.demo else (False,) if name == "ps2" else ()
+    await record(dut, name, case, pins, args)
+
+
+async def record(dut, name, case, pins, args):
     changes = []
     stop = Event()
     task = cocotb.start_soon(observe(dut, [getattr(dut, p) for p in pins.split()], changes, stop))
-    args = (name,) if case is rtl_examples.demo else (False,) if name == "ps2" else ()
     await case.func(dut, *args)
     # LIN 2.x decoder finalizes the checksum after two idle UART frames.
     # CEC needs two bit periods after ACK release before labeling it.

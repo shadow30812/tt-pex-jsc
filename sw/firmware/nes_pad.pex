@@ -1,0 +1,15 @@
+; NES controller. G0 latch, G1 clock, G8 active-low serial data.
+; One tick = 1 us. Latch for 12 us and clock eight buttons at 12 us each.
+.program nes_pad
+.side_set 2
+.config ss_base=0 set_base=0 set_count=2 in_base=8 in_shift=right
+        set pindirs, 3 side 0
+        set x, 7 side 1 [3]
+        nop side 1 [3]
+        nop side 1 [3]
+next:   nop side 0 [2]
+        in pins, 1 side 0 [2]
+        nop side 2 [2]
+        jmp x--, next side 2 [2]
+        push block side 0
+        halt side 0

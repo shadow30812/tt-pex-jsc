@@ -21,7 +21,8 @@ async def prepare(dut, name, count, div, words):
     await pex.enable(1)
     for pin in range(count):
         await pex.set_owner(pin, 2)
-    await pex.push(0, words)
+    if words:
+        await pex.push(0, words)
     return pex
 
 
