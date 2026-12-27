@@ -505,3 +505,23 @@ All six TNS values were zero. Changing the operating clock leaves the
 Metal3 antenna finding intact. Rebuild at 20 ns with the same routing
 edits and the release test fixtures. Compare the new route, antenna
 report and margins with the archived release before considering a repeat.
+
+### A second layout at the same 50 MHz clock
+
+[The 20 ns build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52126108801)
+passed GDS, timing, precheck and gate simulation. Slow setup was +0.830116 ns
+and fast hold was +0.113970 ns. Both TNS values were zero. The netlist and
+LEF matched the 51 MHz trial byte for byte. GDS and nominal SPEF matched
+after removing dates. The additional 0.394 ns of clock period therefore
+accounts for the setup change from +0.436115 ns.
+
+The same Metal3 antenna violation remained on net1267 at `_25218_/A1`.
+The cumulative area ratio was 258.44 against 200. The 0.211 ns improvement
+over the clean release does not justify promoting this route. A repeat
+of the same inputs would leave the underlying geometry unchanged.
+
+[The firmware release rebuild](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52126293477)
+passed all jobs. It reproduced the clean release netlist, LEF and normalized
+GDS and SPEF, including +0.6188 ns setup and +0.1142 ns hold. Keep that
+layout for the submission and for new firmware. If physical work resumes,
+address the branch to the affected mux input before spending a repeat.

@@ -57,3 +57,5 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 60-mirror	6d60805	52086493726	16.666	six-bit banked instruction mirror	setup failure	-7.763191	0.101882	241	80	10	45.506	11.823
 51-retap	ddbebaa	52110278074	19.606	shorten three buffer paths and resize fanout1387	pass below margin, one antenna violation	0.436115	0.113970	227	81	4	34.308	7.144
 50-retap-replay	ddbebaa	52110278074	20	OpenSTA replay of unchanged 51 MHz route with release SDC	STA only, one antenna violation	0.830118	0.113970	227	81	4	34.308	NA
+50-retap	d8692d3	52126108801	20	rebuild 51 MHz route at 50 MHz	pass CI, one antenna violation	0.830116	0.113970	227	81	4	34.308	7.005
+50-firmware-main	60e9e5e	52126293477	20	36-family firmware and datasheet refresh	pass	0.618767	0.114219	222	96	4	34.331	6.992
