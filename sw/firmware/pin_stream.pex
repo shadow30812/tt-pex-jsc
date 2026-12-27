@@ -1,0 +1,10 @@
+; Host-framed level stream on G0. Four ticks per symbol, LSB first.
+; Queue full words before starting. Pad the last word with idle ones.
+; An empty FIFO holds the last level, so keep it fed within a frame.
+.program pin_stream
+.config set_base=0 set_count=1 out_base=0 out_count=1 out_shift=right autopull=1 pull_thresh=16
+        set pins, 1
+        set pindirs, 1
+.wrap_target
+        out pins, 1 [3]
+.wrap
