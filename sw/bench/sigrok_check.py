@@ -21,8 +21,8 @@ DECODERS = {
     "cec": "cec:cec=0",
 }
 
-def decode(path, decoder):
-    command = ["sigrok-cli", "-i", str(path), "-I", "binary:numchannels=8:samplerate=48003072",
+def decode(path, decoder, rate=48003072):
+    command = ["sigrok-cli", "-i", str(path), "-I", f"binary:numchannels=8:samplerate={rate}",
                "-P", decoder]
     if path.stem == "spi":
         command.extend(["-A", "spi=mosi-data"])

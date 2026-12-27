@@ -1,0 +1,13 @@
+; One grayscale update. G0 SIN, G1 clock, G2 XLAT. Channel 23 first.
+; Each FIFO word is a 12-bit grayscale value shifted left four places.
+.program tlc5947
+.side_set 2
+.config ss_base=1 set_base=0 set_count=3 out_base=0 out_count=1 out_shift=left autopull=1 pull_thresh=12
+        set pindirs, 7 side 0
+        set y, 23 side 0
+word:   set x, 11 side 0
+bit:    out pins, 1 side 0 [1]
+        jmp x--, bit side 1 [1]
+        jmp y--, word side 0
+        nop side 2 [1]
+        halt side 0
