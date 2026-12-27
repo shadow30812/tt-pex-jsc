@@ -19,6 +19,10 @@ six field formats, SMBus Read Word, a MIL-STD-1553 command, DCC and S/PDIF.
 [Run 52127388497](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388497)
 passed 27 cases on each of RTL and gates. Eleven were new and 16 repeated
 the register and line-code checks. The added cases use functional models.
+The [expanded delayed replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310)
+passed 24 cases per corner. It covers register reads and line codes.
+DCC, S/PDIF and bus clear have functional gate evidence only.
+
 The [field run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52084914985)
 passed 16 field cases, 17 packet cases and three USB cases per mode.
 The [register and line-code run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223)

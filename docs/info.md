@@ -53,6 +53,13 @@ controller and HX711 ADC and exercise four storage and display commands.
 After routing, the same netlist ran ARINC 429, SENT, SSI, BiSS-C, IrDA SIR,
 J1850 VPW and a MIL-STD-1553 command word. The register reader covered
 seven I2C devices and SMBus Read Word with host checksum validation.
+The separate bus-clear program clocks SDA free on an exclusive bus or
+reports a stuck line. DCC sends two model railway packet examples at
+50 MHz. S/PDIF sends one stereo frame at a 49.150 MHz chip clock.
+
+The catalogue covers 38 protocol families. The 40 sigrok cases include
+peer replies and error cases. Delayed simulations on the archived layout
+passed 24 cases at each of two corners. Static timing covers setup and hold.
 See docs/protocols.md for the pin assignments, test clocks and limits.
 
 The submitted-clock checks include fractional UART timing, SPI controller and peripheral
