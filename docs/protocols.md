@@ -1,6 +1,6 @@
 # Protocols and verification evidence
 
-**23 protocol families. All 23 have passed RTL and functional gate simulation for the operations below.** USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
+**27 protocol families, 11 host-framed formats and four device commands.** The first 23 families are tabulated below. APA102, Microwire, the NES controller and HX711 each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
 
 ## How to read the evidence
 
@@ -40,7 +40,33 @@ The clock column is the chip clock in MHz. Wire speeds appear in the operation c
 | DMX512 | Break, mark, null start and two lighting channels at 250 kbaud | 48 | [Packet](../sw/tests/test_eight_examples.py) | dmx512 | C | Single short packet, no RDM |
 | HDMI-CEC | Logical address poll with a simulated follower | 48 | [ACK and NACK](../sw/tests/test_eight_examples.py) | cec | C | Idle bus, no arbitration or HDMI video |
 
-## Gate runs and physical evidence
+## 50 MHz layout
+
+[Run 52041031270](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270) passed 30 baseline cases
+at 50 MHz and 25 Manchester and Ethernet cases at 40 MHz. The
+[replay job](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52048872089) checks that same netlist by SHA-256.
+
+| Suite | Clock | Gate cases | Operations |
+|---|---:|---:|---|
+| clocked | 50 MHz | 13 | [APA102 and Microwire](clocked-pins.md) plus [11 host-framed formats](stream-replay.md) |
+| release | 48 MHz | 47 | Suite A below, including scheduled USB full-speed enumeration |
+| examples | 48 MHz | 8 | Suite C below |
+| sigrok | 48 MHz | 15 | [External decoding](verification.md#independent-pin-decoding) of existing cases |
+
+The [peripheral run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52050595150) passed seven gate tests.
+It covers [six new operations](device-pins.md) and repeats Microwire.
+Five exchanges also passed independent sigrok checks on both RTL and gates.
+NES and HX711 use separate interfaces. The flash, SD and two display
+commands are reported separately to avoid counting every device as a family.
+
+The [RTL clocked tests](../sw/bench/rtl_clocked.py) check pixel bytes and
+EEPROM data. The [stream tests](../sw/bench/rtl_stream.py) check levels
+and intervals against [independent fixtures](../sw/bench/stream_pins.py).
+The [model tests](../sw/tests/test_stream.py) include truncation checks.
+Suite A overlaps the baseline, and sigrok reuses traffic. Do not add
+all four rows to the baseline as independent coverage.
+
+## Archived 48 MHz gate runs and physical evidence
 
 | Suite | Netlist and clock | Passing cases | Evidence |
 |---|---|---:|---|
@@ -48,7 +74,7 @@ The clock column is the chip clock in MHz. Wire speeds appear in the operation c
 | B | Same netlist at 25 ns | 25/25 | [Release run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924651173), ethernet_gate_results |
 | C | Same netlist at 20.832 ns, later firmware at 75c1e9a | 8/8 | [Post-hardening run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51949373707), firmware-eight-gates |
 
-The suites total **80 passing gate cases**. Some check reset, error handling or two protocols together. Suite C verified the netlist digest before loading the eight new programs over SPI. [Firmware settings and scope](firmware_examples.md) give each program's pin assignments, divider and instruction count.
+The archived 48 MHz suites total **80 passing gate cases**. Some check reset, error handling or two protocols together. Suite C verified the netlist digest before loading the eight new programs over SPI. [Firmware settings and scope](firmware_examples.md) give each program's pin assignments, divider and instruction count.
 
 The [48 MHz release](hardening.md) measured +0.7745 ns worst setup and +0.1136 ns worst hold. All 10 hosted prechecks passed. Slow-corner fanout, slew and capacitance violations remain at 222, 88 and 5. The [timing campaign](../tools/timing/campaign.md) separates experimental frequencies from this verified layout.
 

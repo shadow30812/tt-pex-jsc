@@ -1,5 +1,37 @@
 # Hardening
 
+## 50 MHz release
+
+The [first run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270) and
+[independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52047971659)
+use the same commit, `38378f8`. The 20 ns constraint leaves +0.6188 ns
+setup and +0.1142 ns hold. Each run passed 10 prechecks, 30 gate cases at
+50 MHz and 25 Manchester and Ethernet cases at 40 MHz. The netlists and
+LEFs match byte for byte. The GDS and nominal SPEF match after excluding
+timestamps. These are simulation and extracted timing results.
+
+The [firmware replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52048872089)
+uses the first run's netlist. It exercises the new programs at 50 MHz and
+retains the 20.832 ns clock for the USB full-speed suite, the eight earlier
+firmware examples and independent sigrok decoding. See the
+[protocol matrix](protocols.md) for the limits of each test.
+
+| Corner | Setup (ns) | Hold (ns) | Setup and hold TNS (ns) |
+|---|---:|---:|---:|
+| Slow, 1.08 V, 125 °C | +0.6188 | +0.6231 | 0 |
+| Typical, 1.20 V, 25 °C | +7.9782 | +0.2970 | 0 |
+| Fast, 1.32 V, −40 °C | +12.1392 | +0.1142 | 0 |
+
+The layout uses 30,416 standard cells covering 384,292 µm². Utilisation is
+34.33% and estimated power is 6.992 mW. DRC, LVS and antenna checks passed.
+The slow corner still reports **222 fanout, 96 slew and 4 capacitance
+violations**. Compared with the 48 MHz release, fanout is unchanged, slew
+violations rose by eight and capacitance violations fell by one.
+
+The critical path starts at engine 1 instruction bit 12 and ends at
+`_46337_/D`. The [campaign](../tools/timing/campaign.md) explains the
+driver and buffer changes. The toolchain and RTL remain unchanged.
+
 ## 48 MHz release
 
 The 48 MHz layout meets the 20.832 ns constraint with +0.7745 ns setup and +0.1136 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.

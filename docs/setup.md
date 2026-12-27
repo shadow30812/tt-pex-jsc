@@ -1,5 +1,16 @@
 # Setup
 
+## New pin tests at 50 MHz
+
+[APA102 and Microwire](clocked-pins.md) run dedicated firmware.
+[Eleven further examples](stream-replay.md) share a timed output program.
+The host prepares their frames. The same routed netlist supports the
+40 MHz Ethernet and 48 MHz USB tests by changing the input clock.
+
+The [peripheral tests](device-pins.md) exercise an NES controller,
+an HX711 ADC, a flash ID read, SD card entry to idle and two display
+interfaces. None required changes to the layout.
+
 Use the pinned LibreLane 3.1.0.dev4 workflow for physical builds. Keep
 `librelane_plugin_drive.py`, `size_long_nor.tcl` and `pad_readback.tcl` in the checkout.
 To inspect an extracted GDS_logs artifact, run `bash tools/timing/report.sh /path/to/GDS_logs`.

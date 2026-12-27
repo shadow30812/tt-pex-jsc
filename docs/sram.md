@@ -1,6 +1,6 @@
 # Instruction memory in an SRAM macro
 
-The 48 MHz layout meets the 20.832 ns constraint with +0.7745 ns setup and +0.1136 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.
+The 50 MHz layout meets the 20 ns constraint with +0.6188 ns setup and +0.1142 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.
 
 Both 64-word SRAMs remain in the lower corners. See [hardening](hardening.md) for the drive changes. The runs below document the original macro integration.
 

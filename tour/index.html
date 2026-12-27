@@ -66,7 +66,7 @@
   NAND, a flip-flop, a buffer, drawn once by the library and placed thousands of times. The
   rows are 3.78 µm tall. Metal1 is the wiring inside and between neighbouring cells. One
   cell, in orange, is lifted out of its row; next, a cell like it drawn flat.</p>
-  <p>Of the 108,370 cells on PEX, 28,112 do logic. The rest are fillers and
+  <p>Of the 108,374 cells on PEX, 28,116 do logic. The rest are fillers and
   decoupling capacitors that pad the rows.</p>
 </section>
 
@@ -113,7 +113,7 @@
 
 <section class="step" data-step="netlist" data-part="2">
   <h3>The netlist</h3>
-  <p>Synthesis turns the Verilog into a netlist: 29,848 nets joining 28,112 logic cells (fillers and taps aside). Each
+  <p>Synthesis turns the Verilog into a netlist: 29,854 nets joining 28,116 logic cells (fillers and taps aside). Each
   grey line runs from the cell that drives a net to one that listens to it, at their real
   places on the die. Placement put connected cells close together, so most lines are short.</p>
   <p class="note">A sample of 3,000 nets of 2 to 12 pins; the clock and reset nets, with
@@ -164,13 +164,13 @@
 
 <section class="step" id="timing" data-step="timing" data-part="2">
   <h3>Timing</h3>
-  <p>The 48 MHz build uses a 20.832 ns clock constraint. Setup slack is
-  +0.7745 ns at the slow corner and hold slack is +0.1136 ns at the fast corner.
-  The <a href="https://github.com/shadow30812/tt-pex-jsc/actions/runs/51612302152">layout</a>
-  uses 34.31% of the available cell area. Estimated power is 6.724 mW.</p>
-  <p>The red path starts at engine 1’s SRAM and crosses 36 intermediate cells.
-  Instruction bit 0 reaches the capture flip-flop at 20.806 ns against a
-  required time of 21.580 ns. The difference gives the setup slack.</p>
+  <p>The 50 MHz build uses a 20 ns clock constraint. Setup slack is
+  +0.6188 ns at the slow corner and hold slack is +0.1142 ns at the fast corner.
+  The <a href="https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270">layout</a>
+  uses 34.33% of the available cell area. Estimated power is 6.992 mW.</p>
+  <p>The red path starts at engine 1’s SRAM and crosses 34 intermediate cells.
+  Instruction bit 12 reaches the capture flip-flop at 20.156 ns against a
+  required time of 20.775 ns. The difference gives the setup slack.</p>
 </section>
 
 <section class="part" id="part3" data-part="3">
@@ -247,7 +247,7 @@ bit:    out   codec, 1      ; 2 ticks per bit
 
 <footer>
   <p>Try the USB reply deadline and the UART-to-SPI bridge in the
-  <a href="../playground/">playground</a> at the same 20.832 ns clock.</p>
+  <a href="../playground/">playground</a> at its 20.832 ns demonstration clock.</p>
   <p>Explore the original layout in <a href="../after-the-freeze/">After the Freeze</a> to see how its engines learned to send and receive infrared after the RTL freeze.</p>
   <p>The layout of this page is inspired by
   <a href="https://kjartanvandriel.github.io/asic/">Reverse engineering an ASIC</a> by Kjartan

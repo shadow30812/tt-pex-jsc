@@ -1,5 +1,16 @@
 # PEX software: golden model, assembler, firmware
 
+## New pin tests at 50 MHz
+
+[APA102 and Microwire](../docs/clocked-pins.md) run dedicated firmware.
+[Eleven further examples](../docs/stream-replay.md) share a timed output program.
+The host prepares their frames. The same routed netlist supports the
+40 MHz Ethernet and 48 MHz USB tests by changing the input clock.
+
+The [peripheral tests](../docs/device-pins.md) exercise an NES controller,
+an HX711 ADC, a flash ID read, SD card entry to idle and two display
+interfaces. None required changes to the layout.
+
 | Path | What |
 | --- | --- |
 | `pexsim/` | Cycle-accurate golden model of the chip (Python, stdlib only) |
@@ -246,7 +257,7 @@ STOP or repeated START. With `run=False`, the installer leaves the pins
 unowned and the engine halted. Use the helper with `run=True` when ready
 to join the bus.
 
-The nominal clock is 48 MHz and the constraint is 20.832 ns. Use divider 6 for
+The nominal clock is 50 MHz (20 ns). At 48 MHz, use divider 6 for
 8 MHz WS2812 ticks, PS/2 timeout prescale 47 with reload 1000 for 1 ms, and
 CDC_BITP 512 for low-speed USB. Recalculate from the actual board clock.
 

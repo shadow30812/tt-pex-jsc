@@ -1,5 +1,16 @@
 # Protocol clock tests
 
+## New pin tests at 50 MHz
+
+[APA102 and Microwire](../../docs/clocked-pins.md) run dedicated firmware.
+[Eleven further examples](../../docs/stream-replay.md) share a timed output program.
+The host prepares their frames. The same routed netlist supports the
+40 MHz Ethernet and 48 MHz USB tests by changing the input clock.
+
+The [peripheral tests](../../docs/device-pins.md) exercise an NES controller,
+an HX711 ADC, a flash ID read, SD card entry to idle and two display
+interfaces. None required changes to the layout.
+
 ## Firmware added after hardening
 
 [Run 51949373707](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51949373707)

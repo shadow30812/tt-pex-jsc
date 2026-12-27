@@ -49,7 +49,7 @@ jobs:
       - name: GL test
         uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
 
-      # The regular action has already saved its own 48 MHz results.
+      # The regular action has already saved the nominal-clock results.
       - name: Check Ethernet at 40 MHz on the same routed netlist
         run: |
           export PYTHONPATH="$PWD/sw:$PYTHONPATH"

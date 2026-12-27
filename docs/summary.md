@@ -1,5 +1,16 @@
 # PEX in four pages
 
+## New pin tests at 50 MHz
+
+[APA102 and Microwire](clocked-pins.md) run dedicated firmware.
+[Eleven further examples](stream-replay.md) share a timed output program.
+The host prepares their frames. The same routed netlist supports the
+40 MHz Ethernet and 48 MHz USB tests by changing the input clock.
+
+The [peripheral tests](device-pins.md) exercise an NES controller,
+an HX711 ADC, a flash ID read, SD card entry to idle and two display
+interfaces. None required changes to the layout.
+
 This is the short version. The full write-up, with a waveform figure for every protocol and
 the reasons behind each choice, is [writeup.md](writeup.md). Every number below comes from
 it or from the page it links to, and each has a command that reproduces it.
@@ -14,7 +25,7 @@ in 6 to 43 words. The examples use the unchanged 48 MHz design.
 
 ## What it is
 
-PEX is a Tiny Tapeout chip (IHP SG13CMOS5L, 8x4 tiles, 48 MHz) that speaks other chips'
+PEX is a Tiny Tapeout chip (IHP SG13CMOS5L, 8x4 tiles, 50 MHz) that speaks other chips'
 protocols. It has two small I/O processors, called engines, whose timing is exact to the
 clock cycle. A host microcontroller loads their programs over SPI after power-up, so each
 protocol is a firmware file of a few instructions, not fixed logic. The protocol tests also exercise a logic analyzer.
@@ -86,10 +97,10 @@ engines and the host, a `sync` barrier, and debug (halt, single step, breakpoint
 Every unstalled instruction takes 1 + D ticks, so the assembler can print the timing of each one.
 No pad is driven until the host gives it an owner, and a formal proof shows it.
 
-| 48 MHz layout | |
+| 50 MHz layout | |
 |---|---|
-| Area | 8x4 tiles, 1724 x 711 um, 34.31 % utilisation |
-| Timing | 48 MHz, setup +0.7745 ns, hold +0.1136 ns, estimated power 6.724 mW |
+| Area | 8x4 tiles, 1724 x 711 um, 34.33 % utilisation |
+| Timing | 50 MHz, setup +0.6188 ns, hold +0.1142 ns, estimated power 6.992 mW |
 | Sign-off | DRC, LVS and antenna clean; precheck passes; 30/30 baseline gate tests |
 
 Three problems shaped it. Flip-flop program memories made routing too slow for GitHub's job

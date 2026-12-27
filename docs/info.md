@@ -34,19 +34,22 @@ show the corresponding experiment through the host SPI link.
 
 For physical bring-up after fabrication:
 
-1. Start at 10 MHz and reset. The nominal clock is 48 MHz. At the 20.832 ns constraint,
-   setup slack is +0.7745 ns and hold slack is +0.1136 ns. Use 40 MHz for Ethernet.
+1. Start at 10 MHz and reset. The nominal clock is 50 MHz. At the 20 ns constraint,
+   setup slack is +0.6188 ns and hold slack is +0.1142 ns. Use 40 MHz for Ethernet.
    Calculate protocol dividers from the actual clock.
 2. Over SPI (SCK at most fclk/8): read register 0x00, which returns 0x5045.
 3. Load the UART transmitter example into engine 0, configure it, set G13's owner to engine 0
    and write bytes to engine 0's TX FIFO: they appear as 8N1 serial data on `uo[2]`.
 
-RTL defaults to 27 ns. Gate tests read the 20.832 ns constraint. From the repository
+RTL defaults to 27 ns. Gate tests read the 20 ns constraint. From the repository
 root with the test environment active, run `make -C test SRAM=yes CODEC1=yes` for the 30 default
 chip tests with the submitted SRAM and codec configuration, or
 `make -C test COCOTB_TEST_MODULES=test_pairs` for the eight paired-protocol tests.
 To check both SPI roles in all four modes, run `make -C test COCOTB_TEST_MODULES=test_spi_modes`.
-Set `PEX_CLK_NS=20.832` for the target RTL tests.
+Set `PEX_CLK_NS=20` for 50 MHz RTL and `PEX_CLK_NS=20.832` for USB full speed.
+The 50 MHz examples include an APA102 pixel pair, a Microwire EEPROM read
+and eleven host-framed outputs loaded over SPI. Further tests read an NES
+controller and HX711 ADC and exercise four storage and display commands.
 
 The submitted-clock checks include fractional UART timing, SPI controller and peripheral
 timing, I2C open-drain signaling, and USB low-speed replies within 7.5 bit times.

@@ -1,6 +1,24 @@
-# PEX timing decision, 26 December 2026
+# PEX timing decision, 27 December 2026
 
-The current 48 MHz layout at `77b32f4` improves worst setup by 0.289 ns
+The [50 MHz build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270)
+at `38378f8` cleared both project margins at 20 ns. The final NOR
+connection moved worst setup from +0.3723 to +0.6188 ns. Worst hold was
++0.1142 ns. Total negative slack was zero in all three corners. The slow
+corner has 222 fanout, 96 slew and four capacitance violations.
+Keep the verified 48 MHz archive as the fallback. The +1.000 ns threshold
+for a 51 MHz attempt was not reached.
+
+[The firmware replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52048872089)
+checked the frozen netlist at SHA-256
+`a9d249cb5790de1627e06834f977f7d91934c819e6bb67f1d5dd308089dcf9dd`.
+It passed 13 new cases at 50 MHz and the 47 release cases, eight examples
+and 15 sigrok checks at 48 MHz. [Seven peripheral tests](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52050595150)
+at 50 MHz included one repeated Microwire transaction and six new examples.
+Five of the seven got independent sigrok checks.
+
+## Previous decision at 48 MHz
+
+The 48 MHz layout at `77b32f4` improves worst setup by 0.289 ns
 over `948fc43`. Hold changed by −0.0001 ns. The slow-corner counts changed
 from 230/78/4 to 222/88/5 for fanout, slew and capacitance. Keep 47 MHz
 as the fallback. The next target is 50 MHz. At 20 ns, four of the 1,000
@@ -337,3 +355,17 @@ The final NOR input `_25337_/A` lies 28 µm from `_25298_`, but traverses
 fanout770, `_25330_` and fanout704 (1.132 ns combined cell delay).
 Move just this one input to the nearby buffer. All six recent post-CTS
 layouts passed the buffer polarity, load and distance checks.
+
+The engine 1 layout and the subsequent NOR layout each passed 30 baseline
+gate tests at 50 MHz, 25 Manchester and Ethernet checks at 40 MHz and 10
+prechecks. The NOR layout cleared the margin on all 1,000 sampled setup
+paths. The worst path now starts at E1 bit 12. The next step was to repeat
+the exact commit, preserving the first layout for independent protocol tests.
+
+[The independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52047971659)
+used the same commit, `38378f8`, and passed all 30 baseline gate cases,
+25 Manchester and Ethernet cases and 10 prechecks. Both runs measured
++0.618767 ns setup and +0.114219 ns hold. Netlists and LEFs were identical.
+Only timestamps differed in the GDS, nominal SPEF and three SDF files.
+This comparison checks repeatability. The simulations used functional
+models without SDF annotation. Keep the electrical warnings visible.

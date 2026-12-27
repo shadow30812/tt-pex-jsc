@@ -1,5 +1,16 @@
 # PEX write-up
 
+## New pin tests at 50 MHz
+
+[APA102 and Microwire](clocked-pins.md) run dedicated firmware.
+[Eleven further examples](stream-replay.md) share a timed output program.
+The host prepares their frames. The same routed netlist supports the
+40 MHz Ethernet and 48 MHz USB tests by changing the input clock.
+
+The [peripheral tests](device-pins.md) exercise an NES controller,
+an HX711 ADC, a flash ID read, SD card entry to idle and two display
+interfaces. None required changes to the layout.
+
 A four-page version is [summary.md](summary.md). To try the firmware without installing
 anything, the [playground](https://shadow30812.github.io/tt-pex-jsc/playground/) runs the golden
 model and assembler in the browser; the [die tour](https://shadow30812.github.io/tt-pex-jsc/tour/)
@@ -35,7 +46,7 @@ that is loaded after power-up, like software**, in 8x4 Tiny Tapeout tiles of a 1
 
 ![Layout](figures/layout.png)
 
-*The hardened chip: 1724 x 711 um. The orange blocks in the bottom corners are the two SRAM
+*The 50 MHz layout measures 1724 x 711 µm. The green blocks in the bottom corners are the two SRAM
 program memories.*
 
 PEX is two **engines**: small processors whose only job is to move bits between pins and
@@ -284,18 +295,18 @@ SDI-12 specification, IEEE 1149.1, the PS/2 interface and the Bosch CAN 2.0 spec
 The chip is hardened with LibreLane on GitHub Actions for IHP SG13CMOS5L
 ([hardening.md](hardening.md)).
 
-| | 48 MHz build (codec in engine 1, SRAM program memories) |
+| | 50 MHz build (codec in engine 1, SRAM program memories) |
 |---|---|
 | Size | 8x4 tiles, 1724 x 711 um |
-| Clock | 48 MHz (20.832 ns), setup slack +0.7745 ns at the slow corner |
-| Hold slack | +0.1136 ns |
-| Utilisation | 34.31 % |
-| Power | 6.724 mW estimated |
+| Clock | 50 MHz (20 ns), setup slack +0.6188 ns at the slow corner |
+| Hold slack | +0.1142 ns |
+| Utilisation | 34.33 % |
+| Power | 6.992 mW estimated |
 | DRC, LVS, antenna | clean |
 
-The slowest path runs from engine 1 instruction memory to the capture flip-flop `_46366_`.
+The slowest path runs from engine 1 instruction memory to the capture flip-flop `_46337_`.
 Targeted buffering and shorter connections reduced the delay without changing the ISA.
-One buffer driving three distant loads lifted setup slack from +0.4855 ns to +0.7745 ns. The [run ledger](../tools/timing/campaign.md)
+The last change shortened a 28 µm connection to one NOR input, bypassing three buffers. The [run ledger](../tools/timing/campaign.md)
 includes failed changes and electrical violations.
 
 Three hardening problems shaped the chip:

@@ -66,11 +66,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow gds.yaml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
-          # During the first deployment main still points to the 37 MHz
+          # Until the 50 MHz merge builds, main still points to the 48 MHz
           # artifact. Use the measured layout that supplied the tour data
           # until the integrated build finishes.
-          if [[ -z "$RUN" || "$RUN" == null || "$RUN" -lt 51612302152 ]]; then
-            RUN=51612302152
+          if [[ -z "$RUN" || "$RUN" == null || "$RUN" -lt 52041031270 ]]; then
+            RUN=52041031270
           fi
           echo "layout from gds run $RUN"
           # artifact downloads sometimes fail with a 503 from GitHub's storage; retry
@@ -103,7 +103,7 @@ jobs:
           pip install -q gdstk numpy pillow
           python tour/tools/export_gds.py sub/tt_submission/*.gds tour/data
           # the block map, timing path, pins and netlist come from the local DEF and STA report
-          # of the selected 48 MHz layout and are committed; a new layout with a different cell count makes
+          # of the selected 50 MHz layout and are committed; a new layout with a different cell count makes
           # them stale, so drop them and keep the rest
           python - << 'EOF'
           import json, os

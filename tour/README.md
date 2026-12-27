@@ -1,8 +1,8 @@
 # Die tour
 
-The 48 MHz export uses [run 51612302152](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51612302152).
-Its DEF contains 108,370 components and 29,848 nets. Check path.json for
-38 stages, arrival 20.805677 ns and slack +0.774493 ns. Keep all geometry,
+The 50 MHz export uses [run 52041031270](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270).
+Its DEF contains 108,374 components and 29,854 nets. Check path.json for
+36 stages, arrival 20.155994 ns and slack +0.618767 ns. Keep all geometry,
 the DEF and the extracted report from the same run.
 
 A scrolling essay with a 3D view of the PEX layout, published by the `pages` workflow at
