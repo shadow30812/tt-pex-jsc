@@ -324,3 +324,16 @@ The [two clocked programs](../../docs/clocked-pins.md) passed RTL at 20 and
 20.832 ns before this trial. An earlier APA102 loop reused the decremented
 X register and stalled after 96 clocks. A separate Y counter fixed the
 128-clock transfer. Neither program changes the hardware inputs to synthesis.
+
+The bit 2 layout passed 30 baseline gate cases, 25 Manchester and Ethernet
+cases and 10 prechecks. Its source, physical outputs and reports are archived.
+
+[The engine 1 shortcut](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52034418635)
+at `faa23a8` cleared that path. Setup fell to +0.37231 ns with +0.1140 ns
+hold. Only E0 bit 1 to `_46759_/D` misses the target. The next path
+has +0.66937 ns. Keep `5ca8008` as the fallback.
+
+The final NOR input `_25337_/A` lies 28 µm from `_25298_`, but traverses
+fanout770, `_25330_` and fanout704 (1.132 ns combined cell delay).
+Move just this one input to the nearby buffer. All six recent post-CTS
+layouts passed the buffer polarity, load and distance checks.

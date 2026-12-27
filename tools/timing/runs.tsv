@@ -48,4 +48,5 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 50-final-loads	d3e828a	51990062076	20	bypass fanout1392 and fanout1631 on two limiting loads	pass below setup margin	0.1439	0.1125	222	85	7	34.323	7.002
 50-shared-branches	85ccc7a	52004270127	20	shorten shared bit 1 and bit 7 branches	pass below setup margin	0.1996	0.1129	202	91	6	34.303	6.997
 50-bit1-drive	bf4e9e9	52016550067	20	resize shared bit 1 buffer from drive 2 to 16	setup failure	-0.0133	0.1137	218	77	5	34.317	6.996
-50-bit2-drive	5ca8008	52023321244	20	strengthen bit 2 and bypass fanout1388 at one load	STA below margin, checks pending	0.4714	0.1146	213	83	9	34.304	7.000
+50-bit2-drive	5ca8008	52023321244	20	strengthen bit 2 and bypass fanout1388 at one load	pass below setup margin	0.4714	0.1146	213	83	9	34.304	7.000
+50-e1-shortcut	faa23a8	52034418635	20	shorten engine 1 bit 1 path	STA below margin, gate checks pending	0.3723	0.1140	214	81	5	34.314	7.002

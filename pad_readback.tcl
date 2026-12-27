@@ -380,5 +380,8 @@ retap _24832_ _24832_ _24833_ or2_1 B 55
 # detour between these engine 1 buffers, only 38 um apart.
 shortcut _26994_ _27019_ 3 45
 
+# faa23a8: one NOR input is 28 um from the upstream buffer.
+retap _25298_ _25298_ _25337_ nor4_1 A 30
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
