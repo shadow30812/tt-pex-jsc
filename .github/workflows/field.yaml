@@ -1,7 +1,8 @@
 name: field
 on:
   push:
-    branches: [firmware/extended-pins]
+    branches: [main, firmware/extended-pins]
+    paths: ['sw/firmware/**', 'sw/bench/**', 'sw/host/**', '.github/workflows/field.yaml']
   workflow_dispatch:
 permissions:
   contents: read

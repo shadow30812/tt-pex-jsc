@@ -26,9 +26,9 @@ The [50 MHz layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041
 [APA102 and Microwire](docs/clocked-pins.md) to the original 23 families.
 After routing, I loaded [eleven more wire formats](docs/stream-replay.md)
 through one three-instruction transmitter. The host prepares these frames.
-All three [public draw transactions](docs/blind-challenge.md) passed on RTL and gates. The [SDF replay](tools/sdf/README.md) passed eight cases at each of two corners locally.
+All three [public draw transactions](docs/blind-challenge.md) passed on RTL and gates. The [SDF replay](tools/sdf/README.md) passed eight cases at each of two corners in [CI](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52071485970).
 
-[Sigrok](docs/verification.md#independent-pin-decoding) independently decodes 15 traces at 48 MHz and [five more at 50 MHz](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52050595150). It also checks [four streams](docs/stream-replay.md) and [six post-route transactions](docs/blind-challenge.md) at 50 MHz.
+[Sigrok](docs/verification.md#independent-pin-decoding) independently decodes 15 traces at 48 MHz and [five more at 50 MHz](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52050595150). At 50 MHz it also checks [four streams](docs/stream-replay.md), [six post-route transactions](docs/blind-challenge.md) and [ten register cases](docs/register-reads.md). These 40 checks include simulated peer responses and negative tests.
 
 At 48 MHz the two engines handle a 12 Mbit/s USB enumeration sequence
 with a scheduled host. At 40 MHz, engine 1 sends or checks a 64-byte

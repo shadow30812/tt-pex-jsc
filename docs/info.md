@@ -50,6 +50,10 @@ Set `PEX_CLK_NS=20` for 50 MHz RTL and `PEX_CLK_NS=20.832` for USB full speed.
 The 50 MHz examples include an APA102 pixel pair, a Microwire EEPROM read
 and eleven host-framed outputs loaded over SPI. Further tests read an NES
 controller and HX711 ADC and exercise four storage and display commands.
+After routing, the same netlist ran ARINC 429, SENT, SSI, BiSS-C, IrDA SIR,
+J1850 VPW and a MIL-STD-1553 command word. The register reader covered
+seven I2C devices and SMBus Read Word with host checksum validation.
+See docs/protocols.md for the pin assignments, test clocks and limits.
 
 The submitted-clock checks include fractional UART timing, SPI controller and peripheral
 timing, I2C open-drain signaling, and USB low-speed replies within 7.5 bit times.
@@ -58,9 +62,11 @@ pulse-width classes against the WS2812B datasheet windows. For a board demo with
 integer divider, use a 24, 32 or 48 MHz core clock.
 
 At 48 MHz the two engines handle a 12 Mbit/s USB enumeration sequence
-with a scheduled host. At 40 MHz, engine 1 sends or checks a 64-byte
+with a scheduled host. Tests include STALL recovery and selected interface
+requests. At 40 MHz, engine 1 sends or checks a 64-byte
 Ethernet broadcast at 10 Mbit/s, with two clocks per Manchester half-bit.
-The host supplies the expected Ethernet FCS. These are digital tests.
+The host supplies the expected Ethernet FCS. A separate transmitter
+accepts up to 54 payload bytes in one load. These are digital tests.
 Neither protocol has been tested on physical hardware.
 
 ## Protocol scope
@@ -72,6 +78,9 @@ Neither protocol has been tested on physical hardware.
   does not detect an already-busy bus. After arbitration loss, wait for the winning
   controller to finish before queuing a retry. The target example reads and writes
   on G0/G1. Keep G2–G7 steady while it receives because its pin-change wait watches G0–G7.
+- The separate single-controller I2C reader transfers one to eight bytes.
+  It waits for SCL without a timeout. The optional writer guard checks for
+  held-low lines and cannot detect all traffic from another controller.
 - USB low-speed packet and device behavior is tested against a reference host model.
   Real-PC enumeration has not been demonstrated.
 - CAN 2.0A data frame examples cover transmit and receive, CRC, and bit stuffing.

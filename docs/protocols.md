@@ -12,6 +12,15 @@ transmitter and have a separate count from protocol families.
 
 **36 protocol families, 11 host-framed streams, 18 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
 
+The 36 families comprise the original 23, five additional clocked interfaces,
+six field formats, SMBus Read Word and the MIL-STD-1553 command example.
+The [field run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52084914985)
+passed 16 field cases, 17 packet cases and three USB cases per mode.
+The [register and line-code run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223)
+passed ten register and six line-code cases per mode. Both used SRAM RTL
+and the archived 50 MHz gate netlist. See [decoder coverage](verification.md#independent-pin-decoding)
+for the separate count of 40 sigrok cases.
+
 The [blind draw and follow-up](blind-challenge.md) cover TDM and five device commands on RTL and gates. Four [host-framed streams](stream-replay.md#external-decoding-at-50-mhz) also have external decoder checks.
 
 ## How to read the evidence
@@ -36,7 +45,7 @@ the same 50 MHz layout. See [remaining limitations](protocol-limits.md).
 |---|---|---:|---|---|---|---|
 | UART | 8N1 send and receive, ±3% baud offset | 48, 50 | [TX/RX](../sw/tests/test_e2e.py) | [test_project, test_uart_rx](../test/test.py) | A, D | Tested framing only |
 | SPI | Controller and peripheral in modes 0 to 3 | 48 all modes, 50 mode 0 | [Loopback and peripheral](../sw/tests/test_e2e.py) | [All eight role/mode pairs](../test/test_spi_modes.py) | A, D | 8-bit MSB-first examples |
-| I²C | Controller write, target read/write, stretching, repeated START, arbitration | 48, 50 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A, D | Base writer has no busy check. [Optional guard](field-interfaces.md#optional-i²c-check-before-start) samples both lines. Keep G2 through G7 quiet in target mode |
+| I²C | Controller write and [register read](register-reads.md), target read/write, stretching, repeated START, arbitration | 48, 50 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A, D | Base writer has no busy check. [Optional guard](field-interfaces.md#optional-i²c-check-before-start) samples both lines. Keep G2 through G7 quiet in target mode |
 | USB low speed | 1.5 Mbit/s line coding, CRC, ACK/NAK/DATA turnaround | 48, 50 | [Device](../sw/tests/test_usb_dev.py) | [test_usb_ls, test_usb_dev](../test/test.py) | A, D | The [adjacent timer settings](../test/test_usb_target.py) ran on RTL only. No enumeration at this speed |
 | USB full speed | 12 Mbit/s descriptor reads, retries, address and configuration, [status and STALL recovery](usb_full_speed.md) | 48.003 | [Codec only](../sw/tests/test_codec.py) | [control_read, enumeration](../test/test_usb_fs_device.py) | A plus [extended requests](../sw/bench/rtl_ep0.py) | [Scheduled host and SPI service](usb_full_speed.md). No real PC, bus-reset recovery or general endpoints |
 | NEC infrared | 38 kHz carrier, TX/RX and repeat codes | 48, 50 | [NEC](../sw/tests/test_nec.py) | [test_nec_ir](../test/test.py) | A, D | [Firmware-only addition](case_study.md). No optical link |

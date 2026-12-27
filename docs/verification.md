@@ -28,7 +28,7 @@ retains the 20.832 ns clock for the USB full-speed suite, the eight earlier
 firmware examples and independent sigrok decoding. See the
 [protocol matrix](protocols.md) for the limits of each test.
 
-The software suite passed 589 tests. [Sigrok](#independent-pin-decoding) also checked 15 traces on both RTL and the archived 48 MHz gates in [run 52009503520](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52009503520).
+The software suite passed 606 tests. [Sigrok](#independent-pin-decoding) also checked 15 traces on both RTL and the archived 48 MHz gates in [run 52009503520](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52009503520).
 
 See the [protocol matrix](protocols.md) for the tested operation, clock, model, RTL and gate evidence for each family.
 
@@ -64,6 +64,25 @@ See [the replay jobs](https://github.com/shadow30812/tt-pex-jsc/actions/runs/520
 for the XML, coverage counts and logs.
 
 ## Independent pin decoding
+
+Sigrok checks 40 transaction cases. Each case counts once even if both
+RTL and gate traces pass. Some cases use the same decoder. The SDF
+suite separately checks eight transactions per corner at their operating
+clocks. It does not cover all 40 captures.
+
+| Cases | Clock | What the decoder checks |
+| ---: | --- | --- |
+| [15 original](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52009503520) | 48 MHz | The transactions listed below |
+| [5 peripherals](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52050595150) | 50 MHz | Device commands and replies |
+| [4 streams](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52071284643) | 50 MHz | MIDI, Modbus, DALI and RC5 |
+| [6 draw and follow-up cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52072417529) | 50 MHz | Three drawn transactions and three later examples |
+| [10 register cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223) | 50 MHz | Seven device reads, two SMBus replies and an address NACK |
+
+For the register tests, PEX clocks the bus, sends addresses and optional
+pointers, then ends the read with NACK and STOP. The simulated peer
+supplies the data. Stock sigrok decoders interpret seven device replies.
+The host checks the SMBus packet error code and rejects a one-bit error.
+The [line-code tests](line-codes.md) use separate pin monitors.
 
 The [sigrok workflow](../.github/workflows/sigrok.yaml) runs 15 existing
 transactions twice, once on SRAM and codec RTL and once on the archived
@@ -163,7 +182,7 @@ keys, none of them derived from the RTL:
 | Level | What | Where | Result |
 |---|---|---|---|
 | L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block and FF/SRAM instruction memory against Python references, random stimulus | `test/unit` | 11 parameterized cases |
-| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 589 tests |
+| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 606 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
 | L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with two-cycle spikes (54 ns at 27 ns) on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 30 baseline cases; four need the codec and are exercised on the codec builds |
 | L4 SPI modes | Both SPI roles in modes 0–3 against `cocotbext-spi` at 27 ns | `test/test_spi_modes.py` | 8/8 on both flip-flop and SRAM+CODEC1 RTL |

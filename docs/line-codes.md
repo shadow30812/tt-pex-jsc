@@ -1,6 +1,6 @@
 # Command sync and disk write pulses at 50 MHz
 
-The [six pin tests](../sw/bench/rtl_codes.py) passed locally on SRAM RTL and the frozen functional gate netlist. They use engine 0 alone. The host supplies words over SPI, and firmware generates the transitions.
+The [six pin tests](../sw/bench/rtl_codes.py) passed in [CI](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223) on SRAM RTL and the frozen functional gate netlist. They use engine 0 alone. The host supplies words over SPI, and firmware generates the transitions.
 
 ## MIL-STD-1553 command word
 

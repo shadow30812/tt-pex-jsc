@@ -1,7 +1,8 @@
 name: registers
 on:
   push:
-    branches: [firmware/register-bus, firmware/line-codes]
+    branches: [main, firmware/register-bus, firmware/line-codes]
+    paths: ['sw/firmware/**', 'sw/bench/**', 'sw/host/**', '.github/workflows/registers.yaml']
   workflow_dispatch:
 permissions:
   contents: read
