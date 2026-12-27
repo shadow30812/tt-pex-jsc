@@ -397,3 +397,38 @@ below the two-bit minimum. Load a 62-tick timer using the existing reload
 instruction. All four USB tests then passed locally. At timer settings
 247 and 248 the replies took 255 and 256 cycles, straddling 5 us.
 The full-speed tests remain at 20.832 ns.
+
+### The first two routes above 50 MHz
+
+[51 MHz](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52081838881)
+missed setup by 0.229599 ns on E1 bit 2. Fast hold reached +0.110543 ns.
+The post-CTS DEF matches the 50 MHz release byte for byte. After routing,
+19 slow paths fell below the requested +0.500 ns. One had negative slack.
+
+[60 MHz](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52086493726)
+mirrored bits 0, 1, 2, 6, 7 and 12 in banked registers, preserving the
+read cycle. The arbitrary-address proof passed, but the route failed.
+Setup was −7.763191 ns, hold +0.101882 ns and setup TNS −677.509 ns.
+Utilization rose from 34.331% to 45.506%. E0 SRAM bit 3 launched 295
+of 508 sampled paths below +0.500 ns. On the worst path to SRAM address
+bit 0, the output of `_33735_` took 4.305 ns to switch and drove a buffer
+1,055 µm away by Manhattan distance. A separate register path missed
+setup by 4.253 ns. Mirroring bit 3 alone would leave that path unresolved.
+
+Both runs reported zero routing DRC, LVS and antenna errors. Both skipped
+precheck and gate simulation after the timing failure. Keep the release
+at 50 MHz. The [ledger](runs.tsv) includes the electrical violations.
+
+### Shorten four 51 MHz branches
+
+Keep the same RTL and 19.606 ns constraint. In the 51 MHz report,
+11 E1 bit 2 paths reached `_27463_/B` through four buffer stages. Feed it
+from the existing depth-one tap. Five E0 bit 7 paths reached `_25503_/A`
+through five extra buffers. Reconnect that input to the same root.
+Two E0 bit 1 paths can bypass five buffers before `_24483_`. The remaining
+E0 bit 6 path had +0.4692 ns slack. Double the drive of `fanout1387`,
+which switched 0.184 pF in 0.467 ns.
+
+OpenROAD replayed these changes on the post-CTS databases from 52081838881,
+52041031270, 52047971659 and 52060174204. All topology, distance and pin
+checks passed. Only a fresh route can measure the effect on shared loads.

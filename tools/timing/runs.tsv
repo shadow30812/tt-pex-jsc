@@ -53,3 +53,5 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 50-near-nor	38378f8	52041031270	20	shorten NOR input by three buffer stages	pass	0.618767	0.114219	222	96	4	34.331	6.992
 50-repeat	38378f8	52047971659	20	independent repeat of exact NOR layout	pass	0.618767	0.114219	222	96	4	34.331	6.992
 50-main	c6dc64e	52060174204	20	release layout used for delayed replay	pass	0.618767	0.114219	222	96	4	34.331	6.992
+51-drive	9d5ef78	52081838881	19.606	eight stronger drivers	setup failure	-0.229599	0.110543	232	93	6	34.325	7.138
+60-mirror	6d60805	52086493726	16.666	six-bit banked instruction mirror	setup failure	-7.763191	0.101882	241	80	10	45.506	11.823
