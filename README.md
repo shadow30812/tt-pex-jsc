@@ -92,6 +92,9 @@ each shell).
 
 | What | Where | Command |
 |---|---|---|
+| 50 MHz release, two independent builds | [Setup, hold and electrical warnings](docs/hardening.md#50-mhz-release) | [Integrated GDS and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204) |
+| Firmware added after routing | [Protocol matrix](docs/protocols.md), [public draw](docs/blind-challenge.md) | [Register and line-code results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223) |
+| Independent decoding and delayed simulation | [40 decoder cases](docs/verification.md#independent-pin-decoding), [SDF scope](tools/sdf/README.md) | [Fast and slow replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52071485970) |
 | NEC infrared after the RTL freeze, including the 38 kHz carrier | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
 | Original chip regression at 27 ns | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test SRAM=yes CODEC1=yes` (30 chip tests) |
 | SPI modes 0–3, both roles, against independent bus models | [SPI tests](docs/tests.md#l4-spi-modes-03) | `make -C test COCOTB_TEST_MODULES=test_spi_modes` |
@@ -101,7 +104,6 @@ each shell).
 | Formal: six block-level k-induction checks (pads, FIFOs, divider, host bridge and issue timing); BMC retirement and CRC checks are run separately | [docs/formal.md](docs/formal.md) | `sh formal/run.sh` |
 | Mutation testing of the tests: 28 of the 29 mutants that can fail are killed; the survivors are listed with reasons | [test/mutation/results_1.md](test/mutation/results_1.md) | `python -u test/mutation/mutate.py --n 40 --seed 1 --jobs 4` (hours) |
 | The playground source: `driver.py` reuses the test setups, `build.sh` copies `sw/` | [playground/](playground/) | `sh playground/build.sh && python3 -m http.server -d playground/_site` |
-| Archived 37 MHz submission: DRC/LVS/antenna 0, +1.43 ns setup slack | [submitted layout run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/46576076682) and [release](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.2-submission) | [latest GDS runs](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/gds.yaml) |
 
 Not done: no silicon yet; I2C does not detect a bus that is already busy; four engines do not
 fit in 8x4 tiles. The Ethernet and USB demos cover specific digital transactions

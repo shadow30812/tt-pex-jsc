@@ -32,6 +32,31 @@ The critical path starts at engine 1 instruction bit 12 and ends at
 `_46337_/D`. The [campaign](../tools/timing/campaign.md) explains the
 driver and buffer changes. The toolchain and RTL remain unchanged.
 
+### Which nets account for the warnings?
+
+The two independent builds and [main](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204)
+produced identical pin lists. The counts below include antenna cells.
+Timing closure does not clear these electrical warnings.
+
+| Slow-corner check | Measured result |
+| --- | --- |
+| Fanout | 130 of 222 outputs belong to the clock tree. Each of the other 92 nets has antenna diodes. On the worst net, `net1409`, 16 diode inputs and eight logic inputs give 24 loads against a limit of eight. |
+| Slew | 96 pin violations span 46 nets. The worst transition is 3.865821 ns against 2.507400 ns on `_00461_`. This net feeds the register for `uio_out[3]` as well as an antenna diode. |
+| Capacitance | `eng_out[21]` and `eng_out[19]` carry 0.378397 and 0.322949 pF against 0.300 pF. Engine 1 SRAM bit 15 and engine 0 SRAM bit 11 carry 0.091811 and 0.073523 pF against 0.064 pF. |
+
+All 92 non-clock nets have at most the allowed number of loads if diode
+inputs are counted separately. Those inputs still load the drivers. Removing
+protection cells could cause antenna failures. The SRAM and output findings
+also show why the counts cannot be attributed solely to reset or configuration.
+The report measures connectivity and electrical limits, not switching activity.
+
+To reproduce the [pin audit](../tools/timing/electrical.py), extract the
+GDS_logs artifact and run this command from the project root.
+
+```sh
+python3 tools/timing/electrical.py GDS_logs/runs/wokwi electrical.tsv
+```
+
 ## 48 MHz release
 
 The 48 MHz layout meets the 20.832 ns constraint with +0.7745 ns setup and +0.1136 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.
