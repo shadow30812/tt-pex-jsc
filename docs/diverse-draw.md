@@ -37,6 +37,17 @@ Reproduce the selection with `python3 tools/blind/diverse.py round.json`.
 The script checks round identity and digest consistency. It does not
 authenticate the beacon signature.
 
+## Result
+
+**3/3** in [run 52149837664](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52149837664).
+Every selection passed its pin receiver and stock decoder on SRAM RTL
+and the archived functional gates. The three raw captures and all three
+decoder reports matched byte for byte between modes.
+
+[Run 52150518885](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52150518885)
+passed five unscored cases per mode. All five traces and both decoder
+reports also matched byte for byte. Neither run used SDF delays.
+
 ## Selection and test fixtures
 
 [GitHub recorded the rules](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52148600603)

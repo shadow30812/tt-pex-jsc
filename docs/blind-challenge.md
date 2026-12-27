@@ -1,5 +1,7 @@
 # Three transactions after hardening
 
+The [second draw](diverse-draw.md) uses different wire protocols and has its own rules, round and score.
+
 This draw measures whether new firmware can drive three previously untested
 peripherals on the released PEX layout. Each pair uses related interfaces.
 A success demonstrates a transaction, not a complete device driver.

@@ -67,13 +67,13 @@ for the XML, coverage counts and logs.
 
 ## Independent pin decoding
 
-Sigrok checks 40 transaction cases. Each case counts once even if both
+Sigrok checks 45 transaction cases. Each case counts once even if both
 RTL and gate traces pass. Some cases use the same decoder. The original SDF
 suite checked eight transactions per corner at their operating clocks.
 [The expanded run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310) passed
 24 cases per corner including six line-code and ten register cases.
 Stock sigrok decoders also passed locally on all ten delayed register
-captures from each CI corner. They repeat cases in the count of 40. It does not cover all 40 captures.
+captures from each CI corner. These repeats do not increase the count of 45.
 
 | Cases | Clock | What the decoder checks |
 | ---: | --- | --- |
@@ -82,6 +82,8 @@ captures from each CI corner. They repeat cases in the count of 40. It does not 
 | [4 streams](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52071284643) | 50 MHz | MIDI, Modbus, DALI and RC5 |
 | [6 draw and follow-up cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52072417529) | 50 MHz | Three drawn transactions and three later examples |
 | [10 register cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223) | 50 MHz | Seven device reads, two SMBus replies and an address NACK |
+| [3 non-SPI selections](diverse-draw.md) | 50 MHz | USB PD GoodCRC, EM4100 tag and native SD CMD0 |
+| [2 later examples](diverse-draw.md#unscored-follow-up) | 50 MHz | Qi strength and RC6 bits. SWIM has pin checks only. |
 
 For the register tests, PEX clocks the bus, sends addresses and optional
 pointers, then ends the read with NACK and STOP. The simulated peer

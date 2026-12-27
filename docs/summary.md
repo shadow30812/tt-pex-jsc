@@ -1,5 +1,7 @@
 # PEX in four pages
 
+The [second public draw](diverse-draw.md) tested three different signals on the same 50 MHz layout. The three unselected alternatives have separate tests.
+
 ## New pin tests at 50 MHz
 
 [APA102 and Microwire](clocked-pins.md) run dedicated firmware.

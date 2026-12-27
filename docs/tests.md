@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+Use the [non-SPI replay instructions](diverse-draw.md) for the three scored cases and five follow-up tests per mode. The SWIM target supplies ACK, NACK or no reply.
+
 [Bus recovery and two transmitters](bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.
 
 [Six pin tests](line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.

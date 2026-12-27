@@ -1,5 +1,7 @@
 # PEX write-up
 
+The [second draw](diverse-draw.md) selected USB PD, EM4100 and native SD after the rules were public. Qi, RC6 and SWIM were added separately. Each program fits in 27 words or fewer.
+
 [Bus recovery and two transmitters](bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.
 
 [Six pin tests](line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.

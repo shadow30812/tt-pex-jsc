@@ -12,10 +12,17 @@ interfaces, two converter reads and an optional I²C line check at 50 MHz.
 40 MHz and includes 13 host-built packet examples. These examples share one
 transmitter and have a separate count from protocol families.
 
-**38 protocol families, 11 host-framed streams, 18 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
+**44 protocol families, 11 host-framed streams, 18 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
 
-The 38 families comprise the original 23, five additional clocked interfaces,
-six field formats, SMBus Read Word, a MIL-STD-1553 command, DCC and S/PDIF.
+The 44 families comprise the original 23, five additional clocked interfaces,
+six field formats, SMBus Read Word, a MIL-STD-1553 command, DCC, S/PDIF and the [six non-SPI tests](diverse-draw.md).
+The six cover USB Power Delivery GoodCRC on CC, EM4100 tag modulation,
+native SD CMD0, Qi signal strength, RC6 mode 0 and SWIM reset. The earlier
+SPI-mode SD command remains a device example. USB PD has separate signaling
+from USB data. These are specific transactions, all at 50 MHz on functional
+models. None of the six has delayed simulation coverage. The tapeout datasheet
+describes the 38-family submission that preceded this draw.
+
 [Run 52127388497](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388497)
 passed 27 cases on each of RTL and gates. Eleven were new and 16 repeated
 the register and line-code checks. The added cases use functional models.
@@ -28,7 +35,7 @@ passed 16 field cases, 17 packet cases and three USB cases per mode.
 The [register and line-code run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223)
 passed ten register and six line-code cases per mode. Both used SRAM RTL
 and the archived 50 MHz gate netlist. See [decoder coverage](verification.md#independent-pin-decoding)
-for the separate count of 40 sigrok cases.
+for the separate count of 45 sigrok cases.
 
 The [blind draw and follow-up](blind-challenge.md) cover TDM and five device commands on RTL and gates. Four [host-framed streams](stream-replay.md#external-decoding-at-50-mhz) also have external decoder checks.
 

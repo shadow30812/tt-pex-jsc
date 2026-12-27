@@ -1,5 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
+The [six non-SPI programs](../docs/diverse-draw.md) use engine 0. See [the draw bench](bench/rtl_diverse.py) for host framing and [the follow-up bench](bench/rtl_more.py) for reply sampling.
+
 [Bus recovery and two transmitters](../docs/bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.
 
 [Six pin tests](../docs/line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.
