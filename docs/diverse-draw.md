@@ -63,3 +63,8 @@ artifact includes the raw files, sigrok annotations and cocotb results.
 To repeat the [receiver checks](../sw/bench/diverse_check.py) with
 sigrok-cli installed, run `PYTHONPATH=sw python3 sw/bench/diverse_check.py captures/rtl`
 and repeat with `captures/gate`.
+
+The first RTL pass decoded PD and SD. The tag passed the independent
+Manchester and parity checks, but sigrok's default polarity produced no
+tag. Selecting the stock decoder's `polarity=active-low` option decoded
+the same unmodified samples. The firmware and selection stayed fixed.

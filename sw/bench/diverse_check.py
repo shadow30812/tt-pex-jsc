@@ -55,7 +55,7 @@ def sd(raw):
 
 CASES = {
     'usb_power_delivery': (pd, 'cc1=0', ['SOP', 'H:0041', '(r2) SNK[0]: GOOD CRC', 'CRC:a8bb6cbb', 'EOP']),
-    'em4100': (tag, 'data=0', ['Tag: 123456789A']),
+    'em4100': (tag, 'data=0:polarity=active-low', ['Tag: 123456789A']),
     'sdcard_sd': (sd, 'cmd=0:clk=1', ['Command: GO_IDLE_STATE (0)', 'Argument: 0x00000000',
                                       'CRC: 0x4a', 'CMD0 (GO_IDLE_STATE): Reset all SD cards']),
 }
