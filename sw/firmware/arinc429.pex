@@ -1,0 +1,17 @@
+; High-speed bipolar return-to-zero before the line driver. G0 ONE, G1 ZERO.
+; Pack 32 wire bits LSB first into two words, including odd parity. Tick 1 us.
+.program arinc429
+.config set_base=0 set_count=2 out_shift=right autopull=1 pull_thresh=16
+        set pins, 0
+        set pindirs, 3
+        set y, 31
+bit:    out x, 1
+        jmp !x, zero
+        set pins, 1 [3]
+        jmp gap
+zero:   set pins, 2 [4]
+gap:    set pins, 0 [1]
+        jmp y--, bit
+        nop [15]
+        nop [15]
+        halt [7]

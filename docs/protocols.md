@@ -1,6 +1,12 @@
 # Protocols and verification evidence
 
-**28 protocol families, 11 host-framed formats and nine device commands.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
+The [field tests](field-interfaces.md) add six wire formats, two motion
+interfaces, two converter reads and an optional I²C line check at 50 MHz.
+[Ethernet packet replay](packet-replay.md) sends up to 54 payload bytes at
+40 MHz and includes 13 host-built packet examples. These examples share one
+transmitter and have a separate count from protocol families.
+
+**34 protocol families, 11 host-framed streams, 11 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
 
 The [blind draw and follow-up](blind-challenge.md) cover TDM and five device commands on RTL and gates. Four [host-framed streams](stream-replay.md#external-decoding-at-50-mhz) also have external decoder checks.
 
@@ -26,9 +32,9 @@ the same 50 MHz layout. See [remaining limitations](protocol-limits.md).
 |---|---|---:|---|---|---|---|
 | UART | 8N1 send and receive, ±3% baud offset | 48, 50 | [TX/RX](../sw/tests/test_e2e.py) | [test_project, test_uart_rx](../test/test.py) | A, D | Tested framing only |
 | SPI | Controller and peripheral in modes 0 to 3 | 48 all modes, 50 mode 0 | [Loopback and peripheral](../sw/tests/test_e2e.py) | [All eight role/mode pairs](../test/test_spi_modes.py) | A, D | 8-bit MSB-first examples |
-| I²C | Controller write, target read/write, stretching, repeated START, arbitration | 48, 50 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A, D | No busy-bus detection. Keep G2 through G7 quiet in target mode |
+| I²C | Controller write, target read/write, stretching, repeated START, arbitration | 48, 50 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A, D | Base writer has no busy check. [Optional guard](field-interfaces.md#optional-i²c-check-before-start) samples both lines. Keep G2 through G7 quiet in target mode |
 | USB low speed | 1.5 Mbit/s line coding, CRC, ACK/NAK/DATA turnaround | 48, 50 | [Device](../sw/tests/test_usb_dev.py) | [test_usb_ls, test_usb_dev](../test/test.py) | A, D | The [adjacent timer settings](../test/test_usb_target.py) ran on RTL only. No enumeration at this speed |
-| USB full speed | 12 Mbit/s descriptor reads, retries, address and configuration changes | 48.003 | [Codec only](../sw/tests/test_codec.py) | [control_read, enumeration](../test/test_usb_fs_device.py) | A | [Scheduled host and SPI service](usb_full_speed.md). No real PC, bus-reset recovery or general endpoints |
+| USB full speed | 12 Mbit/s descriptor reads, retries, address and configuration, [status and STALL recovery](usb_full_speed.md) | 48.003 | [Codec only](../sw/tests/test_codec.py) | [control_read, enumeration](../test/test_usb_fs_device.py) | A plus [extended requests](../sw/bench/rtl_ep0.py) | [Scheduled host and SPI service](usb_full_speed.md). No real PC, bus-reset recovery or general endpoints |
 | NEC infrared | 38 kHz carrier, TX/RX and repeat codes | 48, 50 | [NEC](../sw/tests/test_nec.py) | [test_nec_ir](../test/test.py) | A, D | [Firmware-only addition](case_study.md). No optical link |
 | WS2812 | 800 kbit/s LED pulses | 48, 50 | [Receiver](../sw/tests/test_ws2812.py) | [test_ws2812](../test/test.py) | A, D | Continuous strings depend on FIFO refill |
 | DHT22 / AM2302 | Sensor response and pulse-width decoding | 48, 50 | [Sensor](../sw/tests/test_dht22.py) | [test_dht22](../test/test.py) | A, D | Simulated sensor |
@@ -39,7 +45,7 @@ the same 50 MHz layout. See [remaining limitations](protocol-limits.md).
 | JTAG | TAP control and IDCODE scans | 48 | [Chains](../sw/tests/test_jtag.py) | [jtag_idcode](../sw/bench/rtl_extra_pins.py) | A | Host supplies TAP sequence. Longer chains tested in model |
 | PS/2 | Keyboard receive and recovery after a truncated frame | 48 | [Keyboard](../sw/tests/test_ps2.py) | [keyboard](../sw/bench/rtl_extra_pins.py) | A | Receive only |
 | CAN 2.0A | 1 Mbit/s TX/RX data frames, CRC-15 and stuffing | 48, 50 | [Frames](../sw/tests/test_can.py) | [test_can](../test/test.py) | A, D | No arbitration or ACK check |
-| Ethernet | 10 Mbit/s Manchester, fixed 64-byte broadcast TX/RX, 16 phases and corrupt frames | 40 | [Manchester only](../sw/tests/test_codec.py) | [transmit, receive](../sw/bench/rtl_ethernet.py) | B | Host supplies expected FCS. No Ethernet PHY or network stack |
+| Ethernet | 10 Mbit/s Manchester, fixed broadcast TX/RX, 16 phases, corrupt frames and [variable TX](packet-replay.md) | 40 | [Manchester only](../sw/tests/test_codec.py) | [transmit, receive](../sw/bench/rtl_ethernet.py) | B for fixed frames, [packet tests](../sw/bench/rtl_packet.py) for TX | Host supplies expected FCS. No Ethernet PHY or network stack |
 | 1-Wire | Reset, presence, Skip ROM and Convert T | 48 | [Presence and absence](../sw/tests/test_eight_examples.py) | onewire | C | Single externally powered device. No temperature readback |
 | SWD | Switch to SWD and read DPIDR with ACK and parity | 48 | [ID and error checks](../sw/tests/test_eight_examples.py) | swd | C | No WAIT retry, fault recovery or memory access |
 | MDIO | Clause 22 register write at 2 MHz MDC | 48 | [Write](../sw/tests/test_eight_examples.py) | mdio | C | No reads or Clause 45 |

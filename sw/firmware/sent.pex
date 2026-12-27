@@ -1,0 +1,20 @@
+; SAE J2716 fast channel. Tick 3 us. Two FIFO words, high nibble first.
+; Status, six data nibbles and CRC. End with the next calibration edge.
+.program sent
+.config set_base=0 set_count=1 out_shift=left autopull=1 pull_thresh=16
+        set pins, 1
+        set pindirs, 1 [7]
+        set y, 7
+        set pins, 0 [4]
+        set pins, 1 [15]
+        nop [15]
+        nop [15]
+        nop [2]
+nib:    set pins, 0 [3]
+        out x, 4
+        set pins, 1 [4]
+high:   jmp x--, high
+        jmp y--, nib
+        set pins, 0 [4]
+        set pins, 1
+        halt

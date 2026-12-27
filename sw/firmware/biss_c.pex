@@ -1,0 +1,16 @@
+; Single-cycle MA on G0, SLO on G8. One ACK clock, start and CDS,
+; then 24 position bits, nE, nW and inverted CRC6. Return header and data.
+.program biss_c
+.side_set 1
+.config set_base=0 set_count=1 in_base=8 in_shift=left autopush=1 push_thresh=16
+        set pindirs, 1 side 1
+        set y, 2 side 1 [4]
+        set x, 31 side 0 [1]
+head:   nop side 1 [1]
+        in pins, 1 side 0
+        jmp y--, head side 0
+        push block side 1 [1]
+bit:    in pins, 1 side 0
+        jmp x--, next side 0
+        halt side 1
+next:   jmp bit side 1 [1]

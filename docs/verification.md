@@ -1,5 +1,11 @@
 # Verification report
 
+The [field tests](field-interfaces.md) add six wire formats, two motion
+interfaces, two converter reads and an optional I²C line check at 50 MHz.
+[Ethernet packet replay](packet-replay.md) sends up to 54 payload bytes at
+40 MHz and includes 13 host-built packet examples. These examples share one
+transmitter and have a separate count from protocol families.
+
 The [public draw and follow-up](blind-challenge.md) add six SPI-loaded programs at 50 MHz. The tests check four-slot TDM audio and five device transactions on RTL and the archived netlist, with independent sigrok decoding.
 
 ## 50 MHz release
@@ -274,3 +280,13 @@ Run `make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=24.39` to reproduce the RTL tes
 Low-speed USB passed at 50 MHz. Full-speed enumeration uses 48.003 MHz and
 10 Mbit/s Ethernet uses 40 MHz on the same layout. See the [test matrix](protocols.md)
 and [proposed extensions](protocol-limits.md).
+
+## Extended functional checks
+
+The [field workflow](../.github/workflows/field.yaml) runs 16 digital
+interface cases at 50 MHz, 17 Ethernet cases at 40 MHz and three USB cases
+at 48.003 MHz in each mode. The latter include two existing endpoint-zero
+tests and [one longer sequence](usb_full_speed.md). The packet bench reads
+the Manchester signal and writes PCAP files. Compare the two sets of files
+before counting the examples. These suites use functional cells, separate
+from the delayed replay.

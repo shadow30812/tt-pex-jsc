@@ -1,5 +1,11 @@
 # Verification details: lockstep and protocol tests
 
+The [field tests](field-interfaces.md) add six wire formats, two motion
+interfaces, two converter reads and an optional I²C line check at 50 MHz.
+[Ethernet packet replay](packet-replay.md) sends up to 54 payload bytes at
+40 MHz and includes 13 host-built packet examples. These examples share one
+transmitter and have a separate count from protocol families.
+
 The [public draw and follow-up](blind-challenge.md) add six SPI-loaded programs at 50 MHz. The tests check four-slot TDM audio and five device transactions on RTL and the archived netlist, with independent sigrok decoding.
 
 ## New pin tests at 50 MHz

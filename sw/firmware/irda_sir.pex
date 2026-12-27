@@ -1,0 +1,16 @@
+; Active-high optical drive envelope. 16 ticks per bit, 3 ticks per zero.
+; TX word holds the start bit, eight LSB-first data bits and stop bit.
+.program irda_sir
+.config set_base=0 set_count=1 out_shift=right
+        set pins, 0
+        set pindirs, 1
+        pull block
+        set y, 9
+bit:    out x, 1
+        jmp !x, pulse
+        nop [1]
+        jmp rest
+pulse:  set pins, 1 [2]
+rest:   set pins, 0 [9]
+        jmp y--, bit
+        halt

@@ -1,0 +1,18 @@
+; G0 A, G1 B. Four forward quadrature cycles then two in reverse.
+.program quadrature
+.config set_base=0 set_count=2
+        set pins, 0
+        set pindirs, 3
+        set x, 3
+fwd:    set pins, 1 [3]
+        set pins, 3 [3]
+        set pins, 2 [3]
+        set pins, 0 [2]
+        jmp x--, fwd
+        set x, 1
+rev:    set pins, 2 [3]
+        set pins, 3 [3]
+        set pins, 1 [3]
+        set pins, 0 [2]
+        jmp x--, rev
+        halt

@@ -16,9 +16,27 @@ class EndpointZero:
     def __init__(self, pex, program):
         self.pex = pex
         self.addr = self.config = 0
+        self.stalled = False
+        self.pending = None
+        self.packets = []
+        if program[19:21] != [0x805A, 0x8080]:
+            raise ValueError("unexpected IN handshake program")
         # Two LDX immediates hold the complete endpoint-zero token and CRC5.
         if program[12:14] != [0x8010, 0x8000]:
             raise ValueError("unexpected token comparison program")
+
+    async def _handshake(self, stall):
+        # In the scheduled fixture the line is idle between SETUP and IN.
+        # Swap only the fallback PID. SETUP ACK uses a different instruction.
+        if self.stalled == stall:
+            return
+        if (await self.pex.eread(1, "FIFO_STAT")) & 15:
+            raise ValueError("cannot replace a queued IN reply")
+        await self.pex.ewrite(1, "DBG", 1)
+        await self.pex.load(1, [0x801E if stall else 0x805A], start=19)
+        await self.pex.ewrite(1, "PC", 0)
+        await self.pex.run(1)
+        self.stalled = stall
 
     async def setup(self):
         if ((await self.pex.eread(0, "FIFO_STAT") >> 4) & 15) != 4:
@@ -28,7 +46,16 @@ class EndpointZero:
             raise ValueError("SETUP validation failed")
         kind, req, value, index, length = struct.unpack("<BBHHH", struct.pack("<4H", *words))
         self.pending = None
-        if kind == 0x80 and req == 6 and length and not index and value in (0x100, 0x200):
+        self.packets = []
+        if (kind, req, value, index, length) == (0x80, 0, 0, 0, 2) and self.addr:
+            reply = bytes(2)  # bus powered, remote wakeup disabled
+        elif self.config and (kind, req, value, index, length) == (0x81, 0, 0, 0, 2):
+            reply = bytes(2)
+        elif self.config and (kind, req, value, index, length) == (0x81, 10, 0, 0, 1):
+            reply = bytes(1)  # interface zero has only alternate setting zero
+        elif self.config and (kind, req, value, index, length) == (1, 11, 0, 0, 0):
+            reply = b""
+        elif kind == 0x80 and req == 6 and length and not index and value in (0x100, 0x200):
             reply = (DEVICE if value == 0x100 else CONFIG)[:length]
         elif kind == 0x80 and req == 8 and (value, index, length) == (0, 0, 1):
             reply = bytes([self.config])
@@ -38,11 +65,14 @@ class EndpointZero:
             self.pending = req, value
             reply = b""
         else:
-            raise ValueError("request outside the enumeration demo")
+            await self._handshake(True)
+            return False
+        await self._handshake(False)
         self.packets = [reply[i:i+8] for i in range(0, len(reply), 8)]
         if not reply or (len(reply) < length and len(reply) % 8 == 0):
             self.packets.append(b"")
         self.toggle = 1
+        return True
 
     async def queue(self):
         pkt = data_packet("DATA%d" % self.toggle, self.packets[0])

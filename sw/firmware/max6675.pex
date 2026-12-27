@@ -1,0 +1,11 @@
+; G1 clock, G2 CS_N, G8 thermocouple output. Shift the complete 16-bit word.
+.program max6675
+.side_set 2
+.config ss_base=1 set_base=0 set_count=3 in_base=8 in_shift=left
+        set pindirs, 6 side 2
+        set x, 15 side 0 [2]
+bit:    nop side 1 [1]
+        in pins, 1 side 0
+        jmp x--, bit side 0
+        push block side 2
+        halt side 2

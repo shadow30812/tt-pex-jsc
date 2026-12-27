@@ -44,16 +44,31 @@ IN replies (7 and 3.75 bit times). The earlier [four-byte demo](https://github.c
 used 14 clocks for IN. The new firmware clears the comparison register
 before decoding the PID at a nonzero address.
 
+## Further control requests
+
+The [extended test](../sw/bench/rtl_ep0.py) runs twelve control requests.
+It reads device and interface status, reads and selects alternate setting
+zero, then returns to the addressed state with SET_CONFIGURATION(0).
+GET_INTERFACE before configuration, an unknown interface and an unavailable
+string descriptor each produce two STALL replies to IN. The next supported
+SETUP restores NAK until the SPI service queues a reply.
+
+The [SPI service](../sw/host/pex_usb_ep0.py) halts engine 1 and changes
+the fallback handshake at word 19 while the bus is idle. It checks the
+original opcode and refuses to replace a queued reply. This covers the
+tested control transfers with an IN stage. It does not implement arbitrary
+OUT payloads or asynchronous cancellation of an outstanding transfer.
+
 ## Reproduce
 
 From the project root with the simulation environment active, run
 
 ```sh
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device,bench.rtl_ep0
 python -m cocotb_tools.check_results test/results.xml
 ```
 
 The fixture starts after chip reset and uses synchronous bit timing.
 It does not exercise USB attach, bus reset recovery, arbitrary host pacing,
-unsupported requests, general endpoints or electrical compliance.
+all unsupported requests, general endpoints or electrical compliance.
 The descriptor IDs are test placeholders. No real computer or USB PHY was used.

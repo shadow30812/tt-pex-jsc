@@ -1,0 +1,20 @@
+; G0 DIN, G1 CLK, G2 CS_N, G8 DOUT. Start, single-ended, channel, acquisition,
+; null bit and ten result bits. Send the five command bits left-aligned.
+.program mcp3008
+.side_set 2
+.config ss_base=1 set_base=0 set_count=3 out_base=0 out_count=1 out_shift=left in_base=8 in_shift=left
+        set pindirs, 7 side 2
+        pull block side 2
+        set x, 4 side 0
+cmd:    out pins, 1 side 0 [1]
+        jmp x--, cmd side 1 [1]
+        set pins, 0 side 0 [1]
+        nop side 1 [1]
+        set x, 9 side 0 [1]
+        nop side 1 [1]
+bit:    nop side 0 [1]
+        in pins, 1 side 1
+        jmp x--, bit side 1
+        nop side 0 [1]
+        push block side 2
+        halt side 2

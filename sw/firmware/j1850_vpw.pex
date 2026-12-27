@@ -1,0 +1,22 @@
+; 8 us tick. G0 high = active. Three header bytes, two data bytes and CRC.
+.program j1850_vpw
+.config set_base=0 set_count=1 out_shift=left autopull=1 pull_thresh=16
+        set pins, 0
+        set pindirs, 1
+        set y, 23
+        set pins, 1 [15]
+        nop [8]
+pair:   set pins, 0
+        out x, 1
+        jmp !x, short
+        nop [7]
+short:  nop [4]
+        set pins, 1
+        out x, 1
+        jmp !x, long
+        jmp tail [3]
+long:   nop [11]
+tail:   jmp y--, pair
+        set pins, 0 [15]
+        nop [15]
+        halt [15]

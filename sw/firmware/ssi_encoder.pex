@@ -1,0 +1,12 @@
+; G0 clock idle high. Read a 12-bit MSB-first SSI sensor on G8 at 500 kHz.
+.program ssi_encoder
+.side_set 1
+.config set_base=0 set_count=1 in_base=8 in_shift=left
+        set pindirs, 1 side 1
+        set x, 11 side 1 [4]
+        nop side 0 [1]
+bit:    nop side 1 [1]
+        in pins, 1 side 0
+        jmp x--, bit side 0
+        push block side 1
+        halt side 1

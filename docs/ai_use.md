@@ -69,3 +69,8 @@ programs and their pin monitors. The same assistant wrote the expected
 annotations. The stock sigrok decoders provide a separate implementation
 of the wire decoding. They do not establish that a physical device accepts
 the transaction.
+
+Codex also drafted the field-interface programs, the Ethernet packet
+compiler and the additional endpoint-zero checks. The packet bench derives
+PCAP bytes from simulated pin transitions. The offline tcpdump checks are
+independent of the encoder. CoAP uses a local byte check above UDP.
