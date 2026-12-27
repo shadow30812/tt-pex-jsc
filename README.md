@@ -306,3 +306,9 @@ Leander Post, their write-up of Jane Street's ASIC reverse-engineering puzzle. T
 text and data are this project's own.
 
 The bundled EB Garamond font uses the [SIL Open Font License](tapeout-assets/fonts/OFL.txt).
+
+## Protocol operating points and limits
+
+Low-speed USB passed at 50 MHz. Full-speed enumeration uses 48.003 MHz and
+10 Mbit/s Ethernet uses 40 MHz on the same layout. See the [test matrix](docs/protocols.md)
+and [proposed extensions](docs/protocol-limits.md).

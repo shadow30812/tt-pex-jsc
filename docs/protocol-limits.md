@@ -1,0 +1,17 @@
+# What the pin tests leave open
+
+The [protocol matrix](protocols.md) lists the evidence for each operation.
+These are possible extensions. None counts toward the passing tests.
+
+| Interface | Next change on the existing chip | Test that would demonstrate it |
+| --- | --- | --- |
+| USB full speed | Keep the four-clock loop. Add bus-reset handling and endpoint-zero request handling to the SPI service. | Reset after SET_ADDRESS, enumerate again at zero, reject unsupported requests and recover on the next SETUP. Measure turnaround under service delays. |
+| Ethernet | Generate the frame body and FCS from host data. Measure how long the FIFOs can run without service. | Vary addresses, lengths and payloads. Inject a bad FCS, a short frame and a late refill. Keep the digital Manchester tests separate from a physical 10BASE-T link. |
+| CAN | Sample the bus during transmission and compare each recessive arbitration bit with the observed value. | Use two contenders, verify that the loser releases the bus, check ACK and retry after a missing ACK. |
+| I²C | Check both lines before START and add a bounded wait for a stuck bus. | Start while another controller owns the bus, release it, then repeat with SDA held low. |
+| Streaming outputs | Measure the host refill deadline and report underruns. | Sweep the gap between SPI writes and check the first missed sample on the pins. |
+| Device commands | Add readback and negative replies before expanding the command list. | Check a wrong ID, delayed readiness and corrupted replies against an independent target model. |
+
+Firmware and host service can extend the digital tests. Electrical compliance,
+real host interoperability and operation with physical transceivers still
+need external equipment. A faster layout alone cannot establish those results.

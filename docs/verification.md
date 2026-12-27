@@ -268,3 +268,9 @@ Both had +1.239 ns setup and +0.105 ns hold, zero TNS, clean routing, LVS and an
 and passing precheck and functional gate tests. Hold cleared the target by only 4.7 ps.
 Slow-corner fanout, slew and capacitance violations remain at 225, 104 and 7.
 Run `make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=24.39` to reproduce the RTL test.
+
+## Protocol operating points and limits
+
+Low-speed USB passed at 50 MHz. Full-speed enumeration uses 48.003 MHz and
+10 Mbit/s Ethernet uses 40 MHz on the same layout. See the [test matrix](protocols.md)
+and [proposed extensions](protocol-limits.md).

@@ -13,25 +13,32 @@ The [blind draw and follow-up](blind-challenge.md) cover TDM and five device com
 
 ## Protocol matrix
 
-The clock column is the chip clock in MHz. Wire speeds appear in the operation column. Each USB row gives separate evidence for one speed.
+The clock column is the chip clock in MHz. Wire speeds appear in the operation column. These are tested operating points, not maximum frequencies. D denotes the
+[30-case 50 MHz gate run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204).
+The original A, B and C suites are listed below. At 50 MHz the SPI baseline
+covers mode 0. The full mode sweep ran at 48 MHz.
+
+USB low speed passed at 50 MHz. [Full-speed enumeration](usb_full_speed.md)
+uses a 20.832 ns clock so four clocks span one 12 Mbit/s bit. Both tests use
+the same 50 MHz layout. See [remaining limitations](protocol-limits.md).
 
 | Family | Operation demonstrated | Clock | Model | RTL test | Gates | Limits |
 |---|---|---:|---|---|---|---|
-| UART | 8N1 send and receive, ±3% baud offset | 48 | [TX/RX](../sw/tests/test_e2e.py) | [test_project, test_uart_rx](../test/test.py) | A | Tested framing only |
-| SPI | Controller and peripheral in modes 0 to 3 | 48 | [Loopback and peripheral](../sw/tests/test_e2e.py) | [All eight role/mode pairs](../test/test_spi_modes.py) | A | 8-bit MSB-first examples |
-| I²C | Controller write, target read/write, stretching, repeated START, arbitration | 48 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A | No busy-bus detection. Keep G2 through G7 quiet in target mode |
-| USB low speed | 1.5 Mbit/s line coding, CRC, ACK/NAK/DATA turnaround | 48 | [Device](../sw/tests/test_usb_dev.py) | [test_usb_ls, test_usb_dev](../test/test.py) | A | The [adjacent timer settings](../test/test_usb_target.py) ran on RTL only. No enumeration at this speed |
-| USB full speed | 12 Mbit/s descriptor reads, retries, address and configuration changes | 48 | [Codec only](../sw/tests/test_codec.py) | [control_read, enumeration](../test/test_usb_fs_device.py) | A | [Scheduled host and SPI service](usb_full_speed.md). No real PC, bus-reset recovery or general endpoints |
-| NEC infrared | 38 kHz carrier, TX/RX and repeat codes | 48 | [NEC](../sw/tests/test_nec.py) | [test_nec_ir](../test/test.py) | A | [Firmware-only addition](case_study.md). No optical link |
-| WS2812 | 800 kbit/s LED pulses | 48 | [Receiver](../sw/tests/test_ws2812.py) | [test_ws2812](../test/test.py) | A | Continuous strings depend on FIFO refill |
-| DHT22 / AM2302 | Sensor response and pulse-width decoding | 48 | [Sensor](../sw/tests/test_dht22.py) | [test_dht22](../test/test.py) | A | Simulated sensor |
-| TM1637 | Display commands and byte acknowledgements | 48 | [Display](../sw/tests/test_tm1637.py) | [test_tm1637](../test/test.py) | A | Display drive only |
-| HD44780 | LCD initialization and transfers over four data pins | 48 | [LCD](../sw/tests/test_hd44780.py) | [test_hd44780](../test/test.py) | A | Uses delays for busy time |
-| SDI-12 | Half-duplex recorder, 1200 baud 7E1 | 48 | [Sensors](../sw/tests/test_sdi12.py) | [test_sdi12](../test/test.py) | A | Recorder role |
-| Wiegand | Send and receive DATA0/DATA1 pulses | 48 | [Cards](../sw/tests/test_wiegand.py) | [test_wiegand](../test/test.py) | A | Includes 26-bit H10301 examples |
+| UART | 8N1 send and receive, ±3% baud offset | 48, 50 | [TX/RX](../sw/tests/test_e2e.py) | [test_project, test_uart_rx](../test/test.py) | A, D | Tested framing only |
+| SPI | Controller and peripheral in modes 0 to 3 | 48 all modes, 50 mode 0 | [Loopback and peripheral](../sw/tests/test_e2e.py) | [All eight role/mode pairs](../test/test_spi_modes.py) | A, D | 8-bit MSB-first examples |
+| I²C | Controller write, target read/write, stretching, repeated START, arbitration | 48, 50 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A, D | No busy-bus detection. Keep G2 through G7 quiet in target mode |
+| USB low speed | 1.5 Mbit/s line coding, CRC, ACK/NAK/DATA turnaround | 48, 50 | [Device](../sw/tests/test_usb_dev.py) | [test_usb_ls, test_usb_dev](../test/test.py) | A, D | The [adjacent timer settings](../test/test_usb_target.py) ran on RTL only. No enumeration at this speed |
+| USB full speed | 12 Mbit/s descriptor reads, retries, address and configuration changes | 48.003 | [Codec only](../sw/tests/test_codec.py) | [control_read, enumeration](../test/test_usb_fs_device.py) | A | [Scheduled host and SPI service](usb_full_speed.md). No real PC, bus-reset recovery or general endpoints |
+| NEC infrared | 38 kHz carrier, TX/RX and repeat codes | 48, 50 | [NEC](../sw/tests/test_nec.py) | [test_nec_ir](../test/test.py) | A, D | [Firmware-only addition](case_study.md). No optical link |
+| WS2812 | 800 kbit/s LED pulses | 48, 50 | [Receiver](../sw/tests/test_ws2812.py) | [test_ws2812](../test/test.py) | A, D | Continuous strings depend on FIFO refill |
+| DHT22 / AM2302 | Sensor response and pulse-width decoding | 48, 50 | [Sensor](../sw/tests/test_dht22.py) | [test_dht22](../test/test.py) | A, D | Simulated sensor |
+| TM1637 | Display commands and byte acknowledgements | 48, 50 | [Display](../sw/tests/test_tm1637.py) | [test_tm1637](../test/test.py) | A, D | Display drive only |
+| HD44780 | LCD initialization and transfers over four data pins | 48, 50 | [LCD](../sw/tests/test_hd44780.py) | [test_hd44780](../test/test.py) | A, D | Uses delays for busy time |
+| SDI-12 | Half-duplex recorder, 1200 baud 7E1 | 48, 50 | [Sensors](../sw/tests/test_sdi12.py) | [test_sdi12](../test/test.py) | A, D | Recorder role |
+| Wiegand | Send and receive DATA0/DATA1 pulses | 48, 50 | [Cards](../sw/tests/test_wiegand.py) | [test_wiegand](../test/test.py) | A, D | Includes 26-bit H10301 examples |
 | JTAG | TAP control and IDCODE scans | 48 | [Chains](../sw/tests/test_jtag.py) | [jtag_idcode](../sw/bench/rtl_extra_pins.py) | A | Host supplies TAP sequence. Longer chains tested in model |
 | PS/2 | Keyboard receive and recovery after a truncated frame | 48 | [Keyboard](../sw/tests/test_ps2.py) | [keyboard](../sw/bench/rtl_extra_pins.py) | A | Receive only |
-| CAN 2.0A | 1 Mbit/s TX/RX data frames, CRC-15 and stuffing | 48 | [Frames](../sw/tests/test_can.py) | [test_can](../test/test.py) | A | No arbitration or ACK check |
+| CAN 2.0A | 1 Mbit/s TX/RX data frames, CRC-15 and stuffing | 48, 50 | [Frames](../sw/tests/test_can.py) | [test_can](../test/test.py) | A, D | No arbitration or ACK check |
 | Ethernet | 10 Mbit/s Manchester, fixed 64-byte broadcast TX/RX, 16 phases and corrupt frames | 40 | [Manchester only](../sw/tests/test_codec.py) | [transmit, receive](../sw/bench/rtl_ethernet.py) | B | Host supplies expected FCS. No Ethernet PHY or network stack |
 | 1-Wire | Reset, presence, Skip ROM and Convert T | 48 | [Presence and absence](../sw/tests/test_eight_examples.py) | onewire | C | Single externally powered device. No temperature readback |
 | SWD | Switch to SWD and read DPIDR with ACK and parity | 48 | [ID and error checks](../sw/tests/test_eight_examples.py) | swd | C | No WAIT retry, fault recovery or memory access |
@@ -67,6 +74,17 @@ and intervals against [independent fixtures](../sw/bench/stream_pins.py).
 The [model tests](../sw/tests/test_stream.py) include truncation checks.
 Suite A overlaps the baseline, and sigrok reuses traffic. Do not add
 all four rows to the baseline as independent coverage.
+
+## Further checks on the 50 MHz layout
+
+| Run | Result |
+| --- | --- |
+| [Delay replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52071485970) | Eight cases per corner, including full-speed USB at 20.832 ns and Ethernet at 25 ns |
+| [Host streams](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52071284643) | Four additional sigrok decodes on functional gates |
+| [Draw and follow-up](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52072417529) | Six transactions checked on RTL and gates with stock decoders |
+
+The 30 externally decoded cases include 15 original captures, five peripheral
+cases, four streams and six further transactions. They overlap the pin suites.
 
 ## Archived 48 MHz gate runs and physical evidence
 

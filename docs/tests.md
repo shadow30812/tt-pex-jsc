@@ -457,3 +457,9 @@ make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test COCOTB_TEST_FILTER=tes
 make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test COCOTB_TEST_FILTER=test_manchester
 python -m pytest -q sw/tests/test_can.py
 ```
+
+## Protocol operating points and limits
+
+Low-speed USB passed at 50 MHz. Full-speed enumeration uses 48.003 MHz and
+10 Mbit/s Ethernet uses 40 MHz on the same layout. See the [test matrix](protocols.md)
+and [proposed extensions](protocol-limits.md).

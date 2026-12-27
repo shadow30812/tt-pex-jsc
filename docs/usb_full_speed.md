@@ -1,5 +1,11 @@
 # Full-speed USB enumeration at 48 MHz
 
+The [50 MHz layout](protocols.md) runs this demo at 20.832 ns per clock
+(48.003 MHz). The firmware uses four clocks per bit. At 50 MHz the same
+loop would send 12.5 Mbit/s. At 60 MHz it would need five clocks per bit
+and new receive-phase and turnaround tests. Neither change is verified.
+Low-speed USB passed at 50 MHz with different firmware.
+
 The endpoint-zero demo exchanges real USB packets on simulated G2 (D+) and
 G3 (D−). A reference USB host drives the bus. A separate SPI service reads
 the requests the chip received and queues its responses. The host allows
