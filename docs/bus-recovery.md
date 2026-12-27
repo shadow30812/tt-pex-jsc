@@ -2,6 +2,10 @@
 
 These programs use the existing 50 MHz layout. First load engine 0 over SPI. The [registers workflow](../.github/workflows/registers.yaml) exercises SRAM RTL and the archived functional netlist with the same inputs. All three images fit in one engine.
 
+[Run 52127388497](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388497)
+passed all six recovery tests, two DCC packets and three stereo pairs
+on both RTL and functional gates. These eleven cases have no SDF result.
+
 ## I²C bus clear
 
 Use [i2c_clear](../sw/firmware/i2c_clear.pex) only when the host has exclusive ownership. Check for another controller before trying recovery. A low data line during someone else's transaction is normal.

@@ -16,6 +16,9 @@ transmitter and have a separate count from protocol families.
 
 The 38 families comprise the original 23, five additional clocked interfaces,
 six field formats, SMBus Read Word, a MIL-STD-1553 command, DCC and S/PDIF.
+[Run 52127388497](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388497)
+passed 27 cases on each of RTL and gates. Eleven were new and 16 repeated
+the register and line-code checks. The added cases use functional models.
 The [field run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52084914985)
 passed 16 field cases, 17 packet cases and three USB cases per mode.
 The [register and line-code run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223)
@@ -29,7 +32,7 @@ The [blind draw and follow-up](blind-challenge.md) cover TDM and five device com
 
 - **Model** links to Python tests of the firmware or the named subset. The slowest examples use shorter dividers in the model. The model does not establish physical timing.
 - **RTL** names a pin-level simulation on the Verilog design with SRAM and the line codec. The last eight rows use the same [SPI loading and pin capture bench](../sw/bench/rtl_examples.py). Their names are the test parameters.
-- **Gates** identifies the passing suite on the routed netlist. A pass covers the stated operation and clock. The numbered suites use functional cell models. A separate [delayed replay](../tools/sdf/README.md) covers eight cases per corner.
+- **Gates** identifies the passing suite on the routed netlist. A pass covers the stated operation and clock. The numbered suites use functional cell models. A separate [delayed replay](../tools/sdf/README.md) covers 24 cases per corner.
 - **GDS** is the shared physical layout. Extracted static timing, DRC, LVS and precheck apply to that layout. There is no separate GDS for each protocol.
 
 ## Protocol matrix

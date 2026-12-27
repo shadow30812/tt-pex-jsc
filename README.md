@@ -26,7 +26,7 @@ The [50 MHz layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041
 [APA102 and Microwire](docs/clocked-pins.md) to the original 23 families.
 After routing, I loaded [eleven more wire formats](docs/stream-replay.md)
 through one three-instruction transmitter. The host prepares these frames.
-All three [public draw transactions](docs/blind-challenge.md) passed on RTL and gates. The [SDF replay](tools/sdf/README.md) passed eight cases at each of two corners in [CI](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52071485970).
+All three [public draw transactions](docs/blind-challenge.md) passed on RTL and gates. The [SDF replay](tools/sdf/README.md) passed 24 cases at each of two corners in [CI](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310).
 
 [Sigrok](docs/verification.md#independent-pin-decoding) independently decodes 15 traces at 48 MHz and [five more at 50 MHz](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52050595150). At 50 MHz it also checks [four streams](docs/stream-replay.md), [six post-route transactions](docs/blind-challenge.md) and [ten register cases](docs/register-reads.md). These 40 checks include simulated peer responses and negative tests.
 
@@ -94,7 +94,7 @@ each shell).
 |---|---|---|
 | 50 MHz release, two independent builds | [Setup, hold and electrical warnings](docs/hardening.md#50-mhz-release) | [Integrated GDS and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204) |
 | Firmware added after routing | [Protocol matrix](docs/protocols.md), [public draw](docs/blind-challenge.md) | [Register and line-code results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223) |
-| Independent decoding and delayed simulation | [40 decoder cases](docs/verification.md#independent-pin-decoding), [SDF scope](tools/sdf/README.md) | [Fast and slow replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52071485970) |
+| Independent decoding and delayed simulation | [40 decoder cases](docs/verification.md#independent-pin-decoding), [SDF scope](tools/sdf/README.md) | [Fast and slow replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310) |
 | NEC infrared after the RTL freeze, including the 38 kHz carrier | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
 | Original chip regression at 27 ns | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test SRAM=yes CODEC1=yes` (30 chip tests) |
 | SPI modes 0–3, both roles, against independent bus models | [SPI tests](docs/tests.md#l4-spi-modes-03) | `make -C test COCOTB_TEST_MODULES=test_spi_modes` |

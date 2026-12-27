@@ -23,7 +23,9 @@ done
 | registers | 20 ns | Seven register reads, valid and corrupt PEC, address NACK |
 
 The original eight cases per corner passed in run 52071485970.
-The two added suites bring the requested count to 24 per corner.
+[Run 52127388310](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310) passed all 24 cases
+per corner with no skips. Both commands showed a both-low gap of at most
+3 ps at fast and 8 ps at slow. Neither showed a both-high interval.
 The first delayed command test saw a brief 00 state between 01 and 10.
 The two output pins have different delays. The delayed monitor records
 the maximum duration and count of both 00 and 11 during reversals.

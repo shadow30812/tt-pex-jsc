@@ -70,7 +70,10 @@ for the XML, coverage counts and logs.
 Sigrok checks 40 transaction cases. Each case counts once even if both
 RTL and gate traces pass. Some cases use the same decoder. The original SDF
 suite checked eight transactions per corner at their operating clocks.
-The expanded workflow adds six line-code and ten register cases per corner. It does not cover all 40 captures.
+[The expanded run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310) passed
+24 cases per corner including six line-code and ten register cases.
+Stock sigrok decoders also passed locally on all ten delayed register
+captures from each CI corner. They repeat cases in the count of 40. It does not cover all 40 captures.
 
 | Cases | Clock | What the decoder checks |
 | ---: | --- | --- |
