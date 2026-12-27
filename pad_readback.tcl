@@ -376,5 +376,9 @@ strengthen_tree fanout1752 _24239_ {_24980_/D _24831_/C _24783_/D _24766_/B _245
 # Avoid the 0.519 ns fanout1388 stage on the nearby OR input only.
 retap _24832_ _24832_ _24833_ or2_1 B 55
 
+# The only path below +0.500 ns in 5ca8008 makes a 3-buffer
+# detour between these engine 1 buffers, only 38 um apart.
+shortcut _26994_ _27019_ 3 45
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views

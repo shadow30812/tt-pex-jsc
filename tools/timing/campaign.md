@@ -311,3 +311,16 @@ Apply the same checked drive change to fanout1752. Connect only the OR
 input `_24833_/B` directly to `_24832_` across 50 µm to avoid the second
 delay. The source and load checks passed on all four recent placements.
 Check whether the new source loads affect other branches after routing.
+
+[The bit 2 change](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52023321244)
+at `5ca8008` reached +0.47136 ns setup and +0.1146 ns hold. One of 1,000
+paths still misses the margin, E1 bit 1 to `_47075_/D`. The next path has
++0.60505 ns. The limiting path goes from `_26994_` through fanout1542,
+`_26995_` and fanout1353 to `_27019_`. Those three buffers take 1.218 ns.
+The endpoints are 38 µm apart. Reconnect only the destination buffer input.
+All five recent post-CTS placements passed replay.
+
+The [two clocked programs](../../docs/clocked-pins.md) passed RTL at 20 and
+20.832 ns before this trial. An earlier APA102 loop reused the decremented
+X register and stalled after 96 clocks. A separate Y counter fixed the
+128-clock transfer. Neither program changes the hardware inputs to synthesis.
