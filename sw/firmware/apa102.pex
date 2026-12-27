@@ -1,0 +1,17 @@
+; G0 data, G1 clock. Two pixels from four MSB-first words, BGR order.
+.program apa102
+.side_set 1
+.config ss_base=1 out_base=0 out_count=1 set_base=0 set_count=2 autopull=1 pull_thresh=16 out_shift=left
+        set pins, 0 side 0
+        set pindirs, 3 side 0
+        set x, 31 side 0
+start:  nop side 0 [1]
+        jmp x--, start side 1 [1]
+        ldy 63 side 0
+pixel:  out pins, 1 side 0 [1]
+        jmp y--, pixel side 1 [1]
+        set pins, 1 side 0
+        set x, 31 side 0
+finish: nop side 0 [1]
+        jmp x--, finish side 1 [1]
+        halt side 0
