@@ -1,0 +1,54 @@
+name: sdf
+on:
+  workflow_dispatch:
+  push:
+    branches: [verification/sdf]
+    paths: ['tools/sdf/**', '.github/workflows/sdf.yaml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  delays:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        corner: [fast, slow]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '{GDS_logs,tt_submission}'
+          run-id: '52060174204'
+          github-token: ${{ github.token }}
+          path: archive
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install simulator and pinned cell models
+        run: |
+          pip install -r test/requirements.txt
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          mkdir models
+          base=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog
+          for model in stdcell udp; do
+            curl --retry 3 -fsSL "$base/sg13cmos5l_$model.v" -o "models/$model.v"
+          done
+      - name: Run delayed gate tests and check clock edges
+        run: |
+          status=0
+          for suite in core usb ethernet; do
+            bash tools/sdf/run.sh archive models ${{ matrix.corner }} "evidence/$suite" "$suite" || status=1
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sdf-${{ matrix.corner }}
+          path: |
+            evidence/*/coverage.json
+            evidence/*/results.xml
+            evidence/*/run.log
