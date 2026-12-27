@@ -1,5 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
+The [register reader](../docs/register-reads.md) covers seven I²C devices and SMBus Read Word with host PEC checking.
+
 The [field tests](../docs/field-interfaces.md) add six wire formats, two motion
 interfaces, two converter reads and an optional I²C line check at 50 MHz.
 [Ethernet packet replay](../docs/packet-replay.md) sends up to 54 payload bytes at
