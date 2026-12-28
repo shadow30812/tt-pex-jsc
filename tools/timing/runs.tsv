@@ -58,3 +58,6 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 frozen-challenges	e944cf5	52235436503	20	held rows, learned reply, Joybus and SHT1x at 20 ns plus Ethernet at 25 ns	replay only	NA	NA	NA	NA	NA	NA	NA
 linux-usb	e805e15	52234577705	20.832	Linux vhci enumeration on SRAM RTL	RTL only	NA	NA	NA	NA	NA	NA	NA
 frozen-gap	2a2a772	52236195914	20	12 matching traces including Ethernet at 25 ns with 412-clock gap	replay only	NA	NA	NA	NA	NA	NA	NA
+usb-cache	5edc2a7	local	20.832	3 DATA1 attempts before retirement	replay only	NA	NA	NA	NA	NA	NA	NA
+ethernet-repeat	5edc2a7	local	25	3 replies then corrupt silence per image	replay only	NA	NA	NA	NA	NA	NA	NA
+single-word	522c265	local	20	ADB setup corrected after 21 edges vs 20. DALI RC5 and SIRC use one FIFO word	replay only	NA	NA	NA	NA	NA	NA	NA

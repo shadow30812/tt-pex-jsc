@@ -1,5 +1,7 @@
 # PEX write-up
 
+[Five programs on the Acorn](../fpga/live/README.md) include three physical receivers and two challenge programs. The [follow-up tests](after-v17.md) cover consecutive Ethernet replies, a USB retry cache, four single-word programs and the remaining 441 firmware mutations.
+
 [Physical I²C target](../fpga/i2c/README.md) passed 13 cases on the Acorn with a Raspberry Pi controller. Both wires crossed the connector. The FPGA wrapper serviced PEX over internal SPI. The Pi observed 12 clock stretches and both wrong-address probes received NACK.
 
 In a [second Acorn experiment](../fpga/serial/README.md), PEX firmware drove the physical transmit pin. The Pi received eight LIN publisher frames and eight two-channel DMX512 packets. Its UART reports a break or framing marker and the following payload. Measuring the break width independently would require edge capture.

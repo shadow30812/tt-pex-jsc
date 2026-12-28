@@ -415,3 +415,14 @@ only 38 clocks where 384 were needed. Commit 5f86ac3 lengthened the
 interpacket gap from 43 to 412 clocks and raised the check to 384.
 The original run still covers the other six tests
 independently of that timing correction.
+
+## Post-v1.7 firmware
+
+The [follow-up](../../docs/after-v17.md) reuses the netlist from c6dc64e.
+At 40 MHz, fixed ARP and echo replies now repeat with no host refill.
+At 48 MHz, a four-byte USB response survives two missing ACKs.
+At 50 MHz the first ADB setup drove a low pulse before attention.
+Running to the blocking pull before pad assignment removed the extra
+edge on RTL and gates. This exposed a startup error invisible to a decoder
+that starts after loading. The new tests therefore watch ownership changes.
+No routing, STA or electrical figures changed.

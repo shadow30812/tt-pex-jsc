@@ -1,5 +1,7 @@
 # Full-speed USB enumeration at 48 MHz
 
+[Follow-up after v1.7](after-v17.md) tests three IN responses to a short descriptor read at 48 MHz and three fixed Ethernet replies per image at 40 MHz. SPI stays idle during those sequences. Setup and recovery still need host support.
+
 [Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
 
 [Service-delay tests](host-independence.md#full-speed-usb-at-48-mhz) check 1, 8 and 32 consecutive NAKs followed by a successful control transfer.

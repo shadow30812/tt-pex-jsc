@@ -1,5 +1,7 @@
 # Protocols added after the 50 MHz layout
 
+[Single-word firmware](after-v17.md) covers an ADB command, DALI forward frame and RC5 and Sony SIRC envelopes on G0. The three overlapping stream examples retain their original results.
+
 [Run 52041031270](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270)
 produced the routed design at `38378f8`. The [replay workflow](../.github/workflows/replay.yaml)
 checks the commit, PDK and SHA-256 of that netlist before loading the later

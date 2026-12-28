@@ -1,5 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
+[Single-word firmware](../docs/after-v17.md) covers an ADB command, DALI forward frame and RC5 and Sony SIRC envelopes on G0. The three overlapping stream examples retain their original results.
+
 [Frozen examples](../docs/frozen-challenges.md) include Joybus and SHT1x, a pulse learner, an Ethernet filter compiler and a timing calculator for counted loops.
 
 [Host-independent operation](../docs/host-independence.md) covers UART framing checks, display writes, HDQ8 and management pauses. The OpenOCD adapter uses the existing JTAG firmware.

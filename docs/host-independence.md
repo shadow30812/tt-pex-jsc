@@ -1,5 +1,7 @@
 # How long can the host stay idle?
 
+[Follow-up after v1.7](after-v17.md) tests three IN responses to a short descriptor read at 48 MHz and three fixed Ethernet replies per image at 40 MHz. SPI stays idle during those sequences. Setup and recovery still need host support.
+
 The [physical I²C target](../fpga/i2c/README.md) held SCL low while the internal SPI service delayed its reply. The Pi observed 12 holds. This test requires the service to provide the response byte.
 
 The two engines can keep forwarding UART bytes without management SPI

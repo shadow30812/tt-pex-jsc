@@ -1,5 +1,7 @@
 # Protocols and verification evidence
 
+[Four single-word programs](after-v17.md) add Apple Desktop Bus and move DALI, RC5 and Sony SIRC into dedicated firmware. [Five programs on one Acorn image](../fpga/live/README.md) include an independent AI implementation and a separate challenge written after synthesis.
+
 [Physical I²C target](../fpga/i2c/README.md) passed 13 cases on the Acorn with a Raspberry Pi controller. Both wires crossed the connector. The FPGA wrapper serviced PEX over internal SPI. The Pi observed 12 clock stretches and both wrong-address probes received NACK.
 
 [Physical serial captures](../fpga/serial/README.md) on the Acorn FPGA matched eight LIN frames and eight short DMX512 packets. The Pi received logic-level bytes directly from PEX. The test excludes LIN and RS-485 transceivers.
@@ -18,11 +20,11 @@ interfaces, two converter reads and an optional I²C line check at 50 MHz.
 40 MHz and includes 13 host-built packet examples. These examples share one
 transmitter and have a separate count from protocol families.
 
-**47 protocol families, 11 host-framed streams, 18 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. The [Acorn prototype](../fpga/acorn/README.md) has physical UART results. Its SPI receiver is internal. ASIC silicon remains untested.
+**51 protocol families, 11 host-framed streams (three overlap), 18 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. The [Acorn prototype](../fpga/acorn/README.md) has physical UART results. Its SPI receiver is internal. ASIC silicon remains untested.
 
-The 47 families comprise the original 23, five additional clocked interfaces,
+The first 47 families comprise the original 23, five additional clocked interfaces,
 six field formats, SMBus Read Word, a MIL-STD-1553 command, DCC, S/PDIF, and the [six non-SPI tests](diverse-draw.md).
-The last three are [HDQ8](host-independence.md#hdq8-turnaround-and-recovery), [Joybus and SHT1x](frozen-challenges.md#peripheral-setup).
+The final three in v1.7 are [HDQ8](host-independence.md#hdq8-turnaround-and-recovery), [Joybus and SHT1x](frozen-challenges.md#peripheral-setup).
 The UART display bridge and OpenOCD scans reuse existing families.
 The 44-family snapshot predates these three additions. The 47-family
 release uses the same GDS. [Frozen replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52236195914)

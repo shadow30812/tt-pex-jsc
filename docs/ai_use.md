@@ -1,11 +1,13 @@
 # AI-assisted design and verification workflow
 
+A [fresh Codex agent](../tools/fresh/README.md) wrote a 41-word program using the wire contract, ISA and assembler in a separate directory. This was an independent AI implementation. No human programmer took part in the trial. The physical FPGA results include [saved peer records](../fpga/live/README.md).
+
 Codex helped trace the last 50 MHz paths, implement the checked buffer edits,
 write the sigrok checks and extend the firmware replay tests.
 It inspected extracted timing reports, proposed and tested buffer changes,
 and compared the two 48 MHz layouts after removing timestamps. It also wrote
 the fixed-frame Ethernet and full-speed USB experiments, including the SPI-side enumeration service. Gemini compared a public experimental branch with other entries. I checked timing and test claims against the archived runs. The [experiment log](../tools/timing/campaign.md)
-lists the failed trials. The evidence comes from CI and simulation. No hardware measurements were available.
+lists the failed trials. The evidence comes from CI and simulation. The original timing campaign predated the physical FPGA tests.
 
 Anthropic's Claude (through Claude Code), Google Gemini and OpenAI's ChatGPT (through Codex)
 were used as coding and exploration assistants during the development of PEX— helping

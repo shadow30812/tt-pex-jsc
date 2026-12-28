@@ -4,13 +4,13 @@ A Raspberry Pi on Welland's Acorn exercised two actual wires. The Pi sent firmwa
 
 H5 connects to GPIO4 and J5 to GPIO3. The wrapper maps H5 to G0/G9 and J5 to G1/G8/G10. Only G0 and G1 can pull a wire low. The other aliases only sample. The Pi used Linux GPIO as a software peer. Its samples establish logic exchanges, with no calibrated electrical or jitter measurements.
 
-| Programme loaded over UART | Trial 1 | Trial 2 | What crossed the connector |
+| Program loaded over UART | Trial 1 | Trial 2 | What crossed the connector |
 |---|---:|---:|---|
 | Wiegand H10301 | 3 | 3 | 26-bit input on two lines |
 | PS/2 | 4 | 4 | Clock and data, including truncation and recovery |
 | NEC | 3 | 3 | Demodulated envelope, without optical hardware |
 | [Independent AI firmware](../../tools/fresh/README.md) | 7 | 7 | Commands and pulse replies, rejection and recovery |
-| [Pulse count](pulse_count.pex) | — | 10 | Six bits plus complement on G1, count plus one pulses on G0, invalid and partial requests |
+| [Pulse count](pulse_count.pex) | Not run | 10 | Six bits plus complement on G1, count plus one pulses on G0, invalid and partial requests |
 
 All 17 and 27 cases passed. Trial 2 repeats the first 17. The invented tasks do not count as standards. The fresh Codex agent wrote the first challenge before FPGA synthesis. For the second, commit 6611f76 recorded the [bitstream hash](evidence/frozen.sha256) before 6a2b953 introduced the 30-word program. All five programs ran in one volatile JTAG load in trial 2. The second program also passed 64 input values in accelerated RTL simulation.
 

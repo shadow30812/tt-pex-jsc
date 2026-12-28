@@ -1,5 +1,7 @@
 # Interrupted USB transfers and Ethernet frame integrity
 
+[Follow-up after v1.7](after-v17.md) tests three IN responses to a short descriptor read at 48 MHz and three fixed Ethernet replies per image at 40 MHz. SPI stays idle during those sequences. Setup and recovery still need host support.
+
 The 47-family release uses layout c6dc64e. These follow-up experiments
 use the same gates. They add checks to existing operations, so the
 protocol count stays at 47. [Run 52271397326](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52271397326) matched all 19 RTL and gate captures, including the three interruptions and twelve Ethernet cases.

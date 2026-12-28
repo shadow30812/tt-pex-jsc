@@ -1,5 +1,7 @@
 # Eight firmware examples on the 48 MHz layout
 
+[Single-word firmware](after-v17.md) covers an ADB command, DALI forward frame and RC5 and Sony SIRC envelopes on G0. The three overlapping stream examples retain their original results.
+
 On the [50 MHz Acorn](../fpga/serial/README.md), LIN uses divider 651 and DMX512 uses 50. The Pi received eight repetitions of each fixed frame on K2. The table below gives the earlier simulation dividers.
 
 For later programs on the 50 MHz layout see [Joybus and SHT1x](frozen-challenges.md#peripheral-setup). The eight examples below retain their original clock and counts.
