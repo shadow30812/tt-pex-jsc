@@ -1,5 +1,7 @@
 # PEX v1.8 at 50 MHz
 
+[Post-release firmware](wire-recovery.md) handles USB retries through status OUT and answers two ARP senders without reloading after a rejected frame.
+
 The [v1.7 release](https://github.com/shadow30812/tt-pex-jsc/tree/v1.7-submission) contains the physical I²C target and 47 protocol families. Version 1.8 keeps the [50 MHz layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204) and brings the dedicated count to 51. The [Acorn tests](../fpga/live/README.md) use FPGA memories. All ASIC gate tests use functional cell models.
 
 ## Release evidence and remaining limits
