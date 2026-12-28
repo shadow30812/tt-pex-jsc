@@ -50,3 +50,13 @@ build=$(mktemp -d)
 ```
 
 For the [Welland board](https://docs.fpgas.online/en/latest/user/boards/acorn/load.html), first confirm an idle board and exclusive use of the UART and GPIOs. The [board script](run-board.sh) checks the input manifest and lab image, removes the PCIe device before loading, then restores the stock volatile image and rescans PCIe on exit. A successful run needs the raw results, the checker output and the restoration log. Do not apply this wiring to another board without checking its schematic.
+
+## Direct four-channel capture remains open
+
+The [Pi 5 wiring table](https://docs.fpgas.online/en/latest/boards/acorn/wiring/rpi-5.html) shows the UART and two spare GPIO lines on P2. P1 carries JTAG. Neither header exposes all four flash signals. The archived two-wire trace cannot supply the missing channels. Direct capture needs a lab operator or another board with analyzer probes at the peripheral.
+
+For a new run, record probe locations, voltage threshold, sample rate, board ID, bitstream digest and the method used to align each UART request with the analyzer window. Preserve the original analyzer export. Use passive inputs sharing board ground. Capture CS_N, SCK, MOSI and MISO at the flash during the same five requests, in order 9F, 00, 9F, FF, 9F. Include at least 65 ms per window, starting and ending with CS_N high and clock low. Exclude FPGA configuration.
+
+Export uniformly sampled rows at 100 kSa/s or faster, with integer nanoseconds and header `time_ns,cs_n,sck,mosi,miso`. Save windows 0.csv through 4.csv beside the **same run's** results.jsonl. From the checkout root run `python3 fpga/spi/direct.py CAPTURE_DIRECTORY`. The decoder checks select boundaries, sample gaps, the eight command bits on MOSI and 24 reply bits on MISO. It compares the reply with the UART records. Rejected requests must leave CS_N high. The checker cannot establish probe placement, request alignment or electrical margins.
+
+Run `python3 fpga/spi/test_direct.py` for synthetic positive and negative tests only. No direct hardware capture is included.
