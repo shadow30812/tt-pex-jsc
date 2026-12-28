@@ -1,0 +1,42 @@
+; N64 Joybus poll 01. G0 open drain, 100 ns tick. Read two words + status.
+; On missing edges, discard any partial words preceding status FFFF.
+.program joy_poll
+.config set_base=0 set_count=1 in_base=0 in_shift=left tmr_reload0=500
+        set pins, 0
+.wrap_target
+        pull block [15]
+        mov isr, null
+        set y, 6
+zero:   set pindirs, 1 [15]
+        nop [13]
+        set pindirs, 0 [8]
+        jmp y--, zero
+        set pindirs, 1 [9]
+        set pindirs, 0 [15]
+        nop [13]
+        set pindirs, 1 [9]
+        set pindirs, 0
+        set x, 1
+word:   set y, 15
+bit:    tmr reload0
+        wait 0 pin 0
+        jmpf flag, lost
+        nop [15]
+        nop [1]
+        in pins, 1
+        wait 1 pin 0
+        jmpf flag, lost
+        jmp y--, bit
+        push block
+        jmp x--, word
+        tmr reload0
+        wait 0 pin 0
+        jmpf flag, lost
+        wait 1 pin 0
+        jmpf flag, lost
+        mov isr, null
+        jmp end
+lost:   mov isr, !null
+end:    tmr stop
+        push block
+.wrap
