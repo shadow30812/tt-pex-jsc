@@ -1,0 +1,5 @@
+# Two-command challenge
+
+Use one 50 MHz PEX engine and at most 64 instruction words. After initial configuration there is no host service. G0 is shared data with a pull-up, G1 is a peer clock held low at idle. Use open drain. Drive only G0, only low, and only for replies. The peer changes data while G1 is low, then raises G1. It sends eight bits MSB first. Each high and low interval lasts 2 to 4 ms. The peer releases G0 at the last falling edge and keeps G1 low during replies.
+
+Accept exactly 0xD3 and 0x6C. For D3 emit two low pulses of 2 ms then 5 ms. For 6C reverse them. The high gap must be 3 ms. Tolerance on each width is 0.25 ms. Start the first low between 1 and 3 ms after the eighth falling edge. Reject all other bytes silently. If the clock stops low during a partial byte or high during a partial byte, discard the fragment. After 40 ms of idle low clock with data released, accept a fresh request without a reset. Firmware should remain ready for repeated transactions. Report divider, owner and pad settings, assumptions and any difficulties. No extra logic or external lookup table.
