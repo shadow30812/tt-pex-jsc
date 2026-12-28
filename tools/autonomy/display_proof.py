@@ -83,11 +83,44 @@ endmodule
 """
 
 
+def combined():
+    """Wire the real chain FIFO between engines. Hold the sampled stop bit."""
+    rx = harness(True).replace('module check(', 'module receiver(').replace(
+        'output bad);', 'output bad, input full, output push, output [15:0] word);')
+    rx = rx.replace('wire full, trap', 'wire trap').replace('wire push;', '').replace(
+        'wire [15:0] word;', '').replace('.tx_full(full)', '.chain_full(full)')
+    tx = harness(False).split('  // Compare')[0].replace('module check(', 'module display(').replace(
+        'output bad);', 'output bad, output full, input push, input [15:0] word);')
+    tx = tx.replace('wire full, trap', 'wire trap').replace(
+        ".chain_in_push(age == 16), .chain_in_data({payload, 8'd0})", ".chain_in_push(push), .chain_in_data(word)")
+    assert '.chain_in_push(push)' in tx and '.chain_full(full)' in rx
+    return rx + tx + """
+  reg stop;
+  always @(posedge clk) if (age == 92) stop <= payload[0];
+  wire [7:0] offset = age - 97;
+  wire active = stop && age >= 97 && age < 161;
+  wire want_load = age < 96 || !stop || age >= 163;
+  assign bad = (age >= 16) && (halted || trap || dirs[2:0] != 7 ||
+    pins[2] != want_load || pins[1] != (active && offset[1]) ||
+    (active && pins[0] != expected[15-offset[5:2]]));
+endmodule
+module check(input clk, input [7:0] payload, output bad);
+  wire a, b, full, push;
+  wire [15:0] word;
+  receiver rx(clk, payload, a, full, push, word);
+  display tx(clk, payload, b, full, push, word);
+  assign bad = a || b;
+endmodule
+"""
+
+
 def prove(receiver, mutant=False):
     with tempfile.TemporaryDirectory() as tmp:
-        print("UART" if receiver else "display", "negative control" if mutant else "proof", flush=True)
-        model = harness(receiver)
-        if mutant:
+        print("chain" if receiver is None else "UART" if receiver else "display", "negative control" if mutant else "proof", flush=True)
+        model = combined() if receiver is None else harness(receiver)
+        if mutant and receiver is None:
+            model = model.replace("age >= 163", "age >= 164")
+        elif mutant:
             # Negative controls shift the required deadline by one tick.
             model = model.replace('age == 93', 'age == 94') if receiver else model.replace('age >= 86', 'age >= 87')
         Path(tmp, 'check.v').write_text(model)
@@ -100,12 +133,12 @@ opt
 memory
 setundef -undriven -zero
 opt -full
-sat -seq {101 if receiver else 93} -prove bad 0 {'-falsify' if mutant else '-verify'} -show age -show payload -show bad
+sat -seq {168 if receiver is None else 101 if receiver else 93} -prove bad 0 {'-falsify' if mutant else '-verify'} -show payload -show bad
 """
         subprocess.run(['yosys','-p',script], cwd=tmp, check=True)
 
 
 if __name__ == '__main__':
-    for receiver in (True, False):
+    for receiver in ((None,) if "--chain" in sys.argv else (True, False)):
         prove(receiver)
         prove(receiver, mutant=True)
