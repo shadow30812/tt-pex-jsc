@@ -1,5 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
+The [Acorn flash reader](../fpga/spi/rdid.pex) uses the FPGA adapter’s pin map. It accepts only 0x9F. See the [board test](../fpga/spi/README.md) for the UART input and SPI traces.
+
 [Single-word firmware](../docs/after-v17.md) covers an ADB command, DALI forward frame and RC5 and Sony SIRC envelopes on G0. The three overlapping stream examples retain their original results.
 
 [Frozen examples](../docs/frozen-challenges.md) include Joybus and SHT1x, a pulse learner, an Ethernet filter compiler and a timing calculator for counted loops.

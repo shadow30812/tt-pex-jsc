@@ -2,6 +2,8 @@
 
 [The v1.8 replay](after-v17.md) tests three IN responses to a short descriptor read at 48 MHz and three fixed Ethernet replies per image at 40 MHz. SPI stays idle during those sequences. Setup and recovery still need host support.
 
+In the [external flash test](../fpga/spi/README.md), the loader stopped using management SPI after boot. The Pi sent each request over UART and the engines handled the flash transaction. The FPGA wrapper serialized the reply.
+
 The [physical I²C target](../fpga/i2c/README.md) held SCL low while the internal SPI service delayed its reply. The Pi observed 12 holds. This test requires the service to provide the response byte.
 
 The two engines can keep forwarding UART bytes without management SPI

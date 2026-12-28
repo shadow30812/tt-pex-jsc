@@ -5,7 +5,7 @@
 
 # PEX: a programmable protocol emulator chip
 
-PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [v1.8-final submission](https://github.com/shadow30812/tt-pex-jsc/tree/v1.8-final) includes the firmware and the frozen 50 MHz design.
+PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [v1.8-final submission](https://github.com/shadow30812/tt-pex-jsc/tree/v1.8-final) includes the firmware and the frozen 50 MHz design. The external flash test below was added after the tag.
 
 ## At a Glance
 

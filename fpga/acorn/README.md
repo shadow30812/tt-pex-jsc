@@ -21,7 +21,7 @@ per bit, about 115741 baud, to allow a small margin for consecutive bytes.
 
 The management SPI loader and the SPI receiver are inside the FPGA.
 Only UART crosses the board connector. This setup cannot show an
-external SPI device responding or measure pad timing independently.
+external SPI device responding or measure pad timing independently. A [later build](../spi/README.md) reads a physical flash and sends mirrored clock and data signals to the Pi.
 The supplied [board documentation](https://docs.fpgas.online/en/latest/user/boards/acorn/load.html)
 describes the serial port, PCIe removal and volatile programming.
 The [LiteX platform](https://github.com/litex-hub/litex-boards/blob/master/litex_boards/platforms/sqrl_acorn.py)

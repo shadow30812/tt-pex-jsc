@@ -2,6 +2,8 @@
 
 A [fresh Codex agent](../tools/fresh/README.md) wrote a 41-word program using the wire contract, ISA and assembler in a separate directory. This was an independent AI implementation. No human programmer took part in the trial. The physical FPGA results include [saved peer records](../fpga/live/README.md).
 
+Codex wrote the [external flash firmware, FPGA adapter and Pi capture tools](../fpga/spi/README.md). The Pi sampled the two mirrored signals on its own clock. The decoder and firmware share an author.
+
 Codex helped trace the last 50 MHz paths, implement the checked buffer edits,
 write the sigrok checks and extend the firmware replay tests.
 It inspected extracted timing reports, proposed and tested buffer changes,
