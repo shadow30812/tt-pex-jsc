@@ -14,7 +14,7 @@ interfaces, two converter reads and an optional I²C line check at 50 MHz.
 40 MHz and includes 13 host-built packet examples. These examples share one
 transmitter and have a separate count from protocol families.
 
-**47 protocol families, 11 host-framed streams, 18 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. No physical board or silicon tests have been performed.
+**47 protocol families, 11 host-framed streams, 18 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. The [Acorn prototype](../fpga/acorn/README.md) has physical UART results. Its SPI receiver is internal. ASIC silicon remains untested.
 
 The 47 families comprise the original 23, five additional clocked interfaces,
 six field formats, SMBus Read Word, a MIL-STD-1553 command, DCC, S/PDIF, and the [six non-SPI tests](diverse-draw.md).

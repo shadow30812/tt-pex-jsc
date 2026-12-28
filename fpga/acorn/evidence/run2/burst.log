@@ -1,0 +1,2 @@
+sent=32 sck_edges=        256 completions_during_tx=         31 received=         32 errors=          0
+burst.v:33: $finish called at 3306990000 (1ps)

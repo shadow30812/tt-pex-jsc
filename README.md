@@ -15,6 +15,11 @@ new protocol in the field.
 
 [Follow-up tests](docs/recovery.md) check Ethernet CRC-32 on E0 and flush stale USB replies after reset.
 
+[Physical Acorn test](fpga/acorn/README.md) used a Pi UART, both PEX engines and
+an internal SPI receiver. The original return wrapper dropped two bytes.
+A buffered build passed 3,343 bytes and three break-recovery probes.
+The FPGA prototype uses the released ASIC RTL with FPGA instruction memories.
+
 [47 protocol families](docs/protocols.md) run on the 50 MHz design at
 their listed clocks. [Linux configured the simulated USB device](docs/usb_full_speed.md#linux-and-reset-coverage)
 at 48 MHz. At 40 MHz [the Ethernet responders](docs/frozen-challenges.md#two-ethernet-filters)

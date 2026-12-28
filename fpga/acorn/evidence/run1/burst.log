@@ -1,0 +1,3 @@
+sent=32 sck_edges=        256 completions_during_tx=         12 received=         20 errors=         19
+FATAL: burst.v:32: burst
+       Time: 3306990000  Scope: burst
