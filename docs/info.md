@@ -63,9 +63,11 @@ decoding on RTL and functional gates at 50 MHz. The three other choices
 were tested separately. Qi and RC6 passed sigrok decoding. SWIM reset
 used pin checks for ACK, NACK and silence from a simulated target.
 
-The catalogue covers 44 protocol families. The 45 sigrok cases include
+The 47 families include HDQ8, a Joybus controller poll and an SHT1x
+status read. All three recovered from a missing peer at 50 MHz on
+SRAM RTL and archived gates. The 45 sigrok cases include
 peer replies and error cases. Delayed simulations on the archived layout
-passed 24 cases at each of two corners. Static timing covers setup and hold.
+passed 24 CI cases and three local challenge cases per corner. Static timing covers setup and hold.
 See docs/protocols.md for the pin assignments, test clocks and limits.
 
 The submitted-clock checks include fractional UART timing, SPI controller and peripheral
@@ -79,7 +81,11 @@ with a scheduled host. Tests include STALL recovery and selected interface
 requests. At 40 MHz, engine 1 sends or checks a 64-byte
 Ethernet broadcast at 10 Mbit/s, with two clocks per Manchester half-bit.
 The host supplies the expected Ethernet FCS. A separate transmitter
-accepts up to 54 payload bytes in one load. These are digital tests.
+accepts up to 54 payload bytes in one load. Two fixed filters return
+ARP and ICMP echo replies without SPI during the exchange. They compare
+selected fields and a precomputed FCS. They do not recalculate the incoming CRC.
+Linux also configured the simulated full-speed device through USB/IP on RTL.
+The adapter schedules transactions and SPI services endpoint zero.
 Neither protocol has been tested on physical hardware.
 
 ## Protocol scope
