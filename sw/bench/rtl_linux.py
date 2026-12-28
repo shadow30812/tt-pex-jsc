@@ -31,7 +31,7 @@ async def enumerate_usb(dut):
         await exchange(U.token("SETUP", ep.addr), gap=8)
         await exchange(U.data_packet("DATA0", setup), bytes([U.PID["ACK"]]))
         if not await ep.setup():
-            await exchange(U.token("IN", ep.addr), bytes([U.PID["STALL"]]))
+            await exchange(U.token("IN", ep.addr), bytes([0x1e]))
             return -32, b''
         data = bytearray()
         while ep.packets:
@@ -55,6 +55,33 @@ async def enumerate_usb(dut):
         for req in ['8006000100004000','8006000200000900','8006000200001200','0009010000000000']:
             assert (await transfer(bytes.fromhex(req)))[0] == 0
         assert ep.config == 1
+        from cocotb.triggers import Timer, ClockCycles
+        from regs import pex_regs as R
+
+        async def se0():
+            while True:
+                await FallingEdge(dut.clk)
+                await Timer(1, unit="ps")
+                assert not (int(dut.uio_oe.value) & 12)
+                dut.uio_drv.value = 0xf3
+
+        # Sample prolonged SE0 over SPI. The service restores address zero.
+        reset_line = cocotb.start_soon(se0())
+        await ClockCycles(dut.clk, 10)
+        assert not (await pex.read(R.GPIO_IN_LO) & 12)
+        await Timer(10, unit="ms")
+        assert not (await pex.read(R.GPIO_IN_LO) & 12)
+        reset_line.cancel()
+        fw = firmware("usb_fs_dev").words
+        await pex.ewrite(1, "DBG", 1)
+        await pex.load(1, fw[12:14], start=12)
+        await pex.ewrite(1, "PC", 0)
+        await pex.run(1)
+        ep = EndpointZero(pex, fw)
+        await exchange(U.token("IN", 7))
+        for req in ['8006000100000800', '0005030000000000', '0009010000000000']:
+            assert (await transfer(bytes.fromhex(req)))[0] == 0
+        assert (ep.addr, ep.config) == (3, 1)
         return
     helper = Path(__file__).resolve().parents[2]/'tools/frozen/vhci.py'
     with socket.socket() as server:
