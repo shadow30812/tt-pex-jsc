@@ -58,7 +58,7 @@ async def respond(dut, name, fault):
     if fault == 'ok':
         start = wave.index(1)-2
         expected = bytes(rep).ljust(60,b'\0')
-        assert start >= 2304+38, start
+        assert start >= 2304+384, start
         assert wave[start:start+2304] == [v for v in halves(PRE+expected+fcs(expected)) for _ in range(2)]
         assert 1 not in wave[start+2304:]
     else:

@@ -46,7 +46,7 @@ def station(name):
     skip((58-offset)//2)
     match(crc32(request) & 65535)
     match(crc32(request) >> 16)
-    code += ['codec rxoff', 'nop [15]', 'nop [15]', 'ldx 0x55', 'ldx 0x55',
+    code += ['codec rxoff', 'set y, 24', 'gap: jmp y--, gap [15]', 'ldx 0x55', 'ldx 0x55',
              'set y, 2', 'pre: mov osr, x', 'out codec, 16', 'jmp y--, pre',
              'ldx 0xd5', 'ldx 0x55', 'mov osr, x', 'out codec, 16',
              'set y, 31', 'send: pull block', 'out codec, 16', 'jmp y--, send',
