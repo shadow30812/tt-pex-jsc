@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+[Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
+
 [Run the frozen tests](frozen-challenges.md#reproduce) for the public draw, Linux USB, ARP and echo, pulse learning, Joybus and SHT1x.
 
 [Reproduce the autonomy tests](host-independence.md#reproduction) for UART, SPI, USB service delays, HDQ recovery and stock OpenOCD.

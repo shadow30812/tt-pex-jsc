@@ -1,5 +1,7 @@
 # Sending a custom Ethernet frame at 40 MHz
 
+[Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
+
 The [host compiler](../sw/host/pex_eth.py) accepts a destination, a unicast
 source, an Ethernet II type and 0 to 54 payload bytes. It pads payloads
 shorter than 46 bytes and calculates the FCS. Each new frame needs a program
