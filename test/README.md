@@ -1,8 +1,8 @@
 # PEX chip tests, lockstep, and mutation testing
 
-## Follow-up after v1.7
+## v1.8 replay
 
-See [the replay instructions](../docs/after-v17.md) for the fixed Ethernet
+See [the replay instructions](https://github.com/shadow30812/tt-pex-jsc/blob/f36bc9a/docs/after-v17.md) for the fixed Ethernet
 responders, USB retry cache and four single-word programs. The tests use
 the same three clock periods as the submitted layout. The FPGA peer checks
 run independently on saved wire records.

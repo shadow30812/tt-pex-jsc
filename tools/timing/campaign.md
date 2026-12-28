@@ -416,7 +416,9 @@ interpacket gap from 43 to 412 clocks and raised the check to 384.
 The original run still covers the other six tests
 independently of that timing correction.
 
-## Post-v1.7 firmware
+## Version 1.8 firmware
+
+[Run 52335236672](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52335236672) passed 26 cases per mode. The earlier comparison would have rejected a uniform one-clock ADB offset. The final checker records that offset and requires exact intervals.
 
 The [follow-up](../../docs/after-v17.md) reuses the netlist from c6dc64e.
 At 40 MHz, fixed ARP and echo replies now repeat with no host refill.

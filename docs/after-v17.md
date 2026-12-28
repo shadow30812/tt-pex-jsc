@@ -1,6 +1,18 @@
-# What changed after v1.7
+# PEX v1.8 at 50 MHz
 
-The [v1.7 release](https://github.com/shadow30812/tt-pex-jsc/tree/v1.7-submission) contains the physical I²C target and 47 protocol families. The following experiments reuse the 50 MHz design. The [Acorn tests](../fpga/live/README.md) use FPGA memories. All ASIC gate tests use functional cell models.
+The [v1.7 release](https://github.com/shadow30812/tt-pex-jsc/tree/v1.7-submission) contains the physical I²C target and 47 protocol families. Version 1.8 keeps the [50 MHz layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204) and brings the dedicated count to 51. The [Acorn tests](../fpga/live/README.md) use FPGA memories. All ASIC gate tests use functional cell models.
+
+## Release evidence and remaining limits
+
+[Run 52335236672](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52335236672) passed 26 cases in each mode at f36bc9a. The 19 earlier cases and seven additions use the archived netlist. The 22 response records matched byte for byte. The four single-word traces matched in level and duration. Only ADB had a first-edge offset, one clock earlier on gates.
+
+| Question | Evidence | Limit |
+|---|---|---|
+| What ran on external wires? | [UART bridge](../fpga/acorn/README.md), [I²C](../fpga/i2c/README.md), [serial](../fpga/serial/README.md) and [five firmware loads](../fpga/live/README.md) | The bridge terminates SPI inside the FPGA. A flash or sensor on physical SPI with independent pin capture remains untested. |
+| Can another programmer use the ISA? | [Fresh AI trial](../tools/fresh/README.md) and [diverse draw](diverse-draw.md) | No independent human trial. |
+| When does host absence matter? | [Burst limits and NAKs](host-independence.md), plus the retries below | Overload can corrupt data. USB still needs scheduled service. Ethernet accepts fixed requests. |
+| What did formal checks establish? | [Deadlines and equivalence](formal.md) at 5,478 boundary bits | The comparison assumes matching state and SRAM reads. It excludes macro internals and electrical timing. |
+| What is frozen? | [Hardening report](hardening.md) and [campaign](../tools/timing/campaign.md) | At the slow corner, 222 fanout, 96 slew and four capacitance violations remain. |
 
 ## One word per frame
 

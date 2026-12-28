@@ -30,7 +30,7 @@ The FPGA prototype uses the released ASIC RTL with FPGA instruction memories.
 their listed clocks. [Linux configured the simulated USB device](docs/usb_full_speed.md#linux-and-reset-coverage)
 at 48 MHz. At 40 MHz [the Ethernet responders](docs/frozen-challenges.md#two-ethernet-filters)
 answered fixed ARP and echo requests without management traffic.
-[Compare all 19 RTL and gate traces](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52271397326).
+[All 26 v1.8 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52335236672) passed on RTL and functional gates. [See the release evidence and remaining limitations](docs/after-v17.md).
 
 It is my entry for the Jane Street protocol-emulator ASIC competition, built for
 [Tiny Tapeout](https://tinytapeout.com) on the IHP SG13CMOS5L 130 nm process (8x4 tiles,

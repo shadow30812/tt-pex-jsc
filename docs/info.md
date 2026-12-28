@@ -63,7 +63,7 @@ decoding on RTL and functional gates at 50 MHz. The three other choices
 were tested separately. Qi and RC6 passed sigrok decoding. SWIM reset
 used pin checks for ACK, NACK and silence from a simulated target.
 
-The 47 families in v1.7 include HDQ8, a Joybus controller poll and an SHT1x
+The 51 dedicated families include HDQ8, a Joybus controller poll and an SHT1x
 status read. All three recovered from a missing peer at 50 MHz on
 SRAM RTL and archived gates. The 45 sigrok cases include
 peer replies and error cases. Delayed simulations on the archived layout
@@ -118,9 +118,9 @@ A host with SPI (the demo board's RP2350 or any microcontroller). Protocol-speci
 on Pmods, including I2C pull-ups and a USB-UART adapter for UART tests.
 Use appropriate external line interfaces for USB and Ethernet. Never connect GPIO directly to a twisted pair.
 
-## Firmware after v1.7
+## Single-word programs and recovery in v1.8
 
-Four additional engine 0 programs take one FIFO word each at 50 MHz.
+Four engine 0 programs take one FIFO word each at 50 MHz.
 ADB sends an open-drain command on G0. Run the program to its blocking
 pull before assigning the pin. DALI emits a forward frame. Sony SIRC
 and RC5 emit active-low envelopes that need external infrared hardware.
@@ -131,3 +131,10 @@ across retries. The host still installs it and restores the endpoint.
 At 40 MHz two fixed Ethernet responders can answer consecutive requests.
 Each image recognizes one fixture. A bad frame can require a restart.
 The physical FPGA trials use a separate UART loader and FPGA memories.
+
+The v1.8 replay passed 26 cases each on RTL and functional gates.
+The ADB frame started one clock earlier on gates with identical pulse
+widths. The other three single-word programs matched from the first edge.
+On a physical Acorn the Pi exchanged signals with five programs loaded
+into one FPGA image. These include a fresh AI implementation and a
+separate pulse-count program written after synthesis.

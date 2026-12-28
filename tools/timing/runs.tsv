@@ -61,3 +61,4 @@ frozen-gap	2a2a772	52236195914	20	12 matching traces including Ethernet at 25 ns
 usb-cache	5edc2a7	local	20.832	3 DATA1 attempts before retirement	replay only	NA	NA	NA	NA	NA	NA	NA
 ethernet-repeat	5edc2a7	local	25	3 replies then corrupt silence per image	replay only	NA	NA	NA	NA	NA	NA	NA
 single-word	522c265	local	20	ADB setup corrected after 21 edges vs 20. DALI RC5 and SIRC use one FIFO word	replay only	NA	NA	NA	NA	NA	NA	NA
+release-1.8	f36bc9a	52335236672	20	26 cases per mode including USB at 20.832 ns and Ethernet at 25 ns. ADB starts one clock earlier on gates	replay only	NA	NA	NA	NA	NA	NA	NA
