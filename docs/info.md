@@ -90,6 +90,9 @@ The FPGA used block RAM for instructions and sampled SPI internally.
 In a second build the Pi received eight LIN frames and eight short
 DMX512 packets directly from the engine at 3.3 V logic levels.
 The setup excluded automotive LIN and RS-485 transceivers.
+On two open-drain wires, the Pi also tested PEX as an I2C target.
+All 13 cases passed, including repeated START, wrong-address rejection
+and clock stretching. An internal SPI controller supplied the replies.
 
 ## Protocol scope
 
