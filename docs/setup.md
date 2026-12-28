@@ -1,5 +1,7 @@
 # Setup
 
+For the [live loader](../fpga/live/README.md), use the UART at 115200 baud for management. H5 and J5 carry protocol signals. The serial transmitter and I²C tests below use different images. For the [four single-word transmitters](after-v17.md), load E0 at 50 MHz. On ADB leave G0 unassigned until the engine has set its output high and stalled on PULL.
+
 The [Acorn I²C target](../fpga/i2c/README.md) uses H5 to Pi GPIO4 for SDA and J5 to GPIO3 for SCL. Both lines use open-drain signaling. Verify the idle state, pin ownership and pull-ups first.
 
 For [physical LIN and DMX512](../fpga/serial/README.md), the Acorn routes G0 to K2. The Pi receives 19200 baud 8N1 or 250000 baud 8N2. Keep the 3.3 V pins isolated from automotive LIN and RS-485 bus voltages.

@@ -1,5 +1,7 @@
 # Repository tree
 
+[The v1.8 evidence guide](docs/after-v17.md) links the seven added replay cases. [fpga/live](fpga/live/README.md) contains the UART loader and both physical sessions. [tools/fresh](tools/fresh/README.md) records the independent AI implementation. [tools/frozen](tools/frozen) contains the mutation records and classification.
+
 [fpga/i2c](fpga/i2c/README.md) includes the two-wire Acorn target, the Raspberry Pi controller and its recorded SDA samples.
 
 [fpga/serial](fpga/serial/README.md) contains the direct LIN and DMX512 transmitter, Pi probe and offline checker.

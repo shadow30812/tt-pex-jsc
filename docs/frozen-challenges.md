@@ -7,11 +7,11 @@ stays at 50 MHz. The 47-family update adds HDQ8, Joybus and SHT1x on the same la
 [Run 52236195914](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52236195914)
 matched all 12 RTL and gate traces after the Ethernet timing correction.
 The [frozen workflow](../.github/workflows/frozen.yaml) verifies the archived
-netlist digest before simulation. Its pin comparison
+netlist digest before simulation. The original 12-case comparison
 covers three drawn challenges, six Ethernet cases, two peripheral tests and
 one learning test. [The first comparison](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52235436503)
 predates the Ethernet gap correction in commit 5f86ac3. The electrical
-connections are simulated. No board was connected.
+connections are simulated. No board was connected during that replay. The [v1.8 replay](after-v17.md) now covers 26 cases per mode. The [physical sessions](../fpga/live/README.md) have their own logs.
 
 ## What happens without management SPI
 

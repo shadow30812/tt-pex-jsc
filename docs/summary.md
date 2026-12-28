@@ -1,5 +1,7 @@
 # PEX in four pages
 
+[Version 1.8](after-v17.md) runs 51 dedicated families on the 50 MHz layout. On a separate [Acorn FPGA](../fpga/live/README.md), the Pi loaded five programs into one image and checked 27 cases over two external wires. One program came from an independent AI trial. A second was written after the FPGA image was frozen.
+
 [After the freeze](frozen-challenges.md), Linux configured the simulated USB device and two engines replied to fixed Ethernet requests without management traffic.
 
 [The host-service tests](host-independence.md) include a self-framing UART display, a bidirectional HDQ8 read and OpenOCD scans through a simulated target.
