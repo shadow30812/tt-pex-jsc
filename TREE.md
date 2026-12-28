@@ -1,5 +1,7 @@
 # Repository tree
 
+[fpga/i2c](fpga/i2c/README.md) includes the two-wire Acorn target, the Raspberry Pi controller and its recorded SDA samples.
+
 [fpga/serial](fpga/serial/README.md) contains the direct LIN and DMX512 transmitter, Pi probe and offline checker.
 
 [fpga/acorn](fpga/acorn/README.md) contains the Acorn harness, builds and physical UART captures. [Recovery](docs/recovery.md) covers the USB and Ethernet benches. The RTL comparison lives in `tools/autonomy/rtl_equiv.py`.

@@ -1,5 +1,7 @@
 # How long can the host stay idle?
 
+The [physical I²C target](../fpga/i2c/README.md) held SCL low while the internal SPI service delayed its reply. The Pi observed 12 holds. This test requires the service to provide the response byte.
+
 The two engines can keep forwarding UART bytes without management SPI
 traffic when the output keeps up. When it falls behind, the chip can
 return the right number of bytes and still corrupt the data. USB control

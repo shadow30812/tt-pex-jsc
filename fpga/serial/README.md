@@ -1,5 +1,7 @@
 # Physical LIN and DMX512 frame capture
 
+For two-way communication on spare pins H5 and J5, see the [physical I²C target](../i2c/README.md). The two builds use different pin assignments and boot records.
+
 On 28 December 2026 the [Welland Olive](https://welland.fpgas.online/fpgas/pi-sw2-p44.html) Raspberry Pi received eight LIN frames and eight short DMX512 packets from PEX. The image came from 022a90d on top of v1.5. This follow-up uses the existing firmware and unchanged ASIC sources.
 
 ## Signal path
