@@ -1,5 +1,12 @@
 # PEX chip tests, lockstep, and mutation testing
 
+## Follow-up after v1.7
+
+See [the replay instructions](../docs/after-v17.md) for the fixed Ethernet
+responders, USB retry cache and four single-word programs. The tests use
+the same three clock periods as the submitted layout. The FPGA peer checks
+run independently on saved wire records.
+
 ## New pin tests at 50 MHz
 
 [APA102 and Microwire](../docs/clocked-pins.md) run dedicated firmware.
