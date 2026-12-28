@@ -1,5 +1,7 @@
 # PEX write-up
 
+[The frozen challenges](frozen-challenges.md) distinguish three roles for the host. It services USB transfers, compiles a response from measured edges and stays silent during Ethernet replies.
+
 The [autonomous display](host-independence.md) uses one engine to reject malformed UART frames before the other drives LOAD. The same study measures overload in the original bridge.
 
 The [second draw](diverse-draw.md) selected USB PD, EM4100 and native SD after the rules were public. Qi, RC6 and SWIM were added separately. Each program fits in 27 words or fewer.

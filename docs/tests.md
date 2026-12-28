@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+[Run the frozen tests](frozen-challenges.md#reproduce) for the public draw, Linux USB, ARP and echo, pulse learning, Joybus and SHT1x.
+
 [Reproduce the autonomy tests](host-independence.md#reproduction) for UART, SPI, USB service delays, HDQ recovery and stock OpenOCD.
 
 Use the [non-SPI replay instructions](diverse-draw.md) for the three scored cases and five follow-up tests per mode. The SWIM target supplies ACK, NACK or no reply.

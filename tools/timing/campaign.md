@@ -402,3 +402,16 @@ Both experiments retained the original wire parasitics. They provide
 no new routing, antenna, DRC or precheck evidence. Hold has only 14 ps
 above the project floor. Keep the released geometry. Revisit output
 buffer placement and the SRAM load model before another hardening run.
+
+## Verification on the frozen release, 28 December
+
+The [challenge log](../../docs/frozen-challenges.md) uses the unchanged
+50 MHz netlist at 20 ns, 20.832 ns for USB and 25 ns for Ethernet.
+No physical experiment or new slack measurement was needed. A qualifier
+request exposed a missing STALL constant in the USB adapter. Joybus
+needed time after the FIFO write for the peer monitor to arm. Both
+changes were confined to software and firmware. The first gate comparison passed but its Ethernet assertion allowed
+only 38 clocks where 384 were needed. Commit 5f86ac3 lengthened the
+interpacket gap from 43 to 412 clocks and raised the check to 384.
+The original run still covers the other six tests
+independently of that timing correction.

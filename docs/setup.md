@@ -1,5 +1,7 @@
 # Setup
 
+See [peripheral setup](frozen-challenges.md#peripheral-setup) for Joybus on G0 and SHT1x on G0/G1. Both use the 50 MHz clock.
+
 [Host independence](host-independence.md) gives the 50 MHz bridge and HDQ wiring, the separate USB clock and the OpenOCD simulation commands.
 
 For the [non-SPI examples](diverse-draw.md), clock PEX at 50 MHz. Connect G0 to the appropriate external interface and use G1 as CLK for native SD. Treat the PD, RFID, Qi and IR outputs as digital envelopes.

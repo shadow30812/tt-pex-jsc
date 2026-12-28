@@ -28,3 +28,27 @@ if both modes pass every check. Report failures and retain the samples.
 
 This evaluates a parameterized wire contract. It is a single-author
 experiment. No independently recruited firmware author participated.
+
+## Results
+
+[Rules](https://github.com/shadow30812/tt-pex-jsc/commit/d9f7335) and
+[checker](https://github.com/shadow30812/tt-pex-jsc/commit/ab59bb1)
+preceded the draw. [Run 52233945882](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52233945882)
+scored 3/3. All 81 transaction records matched between SRAM RTL and the
+archived routed gates. Local functional replay of the archived synthesis
+netlist produced identical records too. The first low arrived 17 clocks
+after release in every successful exchange.
+
+| Request (hex) | Bits | Half period (clocks) | Reply (hex) | Transactions |
+| --- | --- | --- | --- | --- |
+| 370 | 11 | 21 | 76 | 27 |
+| 396 | 12 | 23 | ED | 29 |
+| 371 | 10 | 29 | A5 | 25 |
+
+Run `python tools/blind/held.py` against the saved round to regenerate the
+programs. Each uses 31 words. See [replay instructions](frozen-challenges.md#reproduce).
+
+Both [local delay replays](../tools/sdf/README.md#drawn-responders)
+passed the three rows. The clock probes measured the expected wire and
+cell delays at both corners. Icarus omits timing checks and the SRAM
+model covers output delays only. Static timing remains the signoff check.

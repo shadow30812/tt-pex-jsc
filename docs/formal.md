@@ -242,3 +242,20 @@ python3 tools/autonomy/route_equiv.py "$RUN" "$LIB" --negative-control
 | Synthesis | `0c39e9d74e1606ec13f54fa9b94db8014846e660cadc9f18a8ae07c4b99fe64e` |
 | Routed | `a9d249cb5790de1627e06834f977f7d91934c819e6bb67f1d5dd308089dcf9dd` |
 | Liberty | `3ee222c580ba33acb2131ac2bf224ff8ee9700751835b73aaec72b670bb31d3c` |
+
+## Coupled UART and display
+
+Run `python tools/autonomy/display_proof.py --chain` with Yosys 0.33.
+The 168-step SAT check connects the two RTL engines through the four-word
+TX FIFO, including its full signal. It loads the firmware through the
+program ports. For every byte with a valid stop, E0 pushes at age 93.
+E1 lowers LOAD at 96, outputs the 16-bit register write from 97 to 160
+and raises LOAD at 163. A missing stop raises the framing IRQ at 94 and
+leaves LOAD high. Moving the expected rising edge one tick later produced
+a counterexample.
+
+The model starts empty and admits one frame. It uses 16-word FF instruction
+memories, unit dividers, no CRC or codec and a direct synchronized input.
+It checks the engine outputs before pad routing. The [pin tests](held-out.md#results)
+compare selected RTL, synthesis and route executions. Full sequential
+equivalence from RTL to the physical netlist remains open.
