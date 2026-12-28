@@ -28,4 +28,5 @@ for name,cfg in [('wiegand_rx',dict(TMR_RELOAD0=25000,TMR_PRESCALE=49)),
                  ('nec_rx',dict(CLKDIV_INT=1757,CLKDIV_FRAC=208))]:
     programs[name]=frames('sw/firmware/'+name+'.pex',cfg)
 programs['fresh']=frames('tools/fresh/fresh.pex',{},True)
+programs['pulse_count']=frames('fpga/live/pulse_count.pex',{},True)
 print(json.dumps(programs,indent=2))

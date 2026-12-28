@@ -129,6 +129,24 @@ def fresh():
         time.sleep(.043)
 
 
+def pulse_count():
+    load('pulse_count')
+    for value,mode in [(0,'ok'),(7,'ok'),(3,'bad'),(3,'ok'),(6,'short'),(6,'ok'),
+                       (1,'ok'),(2,'ok'),(4,'ok'),(5,'ok')]:
+        word=(value<<3)|(7-value)
+        if mode=='bad':
+            word^=1
+        for i in reversed(range(3 if mode=='short' else 0,6)):
+            width=1000 if word>>i&1 else 4000
+            c.set_value(0);pause(width);c.set_value(1);pause(7000-width)
+        edges=sample(35000)
+        valid=not edges
+        if mode=='ok':
+            valid=len(edges)==2*(value+1) and all(1200<=b-a<=1800 for a,b in zip(edges,edges[1:]))
+        record('pulse_count',valid,value=value,mode=mode,word=word,edges_us=edges)
+        time.sleep(.020)
+
+
 with ExitStack() as stack:
     port=stack.enter_context(serial.Serial('/dev/ttyAMA0',115200,timeout=.3,exclusive=True))
     chip=gpiod.Chip('gpiochip0')
@@ -147,6 +165,7 @@ with ExitStack() as stack:
     ps2()
     nec()
     fresh()
+    pulse_count()
     xfer(b'')
     if failed:
         raise RuntimeError(failed)

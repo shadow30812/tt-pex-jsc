@@ -1,0 +1,38 @@
+; Written after bitstream 0243e77e. G1 receives, G0 responds (inverted OD).
+; Six MSB-first cells of 7 ms. Low for 4 ms = 0, low for 1 ms = 1.
+; The final three bits must complement the first three. Reply n+1 pulses.
+.program pulse_count
+.config in_base=1 in_shift=left set_base=0 set_count=1 clkdiv=5000
+.config tmr_reload0=14000 tmr_prescale=49
+.wrap_target
+again:  tmr stop
+        mov isr, null
+        set x, 5
+        wait 1 pin 0
+bit:    tmr reload0
+        wait 0 pin 0
+        jmpf flag, again
+        nop [15]
+        nop [6]
+        in pins, 1
+        wait 1 pin 0
+        jmpf flag, again
+        jmp x--, bit
+        tmr stop
+        mov x, isr
+        shr x, 3
+        mov y, isr
+        xor y, x
+        mov osr, x
+        set x, 7
+        and y, x
+        jmpf x!=y, again
+        mov x, osr
+        nop [15]
+        nop [15]
+        nop [15]
+        nop [15]
+pulse:  set pins, 1 [14]
+        set pins, 0 [13]
+        jmp x--, pulse
+.wrap

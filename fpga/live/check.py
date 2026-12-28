@@ -43,6 +43,17 @@ def check(path):
             assert len(t)==4 and 1000<=t[0]<=3000
             for dt,us in zip([b-a for a,b in zip(t,t[1:])],([2,3,5] if v==211 else [5,3,2])):
                 assert abs(dt-us*1000)<=250,r
+    if rows:
+        load('pulse_count')
+        for v,mode in [(0,'ok'),(7,'ok'),(3,'bad'),(3,'ok'),(6,'short'),(6,'ok'),
+                       (1,'ok'),(2,'ok'),(4,'ok'),(5,'ok')]:
+            r=take('pulse_count')
+            assert (r['value'],r['mode'])==(v,mode)
+            assert r['word']==((v<<3)|(7-v))^(mode=='bad')
+            e=r['edges_us']
+            assert len(e)==(2*(v+1) if mode=='ok' else 0)
+            assert all(1200<=b-a<=1800 for a,b in zip(e,e[1:]))
+        print('10 post-build pulse cases passed')
     assert not rows
     print('3 Wiegand, 4 PS/2, 3 NEC, 7 challenge cases passed')
 
