@@ -63,7 +63,7 @@ decoding on RTL and functional gates at 50 MHz. The three other choices
 were tested separately. Qi and RC6 passed sigrok decoding. SWIM reset
 used pin checks for ACK, NACK and silence from a simulated target.
 
-The 47 families include HDQ8, a Joybus controller poll and an SHT1x
+The 47 families in v1.7 include HDQ8, a Joybus controller poll and an SHT1x
 status read. All three recovered from a missing peer at 50 MHz on
 SRAM RTL and archived gates. The 45 sigrok cases include
 peer replies and error cases. Delayed simulations on the archived layout
@@ -117,3 +117,17 @@ and clock stretching. An internal SPI controller supplied the replies.
 A host with SPI (the demo board's RP2350 or any microcontroller). Protocol-specific parts go
 on Pmods, including I2C pull-ups and a USB-UART adapter for UART tests.
 Use appropriate external line interfaces for USB and Ethernet. Never connect GPIO directly to a twisted pair.
+
+## Firmware after v1.7
+
+Four additional engine 0 programs take one FIFO word each at 50 MHz.
+ADB sends an open-drain command on G0. Run the program to its blocking
+pull before assigning the pin. DALI emits a forward frame. Sony SIRC
+and RC5 emit active-low envelopes that need external infrared hardware.
+These three formats also have older host-framed examples. Count each once.
+
+At 48 MHz an optional EP0 program caches a four-byte descriptor fragment
+across retries. The host still installs it and restores the endpoint.
+At 40 MHz two fixed Ethernet responders can answer consecutive requests.
+Each image recognizes one fixture. A bad frame can require a restart.
+The physical FPGA trials use a separate UART loader and FPGA memories.
