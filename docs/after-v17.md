@@ -8,7 +8,7 @@ The [v1.7 release](https://github.com/shadow30812/tt-pex-jsc/tree/v1.7-submissio
 
 | Question | Evidence | Limit |
 |---|---|---|
-| What ran on external wires? | [UART bridge](../fpga/acorn/README.md), [I²C](../fpga/i2c/README.md), [serial](../fpga/serial/README.md) and [five firmware loads](../fpga/live/README.md) | The bridge terminates SPI inside the FPGA. A flash or sensor on physical SPI with independent pin capture remains untested. |
+| What ran on external wires? | [UART bridge](../fpga/acorn/README.md), [I²C](../fpga/i2c/README.md), [serial](../fpga/serial/README.md) and [five firmware loads](../fpga/live/README.md) | The original bridge used an internal peer. The [later Acorn test](../fpga/spi/README.md) uses external flash with two mirrored GPIO signals. Direct four-channel probing remains open. |
 | Can another programmer use the ISA? | [Fresh AI trial](../tools/fresh/README.md) and [diverse draw](diverse-draw.md) | No independent human trial. |
 | When does host absence matter? | [Burst limits and NAKs](host-independence.md), plus the retries below | Overload can corrupt data. USB still needs scheduled service. Ethernet accepts fixed requests. |
 | What did formal checks establish? | [Deadlines and equivalence](formal.md) at 5,478 boundary bits | The comparison assumes matching state and SRAM reads. It excludes macro internals and electrical timing. |

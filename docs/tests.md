@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+Check [the physical flash records](../fpga/spi/README.md) with `python3 fpga/spi/check.py fpga/spi/evidence/results.jsonl`. Run `bash fpga/spi/simulate.sh` for the separate exhaustive opcode simulation.
+
 [The v1.8 replay](after-v17.md) adds seven cases to the original 19. Compare 22 JSON files byte for byte. Use [compare_native.py](../sw/bench/compare_native.py) for the four G0 traces. To recheck the physical sessions, run `python3 fpga/live/check.py fpga/live/evidence/trial1/results.jsonl` and repeat with `trial2`. Expect 17 and 27 cases, with the first 17 repeated.
 
 Run `python3 fpga/i2c/check.py fpga/i2c/evidence/results.jsonl` to reconstruct the [13 physical I²C cases](../fpga/i2c/README.md) from SDA samples. Use `bash fpga/i2c/simulate.sh` for a separate shortened-delay regression.

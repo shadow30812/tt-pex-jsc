@@ -1,6 +1,6 @@
 # Silicon bring-up plan
 
-The [physical FPGA results](../fpga/live/README.md) cover logic-level exchanges with a Pi. The UART bridge used an internal SPI receiver. For an external bridge test, record the UART input and the peripheral chip select, clock and data pins on the same time base. Check the response against a known flash or sensor value and repeat after an interrupted request.
+The [physical FPGA results](../fpga/live/README.md) cover logic-level exchanges with a Pi. The original UART bridge used an internal SPI receiver. A [separate FPGA image](../fpga/spi/README.md) read an external SPI flash and exported two signals to the Pi. For an external bridge test, record the UART input and the peripheral chip select, clock and data pins on the same time base. Check the response against a known flash or sensor value and repeat after an interrupted request.
 
 Use a logic analyzer to check G0 at 40 MHz for the Ethernet demo.
 Do not wire GPIO directly to a twisted pair. Use a suitable line interface.

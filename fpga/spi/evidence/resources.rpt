@@ -1,0 +1,49 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
+| Date         : Tue Dec 29 02:32:24 2026
+| Host         : localhost.localdomain running 64-bit Rocky Linux 10.3 (Red Quartz)"
+RELEASE_TYPE="stable
+| Command      : report_utilization -hierarchical -file resources.rpt
+| Design       : top
+| Device       : xc7a200tfbg484-3
+| Speed File   : -3
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++--------------------------+----------------------------+------------+------------+---------+------+------+--------+--------+------------+
+|         Instance         |           Module           | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++--------------------------+----------------------------+------------+------------+---------+------+------+--------+--------+------------+
+| top                      |                      (top) |       4972 |       4972 |       0 |    0 | 1663 |      0 |      2 |          0 |
+|   (top)                  |                      (top) |          0 |          0 |       0 |    0 |    0 |      0 |      0 |          0 |
+|   b                      |                     bridge |       4972 |       4972 |       0 |    0 | 1663 |      0 |      2 |          0 |
+|     (b)                  |                     bridge |         68 |         68 |       0 |    0 |   79 |      0 |      0 |          0 |
+|     dut                  |      tt_um_shadow30812_pex |       4905 |       4905 |       0 |    0 | 1584 |      0 |      2 |          0 |
+|       u_spi              |               pex_host_spi |        217 |        217 |       0 |    0 |  103 |      0 |      0 |          0 |
+|       g_eng[0].u_eng     |                 pex_engine |       1680 |       1680 |       0 |    0 |  393 |      0 |      1 |          0 |
+|         (g_eng[0].u_eng) |                 pex_engine |         72 |         72 |       0 |    0 |  168 |      0 |      0 |          0 |
+|         g_crc.u_crc      |                    pex_crc |        194 |        194 |       0 |    0 |  125 |      0 |      0 |          0 |
+|         u_imem           |                 pex_imem_2 |       1180 |       1180 |       0 |    0 |    0 |      0 |      1 |          0 |
+|           g_sram.u_sram  |   RM_IHPSG13_1P_64x16_c2_5 |       1180 |       1180 |       0 |    0 |    0 |      0 |      1 |          0 |
+|         u_tx             |                 pex_fifo_4 |        193 |        193 |       0 |    0 |   70 |      0 |      0 |          0 |
+|       g_eng[1].u_eng     | pex_engine__parameterized0 |       1878 |       1878 |       0 |    0 |  459 |      0 |      1 |          0 |
+|         (g_eng[1].u_eng) | pex_engine__parameterized0 |         70 |         70 |       0 |    0 |  168 |      0 |      0 |          0 |
+|         g_codec.u_codec  |                  pex_codec |        456 |        456 |       0 |    0 |  191 |      0 |      0 |          0 |
+|         u_imem           |                   pex_imem |       1116 |       1116 |       0 |    0 |    0 |      0 |      1 |          0 |
+|           g_sram.u_sram  |     RM_IHPSG13_1P_64x16_c2 |       1116 |       1116 |       0 |    0 |    0 |      0 |      1 |          0 |
+|         u_tx             |                 pex_fifo_0 |        194 |        194 |       0 |    0 |   70 |      0 |      0 |          0 |
+|       u_csr              |                    pex_csr |        831 |        831 |       0 |    0 |  432 |      0 |      0 |          0 |
+|       u_pins             |                   pex_pins |        309 |        309 |       0 |    0 |  171 |      0 |      0 |          0 |
++--------------------------+----------------------------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

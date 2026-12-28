@@ -1,5 +1,7 @@
 # PEX write-up
 
+In the [external SPI experiment](../fpga/spi/README.md), E0 validates a UART frame, E1 sends its byte to an SPI flash and returns 24 bits. A Pi separately reconstructs the transaction on two GPIOs. All three IDs matched, including the two reads after rejected commands.
+
 [Version 1.8](after-v17.md) covers 51 dedicated families on the existing 50 MHz layout. Its [26-case replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52335236672) passed on RTL and functional gates.
 
 [Five programs on the Acorn](../fpga/live/README.md) include three physical receivers and two challenge programs. The [follow-up tests](after-v17.md) cover consecutive Ethernet replies, a USB retry cache, four single-word programs and the remaining 441 firmware mutations.

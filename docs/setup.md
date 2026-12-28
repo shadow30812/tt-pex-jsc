@@ -1,5 +1,7 @@
 # Setup
 
+The [external SPI demonstration](../fpga/spi/README.md) uses the Acorn configuration flash. H5 and J5 carry mirrored signals into the Pi. Keep both Pi pins as inputs. Only 0x9F is accepted.
+
 For the [live loader](../fpga/live/README.md), use the UART at 115200 baud for management. H5 and J5 carry protocol signals. The serial transmitter and I²C tests below use different images. For the [four single-word transmitters](after-v17.md), load E0 at 50 MHz. On ADB leave G0 unassigned until the engine has set its output high and stalled on PULL.
 
 The [Acorn I²C target](../fpga/i2c/README.md) uses H5 to Pi GPIO4 for SDA and J5 to GPIO3 for SCL. Both lines use open-drain signaling. Verify the idle state, pin ownership and pull-ups first.

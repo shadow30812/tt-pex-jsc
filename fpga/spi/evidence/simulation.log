@@ -1,0 +1,5 @@
+PASS two flash IDs, witness and UART, 255 invalid commands and bad stop rejected
+- bench.v:52: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.030 2024-10-27
+- Verilator: $finish at 575ms; walltime 64.618 s; speed 8.965 ms/s
+- Verilator: cpu 64.172 s on 1 threads; alloced 121 MB
