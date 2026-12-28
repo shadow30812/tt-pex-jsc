@@ -11,6 +11,10 @@ protocols nobody planned for are written as **firmware**, not built as fixed log
 microcontroller loads the programs over SPI after power-up, so the same silicon can learn a
 new protocol in the field.
 
+[RTL-to-synthesis equivalence](docs/formal.md#rtl-to-synthesis) passed for 5,478 boundary bits in Yosys and ABC. The check assumes matching SRAM reads.
+
+[Follow-up tests](docs/recovery.md) check Ethernet CRC-32 on E0 and flush stale USB replies after reset.
+
 [47 protocol families](docs/protocols.md) run on the 50 MHz design at
 their listed clocks. [Linux configured the simulated USB device](docs/usb_full_speed.md#linux-and-reset-coverage)
 at 48 MHz. At 40 MHz [the Ethernet responders](docs/frozen-challenges.md#two-ethernet-filters)

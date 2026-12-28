@@ -1,5 +1,7 @@
 # What PEX did after the layout froze
 
+[Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
+
 The [44-family release](https://github.com/shadow30812/tt-pex-jsc/tree/v1.3-submission)
 stays at 50 MHz. The 47-family update adds HDQ8, Joybus and SHT1x on the same layout.
 [Run 52236195914](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52236195914)

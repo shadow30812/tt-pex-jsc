@@ -104,3 +104,43 @@ class EndpointZero:
                 self.config = value
             self.pending = None
         return True
+
+    async def recover_reset(self, crc_image, device_image):
+        """Caller has qualified prolonged SE0. Keep the bus quiet until return.
+
+        Restart leaves both FIFOs intact. Halt both engines before
+        draining. Run only pull/block and jump-to-zero, then
+        restore the original entry points and the two SPI-patched fields.
+        """
+        cold = EndpointZero(self.pex, device_image)
+        if len(crc_image) != 44 or len(device_image) != 64:
+            raise ValueError("expected the full EP0 firmware pair")
+        pex = self.pex
+        for e in (1, 0):
+            await pex.ewrite(e, "DBG", 1)
+        levels = []
+        for e in (0, 1):
+            stat = await pex.eread(e, "FIFO_STAT")
+            levels.append(stat & 255)
+            rx = stat >> 4 & 15
+            if rx:
+                await pex.pop(e, rx)
+            if stat & 15:
+                await pex.load(e, [0x50a0, 0x0000])  # pull block / jmp 0
+                await pex.ewrite(e, "PC", 0)
+                await pex.run(e)
+                await pex.ewrite(e, "DBG", 1)
+                await pex.load(e, (crc_image, device_image)[e][:2])
+            if await pex.eread(e, "FIFO_STAT") & 255:
+                raise RuntimeError("EP0 FIFO drain failed")
+            await pex.ewrite(e, "PC", 0)
+        await pex.load(1, device_image[12:14], start=12)
+        await pex.load(1, device_image[19:21], start=19)
+        await pex.write(R.IRQ_FLAGS, 1 << 4)
+        await pex.write(R.CTRL, (await pex.read(R.CTRL)) | 0x30)
+        self.addr, self.config = cold.addr, cold.config
+        self.stalled, self.pending, self.packets = False, None, []
+        self.toggle = 1
+        await pex.run(0)
+        await pex.run(1)
+        return levels

@@ -257,5 +257,37 @@ a counterexample.
 The model starts empty and admits one frame. It uses 16-word FF instruction
 memories, unit dividers, no CRC or codec and a direct synchronized input.
 It checks the engine outputs before pad routing. The [pin tests](held-out.md#results)
-compare selected RTL, synthesis and route executions. Full sequential
-equivalence from RTL to the physical netlist remains open.
+compare selected RTL, synthesis and route executions. The state correspondence check below covers the logic between registers.
+
+## RTL to synthesis
+
+[The state comparison](../tools/autonomy/rtl_equiv.py) uses the SRAM and
+engine-1 codec defines and the exact synthesis and Liberty hashes above.
+Yosys 0.33 lowers the RTL to simple gates without ABC. It leaves the two
+SRAM instances as black boxes. The checker pairs 1,792 flip-flops by name.
+The other eight are FIFO read-address bits. Their pointer connections
+identify the proposed mapping, which must also pass the proof.
+
+For each corresponding state, pad input and SRAM read value, the check
+compares 5,478 outputs. These include D, clock and reset for 1,800 flip-flops,
+the SRAM inputs and the top-level outputs. Each of the 22 internal RTL
+unknowns is a separate free Boolean input. The proof makes no traffic
+assumptions. Yosys SAT and Berkeley ABC CEC both found the functions equal.
+Both detected a temporary change connecting the first D input to its Q.
+ABC identified cut_0_D.
+
+Together with the synthesis-to-route result this establishes one-step
+logic equivalence at matched state boundaries. It assumes the paired
+state starts equal and both memories return equal values. It does not
+prove the memory macros, power-up behavior, physical delays or analog
+behavior. Both solvers use the same correspondence and Yosys front end.
+
+Use the same RUN and LIB as above. Repeat with the optional ABC executable
+to check the generated BLIF networks. The tested ABC build was 70cb339.
+
+```sh
+python3 tools/autonomy/rtl_equiv.py "$RUN" "$LIB"
+python3 tools/autonomy/rtl_equiv.py "$RUN" "$LIB" --negative-control
+python3 tools/autonomy/rtl_equiv.py "$RUN" "$LIB" --abc "$ABC"
+python3 tools/autonomy/rtl_equiv.py "$RUN" "$LIB" --abc "$ABC" --negative-control
+```

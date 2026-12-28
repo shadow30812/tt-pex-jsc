@@ -1,5 +1,7 @@
 # Full-speed USB enumeration at 48 MHz
 
+[Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
+
 [Service-delay tests](host-independence.md#full-speed-usb-at-48-mhz) check 1, 8 and 32 consecutive NAKs followed by a successful control transfer.
 
 The [50 MHz layout](protocols.md) runs this demo at 20.832 ns per clock

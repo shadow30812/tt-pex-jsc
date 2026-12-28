@@ -18,38 +18,37 @@ def station(name):
     body = (SRC + DST + pack('!H', kind) + reply).ljust(60, b'\0')
     data = body + pack('<I', crc32(body))
     words = [int.from_bytes(data[i:i+2], 'little') for i in range(0, 64, 2)]
-    feed = ['.program feed', '.config autopush=1 push_thresh=16 chain_out=1']
+    # E1 streams the complete frame through the chain, including the FCS.
+    # E0 checks the raw Ethernet residue before it feeds the reply back.
+    feed = ['.program feed', '.config autopush=1 push_thresh=16 chain_out=1 out_shift=right',
+            'crc init', 'set y, 31', 'rx: pull block', 'out null, 16, crc', 'jmp y--, rx',
+            'crc check', 'jmpf flag, valid', 'irq set 1', 'halt', 'valid: irq set 2']
     assert not any(words[23:30])
-    for j, w in enumerate(words[4:], 4):
-        if j == 23:
-            feed += ["set y, 6", "pad: in null, 16", "jmp y--, pad"]
-        if 23 <= j < 30:
-            continue
+    for w in words[4:23]:
         if w:
             feed += [f'ldx {w>>8}', f'ldx {w&255}', 'in x, 16']
         else:
             feed.append('in null, 16')
     feed.append('halt')
-    code = ['.program station', '.config in_shift=right out_shift=right', 'codec hunt']
-    def skip(n):
-        k = len(code)
-        code.extend([f'set y, {n-1}', f'w{k}: in codec, 16', f'jmp y--, w{k}'])
-    def match(w):
-        code.extend([f'ldy {w>>8}', f'ldy {w&255}', 'in codec, 16', 'mov x, isr', 'jmpf x!=y, bad'])
-    skip(3)
-    match(0xd555)
-    skip(6)
-    match(int.from_bytes(request[12:14], 'little'))
-    offset = 40 if name == 'arp' else 32
-    skip((offset-14)//2)
-    match(int.from_bytes(request[offset:offset+2], 'little'))
-    skip((58-offset)//2)
-    match(crc32(request) & 65535)
-    match(crc32(request) >> 16)
-    code += ['codec rxoff', 'set y, 24', 'gap: jmp y--, gap [15]', 'ldx 0x55', 'ldx 0x55',
-             'set y, 2', 'pre: mov osr, x', 'out codec, 16', 'jmp y--, pre',
-             'ldx 0xd5', 'ldx 0x55', 'mov osr, x', 'out codec, 16',
-             'set y, 31', 'send: pull block', 'out codec, 16', 'jmp y--, send',
-             'codec eop', 'wait 1 event txidle', 'irq set 0', 'halt',
+    code = ['.program station', '.config in_shift=right out_shift=right', 'codec hunt',
+            'set y, 2', 'pre_rx: in codec, 16', 'jmp y--, pre_rx',
+            'ldy 0xd5', 'ldy 0x55', 'in codec, 16', 'mov x, isr', 'jmpf x!=y, bad',
+            'set y, 29', 'body: in codec, 16', 'push chain', 'jmp y--, body']
+    # Only the target request's FCS is eligible, even for a valid foreign frame.
+    for w in (crc32(request) & 65535, crc32(request) >> 16):
+        code += [f'ldy {w>>8}', f'ldy {w&255}', 'in codec, 16', 'mov x, isr',
+                 'push chain', 'jmpf x!=y, bad']
+    code += ['codec rxoff', 'irq take 2', 'set y, 24', 'gap: jmp y--, gap [15]',
+             'ldx 0x55', 'ldx 0x55', 'set y, 2', 'pre: mov osr, x', 'out codec, 16',
+             'jmp y--, pre', 'ldx 0xd5', 'ldx 0x55', 'mov osr, x', 'out codec, 16',
+             'set y, 22', 'send: pull block', 'out codec, 16', 'jmp y--, send']
+    code += ['set y, 6', 'pad: mov osr, null', 'out codec, 16', 'jmp y--, pad']
+    for j in (30,31):
+        w = words[j]
+        code += [f'ldx {w>>8}', f'ldx {w&255}', 'mov osr, x', 'out codec, 16']
+    code += ['codec eop', 'wait 1 event txidle', 'irq set 0', 'halt',
              'bad: codec rxoff', 'irq set 1', 'halt']
-    return [pexasm.assemble('\n'.join(p)+'\n') for p in (feed, code)], words[:4]
+    pair = [pexasm.assemble('\n'.join(p)+'\n') for p in (feed, code)]
+    pair[0].config.update(CRC_CFG=0xff, CRC_POLY_LO=0x1db7, CRC_POLY_HI=0x04c1,
+                          CRC_RESID_LO=0xdd7b, CRC_RESID_HI=0xc704)
+    return pair, words[:4]

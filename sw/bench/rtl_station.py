@@ -14,7 +14,7 @@ X, Y = '192.0.2.1', '192.0.2.2'
 
 
 @cocotb.test()
-@cocotb.parametrize(name=['arp','icmp'], fault=['ok','target','fcs'])
+@cocotb.parametrize(name=['arp','icmp'], fault=['ok','target','fcs','source','payload','padding'])
 async def respond(dut, name, fault):
     pex, _, _ = await _codec_bench(dut)
     programs, fifo = station(name)
@@ -45,6 +45,9 @@ async def respond(dut, name, fault):
     pkt = bytearray(PRE + data + fcs(data))
     if fault == 'fcs':
         pkt[-1] ^= 1
+    if fault in ('source','payload','padding'):
+        # Flip a previously unchecked bit while deliberately retaining the FCS.
+        pkt[8 + {'source':7, 'payload':21, 'padding':59}[fault]] ^= 0x40
     for level in halves(pkt):
         dut.uio_drv.value = 0xf7 | (level<<3)
         await Timer(50,unit='ns')

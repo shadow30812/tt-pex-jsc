@@ -1,5 +1,7 @@
 # What the pin tests leave open
 
+[Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
+
 The [protocol matrix](protocols.md) lists the evidence for each operation.
 These are possible extensions. None counts toward the passing tests.
 

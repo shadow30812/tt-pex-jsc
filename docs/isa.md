@@ -450,8 +450,8 @@ them (lockstep seed 530883849). Use `crc init` after changing the configuration.
 
 Checked by script: with data and CRC fed in line order, presets 0–4 reproduce the published
 check values for "123456789" (0x19, 0xB4C8, 0x29B1, 0x059E, 0xF4) and the RESID column.
-CRC-32 is out of the core: R is 32 bits wide in hardware but only presets up to 16 bits are
-tested, and results are read 16 bits at a time. **[D13]**
+The [Ethernet responder](recovery.md#ethernet-crc-32-on-e0) checks the full 32-bit
+residue with custom settings. The result register exposes only the low 16 bits. **[D13]**
 
 ## 12. Design decisions
 
@@ -469,7 +469,7 @@ tested, and results are read 16 bits at a time. **[D13]**
 | D10 | IRQ modes: set, clear, set-wait, take; "raise" is an alias of set | One flag file serves engines and host; take = PIO's wait-and-clear |
 | D11 | Timer counts cycles with a prescaler, not ticks | Protocol timeouts are in real time |
 | D12 | Barrier uses latched arrival and per-engine release | Works with unequal dividers without deadlock |
-| D13 | CRC presets fixed, results 16 bits, CRC-32 untested in core | Core scope; the Ethernet demo uses a host-computed FCS |
+| D13 | CRC presets fixed, results 16 bits, custom CRC-32 checked by residue | The response FCS is prepared by the host |
 | D14 | Host SPI max SCK = fclk/8 (plan: below fclk/4); MISO changes after the detected rising edge | 2-flop sync + edge detect + output register needs ~4 cycles inside one half period at fclk/4; see regs.yaml |
 | D15 | FIFO join and SHIFTCTRL/EXECCTRL fields not listed here are reserved in v1 | Core scope |
 | D16 | Codec (section 13): one profile, hard resync on every edge, RX and TX share one bit period | Smallest codec that still runs USB low-speed, CAN-style NRZ and Manchester; the plan's two profiles, resync window and lock threshold are dropped |
