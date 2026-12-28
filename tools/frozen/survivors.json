@@ -1,0 +1,3044 @@
+[
+ {
+  "row": 0,
+  "bit": 1,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 2,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 3,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 4,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 5,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 6,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 7,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 8,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 9,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 10,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 11,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 12,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 13,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 14,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 15,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 16,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 17,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 18,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 19,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 21,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 23,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 24,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 25,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 26,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 27,
+  "word": 1,
+  "first_failure": "high-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 28,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 30,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 31,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 32,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 33,
+  "word": 2,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 0,
+  "bit": 34,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 36,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 38,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 39,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 40,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 41,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 42,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 43,
+  "word": 2,
+  "first_failure": "high-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 45,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 46,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 56,
+  "word": 3,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 57,
+  "word": 3,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 58,
+  "word": 3,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 59,
+  "word": 3,
+  "first_failure": "high-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 64,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 65,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 66,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 67,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 68,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 69,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 70,
+  "word": 4,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 71,
+  "word": 4,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 72,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 73,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 74,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 75,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 76,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 77,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 85,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 88,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 89,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 90,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 91,
+  "word": 5,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 96,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 100,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 101,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 104,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 105,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 106,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 107,
+  "word": 6,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 109,
+  "word": 6,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 116,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 120,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 121,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 122,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 123,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 128,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 129,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 130,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 131,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 132,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 133,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 134,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 135,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 136,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 137,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 138,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 139,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 140,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 141,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 149,
+  "word": 9,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 160,
+  "word": 10,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 161,
+  "word": 10,
+  "first_failure": "high"
+ },
+ {
+  "row": 0,
+  "bit": 162,
+  "word": 10,
+  "first_failure": "high"
+ },
+ {
+  "row": 0,
+  "bit": 163,
+  "word": 10,
+  "first_failure": "high"
+ },
+ {
+  "row": 0,
+  "bit": 164,
+  "word": 10,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 165,
+  "word": 10,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 173,
+  "word": 10,
+  "first_failure": "high"
+ },
+ {
+  "row": 0,
+  "bit": 176,
+  "word": 11,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 192,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 193,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 194,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 195,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 196,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 197,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 198,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 199,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 206,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 207,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 256,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 257,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 258,
+  "word": 16,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 0,
+  "bit": 259,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 261,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 272,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 273,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 274,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 275,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 276,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 277,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 278,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 284,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 285,
+  "word": 17,
+  "first_failure": "retry-1"
+ },
+ {
+  "row": 0,
+  "bit": 286,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 340,
+  "word": 21,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 353,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 354,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 355,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 356,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 384,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 385,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 386,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 387,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 388,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 397,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 398,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 399,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 401,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 402,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 403,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 404,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 423,
+  "word": 26,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 433,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 434,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 435,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 436,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 448,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 449,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 450,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 451,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 452,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 461,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 462,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 463,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 480,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 481,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 482,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 483,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 484,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 485,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 486,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 487,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 488,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 489,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 490,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 491,
+  "word": 30,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 492,
+  "word": 30,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 493,
+  "word": 30,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 0,
+  "bit": 494,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 0,
+  "bit": 495,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 1,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 2,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 3,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 4,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 5,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 6,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 7,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 8,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 9,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 10,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 11,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 12,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 13,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 14,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 15,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 16,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 17,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 18,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 19,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 21,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 23,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 24,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 25,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 26,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 27,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 28,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 30,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 31,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 32,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 1,
+  "bit": 33,
+  "word": 2,
+  "first_failure": "high-recovery"
+ },
+ {
+  "row": 1,
+  "bit": 34,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 36,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 38,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 1,
+  "bit": 39,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 1,
+  "bit": 40,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 41,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 42,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 43,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 45,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 1,
+  "bit": 46,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 1,
+  "bit": 56,
+  "word": 3,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 57,
+  "word": 3,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 58,
+  "word": 3,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 59,
+  "word": 3,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 64,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 65,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 66,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 67,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 68,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 69,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 70,
+  "word": 4,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 1,
+  "bit": 71,
+  "word": 4,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 1,
+  "bit": 72,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 73,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 74,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 75,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 76,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 77,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 85,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 88,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 89,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 90,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 91,
+  "word": 5,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 1,
+  "bit": 96,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 100,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 101,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 104,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 105,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 106,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 107,
+  "word": 6,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 1,
+  "bit": 116,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 120,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 121,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 122,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 123,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 128,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 129,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 130,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 131,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 132,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 133,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 134,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 135,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 136,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 137,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 138,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 139,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 140,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 141,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 149,
+  "word": 9,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 160,
+  "word": 10,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 161,
+  "word": 10,
+  "first_failure": "high"
+ },
+ {
+  "row": 1,
+  "bit": 162,
+  "word": 10,
+  "first_failure": "high"
+ },
+ {
+  "row": 1,
+  "bit": 163,
+  "word": 10,
+  "first_failure": "high"
+ },
+ {
+  "row": 1,
+  "bit": 164,
+  "word": 10,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 165,
+  "word": 10,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 176,
+  "word": 11,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 192,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 193,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 194,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 195,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 196,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 197,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 198,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 199,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 206,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 207,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 256,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 257,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 258,
+  "word": 16,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 1,
+  "bit": 259,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 261,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 272,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 273,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 274,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 275,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 276,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 277,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 278,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 284,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 285,
+  "word": 17,
+  "first_failure": "retry-1"
+ },
+ {
+  "row": 1,
+  "bit": 286,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 340,
+  "word": 21,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 353,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 354,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 355,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 356,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 384,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 385,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 386,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 387,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 388,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 397,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 398,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 399,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 401,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 402,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 403,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 404,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 423,
+  "word": 26,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 433,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 434,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 435,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 436,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 448,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 449,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 450,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 451,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 452,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 461,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 462,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 463,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 480,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 481,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 482,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 483,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 484,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 485,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 486,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 487,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 488,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 489,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 490,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 491,
+  "word": 30,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 1,
+  "bit": 492,
+  "word": 30,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 1,
+  "bit": 493,
+  "word": 30,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 1,
+  "bit": 494,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 1,
+  "bit": 495,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 1,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 2,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 3,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 4,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 5,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 6,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 7,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 8,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 9,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 10,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 11,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 12,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 13,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 14,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 15,
+  "word": 0,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 16,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 17,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 18,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 19,
+  "word": 1,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 21,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 23,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 24,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 25,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 26,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 27,
+  "word": 1,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 2,
+  "bit": 28,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 30,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 31,
+  "word": 1,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 32,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 33,
+  "word": 2,
+  "first_failure": "high-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 34,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 36,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 38,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 39,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 40,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 41,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 42,
+  "word": 2,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 43,
+  "word": 2,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 2,
+  "bit": 45,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 46,
+  "word": 2,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 56,
+  "word": 3,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 57,
+  "word": 3,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 58,
+  "word": 3,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 59,
+  "word": 3,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 2,
+  "bit": 64,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 65,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 66,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 67,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 68,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 69,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 70,
+  "word": 4,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 71,
+  "word": 4,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 72,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 73,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 74,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 75,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 76,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 77,
+  "word": 4,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 85,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 88,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 89,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 90,
+  "word": 5,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 91,
+  "word": 5,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 2,
+  "bit": 96,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 100,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 101,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 104,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 105,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 106,
+  "word": 6,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 107,
+  "word": 6,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 2,
+  "bit": 109,
+  "word": 6,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 116,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 120,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 121,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 122,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 123,
+  "word": 7,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 128,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 129,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 130,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 131,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 132,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 133,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 134,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 135,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 136,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 137,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 138,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 139,
+  "word": 8,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 140,
+  "word": 8,
+  "first_failure": "consecutive"
+ },
+ {
+  "row": 2,
+  "bit": 141,
+  "word": 8,
+  "first_failure": "consecutive"
+ },
+ {
+  "row": 2,
+  "bit": 149,
+  "word": 9,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 160,
+  "word": 10,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 161,
+  "word": 10,
+  "first_failure": "high"
+ },
+ {
+  "row": 2,
+  "bit": 162,
+  "word": 10,
+  "first_failure": "high"
+ },
+ {
+  "row": 2,
+  "bit": 163,
+  "word": 10,
+  "first_failure": "high"
+ },
+ {
+  "row": 2,
+  "bit": 164,
+  "word": 10,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 165,
+  "word": 10,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 176,
+  "word": 11,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 192,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 193,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 194,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 195,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 196,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 197,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 198,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 199,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 206,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 207,
+  "word": 12,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 256,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 257,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 258,
+  "word": 16,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 2,
+  "bit": 259,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 261,
+  "word": 16,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 272,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 273,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 274,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 275,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 276,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 277,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 278,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 284,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 285,
+  "word": 17,
+  "first_failure": "retry-1"
+ },
+ {
+  "row": 2,
+  "bit": 286,
+  "word": 17,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 340,
+  "word": 21,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 353,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 354,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 355,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 356,
+  "word": 22,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 384,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 385,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 386,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 387,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 388,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 397,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 398,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 399,
+  "word": 24,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 401,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 402,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 403,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 404,
+  "word": 25,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 423,
+  "word": 26,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 433,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 434,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 435,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 436,
+  "word": 27,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 448,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 449,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 450,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 451,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 452,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 461,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 462,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 463,
+  "word": 28,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 480,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 481,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 482,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 483,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 484,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 485,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 486,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 487,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 488,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 489,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 490,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 491,
+  "word": 30,
+  "first_failure": "retry-0"
+ },
+ {
+  "row": 2,
+  "bit": 492,
+  "word": 30,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 493,
+  "word": 30,
+  "first_failure": "low-recovery"
+ },
+ {
+  "row": 2,
+  "bit": 494,
+  "word": 30,
+  "first_failure": "survived"
+ },
+ {
+  "row": 2,
+  "bit": 495,
+  "word": 30,
+  "first_failure": "survived"
+ }
+]

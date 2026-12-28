@@ -149,3 +149,19 @@ with its low bit flipped exposed 981 changes. The [507 survivors](../tools/froze
 include unexercised paths. Their indices are 16 times the word address
 plus the bit number. No equivalence classification was attempted.
 These counts are separate from RTL mutations.
+
+## Rechecking all 507 survivors
+
+The follow-up keeps each mutated image running through timeout, recovery, all single-bit request errors and back-to-back valid requests. It compares the output enable and driven level cycle by cycle. Every original image must match the wire contract before its mutants run. The [records](../tools/frozen/survivors.json) retain the row, bit index, word and first differing case.
+
+The longer sequences exposed 66 more changes. Recovery after a low-clock truncation accounted for 33. High-clock interruption or recovery exposed 15, retries exposed 16 and consecutive requests exposed two. This brings the total to 1,047 detected changes out of 1,488 firmware mutations (70.4%). The original two-pattern score was 981.
+
+Of the remaining 441, 72 change an unused timer immediate, 30 change the argument of NOP and 48 change bits outside the single-pin SET window. These classifications follow the instruction fields and configured width. They are not formal equivalence proofs. The other 291 remain unclassified. Keep all 441 in the denominator. The RTL mutation campaign is separate.
+
+From the checkout root, run the following with Python 3.
+
+```sh
+python3 tools/frozen/survivors.py > /tmp/pex-followup.json
+cmp /tmp/pex-followup.json tools/frozen/survivors.json
+python3 tools/frozen/classify.py
+```
