@@ -187,3 +187,58 @@ GTKWave.
 Don't name a harness file `<sby name>_*`: sby makes `<sby name>_<task>/` output directories,
 and a cleanup with `rm -rf fifo_*` once deleted the harness along with them. The harnesses
 are named `check_*.sv` for this reason.
+
+## UART display deadlines
+
+Run `python3 tools/autonomy/display_proof.py` with Yosys 0.33 and the
+Python assembler available. The [harness](../tools/autonomy/display_proof.py)
+assembles the two actual images each time. Each check uses one engine with
+16-word FF instruction storage, a four-word FIFO and one clock per tick.
+CRC and codec hardware are excluded. Unused inputs are tied low. The tests
+load the program while halted, then release the engine.
+
+* For input, start an 8N1 frame at tick 16. Hold each data bit for eight
+  ticks. For all 256 bytes and either sampled stop value, require exactly
+  one chain push at tick 93 with the byte in the high half for a good stop.
+  A bad stop must produce no push and assert IRQ 0 at tick 94. The sink
+  has space. The bounded check runs 101 steps.
+* For output, supply a single arbitrary byte at tick 16. Check direction,
+  LOAD, clock and DIN against register 1 followed by the byte. LOAD must
+  return high at tick 86. The bounded check runs 93 steps.
+
+Each negative control moves a required event one tick later. Yosys must
+find a counterexample in both cases. These separate checks do not prove
+the dual-engine queue never fills. The [physical pin tests](host-independence.md)
+exercise the actual dividers and the SRAM build in simulation.
+
+## Synthesis to routed logic
+
+The [comparison script](../tools/autonomy/route_equiv.py) takes two
+netlists from the same [50 MHz run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204).
+It pairs 1,800 flip-flops and two SRAM instances by name and type.
+It gives the two circuits identical symbolic primary inputs and present
+state, including all memory outputs. It compares 5,478 bits comprising
+the flip-flop data, reset and clock pins, SRAM inputs and chip outputs.
+The standard-cell functions come from the pinned IHP Liberty file.
+Filler, decoupling and antenna cells have no logic outputs.
+
+Yosys 0.33 proved the two combinational functions equal. Inverting
+`_46179_/D` in a temporary copy produced a counterexample. This covers
+buffering, cell resizing and routing changes after synthesis. The RTL
+translation, memory internals, propagation delays and analog behavior
+remain outside the comparison.
+
+Extract the GDS_logs artifact. Set RUN to its runs/wokwi folder and LIB
+to the slow standard-cell Liberty file. The SHA-256 digests used here are
+listed below.
+
+```sh
+python3 tools/autonomy/route_equiv.py "$RUN" "$LIB"
+python3 tools/autonomy/route_equiv.py "$RUN" "$LIB" --negative-control
+```
+
+| Input | SHA-256 |
+| --- | --- |
+| Synthesis | `0c39e9d74e1606ec13f54fa9b94db8014846e660cadc9f18a8ae07c4b99fe64e` |
+| Routed | `a9d249cb5790de1627e06834f977f7d91934c819e6bb67f1d5dd308089dcf9dd` |
+| Liberty | `3ee222c580ba33acb2131ac2bf224ff8ee9700751835b73aaec72b670bb31d3c` |

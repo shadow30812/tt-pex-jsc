@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+[Reproduce the autonomy tests](host-independence.md#reproduction) for UART, SPI, USB service delays, HDQ recovery and stock OpenOCD.
+
 Use the [non-SPI replay instructions](diverse-draw.md) for the three scored cases and five follow-up tests per mode. The SWIM target supplies ACK, NACK or no reply.
 
 [Bus recovery and two transmitters](bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.

@@ -1,5 +1,7 @@
 # Full-speed USB enumeration at 48 MHz
 
+[Service-delay tests](host-independence.md#full-speed-usb-at-48-mhz) check 1, 8 and 32 consecutive NAKs followed by a successful control transfer.
+
 The [50 MHz layout](protocols.md) runs this demo at 20.832 ns per clock
 (48.003 MHz). The firmware uses four clocks per bit. At 50 MHz the same
 loop would send 12.5 Mbit/s. At 60 MHz it would need five clocks per bit

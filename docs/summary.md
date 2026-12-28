@@ -1,5 +1,7 @@
 # PEX in four pages
 
+[The host-service tests](host-independence.md) include a self-framing UART display, a bidirectional HDQ8 read and OpenOCD scans through a simulated target.
+
 The [second public draw](diverse-draw.md) tested three different signals on the same 50 MHz layout. The three unselected alternatives have separate tests.
 
 ## New pin tests at 50 MHz

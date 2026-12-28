@@ -1,5 +1,7 @@
 # PEX write-up
 
+The [autonomous display](host-independence.md) uses one engine to reject malformed UART frames before the other drives LOAD. The same study measures overload in the original bridge.
+
 The [second draw](diverse-draw.md) selected USB PD, EM4100 and native SD after the rules were public. Qi, RC6 and SWIM were added separately. Each program fits in 27 words or fewer.
 
 [Bus recovery and two transmitters](bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.

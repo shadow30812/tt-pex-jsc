@@ -1,5 +1,7 @@
 # Verification report
 
+[Host-service tests](host-independence.md) check overload, interrupted frames and delayed service. [Formal checks](formal.md#uart-display-deadlines) cover the two firmware deadlines and compare synthesis with routed logic.
+
 [Bus recovery and two transmitters](bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.
 
 [Six pin tests](line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.

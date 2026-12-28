@@ -1,5 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
+[Host-independent operation](../docs/host-independence.md) covers UART framing checks, display writes, HDQ8 and management pauses. The OpenOCD adapter uses the existing JTAG firmware.
+
 The [six non-SPI programs](../docs/diverse-draw.md) use engine 0. See [the draw bench](bench/rtl_diverse.py) for host framing and [the follow-up bench](bench/rtl_more.py) for reply sampling.
 
 [Bus recovery and two transmitters](../docs/bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.

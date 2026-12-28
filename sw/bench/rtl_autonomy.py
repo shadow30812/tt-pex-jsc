@@ -126,6 +126,12 @@ async def display(dut):
         await pex.load(engine, code.words)
         await pex.configure(engine, dict(code.config, CLKDIV_INT=div))
     await start_engines(pex, [(0, 3), (1, 3), (2, 3)])
+    # The normal asynchronous host can complete CTRL.en on either side of
+    # a sampling edge. Align both free-running dividers after setup. This
+    # single frame starts at a falling edge + 7 ns and uses 100 ns halves.
+    from pexhost import Pex
+    await FallingEdge(dut.clk)
+    await Pex(dut, half_ns=100).write(R.CTRL, (1 << 10) | 3)
     frames, bits, writes, starts = [], [], [], []
 
     async def receiver():
