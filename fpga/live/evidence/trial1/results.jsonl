@@ -1,0 +1,21 @@
+{"utc": "2026-12-28T15:46:49.514788+00:00", "case": "load", "passed": true, "program": "wiegand_rx", "words": 19}
+{"utc": "2026-12-28T15:46:49.613615+00:00", "case": "wiegand", "passed": true, "words": [2330, 172, 26], "expected": [2330, 172, 26], "flags": 1, "facility": 18, "card": 13398}
+{"utc": "2026-12-28T15:46:49.712815+00:00", "case": "wiegand", "passed": true, "words": [32640, 2, 26], "expected": [32640, 2, 26], "flags": 1, "facility": 255, "card": 1}
+{"utc": "2026-12-28T15:46:49.811729+00:00", "case": "wiegand", "passed": true, "words": [0, 1, 26], "expected": [0, 1, 26], "flags": 1, "facility": 0, "card": 0}
+{"utc": "2026-12-28T15:46:49.860360+00:00", "case": "load", "passed": true, "program": "ps2_rx_resync", "words": 17}
+{"utc": "2026-12-28T15:46:49.873124+00:00", "case": "ps2", "passed": true, "words": [34560], "expected": [34560], "flags": 0, "value": 28, "n": 11}
+{"utc": "2026-12-28T15:46:49.882303+00:00", "case": "ps2", "passed": true, "words": [], "expected": [], "flags": 1, "value": 240, "n": 4}
+{"utc": "2026-12-28T15:46:49.895036+00:00", "case": "ps2", "passed": true, "words": [54912], "expected": [54912], "flags": 1, "value": 90, "n": 11}
+{"utc": "2026-12-28T15:46:49.907769+00:00", "case": "ps2", "passed": true, "words": [65472], "expected": [65472], "flags": 1, "value": 255, "n": 11}
+{"utc": "2026-12-28T15:46:49.961641+00:00", "case": "load", "passed": true, "program": "nec_rx", "words": 21}
+{"utc": "2026-12-28T15:46:50.046924+00:00", "case": "nec", "passed": true, "words": [60690, 52020], "expected": [60690, 52020], "flags": 1, "addr": 18, "cmd": 52}
+{"utc": "2026-12-28T15:46:50.133508+00:00", "case": "nec", "passed": true, "words": [21930, 43605], "expected": [21930, 43605], "flags": 1, "addr": 170, "cmd": 85}
+{"utc": "2026-12-28T15:46:50.218751+00:00", "case": "nec", "passed": true, "words": [65280, 255], "expected": [65280, 255], "flags": 1, "addr": 0, "cmd": 255}
+{"utc": "2026-12-28T15:46:50.301334+00:00", "case": "load", "passed": true, "program": "fresh", "words": 41}
+{"utc": "2026-12-28T15:46:50.410816+00:00", "case": "fresh", "passed": true, "value": 211, "n": 8, "edges_us": [2138, 4139, 7138, 12138]}
+{"utc": "2026-12-28T15:46:50.518283+00:00", "case": "fresh", "passed": true, "value": 210, "n": 8, "edges_us": []}
+{"utc": "2026-12-28T15:46:50.625701+00:00", "case": "fresh", "passed": true, "value": 108, "n": 8, "edges_us": [2129, 7129, 10128, 12129]}
+{"utc": "2026-12-28T15:46:50.708961+00:00", "case": "fresh", "passed": true, "value": 211, "n": 4, "edges_us": []}
+{"utc": "2026-12-28T15:46:50.816343+00:00", "case": "fresh", "passed": true, "value": 211, "n": 8, "edges_us": [2085, 4085, 7086, 12087]}
+{"utc": "2026-12-28T15:46:50.923770+00:00", "case": "fresh", "passed": true, "value": 109, "n": 8, "edges_us": []}
+{"utc": "2026-12-28T15:46:51.031176+00:00", "case": "fresh", "passed": true, "value": 108, "n": 8, "edges_us": [2145, 7145, 10145, 12146]}
