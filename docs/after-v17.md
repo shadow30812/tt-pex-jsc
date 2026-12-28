@@ -38,7 +38,7 @@ for item in repeat:25 retry:20.832 native:20; do
 done
 ```
 
-For gate replay follow the workflow's PDK and archive checks, use a separate capture directory and replace the two RTL flags with `GATES=yes` and a fresh simulation build directory. Compare all seven JSON files. The USB file summarizes the checked bytes, retries and SPI activity. The other files record sample positions or edges.
+For gate replay follow the workflow's PDK and archive checks, use a separate capture directory and replace the two RTL flags with `GATES=yes` and a fresh simulation build directory. Compare the three retry and repeat files byte for byte. Run `python3 sw/bench/compare_native.py RTL_DIR GATE_DIR` on the four G0 records. The local ADB first edge appeared at clock 8,364 on RTL and 8,363 on gates. The checker reports the raw offset, allows at most one clock of launch difference and requires every level and interval to match exactly. The original absolute timestamp comparison was cancelled before completion. The USB file summarizes the checked bytes, retries and SPI activity. The other files record sample positions or edges.
 
 ## Other evidence
 

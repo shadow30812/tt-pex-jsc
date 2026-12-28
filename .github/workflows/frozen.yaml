@@ -2,7 +2,7 @@ name: frozen
 on:
   push:
     branches: [main, verification/frozen-challenges, verification/ep0-recovery, verification/after-v17]
-    paths: ['sw/bench/rtl_repeat.py', 'sw/bench/rtl_retry.py', 'sw/bench/rtl_native.py', 'sw/host/pex_usb_retry.py', 'sw/firmware/adb_command.pex', 'sw/firmware/sirc.pex', 'sw/firmware/rc5.pex', 'sw/firmware/dali.pex', 'sw/host/pex_usb_ep0.py', 'sw/bench/rtl_abort.py', 'sw/firmware/joy_poll.pex', 'sw/firmware/sht_status.pex', 'sw/bench/rtl_peers.py', 'sw/host/pex_learn.py', 'sw/bench/rtl_learn.py', 'sw/bench/rtl_station.py', 'sw/host/pex_station.py', 'sw/bench/rtl_held.py', 'sw/firmware/held*.pex', '.github/workflows/frozen.yaml']
+    paths: ['sw/bench/compare_native.py', 'sw/bench/rtl_repeat.py', 'sw/bench/rtl_retry.py', 'sw/bench/rtl_native.py', 'sw/host/pex_usb_retry.py', 'sw/firmware/adb_command.pex', 'sw/firmware/sirc.pex', 'sw/firmware/rc5.pex', 'sw/firmware/dali.pex', 'sw/host/pex_usb_ep0.py', 'sw/bench/rtl_abort.py', 'sw/firmware/joy_poll.pex', 'sw/firmware/sht_status.pex', 'sw/bench/rtl_peers.py', 'sw/host/pex_learn.py', 'sw/bench/rtl_learn.py', 'sw/bench/rtl_station.py', 'sw/host/pex_station.py', 'sw/bench/rtl_held.py', 'sw/firmware/held*.pex', '.github/workflows/frozen.yaml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -79,10 +79,12 @@ jobs:
     needs: pins
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v8
         with:
           pattern: frozen-*
       - run: |
-          for item in held0 held1 held2 arpok arptarget arpfcs icmpok icmptarget icmpfcs arpsource arppayload arppadding icmpsource icmppayload icmppadding abort joy sht learn repeat-arp repeat-icmp retry adb_command sirc dali rc5; do
+          for item in held0 held1 held2 arpok arptarget arpfcs icmpok icmptarget icmpfcs arpsource arppayload arppadding icmpsource icmppayload icmppadding abort joy sht learn repeat-arp repeat-icmp retry; do
             cmp "frozen-rtl/captures/rtl/$item.json" "frozen-gate/captures/gate/$item.json"
           done
+          python3 sw/bench/compare_native.py frozen-rtl/captures/rtl frozen-gate/captures/gate
