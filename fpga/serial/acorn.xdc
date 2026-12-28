@@ -1,0 +1,7 @@
+set_property -dict {PACKAGE_PIN J19 IOSTANDARD DIFF_SSTL15} [get_ports clk_p]
+set_property -dict {PACKAGE_PIN H19 IOSTANDARD DIFF_SSTL15} [get_ports clk_n]
+set_property -dict {PACKAGE_PIN J2 IOSTANDARD LVCMOS33 PULLUP TRUE} [get_ports uart_rx]
+set_property -dict {PACKAGE_PIN K2 IOSTANDARD LVCMOS33 DRIVE 4 SLEW SLOW} [get_ports uart_tx]
+create_clock -period 5.000 [get_ports clk_p]
+set_false_path -from [get_ports uart_rx]
+set_false_path -to [get_ports uart_tx]
