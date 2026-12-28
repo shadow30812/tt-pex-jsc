@@ -2,7 +2,7 @@ name: frozen
 on:
   push:
     branches: [verification/frozen-challenges]
-    paths: ['tools/frozen/**', 'sw/bench/rtl_held.py', 'sw/firmware/held*.pex', '.github/workflows/frozen.yaml']
+    paths: ['sw/bench/rtl_station.py', 'sw/host/pex_station.py', 'sw/bench/rtl_held.py', 'sw/firmware/held*.pex', '.github/workflows/frozen.yaml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
           python-version: '3.11'
       - name: Install the same simulator as the submission flow
         run: |
-          pip install -r test/requirements.txt
+          pip install -r test/requirements.txt scapy==2.6.1
           wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
           sudo apt-get update -y
           sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
@@ -59,7 +59,7 @@ jobs:
           mkdir -p "$PEX_CAPTURES"
           flags=(SRAM=yes CODEC1=yes)
           if [ "$mode" = gate ]; then flags=(GATES=yes); fi
-          for item in held:20:3; do
+          for item in held:20:3 station:25:6; do
             IFS=: read -r suite ns count <<< "$item"
             make -C test "${flags[@]}" SIM_BUILD="sim_$mode" PEX_CLK_NS="$ns" COCOTB_TEST_MODULES="bench.rtl_$suite" COCOTB_PLUSARGS=-none
             cp test/results.xml "$PEX_CAPTURES/$suite.xml"
@@ -83,6 +83,6 @@ jobs:
         with:
           pattern: frozen-*
       - run: |
-          for item in held0 held1 held2; do
+          for item in held0 held1 held2 arpok arptarget arpfcs icmpok icmptarget icmpfcs; do
             cmp "frozen-rtl/captures/rtl/$item.json" "frozen-gate/captures/gate/$item.json"
           done
