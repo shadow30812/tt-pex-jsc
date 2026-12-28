@@ -1,0 +1,18 @@
+; G0, five ticks per half-bit. 14 bits left aligned including both starts.
+.program rc5
+.config set_base=0 set_count=1 out_shift=left
+        set pins, 1
+        set pindirs, 1
+        pull block
+        set y, 13
+bit:    out x, 1
+        jmp !x, zero
+        set pins, 1 [4]
+        set pins, 0
+        jmp tail
+zero:   set pins, 0 [4]
+        set pins, 1 [1]
+tail:   jmp y--, bit
+        nop [1]
+        set pins, 1
+        halt

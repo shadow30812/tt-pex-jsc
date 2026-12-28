@@ -1,0 +1,23 @@
+; Apple Desktop Bus host command. G0 open drain, 5 us tick, byte left aligned.
+.program adb_command
+.config set_base=0 set_count=1 out_shift=left
+        set pins, 1
+        set pindirs, 1
+        pull block
+        set y, 9
+        set pins, 0 [9]
+attn:   jmp y--, attn [14]
+        set pins, 1 [10]
+        set y, 7
+bit:    out x, 1
+        jmp !x, zero
+        set pins, 0 [6]
+        set pins, 1 [8]
+        jmp tail
+zero:   set pins, 0 [12]
+        set pins, 1 [3]
+tail:   jmp y--, bit
+        nop [1]
+        set pins, 0 [12]
+        set pins, 1
+        halt

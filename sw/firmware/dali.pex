@@ -1,0 +1,20 @@
+; G0, five ticks per half-bit. Start followed by 16 data bits.
+.program dali
+.config set_base=0 set_count=1 out_shift=left
+        set pins, 1
+        set pindirs, 1
+        pull block
+        set pins, 0 [4]
+        set pins, 1 [1]
+        set y, 15
+bit:    out x, 1
+        jmp !x, zero
+        set pins, 0 [4]
+        set pins, 1
+        jmp tail
+zero:   set pins, 1 [4]
+        set pins, 0 [1]
+tail:   jmp y--, bit
+        nop [1]
+        set pins, 1
+        halt
