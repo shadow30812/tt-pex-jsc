@@ -1,0 +1,39 @@
+; SHT1x read status 07, skip checksum. G0 DATA, G1 SCK. 1 us ticks.
+.program sht_status
+.config set_base=0 set_count=2 in_base=0 in_shift=left jmp_pin=0
+        set pins, 0
+        set pindirs, 2
+.wrap_target
+        pull block
+        mov isr, null
+        set pins, 2
+        set pindirs, 3
+        set pins, 0
+        set pins, 2
+        set pindirs, 2
+        set pins, 0
+        set pindirs, 3
+        set y, 4
+zero:   set pins, 2 [1]
+        set pins, 0
+        jmp y--, zero
+        set pindirs, 2
+        set y, 2
+one:    set pins, 2 [1]
+        set pins, 0
+        jmp y--, one
+        set pins, 2
+        jmpf pin, nack
+        set pins, 0
+        set y, 7
+read:   set pins, 2
+        in pins, 1
+        set pins, 0
+        jmp y--, read
+        set pins, 2 [1]
+        set pins, 0
+        jmp done
+nack:   set pins, 0
+        mov isr, !null
+done:   push block
+.wrap

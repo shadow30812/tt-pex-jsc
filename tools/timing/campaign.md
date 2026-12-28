@@ -379,3 +379,39 @@ models individual wire and SRAM output delays in a scratch netlist.
 Local tests passed at both corners, eight per corner. The measured first
 clock-buffer rising edge moved from 206 ps to 440 ps between corners.
 These are delay simulations of the release, with no new GDS run.
+
+## 28 December 2026 — electrical checks on the frozen route
+
+OpenSTA reproduced +0.618767 ns slow setup and +0.114219 ns fast hold
+using the archived release extraction. The largest absolute transition
+and the worst ratio to the limit occurred on different nets.
+
+* Doubling the six engine 1 SRAM address mux drives reduced the A_ADDR[2]
+  transition from 1.339517 to 0.699026 ns. All six still exceeded 0.595200 ns.
+  Slow counts stayed at 96 slew and four capacitance violations.
+* Also changing the NOR4 at `_30729_` from drive 1 to 2 removed the three
+  slew reports on `_00461_`. Slow counts fell to 93 and four. Both
+  projected slacks stayed unchanged.
+
+[The script](host-electrical.tcl) checks the release netlist digest.
+Set PEX_FINAL to the extracted final directory, CORNER to slow or fast
+and CELL_LIB to that corner's standard-cell Liberty. From the repository
+root run `sta -no_init -exit tools/timing/host-electrical.tcl`.
+
+Both experiments retained the original wire parasitics. They provide
+no new routing, antenna, DRC or precheck evidence. Hold has only 14 ps
+above the project floor. Keep the released geometry. Revisit output
+buffer placement and the SRAM load model before another hardening run.
+
+## Verification on the frozen release, 28 December
+
+The [challenge log](../../docs/frozen-challenges.md) uses the unchanged
+50 MHz netlist at 20 ns, 20.832 ns for USB and 25 ns for Ethernet.
+No physical experiment or new slack measurement was needed. A qualifier
+request exposed a missing STALL constant in the USB adapter. Joybus
+needed time after the FIFO write for the peer monitor to arm. Both
+changes were confined to software and firmware. The first gate comparison passed but its Ethernet assertion allowed
+only 38 clocks where 384 were needed. Commit 5f86ac3 lengthened the
+interpacket gap from 43 to 412 clocks and raised the check to 384.
+The original run still covers the other six tests
+independently of that timing correction.

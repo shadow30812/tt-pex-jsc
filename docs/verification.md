@@ -1,5 +1,9 @@
 # Verification report
 
+[Post-release checks](frozen-challenges.md) cover Linux enumeration, autonomous replies, learned pulses, Joybus and SHT1x. The [combined proof](formal.md#coupled-uart-and-display) connects both engines.
+
+[Host-service tests](host-independence.md) check overload, interrupted frames and delayed service. [Formal checks](formal.md#uart-display-deadlines) cover the two firmware deadlines and compare synthesis with routed logic.
+
 [Bus recovery and two transmitters](bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.
 
 [Six pin tests](line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.
@@ -30,7 +34,7 @@ retains the 20.832 ns clock for the USB full-speed suite, the eight earlier
 firmware examples and independent sigrok decoding. See the
 [protocol matrix](protocols.md) for the limits of each test.
 
-The software suite passed 608 tests. [Sigrok](#independent-pin-decoding) also checked 15 traces on both RTL and the archived 48 MHz gates in [run 52009503520](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52009503520).
+The software suite passed 616 tests. [Sigrok](#independent-pin-decoding) also checked 15 traces on both RTL and the archived 48 MHz gates in [run 52009503520](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52009503520).
 
 See the [protocol matrix](protocols.md) for the tested operation, clock, model, RTL and gate evidence for each family.
 
@@ -189,7 +193,7 @@ keys, none of them derived from the RTL:
 | Level | What | Where | Result |
 |---|---|---|---|
 | L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block and FF/SRAM instruction memory against Python references, random stimulus | `test/unit` | 11 parameterized cases |
-| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 608 tests |
+| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 616 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
 | L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with two-cycle spikes (54 ns at 27 ns) on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 30 baseline cases; four need the codec and are exercised on the codec builds |
 | L4 SPI modes | Both SPI roles in modes 0–3 against `cocotbext-spi` at 27 ns | `test/test_spi_modes.py` | 8/8 on both flip-flop and SRAM+CODEC1 RTL |

@@ -1,5 +1,7 @@
 # Eight firmware examples on the 48 MHz layout
 
+For later programs on the 50 MHz layout see [Joybus and SHT1x](frozen-challenges.md#peripheral-setup). The eight examples below retain their original clock and counts.
+
 Each example runs on engine 0 alone. The longest uses 43 of 64 words. No example changes the RTL, needs an instruction reload during transfer or uses more than the four words available in either FIFO. These examples bring the catalogue to 23 protocol families, counting both USB speeds together. A family here means a demonstrated wire operation. The table defines exactly which operation.
 
 [Run 51949373707](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51949373707)

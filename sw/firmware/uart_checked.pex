@@ -1,0 +1,16 @@
+; G8 8N1 at eight ticks per bit. Forward only after checking the stop.
+.program uart_checked
+.config in_base=8 jmp_pin=8 in_shift=right
+        wait 1 pin 0
+.wrap_target
+start:  wait 0 pin 0
+        set x, 7 [10]
+bit:    in pins, 1
+        jmp x--, bit [6]
+        jmpf pin, good
+        mov isr, null
+        irq set 0
+        wait 1 pin 0
+        jmp start
+good:   push block chain
+.wrap

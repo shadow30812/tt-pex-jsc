@@ -1,5 +1,7 @@
 # Full-speed USB enumeration at 48 MHz
 
+[Service-delay tests](host-independence.md#full-speed-usb-at-48-mhz) check 1, 8 and 32 consecutive NAKs followed by a successful control transfer.
+
 The [50 MHz layout](protocols.md) runs this demo at 20.832 ns per clock
 (48.003 MHz). The firmware uses four clocks per bit. At 50 MHz the same
 loop would send 12.5 Mbit/s. At 60 MHz it would need five clocks per bit
@@ -11,6 +13,15 @@ G3 (D−). A reference USB host drives the bus. A separate SPI service reads
 the requests the chip received and queues its responses. The host allows
 time for that service between transactions. The test checks the device's
 response time within each transaction.
+
+## Linux and reset coverage
+
+[Linux configured EP0](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52235436487)
+through a USB/IP adapter on SRAM RTL. The adapter returns data sampled
+on the simulated pads. It schedules the packets and leaves time for SPI.
+A separate [reset case](frozen-challenges.md#linux-as-usb-host) restored
+address zero after 10 ms of SE0 while the configured device was idle.
+The limits below describe the original packet fixture.
 
 ## What the host sees
 

@@ -1,0 +1,88 @@
+name: frozen
+on:
+  push:
+    branches: [verification/frozen-challenges]
+    paths: ['sw/firmware/joy_poll.pex', 'sw/firmware/sht_status.pex', 'sw/bench/rtl_peers.py', 'sw/host/pex_learn.py', 'sw/bench/rtl_learn.py', 'sw/bench/rtl_station.py', 'sw/host/pex_station.py', 'sw/bench/rtl_held.py', 'sw/firmware/held*.pex', '.github/workflows/frozen.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  pins:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [rtl, gate]
+    timeout-minutes: 80
+    env:
+      PEX_CAPTURES: ${{ github.workspace }}/captures
+      PDK: ihp-sg13cmos5l
+      PDK_ROOT: /home/runner/pdk
+      PDK_VERSION: 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: '52041031270'
+          github-token: ${{ github.token }}
+          path: archive
+      - name: Verify the archived netlist and process
+        run: |
+          cd archive/tt_submission
+          test "$(jq -r .commit commit_id.json)" = "38378f82c9c61544917ac6f430339ee20cfcc712"
+          echo "a9d249cb5790de1627e06834f977f7d91934c819e6bb67f1d5dd308089dcf9dd  tt_um_shadow30812_pex.v" | sha256sum -c -
+          test "$(jq -r .PDK pdk.json)" = "$PDK"
+          test "$(jq -r .PDK_VERSION pdk.json)" = "$PDK_VERSION"
+          cp tt_um_shadow30812_pex.v ../../test/gate_level_netlist.v
+      - uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install the same simulator as the submission flow
+        run: |
+          pip install -r test/requirements.txt scapy==2.6.1
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+      - name: Check the frozen challenges
+        run: |
+          export PYTHONPATH="$PWD/sw:$PWD/sw/tests:$PYTHONPATH"
+          mode=${{ matrix.mode }}
+          export PEX_CAPTURES="$PWD/captures/$mode"
+          mkdir -p "$PEX_CAPTURES"
+          flags=(SRAM=yes CODEC1=yes)
+          if [ "$mode" = gate ]; then flags=(GATES=yes); fi
+          for item in held:20:3 station:25:6 peers:20:2 learn:20:1; do
+            IFS=: read -r suite ns count <<< "$item"
+            make -C test "${flags[@]}" SIM_BUILD="sim_$mode" PEX_CLK_NS="$ns" COCOTB_TEST_MODULES="bench.rtl_$suite" COCOTB_PLUSARGS=-none
+            cp test/results.xml "$PEX_CAPTURES/$suite.xml"
+            python -m cocotb_tools.check_results test/results.xml
+            python -c "import xml.etree.ElementTree as ET; tests = ET.parse('test/results.xml').findall('.//testcase'); assert len(tests) == $count and all(t.find('skipped') is None for t in tests)"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: frozen-${{ matrix.mode }}
+          path: |
+            test/results.xml
+            captures/
+
+
+  compare:
+    needs: pins
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: frozen-*
+      - run: |
+          for item in held0 held1 held2 arpok arptarget arpfcs icmpok icmptarget icmpfcs joy sht learn; do
+            cmp "frozen-rtl/captures/rtl/$item.json" "frozen-gate/captures/gate/$item.json"
+          done

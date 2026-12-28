@@ -1,0 +1,30 @@
+name: linux
+on:
+  push:
+    branches: [verification/frozen-challenges]
+    paths: ['tools/frozen/vhci.py','sw/bench/rtl_linux.py','.github/workflows/linux.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  usb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          sudo modprobe vhci_hcd || (sudo apt-get install -y linux-modules-extra-$(uname -r) && sudo modprobe vhci_hcd)
+          pip install -r test/requirements.txt
+          export PYTHONPATH="$PWD/sw:$PWD/sw/tests:$PYTHONPATH"
+          export PEX_LINUX_USB=1
+          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.rtl_linux COCOTB_PLUSARGS=-none
+          python -m cocotb_tools.check_results test/results.xml
+          unset PEX_LINUX_USB
+          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.rtl_linux COCOTB_PLUSARGS=-none
+          python -m cocotb_tools.check_results test/results.xml

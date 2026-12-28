@@ -53,3 +53,8 @@ fifo-local	1c86517	51192366663	25.000	local issue and remaining autopush thresho
 50-near-nor	38378f8	52041031270	20	shorten NOR input by three buffer stages	pass	0.618767	0.114219	222	96	4	34.331	6.992
 50-repeat	38378f8	52047971659	20	independent repeat of exact NOR layout	pass	0.618767	0.114219	222	96	4	34.331	6.992
 50-main	c6dc64e	52060174204	20	release layout used for delayed replay	pass	0.618767	0.114219	222	96	4	34.331	6.992
+50-address-screen	c6dc64e	52060174204	20	stronger six E1 SRAM address muxes, same SPEF	STA projection only	0.618767	0.114219	222	96	4	NA	NA
+50-nor-screen	c6dc64e	52060174204	20	address screen plus NOR4 _30729_ drive 2, same SPEF	STA projection only	0.618767	0.114219	222	93	4	NA	NA
+frozen-challenges	e944cf5	52235436503	20	held rows, learned reply, Joybus and SHT1x at 20 ns plus Ethernet at 25 ns	replay only	NA	NA	NA	NA	NA	NA	NA
+linux-usb	e805e15	52234577705	20.832	Linux vhci enumeration on SRAM RTL	RTL only	NA	NA	NA	NA	NA	NA	NA
+frozen-gap	2a2a772	52236195914	20	12 matching traces including Ethernet at 25 ns with 412-clock gap	replay only	NA	NA	NA	NA	NA	NA	NA

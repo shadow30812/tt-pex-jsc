@@ -1,5 +1,7 @@
 # Hardening
 
+[The electrical screen](../tools/timing/campaign.md#28-december-2026--electrical-checks-on-the-frozen-route) evaluated stronger drivers with the original wire capacitances. The submitted layout is unchanged.
+
 ## 50 MHz release
 
 The [first run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270) and

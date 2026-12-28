@@ -8,7 +8,7 @@ under its own name in `archive/` and fetch the two model files as in the workflo
 
 ```sh
 for corner in fast slow; do
-  for suite in core usb ethernet codes registers; do
+  for suite in core usb ethernet codes registers held; do
     bash tools/sdf/run.sh archive models "$corner" "out/$corner/$suite" "$suite"
   done
 done
@@ -20,6 +20,7 @@ done
 | usb | 20.832 ns | Full-speed control read and enumeration with host SPI service |
 | ethernet | 25 ns | Two digital Manchester transmit frames and one receive phase |
 | codes | 20 ns | Two MIL-STD-1553 commands and four MFM pulse patterns |
+| held | 20 ns | Three drawn requests, corruption, timeout and recovery (local suite) |
 | registers | 20 ns | Seven register reads, valid and corrupt PEC, address NACK |
 
 The original eight cases per corner passed in run 52071485970.
@@ -52,3 +53,11 @@ Icarus does not enforce the 1,802 TIMINGCHECK blocks. The adapter omits them.
 Continuous assignments model inertial delay and the SRAM model does not
 simulate internal timing failures. Use [extracted STA](../../docs/hardening.md)
 for setup and hold. These simulations exercise selected traffic only.
+
+## Drawn responders
+
+Local slow and fast replays passed all three rows per corner, 81 transactions
+at each corner. Their JSON drive records matched the functional RTL records.
+On the first clock buffer, rising edges took 231 ps on the wire and 209 ps
+through the cell at slow, 116 and 90 ps at fast. Falling edges took 201 and
+203 ps at slow, 103 and 89 ps at fast. The same timing-check exclusions apply.
