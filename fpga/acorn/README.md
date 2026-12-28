@@ -1,5 +1,7 @@
 # PEX on a Welland Acorn CLE-215+
 
+For direct engine output on K2, see the [LIN and DMX512 experiment](../serial/README.md). Use separate build directories because both scripts produce `pex47.bit`.
+
 The starting point is [release v1.4](https://github.com/shadow30812/tt-pex-jsc/tree/v1.4-submission).
 The build reads the original engine and top-level sources directly.
 It omits the IHP black-box declaration. An FPGA memory adapter holds

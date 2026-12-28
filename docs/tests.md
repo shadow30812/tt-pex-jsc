@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+Check [the direct serial captures](../fpga/serial/README.md) with `python3 fpga/serial/check.py fpga/serial/evidence/results.jsonl`. Expect 16 matching records. The independent checker recomputes LIN parity and checksum and preserves the DMX start code.
+
 [Replay both Acorn captures](../fpga/acorn/README.md) with `python3 fpga/acorn/check.py fpga/acorn/evidence/run{1,2}/results.jsonl` from the checkout root in Bash. The checker expects the first burst to fall two bytes short.
 
 [Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.

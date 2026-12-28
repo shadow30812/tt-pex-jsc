@@ -1,5 +1,7 @@
 # Repository tree
 
+[fpga/serial](fpga/serial/README.md) contains the direct LIN and DMX512 transmitter, Pi probe and offline checker.
+
 [fpga/acorn](fpga/acorn/README.md) contains the Acorn harness, builds and physical UART captures. [Recovery](docs/recovery.md) covers the USB and Ethernet benches. The RTL comparison lives in `tools/autonomy/rtl_equiv.py`.
 
 The 48 MHz flow adds `librelane_plugin_drive.py`, `size_long_nor.tcl` and `pad_readback.tcl`.

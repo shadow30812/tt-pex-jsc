@@ -1,5 +1,7 @@
 # PEX write-up
 
+In a [second Acorn experiment](../fpga/serial/README.md), PEX firmware drove the physical transmit pin. The Pi received eight LIN publisher frames and eight two-channel DMX512 packets. Its UART reports a break or framing marker and the following payload. Measuring the break width independently would require edge capture.
+
 On a [physical Acorn FPGA](../fpga/acorn/README.md), the Pi sent bytes over UART. E0 checked framing and E1 shifted the bytes over SPI. An internal receiver transformed each byte and returned it over UART. After buffering that return path, all 3,343 bytes matched. Separately, [RTL and gate tests](recovery.md) checked USB reset recovery and Ethernet CRC-32.
 
 [The frozen challenges](frozen-challenges.md) distinguish three roles for the host. It services USB transfers, compiles a response from measured edges and stays silent during Ethernet replies.

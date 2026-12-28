@@ -1,5 +1,7 @@
 # Setup
 
+For [physical LIN and DMX512](../fpga/serial/README.md), the Acorn routes G0 to K2. The Pi receives 19200 baud 8N1 or 250000 baud 8N2. Keep the 3.3 V pins isolated from automotive LIN and RS-485 bus voltages.
+
 See [peripheral setup](frozen-challenges.md#peripheral-setup) for Joybus on G0 and SHT1x on G0/G1. Both use the 50 MHz clock.
 
 [Host independence](host-independence.md) gives the 50 MHz bridge and HDQ wiring, the separate USB clock and the OpenOCD simulation commands.

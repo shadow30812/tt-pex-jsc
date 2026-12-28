@@ -98,8 +98,8 @@ the same 50 MHz layout. See [remaining limitations](protocol-limits.md).
 | MDIO | Clause 22 register write at 2 MHz MDC | 48 | [Write](../sw/tests/test_eight_examples.py) | mdio | C | No reads or Clause 45 |
 | I²S | Two 16-bit stereo pairs with a 1.5 MHz bit clock | 48 | [Stereo](../sw/tests/test_eight_examples.py) | i2s | C | Burst only |
 | DShot600 | Throttle word and checksum | 48 | [Frame](../sw/tests/test_eight_examples.py) | dshot | C | Transmit only, no telemetry |
-| LIN | 19,200 baud publisher frame with protected ID, two data bytes and enhanced checksum | 48 | [Frame](../sw/tests/test_eight_examples.py) | lin | C | No subscriber or scheduling |
-| DMX512 | Break, mark, null start and two lighting channels at 250 kbaud | 48 | [Packet](../sw/tests/test_eight_examples.py) | dmx512 | C | Single short packet, no RDM |
+| LIN | 19,200 baud publisher frame with protected ID, two data bytes and enhanced checksum | 48 | [Frame](../sw/tests/test_eight_examples.py) | lin | C | [50 MHz FPGA](../fpga/serial/README.md) 8/8. No subscriber or scheduling |
+| DMX512 | Break, mark, null start and two lighting channels at 250 kbaud | 48 | [Packet](../sw/tests/test_eight_examples.py) | dmx512 | C | [50 MHz FPGA](../fpga/serial/README.md) 8/8 short packets, no RDM |
 | HDMI-CEC | Logical address poll with a simulated follower | 48 | [ACK and NACK](../sw/tests/test_eight_examples.py) | cec | C | Idle bus, no arbitration or HDMI video |
 
 ## 50 MHz layout
