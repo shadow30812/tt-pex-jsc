@@ -5,6 +5,8 @@
 
 # PEX: a programmable protocol emulator chip
 
+[Physical I²C target](fpga/i2c/README.md) passed 13 cases on the Acorn with a Raspberry Pi controller. Both wires crossed the connector. The FPGA wrapper serviced PEX over internal SPI. The Pi observed 12 clock stretches and both wrong-address probes received NACK.
+
 [Physical serial captures](fpga/serial/README.md) on the Acorn FPGA matched eight LIN frames and eight short DMX512 packets. The Pi received logic-level bytes directly from PEX. The test excludes LIN and RS-485 transceivers.
 
 PEX is a chip whose job is to speak other chips' protocols. It has two small I/O processors
