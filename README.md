@@ -5,85 +5,17 @@
 
 # PEX: a programmable protocol emulator chip
 
-[Physical I²C target](fpga/i2c/README.md) passed 13 cases on the Acorn with a Raspberry Pi controller. Both wires crossed the connector. The FPGA wrapper serviced PEX over internal SPI. The Pi observed 12 clock stretches and both wrong-address probes received NACK.
+PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [v1.8-final submission](https://github.com/shadow30812/tt-pex-jsc/tree/v1.8-final) includes the firmware and the frozen 50 MHz design.
 
-[Physical serial captures](fpga/serial/README.md) on the Acorn FPGA matched eight LIN frames and eight short DMX512 packets. The Pi received logic-level bytes directly from PEX. The test excludes LIN and RS-485 transceivers.
+## At a Glance
 
-PEX is a chip whose job is to speak other chips' protocols. It has two small I/O processors
-("engines") with cycle-exact timing, so UART, SPI, I2C, USB low speed, NEC infrared and
-protocols nobody planned for are written as **firmware**, not built as fixed logic. A host
-microcontroller loads the programs over SPI after power-up, so the same silicon can learn a
-new protocol in the field.
-
-[RTL-to-synthesis equivalence](docs/formal.md#rtl-to-synthesis) passed for 5,478 boundary bits in Yosys and ABC. The check assumes matching SRAM reads.
-
-[Follow-up tests](docs/recovery.md) check Ethernet CRC-32 on E0 and flush stale USB replies after reset.
-
-[Physical Acorn test](fpga/acorn/README.md) used a Pi UART, both PEX engines and
-an internal SPI receiver. The first run returned 510 of 512 burst bytes.
-With a buffered return path, all 3,343 bytes matched, including three recovery probes.
-The FPGA prototype uses the released ASIC RTL with FPGA instruction memories.
-
-[Four single-word programs](docs/after-v17.md) add Apple Desktop Bus and move DALI, RC5 and Sony SIRC into dedicated firmware. [Five programs on one Acorn image](fpga/live/README.md) include an independent AI implementation and a separate challenge written after synthesis.
-
-[51 protocol families](docs/protocols.md) run on the 50 MHz design at
-their listed clocks. [Linux configured the simulated USB device](docs/usb_full_speed.md#linux-and-reset-coverage)
-at 48 MHz. At 40 MHz [the Ethernet responders](docs/frozen-challenges.md#two-ethernet-filters)
-answered fixed ARP and echo requests without management traffic.
-[All 26 v1.8 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52335236672) passed on RTL and functional gates. [See the release evidence and remaining limitations](docs/after-v17.md).
-
-It is my entry for the Jane Street protocol-emulator ASIC competition, built for
-[Tiny Tapeout](https://tinytapeout.com) on the IHP SG13CMOS5L 130 nm process (8x4 tiles,
-nominal 50 MHz with a 20 ns timing constraint). The RTL, golden model, assembler, firmware, tests, formal proofs
-and hardened layout are available under Apache-2.0.
-
-[50 MHz layout and measured timing](docs/hardening.md) · [Protocol matrix and test evidence](docs/protocols.md) · [Run ledger](tools/timing/runs.tsv)
-
-After [hardening the 48 MHz design](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51924651173)
-at `85429ac`, I added [eight firmware demos](docs/firmware_examples.md)
-without changing the chip. All eight passed RTL simulation and
-[gate simulation on the archived netlist](https://github.com/shadow30812/tt-pex-jsc/actions/runs/51949373707).
-The [50 MHz layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270) adds
-[APA102 and Microwire](docs/clocked-pins.md) to the original 23 families.
-After routing, I loaded [eleven more wire formats](docs/stream-replay.md)
-through one three-instruction transmitter. The host prepares these frames.
-All three [public draw transactions](docs/blind-challenge.md) passed on RTL and gates. The [SDF replay](tools/sdf/README.md) passed 24 cases at each of two corners in [CI](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310).
-
-[Sigrok](docs/verification.md#independent-pin-decoding) independently decodes 15 traces at 48 MHz and [five more at 50 MHz](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52050595150). At 50 MHz it also checks [four streams](docs/stream-replay.md), [six post-route transactions](docs/blind-challenge.md) and [ten register cases](docs/register-reads.md). The [non-SPI draw and follow-up](docs/diverse-draw.md) add five more. These 45 checks include simulated peer responses and negative tests.
-
-At 48 MHz the two engines handle a 12 Mbit/s USB enumeration sequence
-with a scheduled host. At 40 MHz, engine 1 sends or checks a 64-byte
-Ethernet broadcast at 10 Mbit/s, with two clocks per Manchester half-bit.
-The host supplies the expected Ethernet FCS. These are digital tests.
-Neither protocol has been tested on physical hardware.
-
-The UART-to-SPI bridge moves bytes in all four modes with zero host frames
-during transfer. The [mutation campaign](test/mutation/results_1.md) caught
-28 of 29 detectable faults. The [physical design scripts](docs/hardening.md)
-check cell types and connectivity before changing drive strength or routing.
-
-## Explore PEX
-
-| Site | What to try |
+| Area | What PEX demonstrates |
 |---|---|
-| [Playground](https://shadow30812.github.io/tt-pex-jsc/playground/) | Edit firmware and run the assembler and golden model in your browser. Move the USB reply across its [5 µs deadline](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=usb_deadline) by changing the timer one tick. |
-| [Die tour](https://shadow30812.github.io/tt-pex-jsc/tour/) | Zoom from the submitted layout to a single transistor, then trace the [slowest timing path](https://shadow30812.github.io/tt-pex-jsc/tour/#timing). |
-| [Signal Detective](https://shadow30812.github.io/tt-pex-jsc/signal-detective/) | Identify five mystery captures from the PEX model. Use the sample guides and hints to explain which edges give the protocol away. |
-| [After the Freeze](https://shadow30812.github.io/tt-pex-jsc/after-the-freeze/) | Explore the frozen die in 3D, inspect the 38 kHz infrared carrier and change the pulse duration to see when the NEC receiver samples the wrong bit. The [case study](docs/case_study.md) records the original eight-minute RTL result. |
-| [Two Engines, One Bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) | Choose a byte and follow it from the UART pin through the FIFO to the SPI output, one event at a time. The [RTL test](docs/tests.md#uart-to-spi-bridge-and-usb-deadline) independently counts host frames during transfer. |
-
-The three exhibits replay captures generated by the software model. For RTL and gate-level results, see the [verification report](docs/verification.md). The original 37 MHz [submission release](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.2-submission) contains the hardened layout.
-
-![Layout of PEX: standard cells, with the two SRAM instruction memories in the bottom corners](docs/figures/layout.png)
-
-*The 50 MHz layout (8x4 tiles, 1724 x 711 um). The two green blocks in the bottom corners
-are the IHP SRAM macros that hold each engine's 64-instruction program.*
-
-The design in four pages: [docs/summary.md](docs/summary.md). The full design story, with
-waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
-
-The playground also shows [PS/2 recovery](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=ps2_fault)
-after a cut-off frame and [UART edges with their source instructions](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=uart_edges).
+| Silicon | [50 MHz on IHP 130 nm](docs/hardening.md), 8 × 4 Tiny Tapeout tiles. Extracted setup and hold slack of +0.619 ns and +0.114 ns. Electrical warnings remain. No fabricated chip has been tested. |
+| Protocols | [51 dedicated families](docs/protocols.md). Linux configured the [simulated USB device](docs/frozen-challenges.md#linux-as-usb-host) at 48 MHz. [10 Mbit/s Ethernet](docs/after-v17.md) ran at 40 MHz on RTL and gates. |
+| Physical FPGA | A Raspberry Pi exchanged [3,343 UART bytes](fpga/acorn/README.md) with an Acorn and tested [I²C](fpga/i2c/README.md), [LIN and DMX512](fpga/serial/README.md). [Five programs](fpga/live/README.md) ran on one unchanged FPGA image. |
+| Verification | [45.2 million lockstep instructions](docs/verification.md), [equivalence across 5,478 boundary bits](docs/formal.md#rtl-to-synthesis), 45 sigrok cases and [26 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52342940565) on both RTL and gates. |
+| Interactive Exhibits | [Run firmware](https://shadow30812.github.io/tt-pex-jsc/playground/), [tour the die](https://shadow30812.github.io/tt-pex-jsc/tour/) or [explore all five exhibits](#explore-pex). |
 
 ## What PEX does that a PIO cannot
 
@@ -115,7 +47,7 @@ each shell).
 |---|---|---|
 | 50 MHz release, two independent builds | [Setup, hold and electrical warnings](docs/hardening.md#50-mhz-release) | [Integrated GDS and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204) |
 | Firmware added after routing | [Protocol matrix](docs/protocols.md), [public draw](docs/blind-challenge.md) | [Register and line-code results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223) |
-| Independent decoding and delayed simulation | [40 decoder cases](docs/verification.md#independent-pin-decoding), [SDF scope](tools/sdf/README.md) | [Fast and slow replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310) |
+| Independent decoding and delayed simulation | [45 decoder cases](docs/verification.md#independent-pin-decoding), [SDF scope](tools/sdf/README.md) | [Fast and slow replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310) |
 | NEC infrared after the RTL freeze, including the 38 kHz carrier | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
 | Original chip regression at 27 ns | [protocol table](#highlights), [write-up section 4](docs/writeup.md#4-protocols-on-the-pins) | `make -C test SRAM=yes CODEC1=yes` (30 chip tests) |
 | SPI modes 0–3, both roles, against independent bus models | [SPI tests](docs/tests.md#l4-spi-modes-03) | `make -C test COCOTB_TEST_MODULES=test_spi_modes` |
@@ -134,6 +66,29 @@ fit in 8x4 tiles. The Ethernet and USB demos cover specific digital transactions
 how USB responds while management SPI is idle and how a second engine
 frames display writes. A separate [OpenOCD test](docs/host-independence.md#openocd-with-a-simulated-jtag-target)
 scans a simulated JTAG target through the PEX pins.
+
+## Explore PEX
+
+| Site | What to try |
+|---|---|
+| [Playground](https://shadow30812.github.io/tt-pex-jsc/playground/) | Edit firmware and run the assembler and golden model in your browser. Move the USB reply across its [5 µs deadline](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=usb_deadline) by changing the timer one tick. |
+| [Die tour](https://shadow30812.github.io/tt-pex-jsc/tour/) | Zoom from the submitted layout to a single transistor, then trace the [slowest timing path](https://shadow30812.github.io/tt-pex-jsc/tour/#timing). |
+| [Signal Detective](https://shadow30812.github.io/tt-pex-jsc/signal-detective/) | Identify five mystery captures from the PEX model. Use the sample guides and hints to explain which edges give the protocol away. |
+| [After the Freeze](https://shadow30812.github.io/tt-pex-jsc/after-the-freeze/) | Explore the frozen die in 3D, inspect the 38 kHz infrared carrier and change the pulse duration to see when the NEC receiver samples the wrong bit. The [case study](docs/case_study.md) records the original eight-minute RTL result. |
+| [Two Engines, One Bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) | Choose a byte and follow it from the UART pin through the FIFO to the SPI output, one event at a time. The [RTL test](docs/tests.md#uart-to-spi-bridge-and-usb-deadline) independently counts host frames during transfer. |
+
+Signal Detective, After the Freeze and Two Engines, One Bridge replay captures from the software model. See the [verification report](docs/verification.md) for RTL and gate results.
+
+![Layout of PEX: standard cells, with the two SRAM instruction memories in the bottom corners](docs/figures/layout.png)
+
+*The 50 MHz layout (8x4 tiles, 1724 x 711 um). The two green blocks in the bottom corners
+are the IHP SRAM macros that hold each engine's 64-instruction program.*
+
+The design in four pages: [docs/summary.md](docs/summary.md). The full design story, with
+waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
+
+The playground also shows [PS/2 recovery](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=ps2_fault)
+after a cut-off frame and [UART edges with their source instructions](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=uart_edges).
 
 ## Highlights
 
@@ -193,7 +148,7 @@ scans a simulated JTAG target through the PEX pins.
 - [50 MHz layout](docs/hardening.md) with 34.33% utilisation and 6.992 mW estimated power.
   Setup is +0.6188 ns. Hold is +0.1142 ns.
   [Layout, precheck and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270).
-  The [48 MHz fallback](tools/timing/campaign.md) clears both margins.
+  See the [timing campaign](tools/timing/campaign.md) for earlier builds and failed experiments.
 - **Verified four independent ways**: a golden Python model written from the spec by a
   separate AI session that never saw the RTL, random lockstep of RTL against that model
   (45.2 million retired instructions, 8687 seeds, clean), k-induction proofs of the FIFOs,
@@ -298,6 +253,8 @@ Tools and versions: [docs/setup.md](docs/setup.md). The design and every result 
 
 ## Repository
 
+The RTL, model, assembler, firmware, tests and layout are available under [Apache-2.0](LICENSE). The [run ledger](tools/timing/runs.tsv) records timing experiments. The [post-layout evidence](docs/after-v17.md) covers the firmware trials, [USB recovery](docs/recovery.md) and repeated Ethernet replies.
+
 The [repository map](TREE.md) groups the source, tests, exhibits and layout tools by folder.
 
 ```
@@ -332,7 +289,7 @@ including what went wrong: [docs/ai_use.md](docs/ai_use.md).
 - Protocol scope: I2C does not detect an already-busy bus, after arbitration loss the host
   must wait for the winning controller to finish before queuing a retry, and `i2c_target`
   watches `G0–G7` so `G2–G7` must stay quiet while it is active; CAN lacks arbitration and
-  ACK checking; USB has no real-PC enumeration; JTAG and PS/2 passed model and gate tests.
+  ACK checking; USB enumeration used a simulated device; JTAG and PS/2 passed model and gate tests.
 - Not yet on silicon: Tiny Tapeout chips arrive after the shuttle; the bring-up plan is in
   [docs/bringup.md](docs/bringup.md).
 

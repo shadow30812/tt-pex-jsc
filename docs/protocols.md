@@ -1,85 +1,20 @@
 # Protocols and verification evidence
 
-[Version 1.8](after-v17.md) covers 51 dedicated families on the existing 50 MHz layout. Its [26-case replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52335236672) passed on RTL and functional gates.
+PEX runs **51 dedicated protocol families** on one 50 MHz layout. The matrix lists the operation tested, the chip clock and the evidence for each claim. USB speeds, SPI modes and transmit or receive roles count once per family.
 
-[Four single-word programs](after-v17.md) add Apple Desktop Bus and move DALI, RC5 and Sony SIRC into dedicated firmware. [Five programs on one Acorn image](../fpga/live/README.md) include an independent AI implementation and a separate challenge written after synthesis.
+## At a Glance
 
-[Physical I²C target](../fpga/i2c/README.md) passed 13 cases on the Acorn with a Raspberry Pi controller. Both wires crossed the connector. The FPGA wrapper serviced PEX over internal SPI. The Pi observed 12 clock stretches and both wrong-address probes received NACK.
-
-[Physical serial captures](../fpga/serial/README.md) on the Acorn FPGA matched eight LIN frames and eight short DMX512 packets. The Pi received logic-level bytes directly from PEX. The test excludes LIN and RS-485 transceivers.
-
-[Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
-
-[Bus recovery and two transmitters](bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.
-
-[Six pin tests](line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.
-
-The [register reader](register-reads.md) covers seven I²C devices and SMBus Read Word with host PEC checking.
-
-The [field tests](field-interfaces.md) add six wire formats, two motion
-interfaces, two converter reads and an optional I²C line check at 50 MHz.
-[Ethernet packet replay](packet-replay.md) sends up to 54 payload bytes at
-40 MHz and includes 13 host-built packet examples. These examples share one
-transmitter and have a separate count from protocol families.
-
-**51 protocol families, 11 host-framed streams (three overlap), 18 device transactions and two motion interfaces.** The first 23 families are tabulated below. APA102, Microwire, the NES controller, HX711 and four-slot TDM audio each have dedicated firmware. The eleven additional formats share a single timed output program. USB counts once across both speeds. SPI modes, transmit and receive roles, the UART-to-SPI bridge and the logic analyzer do not add families. The [Acorn prototype](../fpga/acorn/README.md) has physical UART results. Its SPI receiver is internal. ASIC silicon remains untested.
-
-The first 47 families comprise the original 23, five additional clocked interfaces,
-six field formats, SMBus Read Word, a MIL-STD-1553 command, DCC, S/PDIF, and the [six non-SPI tests](diverse-draw.md).
-The final three in v1.7 are [HDQ8](host-independence.md#hdq8-turnaround-and-recovery), [Joybus and SHT1x](frozen-challenges.md#peripheral-setup).
-The UART display bridge and OpenOCD scans reuse existing families.
-The 44-family snapshot predates these three additions. The 47-family
-release uses the same GDS. [Frozen replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52236195914)
-matched all 12 trace pairs. The [Linux host test](frozen-challenges.md#linux-as-usb-host)
-runs on SRAM RTL.
-
-| Operation | Pins and chip clock | Firmware and evidence |
-| --- | --- | --- |
-| HDQ8 read | G0 at 50 MHz | [hdq_read](host-independence.md#hdq8-turnaround-and-recovery), RTL and gates |
-| Joybus status poll | G0 at 50 MHz | [joy_poll](frozen-challenges.md#peripheral-setup), RTL and gates |
-| SHT1x status | G0 and G1 at 50 MHz | [sht_status](frozen-challenges.md#peripheral-setup), RTL and gates |
-| Fixed ARP and echo replies | G3 in, G0 out at 40 MHz | [CRC-32 station](recovery.md), RTL and gates |
-
-The six cover USB Power Delivery GoodCRC on CC, EM4100 tag modulation,
-native SD CMD0, Qi signal strength, RC6 mode 0 and SWIM reset. The earlier
-SPI-mode SD command remains a device example. USB PD has separate signaling
-from USB data. These are specific transactions, all at 50 MHz on functional
-models. None of the six has delayed simulation coverage. All eight new pin traces
-matched byte for byte between SRAM RTL and functional gates.
-
-[Run 52127388497](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388497)
-passed 27 cases on each of RTL and gates. Eleven were new and 16 repeated
-the register and line-code checks. The added cases use functional models.
-The [expanded delayed replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310)
-passed 24 cases per corner. It covers register reads and line codes.
-DCC, S/PDIF and bus clear have functional gate evidence only.
-
-The [field run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52084914985)
-passed 16 field cases, 17 packet cases and three USB cases per mode.
-The [register and line-code run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223)
-passed ten register and six line-code cases per mode. Both used SRAM RTL
-and the archived 50 MHz gate netlist. See [decoder coverage](verification.md#independent-pin-decoding)
-for the separate count of 45 sigrok cases.
-
-The [blind draw and follow-up](blind-challenge.md) cover TDM and five device commands on RTL and gates. Four [host-framed streams](stream-replay.md#external-decoding-at-50-mhz) also have external decoder checks.
-
-## How to read the evidence
-
-- **Model** links to Python tests of the firmware or the named subset. The slowest examples use shorter dividers in the model. The model does not establish physical timing.
-- **RTL** names a pin-level simulation on the Verilog design with SRAM and the line codec. The last eight rows use the same [SPI loading and pin capture bench](../sw/bench/rtl_examples.py). Their names are the test parameters.
-- **Gates** identifies the passing suite on the routed netlist. A pass covers the stated operation and clock. The numbered suites use functional cell models. A separate [delayed replay](../tools/sdf/README.md) covers 24 cases per corner.
-- **GDS** is the shared physical layout. Extracted static timing, DRC, LVS and precheck apply to that layout. There is no separate GDS for each protocol.
+| Area | How to read the results |
+|---|---|
+| Silicon | [One routed design](hardening.md) supplies the gate netlist. Clock values are tested operating points. ASIC hardware remains untested. |
+| Protocols | [23 baseline families](#protocol-matrix) plus [28 additional families](#additional-families). Three of the [11 host-framed streams](stream-replay.md) overlap. The 18 device transactions and two motion interfaces have separate counts. |
+| Physical FPGA | See the Acorn records for [UART](../fpga/acorn/README.md), [I²C](../fpga/i2c/README.md), [LIN and DMX512](../fpga/serial/README.md), and [Wiegand, PS/2 and NEC](../fpga/live/README.md). The UART bridge’s SPI peer was internal. |
+| Verification | [Linux USB enumeration](frozen-challenges.md#linux-as-usb-host) used SRAM RTL. [Ethernet and USB retries](after-v17.md) ran on RTL and functional gates. [Sigrok and delayed replay](verification.md) cover selected cases. |
+| Interactive Exhibits | [Inspect a frame](https://shadow30812.github.io/tt-pex-jsc/signal-detective/), [trace the bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) or [open the five exhibits](../README.md#explore-pex). These illustrate behavior using models and layout data. |
 
 ## Protocol matrix
 
-The clock column is the chip clock in MHz. Wire speeds appear in the operation column. These are tested operating points, not maximum frequencies. D denotes the
-[30-case 50 MHz gate run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204).
-The original A, B and C suites are listed below. At 50 MHz the SPI baseline
-covers mode 0. The full mode sweep ran at 48 MHz.
-
-USB low speed passed at 50 MHz. [Full-speed enumeration](usb_full_speed.md)
-uses a 20.832 ns clock so four clocks span one 12 Mbit/s bit. Both tests use
-the same 50 MHz layout. See [remaining limitations](protocol-limits.md).
+The clock column gives chip frequencies in MHz. USB has two rows and counts once. [Suites A, B and C](#archived-48-mhz-gate-runs-and-physical-evidence) used the 48 MHz layout. [Suite D](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204) covers the 50 MHz baseline. See [evidence definitions](#how-to-read-the-evidence) and [remaining limits](protocol-limits.md).
 
 | Family | Operation demonstrated | Clock | Model | RTL test | Gates | Limits |
 |---|---|---:|---|---|---|---|
@@ -108,6 +43,33 @@ the same 50 MHz layout. See [remaining limitations](protocol-limits.md).
 | DMX512 | Break, mark, null start and two lighting channels at 250 kbaud | 48 | [Packet](../sw/tests/test_eight_examples.py) | dmx512 | C | [50 MHz FPGA](../fpga/serial/README.md) 8/8 short packets, no RDM |
 | HDMI-CEC | Logical address poll with a simulated follower | 48 | [ACK and NACK](../sw/tests/test_eight_examples.py) | cec | C | Idle bus, no arbitration or HDMI video |
 
+## Additional families
+
+| Families | Count | Operations and evidence |
+|---|---:|---|
+| APA102, Microwire, NES controller, HX711, four-slot TDM | 5 | [Clocked outputs and reads](clocked-pins.md), [controller and ADC](device-pins.md), [TDM draw](blind-challenge.md) |
+| ARINC 429, SENT, SSI encoder, BiSS-C, IrDA SIR, J1850 VPW | 6 | [Field formats and pin timing](field-interfaces.md) |
+| SMBus, MIL-STD-1553, DCC, S/PDIF | 4 | [Read Word](register-reads.md), [command word](line-codes.md), [rail packets and stereo output](bus-recovery.md). MFM is a separate line code. |
+| USB PD, EM4100, native SD, Qi, RC6, SWIM | 6 | [Non-SPI draw and follow-up](diverse-draw.md) |
+| HDQ8, Joybus, SHT1x | 3 | [Timed read](host-independence.md#hdq8-turnaround-and-recovery) and [polling with recovery](frozen-challenges.md#peripheral-setup) |
+| Apple Desktop Bus, DALI, RC5, Sony SIRC | 4 | [Single-word transmitters](after-v17.md) at 50 MHz. The last three also have host-framed examples. |
+
+| Operation | Pins and chip clock | Firmware and evidence |
+| --- | --- | --- |
+| HDQ8 read | G0 at 50 MHz | [hdq_read](host-independence.md#hdq8-turnaround-and-recovery), RTL and gates |
+| Joybus status poll | G0 at 50 MHz | [joy_poll](frozen-challenges.md#peripheral-setup), RTL and gates |
+| SHT1x status | G0 and G1 at 50 MHz | [sht_status](frozen-challenges.md#peripheral-setup), RTL and gates |
+| Fixed ARP and echo replies | G3 in, G0 out at 40 MHz | [CRC-32 station](recovery.md), RTL and gates |
+
+The [repeat responders](after-v17.md) handle three fixed ARP or echo requests without a host refill. The [packet transmitter](packet-replay.md) also accepts 13 host-built examples with up to 54 payload bytes. All of these count under Ethernet.
+
+## How to read the evidence
+
+- **Model** links to Python tests of the firmware or the named subset. The slowest examples use shorter dividers in the model. The model does not establish physical timing.
+- **RTL** names a pin-level simulation on the Verilog design with SRAM and the line codec. The last eight baseline rows use the same [SPI loading and pin capture bench](../sw/bench/rtl_examples.py). Their names are the test parameters.
+- **Gates** identifies the passing suite on the routed netlist. A pass covers the stated operation and clock. The numbered suites use functional cell models. A separate [delayed replay](../tools/sdf/README.md) covers 24 cases per corner.
+- **GDS** is the shared physical layout. Extracted static timing, DRC, LVS and precheck apply to that layout. There is no separate GDS for each protocol.
+
 ## 50 MHz layout
 
 [Run 52041031270](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270) passed 30 baseline cases
@@ -135,6 +97,29 @@ Suite A overlaps the baseline, and sigrok reuses traffic. Do not add
 all four rows to the baseline as independent coverage.
 
 ## Further checks on the 50 MHz layout
+
+The [six non-SPI tests](diverse-draw.md) cover USB Power Delivery GoodCRC on CC, EM4100 tag modulation,
+native SD CMD0, Qi signal strength, RC6 mode 0 and SWIM reset. The earlier
+SPI-mode SD command remains a device example. USB PD has separate signaling
+from USB data. These are specific transactions, all at 50 MHz on functional
+models. None of the six has delayed simulation coverage. All eight new pin traces
+matched byte for byte between SRAM RTL and functional gates.
+
+[Run 52127388497](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388497)
+passed 27 cases on each of RTL and gates. Eleven were new and 16 repeated
+the register and line-code checks. The added cases use functional models.
+The [expanded delayed replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310)
+passed 24 cases per corner. It covers register reads and line codes.
+DCC, S/PDIF and bus clear have functional gate evidence only.
+
+The [field run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52084914985)
+passed 16 field cases, 17 packet cases and three USB cases per mode.
+The [register and line-code run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223)
+passed ten register and six line-code cases per mode. Both used SRAM RTL
+and the archived 50 MHz gate netlist. See [decoder coverage](verification.md#independent-pin-decoding)
+for the separate count of 45 sigrok cases.
+
+The [blind draw and follow-up](blind-challenge.md) cover TDM and five device commands on RTL and gates. Four [host-framed streams](stream-replay.md#external-decoding-at-50-mhz) also have external decoder checks.
 
 | Run | Result |
 | --- | --- |
