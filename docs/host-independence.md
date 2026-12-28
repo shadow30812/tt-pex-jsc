@@ -6,6 +6,12 @@ return the right number of bytes and still corrupt the data. USB control
 reads behave differently. The device can send NAKs while the management
 host prepares a response.
 
+[Run 52227356981](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52227356981)
+passed eight tests per mode. The three bridge reports, display log,
+three USB service reports and HDQ log matched byte for byte between
+SRAM RTL and functional gates. Both [deadline proofs](formal.md#uart-display-deadlines)
+passed, and the solver found counterexamples to both shifted deadlines.
+
 These tests use the [archived 50 MHz chip](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270).
 The bench watches the management chip select after setup. The UART
 source, USB bus host, HDQ target and JTAG TAP are simulated peers.
@@ -58,7 +64,8 @@ Both images use 11 words. Set the engine dividers to 5 and 4.
 
 Eight groups of 32 bytes cover all 256 values. Each group ends with
 one malformed frame. The final 5A probe checks recovery. The receiver
-requires 257 correct writes and no extra latches. With aligned dividers, local SRAM RTL and gate simulations matched all
+requires 257 correct writes and no extra latches. With aligned dividers,
+SRAM RTL and gate simulations matched all
 257 writes and timestamps. LOAD followed the UART start by 663 to 667
 clocks (13.26 to 13.34 µs). The input is an ideal
 digital source. This test does not determine baud tolerance or initialize
