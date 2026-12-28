@@ -29,8 +29,10 @@ load() {
 }
 restore() {
   set +e
+  gpioget -B pull-up gpiochip0 3 4
   for p in 3 4; do sudo -n pinctrl set "$p" no pu; done
   pinctrl get 3,4
+  gpioinfo gpiochip0 | grep -E "line +[34]:"
   echo "Restoring lab ready image in volatile SRAM"
   if load "$ready" restore.log; then
     sleep 1
