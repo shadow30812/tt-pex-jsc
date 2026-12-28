@@ -1,6 +1,6 @@
-# First-use trial
+# Independent human implementation trial
 
-The [participant packet](packet.py) contains the task, license, ISA and assembler. Give only the ZIP to the participant. Record prior experience with the project, ISA and assembly programming, and whether the participant is the project owner. A first-time programmer who owns the project can report a learnability trial. Independent third-party replication requires another person. The earlier [independent AI trial](../fresh/README.md) used a different task.
+The [participant packet](packet.py) contains the task, license, ISA and assembler. Give only the ZIP to the participant. Record prior familiarity with the ISA and assembly programming, active time, attempts and any help received. Independence here means the participant implemented the task unaided from the packet. The trial measures whether the supplied materials suffice for the task. The earlier [independent AI trial](../fresh/README.md) used a different task.
 
 The source is frozen at 43296d7. Generate the packet before the participant begins. The ZIP SHA-256 in this checkout is `6625074bac575995de0985cdd0e713741e0100ea174a2b2390a30cef86082bec`. No human result has been recorded. Keep attempts private until permission to share them is explicit.
 
