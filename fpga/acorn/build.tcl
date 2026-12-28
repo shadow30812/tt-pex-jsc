@@ -5,6 +5,8 @@ file copy -force $dir/boot.hex .
 read_verilog [concat [glob $src/pex_*.v] $src/tt_um_shadow30812_pex.v $dir/adapter.v $dir/top.v]
 read_xdc $dir/acorn.xdc
 synth_design -top top -part xc7a200tfbg484-3 -verilog_define {PEX_CODEC1 PEX_SRAM}
+set_property CFGBVS VCCO [current_design]
+set_property CONFIG_VOLTAGE 3.3 [current_design]
 opt_design
 place_design
 route_design

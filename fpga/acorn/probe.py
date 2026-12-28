@@ -30,6 +30,9 @@ with serial.Serial('/dev/ttyAMA0',115200,timeout=.25,write_timeout=1,exclusive=T
     for label,data in [('pattern',bytes.fromhex('0055a5ff813c')),('all_bytes',bytes(range(256))),
                        ('burst',bytes((i*73+35)&255 for i in range(512)))]:
         passed=check(label,data) and passed
+    for i in range(3):
+        passed=check('burst_repeat_'+str(i),bytes((j*73+35)&255 for j in range(512))) and passed
+    passed=check('long_burst',bytes((j*29+13)&255 for j in range(1024))) and passed
     for ms in (2,20,50):
         port.break_condition=True
         try:

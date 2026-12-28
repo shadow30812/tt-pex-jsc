@@ -50,11 +50,21 @@ module bridge #(parameter BOOT_LAST=99) (input wire clk, locked, rx, output wire
  reg [9:0] shift=10'h3ff;
  reg [3:0] left=0;
  reg [8:0] timer=0;
- assign tx=shift[0];
+ // The free-running receive divider can move completion by one tick.
+ // Keep an elastic queue instead of dropping an early byte during stop.
+ reg [7:0] queue[0:7];
+ reg [3:0] wr=0, rd=0;
+ wire full=(wr ^ rd)==4'd8;
+ reg overflow=0;
+ assign tx=overflow ? 1'b0 : shift[0];
  always @(posedge clk) begin
    prev<=uo[3];
-   if(!done) begin count<=0; left<=0; shift<=10'h3ff; timer<=0; end
+   if(!done) begin wr<=0; rd<=0; overflow<=0; count<=0; left<=0; shift<=10'h3ff; timer<=0; end
    else begin
+     if(left==0 && rd!=wr) begin
+       shift<={1'b1,queue[rd[2:0]],1'b0};
+       timer<=431; left<=10; rd<=rd+1;
+     end
      if(left!=0) begin
        if(timer==0) begin
          shift<={1'b1,shift[9:1]}; timer<=431; left<=left-1;
@@ -62,8 +72,12 @@ module bridge #(parameter BOOT_LAST=99) (input wire clk, locked, rx, output wire
      end
      if(uo[3] && !prev) begin
        count<=count+1; data<={data[5:0],uo[4]};
-       if(count==7 && left==0) begin
-         shift<={1'b1,({data,uo[4]} ^ 8'ha5),1'b0}; timer<=431; left<=10;
+       if(count==7) begin
+         if(full) overflow<=1;
+         else begin
+           queue[wr[2:0]]<={data,uo[4]} ^ 8'ha5;
+           wr<=wr+1;
+         end
        end
      end
    end
