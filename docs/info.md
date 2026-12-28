@@ -87,6 +87,9 @@ USB and Ethernet results come from simulation.
 An Acorn FPGA running the engines at 50 MHz returned 3,343 correct bytes
 to a Raspberry Pi over physical UART, including probes after three breaks.
 The FPGA used block RAM for instructions and sampled SPI internally.
+In a second build the Pi received eight LIN frames and eight short
+DMX512 packets directly from the engine at 3.3 V logic levels.
+The setup excluded automotive LIN and RS-485 transceivers.
 
 ## Protocol scope
 
