@@ -77,16 +77,16 @@ pulse-width classes against the WS2812B datasheet windows. For a board demo with
 integer divider, use a 24, 32 or 48 MHz core clock.
 
 At 48 MHz the two engines handle a 12 Mbit/s USB enumeration sequence
-with a scheduled host. Tests include STALL recovery and selected interface
-requests. At 40 MHz, engine 1 sends or checks a 64-byte
-Ethernet broadcast at 10 Mbit/s, with two clocks per Manchester half-bit.
-The host supplies the expected Ethernet FCS. A separate transmitter
-accepts up to 54 payload bytes in one load. Two fixed filters return
-ARP and ICMP echo replies without SPI during the exchange. They compare
-selected fields and a precomputed FCS. They do not recalculate the incoming CRC.
-Linux also configured the simulated full-speed device through USB/IP on RTL.
-The adapter schedules transactions and SPI services endpoint zero.
-Neither protocol has been tested on physical hardware.
+with scheduled SPI service. Linux configured the simulated device through
+USB/IP. The host can drain queued replies and restore address zero after
+a bus reset. At 40 MHz the engines send and check 10 Mbit/s Manchester
+frames. The fixed ARP and ICMP responders check CRC-32 over all 64 bytes
+and start one preloaded reply after 433 clocks without SPI service.
+USB and Ethernet results come from simulation.
+
+An Acorn FPGA running the engines at 50 MHz returned 3,343 correct bytes
+to a Raspberry Pi over physical UART, including probes after three breaks.
+The FPGA used block RAM for instructions and sampled SPI internally.
 
 ## Protocol scope
 
