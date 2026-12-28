@@ -51,13 +51,15 @@ This checks recovery from a quiescent configured state with host help.
 
 ## Two Ethernet filters
 
-[The compiler](../sw/host/pex_station.py) produces 63 E0 words and 62 E1
+The [current version](recovery.md) checks the full frame and waits 433 clocks. The following results describe v1.4.
+
+[The original compiler](https://github.com/shadow30812/tt-pex-jsc/blob/v1.4-submission/sw/host/pex_station.py) produces 63 E0 words and 62 E1
 words per fixture. E0 feeds the reply through the chain. E1 checks the
 SFD word, EtherType, last half of the target IPv4 address and both received
 FCS words against constants. The first version allowed only 43 clocks between frames. The corrected
 program waits 412 clocks (10.3 µs) before transmitting. The checker
 requires at least 384 clocks for 96 bit times at 10 Mbit/s.
-[Scapy](../sw/bench/rtl_station.py) constructs the requests and expected replies.
+[Scapy](https://github.com/shadow30812/tt-pex-jsc/blob/v1.4-submission/sw/bench/rtl_station.py) constructs the requests and expected replies.
 The test compares all 2,304 reply samples including preamble, padding and FCS.
 Both fixtures reject a changed target with a fresh FCS and a flipped FCS bit.
 

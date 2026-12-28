@@ -1,5 +1,7 @@
 # PEX write-up
 
+On a [physical Acorn FPGA](../fpga/acorn/README.md), the Pi sent bytes over UART. E0 checked framing and E1 shifted the bytes over SPI. An internal receiver transformed each byte and returned it over UART. After buffering that return path, all 3,343 bytes matched. Separately, [RTL and gate tests](recovery.md) checked USB reset recovery and Ethernet CRC-32.
+
 [The frozen challenges](frozen-challenges.md) distinguish three roles for the host. It services USB transfers, compiles a response from measured edges and stays silent during Ethernet replies.
 
 The [autonomous display](host-independence.md) uses one engine to reject malformed UART frames before the other drives LOAD. The same study measures overload in the original bridge.

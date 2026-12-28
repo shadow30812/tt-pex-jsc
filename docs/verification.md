@@ -5,8 +5,8 @@
 [Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
 
 [Physical Acorn test](../fpga/acorn/README.md) used a Pi UART, both PEX engines and
-an internal SPI receiver. The original return wrapper dropped two bytes.
-A buffered build passed 3,343 bytes and three break-recovery probes.
+an internal SPI receiver. The first run returned 510 of 512 burst bytes.
+With a buffered return path, all 3,343 bytes matched, including three recovery probes.
 The FPGA prototype uses the released ASIC RTL with FPGA instruction memories.
 
 [Post-release checks](frozen-challenges.md) cover Linux enumeration, autonomous replies, learned pulses, Joybus and SHT1x. The [combined proof](formal.md#coupled-uart-and-display) connects both engines.

@@ -2,8 +2,7 @@
 
 The 47-family release uses layout c6dc64e. These follow-up experiments
 use the same gates. They add checks to existing operations, so the
-protocol count stays at 47. The release datasheet describes the original
-filters and idle reset test.
+protocol count stays at 47. [Run 52271397326](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52271397326) matched all 19 RTL and gate captures, including the three interruptions and twelve Ethernet cases.
 
 ## When a reset interrupts USB
 

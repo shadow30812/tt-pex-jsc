@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+[Replay both Acorn captures](../fpga/acorn/README.md) with `python3 fpga/acorn/check.py fpga/acorn/evidence/run{1,2}/results.jsonl` from the checkout root in Bash. The checker expects the first burst to fall two bytes short.
+
 [Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
 
 [Run the frozen tests](frozen-challenges.md#reproduce) for the public draw, Linux USB, ARP and echo, pulse learning, Joybus and SHT1x.

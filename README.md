@@ -16,15 +16,15 @@ new protocol in the field.
 [Follow-up tests](docs/recovery.md) check Ethernet CRC-32 on E0 and flush stale USB replies after reset.
 
 [Physical Acorn test](fpga/acorn/README.md) used a Pi UART, both PEX engines and
-an internal SPI receiver. The original return wrapper dropped two bytes.
-A buffered build passed 3,343 bytes and three break-recovery probes.
+an internal SPI receiver. The first run returned 510 of 512 burst bytes.
+With a buffered return path, all 3,343 bytes matched, including three recovery probes.
 The FPGA prototype uses the released ASIC RTL with FPGA instruction memories.
 
 [47 protocol families](docs/protocols.md) run on the 50 MHz design at
 their listed clocks. [Linux configured the simulated USB device](docs/usb_full_speed.md#linux-and-reset-coverage)
 at 48 MHz. At 40 MHz [the Ethernet responders](docs/frozen-challenges.md#two-ethernet-filters)
 answered fixed ARP and echo requests without management traffic.
-[Compare all 12 pin traces](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52236195914).
+[Compare all 19 RTL and gate traces](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52271397326).
 
 It is my entry for the Jane Street protocol-emulator ASIC competition, built for
 [Tiny Tapeout](https://tinytapeout.com) on the IHP SG13CMOS5L 130 nm process (8x4 tiles,

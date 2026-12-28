@@ -30,7 +30,7 @@ runs on SRAM RTL.
 | HDQ8 read | G0 at 50 MHz | [hdq_read](host-independence.md#hdq8-turnaround-and-recovery), RTL and gates |
 | Joybus status poll | G0 at 50 MHz | [joy_poll](frozen-challenges.md#peripheral-setup), RTL and gates |
 | SHT1x status | G0 and G1 at 50 MHz | [sht_status](frozen-challenges.md#peripheral-setup), RTL and gates |
-| Fixed ARP and echo replies | G3 in, G0 out at 40 MHz | [station](frozen-challenges.md#two-ethernet-filters), RTL and gates |
+| Fixed ARP and echo replies | G3 in, G0 out at 40 MHz | [CRC-32 station](recovery.md), RTL and gates |
 
 The six cover USB Power Delivery GoodCRC on CC, EM4100 tag modulation,
 native SD CMD0, Qi signal strength, RC6 mode 0 and SWIM reset. The earlier
@@ -75,7 +75,7 @@ the same 50 MHz layout. See [remaining limitations](protocol-limits.md).
 
 | Family | Operation demonstrated | Clock | Model | RTL test | Gates | Limits |
 |---|---|---:|---|---|---|---|
-| UART | 8N1 send and receive, ±3% baud offset | 48, 50 | [TX/RX](../sw/tests/test_e2e.py) | [test_project, test_uart_rx](../test/test.py) | A, D | Tested framing only |
+| UART | 8N1 send and receive, ±3% baud offset | 48, 50 | [TX/RX](../sw/tests/test_e2e.py) | [test_project, test_uart_rx](../test/test.py) | A, D | [Physical RX at 115200 baud](../fpga/acorn/README.md) on FPGA. The wrapper drives the return UART. |
 | SPI | Controller and peripheral in modes 0 to 3 | 48 all modes, 50 mode 0 | [Loopback and peripheral](../sw/tests/test_e2e.py) | [All eight role/mode pairs](../test/test_spi_modes.py) | A, D | 8-bit MSB-first examples |
 | I²C | Controller write and [register read](register-reads.md), target read/write, stretching, repeated START, arbitration | 48, 50 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A, D | Base writer has no busy check. [Optional guard](field-interfaces.md#optional-i²c-check-before-start) samples both lines. Keep G2 through G7 quiet in target mode |
 | USB low speed | 1.5 Mbit/s line coding, CRC, ACK/NAK/DATA turnaround | 48, 50 | [Device](../sw/tests/test_usb_dev.py) | [test_usb_ls, test_usb_dev](../test/test.py) | A, D | The [adjacent timer settings](../test/test_usb_target.py) ran on RTL only. No enumeration at this speed |

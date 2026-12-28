@@ -7,7 +7,7 @@ source, an Ethernet II type and 0 to 54 payload bytes. It pads payloads
 shorter than 46 bytes and calculates the FCS. Each new frame needs a program
 reload. The original fixed-frame receiver remains unchanged.
 [Two additional responders](frozen-challenges.md#two-ethernet-filters)
-check selected request fields and transmit a fixed reply after 412 clocks.
+originally waited 412 clocks. The [CRC-32 version](recovery.md) waits 433 clocks.
 They use a separate program pair and need no SPI during the exchange.
 
 ```python

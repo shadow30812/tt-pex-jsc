@@ -1,5 +1,7 @@
 # Repository tree
 
+[fpga/acorn](fpga/acorn/README.md) contains the Acorn harness, builds and physical UART captures. [Recovery](docs/recovery.md) covers the USB and Ethernet benches. The RTL comparison lives in `tools/autonomy/rtl_equiv.py`.
+
 The 48 MHz flow adds `librelane_plugin_drive.py`, `size_long_nor.tcl` and `pad_readback.tcl`.
 [Timing records](tools/timing/campaign.md) include the run ledger and [protocol checks](tools/timing/protocol-clocks.md).
 `test/test_usb_target.py` covers low-speed deadlines, `test/test_usb_fs_*.py` full-speed exchanges,

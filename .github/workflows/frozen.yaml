@@ -1,7 +1,7 @@
 name: frozen
 on:
   push:
-    branches: [verification/frozen-challenges, verification/ep0-recovery]
+    branches: [main, verification/frozen-challenges, verification/ep0-recovery]
     paths: ['sw/host/pex_usb_ep0.py', 'sw/bench/rtl_abort.py', 'sw/firmware/joy_poll.pex', 'sw/firmware/sht_status.pex', 'sw/bench/rtl_peers.py', 'sw/host/pex_learn.py', 'sw/bench/rtl_learn.py', 'sw/bench/rtl_station.py', 'sw/host/pex_station.py', 'sw/bench/rtl_held.py', 'sw/firmware/held*.pex', '.github/workflows/frozen.yaml']
   workflow_dispatch:
 permissions:
