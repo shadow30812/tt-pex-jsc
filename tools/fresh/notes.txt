@@ -1,0 +1,10 @@
+Fresh17, 28 Dec 2026. Started at 15:35:03 UTC. Assembled by 15:35:30 UTC (27 s). Only contract.md, isa.md and the provided pexasm package informed this solution.
+
+Use engine 0 at 50 MHz, reset state, PC 0, timer stopped, no loopback or filters. Load all 41 words and the assembler config before enabling. CLKDIV_INT 5000, FRAC 0 (100 us ticks), WRAP 40 (bottom 0), EXECCTRL 32 (jump G1), SHIFTCTRL 0 (left, no FIFO service), PINCTRL0 0, PINCTRL1 32 (SET G0 alone).
+With owners initially nobody, set PIN_OD[0]=1 and PIN_INV[0]=1 BEFORE assigning PIN_OWNER[0]=2. Leave G1 and all other pins unowned. External pull-up on G0. The inversion is essential. Reset pin_out=0 releases immediately, SET 1 sinks, SET 0 releases. ISA section 10.2 reads the actual pad. Do not reuse a nonreset engine with unknown pin_out.
+
+First assembly failed because in_shift requires left instead of 0. A no-op sed invocation warned about preserving permissions. Rewrote with Python, counting the release jump as one tick in the short final low. Second assembly passed with no assembler warnings. Used pexasm.asm.assemble in memory. No simulation or hardware tests.
+
+Manual timing from the first detected low at the eighth falling edge gives 20 ticks to either first sink, plus under two ticks polling uncertainty and four cycles of pad/synchronizer latency. Pulse widths are 20, 30, 50 ticks for D3 and 50, 30, 20 for 6C. The last 20 includes the jump. Each phase poll allows 31 failed checks spaced two ticks apart, comfortably beyond 4 ms. A high stall re-arms only after low. A low stall wraps to start. Both abandon the old ISR before sampling again.
+
+Assume stable data through high, engine enabled while idle, a new byte only after the prior transaction/reply, and the specified idle interval following an abort. There is no framing signal to distinguish resumed suffix bits from a fresh request after timeout. No analog rise-time or metastability analysis.

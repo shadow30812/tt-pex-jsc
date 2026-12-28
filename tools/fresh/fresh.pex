@@ -1,0 +1,55 @@
+.program fresh
+.config clkdiv=5000 jmp_pin=1 in_base=0 in_shift=left set_base=0 set_count=1
+; G0 has PIN_OD and PIN_INV set, so reset and SET 0 both release it.
+.wrap_target
+start:
+    wait 0 gpio 1
+    mov isr, null
+    set x, 7
+    wait 1 gpio 1
+sample:
+    in pins, 1
+    set y, 30
+high:
+    jmp pin, still_high
+    jmp x--, next_bit
+    mov x, isr
+    set y, 0
+    ldy 0xd3
+    jmp x!=y, other
+    jmp short_first [13]
+other:
+    set y, 0
+    ldy 0x6c
+    jmp x!=y, start
+    nop [10]
+    set pins, 1 [15]
+    nop [15]
+    nop [15]
+    nop [1]
+    set pins, 0 [15]
+    nop [13]
+    set pins, 1 [15]
+    nop [2]
+    jmp release
+short_first:
+    set pins, 1 [15]
+    nop [3]
+    set pins, 0 [15]
+    nop [13]
+    set pins, 1 [15]
+    nop [15]
+    nop [15]
+    nop [1]
+release:
+    set pins, 0
+    jmp start
+still_high:
+    jmp y--, high
+    jmp start
+next_bit:
+    set y, 30
+low:
+    jmp pin, sample
+    jmp y--, low
+.wrap
