@@ -1,0 +1,16 @@
+{"utc": "2026-12-28T11:01:14.915948+00:00", "case": "lin", "baud": 19200, "trigger_ms": 4, "stray": "", "raw": "ff0000559234ab8d", "expected": "559234ab8d", "passed": true}
+{"utc": "2026-12-28T11:01:15.061547+00:00", "case": "dmx512", "baud": 250000, "trigger_ms": 25, "stray": "", "raw": "ff00000012e7", "expected": "0012e7", "passed": true}
+{"utc": "2026-12-28T11:01:15.185990+00:00", "case": "lin", "baud": 19200, "trigger_ms": 4, "stray": "", "raw": "ff0000559234ab8d", "expected": "559234ab8d", "passed": true}
+{"utc": "2026-12-28T11:01:15.331400+00:00", "case": "dmx512", "baud": 250000, "trigger_ms": 25, "stray": "", "raw": "ff00000012e7", "expected": "0012e7", "passed": true}
+{"utc": "2026-12-28T11:01:15.455929+00:00", "case": "lin", "baud": 19200, "trigger_ms": 4, "stray": "", "raw": "ff0000559234ab8d", "expected": "559234ab8d", "passed": true}
+{"utc": "2026-12-28T11:01:15.601439+00:00", "case": "dmx512", "baud": 250000, "trigger_ms": 25, "stray": "", "raw": "ff00000012e7", "expected": "0012e7", "passed": true}
+{"utc": "2026-12-28T11:01:15.725959+00:00", "case": "lin", "baud": 19200, "trigger_ms": 4, "stray": "", "raw": "ff0000559234ab8d", "expected": "559234ab8d", "passed": true}
+{"utc": "2026-12-28T11:01:15.871485+00:00", "case": "dmx512", "baud": 250000, "trigger_ms": 25, "stray": "", "raw": "ff00000012e7", "expected": "0012e7", "passed": true}
+{"utc": "2026-12-28T11:01:15.996035+00:00", "case": "lin", "baud": 19200, "trigger_ms": 4, "stray": "", "raw": "ff0000559234ab8d", "expected": "559234ab8d", "passed": true}
+{"utc": "2026-12-28T11:01:16.141514+00:00", "case": "dmx512", "baud": 250000, "trigger_ms": 25, "stray": "", "raw": "ff00000012e7", "expected": "0012e7", "passed": true}
+{"utc": "2026-12-28T11:01:16.266080+00:00", "case": "lin", "baud": 19200, "trigger_ms": 4, "stray": "", "raw": "ff0000559234ab8d", "expected": "559234ab8d", "passed": true}
+{"utc": "2026-12-28T11:01:16.411546+00:00", "case": "dmx512", "baud": 250000, "trigger_ms": 25, "stray": "", "raw": "ff00000012e7", "expected": "0012e7", "passed": true}
+{"utc": "2026-12-28T11:01:16.536075+00:00", "case": "lin", "baud": 19200, "trigger_ms": 4, "stray": "", "raw": "ff0000559234ab8d", "expected": "559234ab8d", "passed": true}
+{"utc": "2026-12-28T11:01:16.681547+00:00", "case": "dmx512", "baud": 250000, "trigger_ms": 25, "stray": "", "raw": "ff00000012e7", "expected": "0012e7", "passed": true}
+{"utc": "2026-12-28T11:01:16.806087+00:00", "case": "lin", "baud": 19200, "trigger_ms": 4, "stray": "", "raw": "ff0000559234ab8d", "expected": "559234ab8d", "passed": true}
+{"utc": "2026-12-28T11:01:16.951586+00:00", "case": "dmx512", "baud": 250000, "trigger_ms": 25, "stray": "", "raw": "ff00000012e7", "expected": "0012e7", "passed": true}

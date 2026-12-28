@@ -1,5 +1,7 @@
 # Verification report
 
+[Physical serial captures](../fpga/serial/README.md) on the Acorn FPGA matched eight LIN frames and eight short DMX512 packets. The Pi received logic-level bytes directly from PEX. The test excludes LIN and RS-485 transceivers.
+
 [RTL-to-synthesis equivalence](formal.md#rtl-to-synthesis) passed for 5,478 boundary bits in Yosys and ABC. The check assumes matching SRAM reads.
 
 [Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
