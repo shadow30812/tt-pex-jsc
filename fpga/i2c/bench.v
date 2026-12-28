@@ -25,6 +25,13 @@ module bench;
  begin for(i=7;i>=0;i=i-1) bitio(v[i],q);
  bitio(1,q); if(q!==nack) $fatal(1,"ACK %h %b",v,q); end
  endtask
+ task recv(input [7:0] want,input last);
+ integer i; reg [7:0] got; reg q;
+ begin
+   for(i=7;i>=0;i=i-1) bitio(1,got[i]);
+   bitio(last,q);
+   if(got!==want || q!==last) $fatal(1,"read %h != %h",got,want);
+ end endtask
  task exchange(input [7:0] d);
  integer i; reg [7:0] got; reg q;
  begin start; send('ha4,0); send(d,0); start; send('ha5,0);
@@ -36,6 +43,12 @@ module bench;
  initial begin wait(ready); #2000; start; send('ha6,1); stop;
  exchange(8'h5a); exchange(8'ha5); exchange(8'hc3);
  if(stretch!=3) $fatal(1,"stretch %d",stretch);
+ start; send('ha4,0); send('h69,0); stop; #300000;
+ start; send('ha5,0); recv('hcc,1); stop;
+ if(stretch!=3) $fatal(1,"unexpected stretch");
+ start; send('ha4,0); send('h10,0); send('hef,0); send('h00,0);
+ start; send('ha5,0); recv('hb5,0); recv('h4a,0); recv('ha5,1); stop;
+ if(stretch!=6) $fatal(1,"multi-byte stretch %d",stretch);
  $display("PASS"); $finish; end
- initial #4000000 $fatal(1,"timeout");
+ initial #6000000 $fatal(1,"timeout");
 endmodule

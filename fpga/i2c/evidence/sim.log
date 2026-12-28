@@ -1,0 +1,5 @@
+5a -> ff
+a5 -> 00
+c3 -> 66
+PASS
+bench.v:52: $finish called at 2935830000 (1ps)

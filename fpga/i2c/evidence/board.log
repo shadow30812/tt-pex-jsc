@@ -1,0 +1,48 @@
+pex47.bit: OK
+probe.py: OK
+run-board.sh: OK
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+	Subsystem: Squirrels Research Labs Device [1e24:021f]
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+	Subsystem: Squirrels Research Labs Device [1e24:021f]
+ 3: no    pu | -- // GPIO3 = none
+ 4: no    pu | -- // GPIO4 = none
+Mon 28 Dec 15:04:40 UTC 2026
+pi-sw2-p44
+1
+
+Load SRAM: [================================================  ] 95.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+Shift IR 35
+ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+{"utc": "2026-12-28T15:04:55.876460+00:00", "case": "wrong-address", "samples": "101001101", "ack": false}
+{"utc": "2026-12-28T15:04:55.909217+00:00", "case": "restart", "tx": "00", "rx": "a5", "samples": "101001000000000000101001010101001011", "stretches": [[27, 14760932]]}
+{"utc": "2026-12-28T15:04:55.941663+00:00", "case": "restart", "tx": "ff", "rx": "5a", "samples": "101001000111111110101001010010110101", "stretches": [[27, 14712394]]}
+{"utc": "2026-12-28T15:04:55.977118+00:00", "case": "restart", "tx": "5a", "rx": "ff", "samples": "101001000010110100101001010111111111", "stretches": [[27, 14727061]]}
+{"utc": "2026-12-28T15:04:56.009703+00:00", "case": "restart", "tx": "a5", "rx": "00", "samples": "101001000101001010101001010000000001", "stretches": [[27, 14747338]]}
+{"utc": "2026-12-28T15:04:56.042265+00:00", "case": "restart", "tx": "01", "rx": "a4", "samples": "101001000000000010101001010101001001", "stretches": [[27, 14741913]]}
+{"utc": "2026-12-28T15:04:56.074834+00:00", "case": "restart", "tx": "80", "rx": "25", "samples": "101001000100000000101001010001001011", "stretches": [[27, 14797302]]}
+{"utc": "2026-12-28T15:04:56.107772+00:00", "case": "restart", "tx": "3c", "rx": "99", "samples": "101001000001111000101001010100110011", "stretches": [[27, 14850708]]}
+{"utc": "2026-12-28T15:04:56.140911+00:00", "case": "restart", "tx": "c3", "rx": "66", "samples": "101001000110000110101001010011001101", "stretches": [[27, 14830468]]}
+{"utc": "2026-12-28T15:04:56.189361+00:00", "case": "stop-start", "tx": "69", "rx": "cc", "samples": "101001000011010010101001010110011001", "stretches": []}
+{"utc": "2026-12-28T15:04:56.194489+00:00", "case": "wrong-address", "samples": "101001101", "ack": false}
+{"utc": "2026-12-28T15:04:56.267305+00:00", "case": "restart", "tx": "10ef00", "rx": "b54aa5", "samples": "101001000000100000111011110000000000101001010101101010010010100101001011", "stretches": [[45, 6675643], [54, 16021837], [63, 16177782]]}
+{"utc": "2026-12-28T15:04:56.299932+00:00", "case": "restart", "tx": "b6", "rx": "13", "samples": "101001000101101100101001010000100111", "stretches": [[27, 14752190]]}
+ 3: no    pu | -- // GPIO3 = none
+ 4: no    pu | -- // GPIO4 = none
+Restoring lab ready image in volatile SRAM
+
+Load SRAM: [==================================================] 99.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+Shift IR 35
+ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+1
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+RESTORED
+Mon 28 Dec 15:05:21 UTC 2026

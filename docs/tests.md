@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+Run `python3 fpga/i2c/check.py fpga/i2c/evidence/results.jsonl` to reconstruct the [13 physical I²C cases](../fpga/i2c/README.md) from SDA samples. Use `bash fpga/i2c/simulate.sh` for a separate shortened-delay regression.
+
 Check [the direct serial captures](../fpga/serial/README.md) with `python3 fpga/serial/check.py fpga/serial/evidence/results.jsonl`. Expect 16 matching records. The independent checker recomputes LIN parity and checksum and preserves the DMX start code.
 
 [Replay both Acorn captures](../fpga/acorn/README.md) with `python3 fpga/acorn/check.py fpga/acorn/evidence/run{1,2}/results.jsonl` from the checkout root in Bash. The checker expects the first burst to fall two bytes short.
