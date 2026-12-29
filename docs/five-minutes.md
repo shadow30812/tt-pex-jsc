@@ -1,0 +1,33 @@
+# Five minutes with PEX
+
+Can a new program change what the same hardware does on a wire? Start with the [v1.9 submission](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.9-submission). Download the source ZIP, extract it and open a terminal at the checkout root. The replay needs Python 3.10 or newer. It uses recorded signals and runs offline.
+
+## Minute 1. Replay the board records
+
+```sh
+python3 tools/replay_board.py
+```
+
+Look for five firmware loads followed by 27 passing cases. The next checks use separate FPGA experiments. Expect three matching external flash IDs and two rejected commands, then 13 original I²C transactions. Two [seeded I²C sessions](../fpga/i2c/random/README.md) each show eight loads, 32 address rejections and 32 successful follow-ups. The Pi supplies the application reply over UART while the target stretches SCL. The script checks saved data and does not program a board.
+
+## Minute 2. Follow one firmware change
+
+Open [the loader log](../fpga/live/evidence/trial2/results.jsonl). The Pi first loads a 19-word Wiegand receiver over UART, then replaces it with PS/2, NEC and two new programs. One FPGA image stays in place. The UART wrapper converts length-prefixed commands to management SPI.
+
+Try the [30-word pulse program](../fpga/live/pulse_count.pex). It was written after the [bitstream hash](../fpga/live/evidence/frozen.sha256) was recorded. Find the last row in the log. The input value five calls for six pulses. The Pi records twelve edges. A broken complement or short message should get silence, then a valid command should work again.
+
+## Minute 3. Inspect the wires
+
+In the [external flash log](../fpga/spi/evidence/results.jsonl), the first command is 159, or 0x9F. A real flash returned 01 02 19. The Pi decoded two FPGA-mirrored signals and compared them with the UART reply. It did not probe all four package pins. The [first UART build](../fpga/acorn/README.md) lost two bytes in a burst. Its follow-up used a buffer in the FPGA adapter.
+
+## Minute 4. Check how long the host can leave
+
+The [29-case replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) checks RTL and the same functional gate netlist. For [USB and ARP](wire-recovery.md), look at status-8.json and arp-pair.json in each artifact. The USB peer withheld two ACKs. Firmware handled retries and status at 48 MHz after host setup. At 40 MHz Ethernet answered two known MACs and resumed after bad frames. Neither test uses a physical USB or Ethernet transceiver.
+
+## Minute 5. Check what was proved and laid out
+
+- [Lean 4](../formal/lean/README.md) checks the divider and four-entry FIFO. [The proof run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52455210913) includes counterexamples for two deliberately changed RTL copies.
+- [The 50 MHz layout](hardening.md) passed ten prechecks. Extracted margins were +0.619 ns setup and +0.114 ns hold. Electrical warnings remain. The FPGA uses different memories and routing.
+- [Selected delay tests](verification.md) use cell timing and explicit delay approximations. Functional gate replay checks logic. No fabricated ASIC measurement is claimed.
+
+For the exact operations behind the 51 families, use the [protocol matrix](protocols.md).

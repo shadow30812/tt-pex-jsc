@@ -5,16 +5,16 @@
 
 # PEX: a programmable protocol emulator chip
 
-PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [v1.8-final submission](https://github.com/shadow30812/tt-pex-jsc/tree/v1.8-final) includes the firmware and the frozen 50 MHz design. The external flash test below was added after the tag.
+PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [v1.9 submission](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.9-submission) brings together the 50 MHz layout, firmware and board records. [Replay the evidence in five minutes](docs/five-minutes.md).
 
 ## At a Glance
 
 | Area | What PEX demonstrates |
 |---|---|
 | Silicon | [50 MHz on IHP 130 nm](docs/hardening.md), 8 × 4 Tiny Tapeout tiles. Extracted setup and hold slack of +0.619 ns and +0.114 ns. Electrical warnings remain. No fabricated chip has been tested. |
-| Protocols | [51 dedicated families](docs/protocols.md). Linux configured the [simulated USB device](docs/frozen-challenges.md#linux-as-usb-host) at 48 MHz. [10 Mbit/s Ethernet](docs/after-v17.md) ran at 40 MHz on RTL and gates. |
-| Physical FPGA | A Pi captured [three reads of an external SPI flash ID](fpga/spi/README.md) and checked [UART](fpga/acorn/README.md), [I²C](fpga/i2c/README.md), [LIN and DMX512](fpga/serial/README.md). [Five programs](fpga/live/README.md) ran on one unchanged FPGA image. |
-| Verification | [Lean 4 divider and FIFO proofs](formal/lean/README.md), [45.2 million lockstep instructions](docs/verification.md), [equivalence across 5,478 boundary bits](docs/formal.md#rtl-to-synthesis), 45 sigrok cases and [26 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52342940565) on both RTL and gates. |
+| Protocols | [51 dedicated families](docs/protocols.md). Linux configured the [simulated USB device](docs/frozen-challenges.md#linux-as-usb-host) at 48 MHz. [10 Mbit/s Ethernet](docs/wire-recovery.md) ran at 40 MHz on RTL and gates. |
+| Physical FPGA | A Pi captured [three reads of an external SPI flash ID](fpga/spi/README.md) and checked [UART](fpga/acorn/README.md), [eight I²C addresses](fpga/i2c/random/README.md), [LIN and DMX512](fpga/serial/README.md). [Five programs](fpga/live/README.md) ran on one unchanged FPGA image. |
+| Verification | [Lean 4 divider and FIFO proofs](formal/lean/README.md), [45.2 million lockstep instructions](docs/verification.md), [equivalence across 5,478 boundary bits](docs/formal.md#rtl-to-synthesis), 45 sigrok cases and [29 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) on both RTL and gates. |
 | Interactive Exhibits | [Run firmware](https://shadow30812.github.io/tt-pex-jsc/playground/), [tour the die](https://shadow30812.github.io/tt-pex-jsc/tour/) or [explore all five exhibits](#explore-pex). |
 
 ## What PEX does that a PIO cannot

@@ -1,6 +1,8 @@
 # Verification details: lockstep and protocol tests
 
-[Post-release firmware](wire-recovery.md) handles USB retries through status OUT and answers two ARP senders without reloading after a rejected frame.
+[Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
+
+[The v1.9 firmware](wire-recovery.md) handles USB retries through status OUT and answers two ARP senders without reloading after a rejected frame.
 
 Run [the Lean regression](../formal/lean/README.md) to check the divider and FIFO against Yosys output and replay two injected faults.
 

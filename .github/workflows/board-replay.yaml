@@ -1,0 +1,20 @@
+name: board
+on:
+  push:
+    paths: ['fpga/**', 'tools/replay_board.py', '.github/workflows/board-replay.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Reconstruct recorded board results
+        run: |
+          python3 tools/replay_board.py
+          python3 fpga/i2c/random/generate.py | cmp - fpga/i2c/random/plan.json
+          for d in fpga/i2c/random/evidence/{attempt1,attempt2,attempt3,repeat}; do
+            (cd "$d" && sha256sum -c outputs.sha256 && grep -q RESTORED board.log)
+          done
+          python3 fpga/spi/test_direct.py

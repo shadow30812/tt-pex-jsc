@@ -1,5 +1,7 @@
 # Five firmware loads on one physical FPGA image
 
+The [Sycamore trial](../i2c/random/README.md) reused this exact bitstream for eight I²C addresses. The five programs below ran together in an earlier session.
+
 A Raspberry Pi on Welland's Acorn exercised two actual wires. The Pi sent firmware over J2/K2 at 115200 baud. The wrapper converts each length-prefixed transaction to internal SPI and returns one MISO byte per MOSI byte. Wait for each byte before sending the next. A zero length resets PEX. There is no protocol ROM in the image.
 
 H5 connects to GPIO4 and J5 to GPIO3. The wrapper maps H5 to G0/G9 and J5 to G1/G8/G10. Only G0 and G1 can pull a wire low. The other aliases only sample. The Pi used Linux GPIO as a software peer. Its samples establish logic exchanges, with no calibrated electrical or jitter measurements.

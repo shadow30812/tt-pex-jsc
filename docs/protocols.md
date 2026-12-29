@@ -8,7 +8,7 @@ PEX runs **51 dedicated protocol families** on one 50 MHz layout. The matrix lis
 |---|---|
 | Silicon | [One routed design](hardening.md) supplies the gate netlist. Clock values are tested operating points. ASIC hardware remains untested. |
 | Protocols | [23 baseline families](#protocol-matrix) plus [28 additional families](#additional-families). Three of the [11 host-framed streams](stream-replay.md) overlap. The 18 device transactions and two motion interfaces have separate counts. |
-| Physical FPGA | See the Acorn records for [UART](../fpga/acorn/README.md), [I²C](../fpga/i2c/README.md), [LIN and DMX512](../fpga/serial/README.md), and [Wiegand, PS/2 and NEC](../fpga/live/README.md). The [external SPI trial](../fpga/spi/README.md) reads a physical flash. The earlier UART bridge used an internal peer. |
+| Physical FPGA | See the Acorn records for [UART](../fpga/acorn/README.md), [I²C at eight addresses](../fpga/i2c/random/README.md), [LIN and DMX512](../fpga/serial/README.md), and [Wiegand, PS/2 and NEC](../fpga/live/README.md). The [external SPI trial](../fpga/spi/README.md) reads a physical flash. The earlier UART bridge used an internal peer. |
 | Verification | [Linux USB enumeration](frozen-challenges.md#linux-as-usb-host) used SRAM RTL. [Ethernet and USB retries](after-v17.md) ran on RTL and functional gates. [Sigrok and delayed replay](verification.md) cover selected cases. |
 | Interactive Exhibits | [Inspect a frame](https://shadow30812.github.io/tt-pex-jsc/signal-detective/), [trace the bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) or [open the five exhibits](../README.md#explore-pex). These illustrate behavior using models and layout data. |
 

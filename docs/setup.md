@@ -1,5 +1,7 @@
 # Setup
 
+[Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
+
 The [external SPI demonstration](../fpga/spi/README.md) uses the Acorn configuration flash. H5 and J5 carry mirrored signals into the Pi. Keep both Pi pins as inputs. Only 0x9F is accepted.
 
 For the [live loader](../fpga/live/README.md), use the UART at 115200 baud for management. H5 and J5 carry protocol signals. The serial transmitter and I²C tests below use different images. For the [four single-word transmitters](after-v17.md), load E0 at 50 MHz. On ADB leave G0 unassigned until the engine has set its output high and stalled on PULL.

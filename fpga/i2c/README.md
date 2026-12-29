@@ -1,5 +1,7 @@
 # Bidirectional I²C on the Welland Acorn
 
+A [separate Sycamore trial](random/README.md) uses the frozen live loader to vary the target address and test recovery. The original Olive setup below uses a fixed ROM and a different FPGA image.
+
 ## Physical result on 28 December 2026
 
 [Olive](https://welland.fpgas.online/fpgas/pi-sw2-p44.html) ran image 5b3b92d. All 13 [recorded cases](evidence/results.jsonl) passed. The controller saw 13 data bytes in each direction. Eleven exchanges addressed PEX. Two probes used another address.

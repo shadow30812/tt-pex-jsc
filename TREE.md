@@ -1,5 +1,7 @@
 # Repository tree
 
+[Five-minute guide](docs/five-minutes.md) and [offline replay](tools/replay_board.py) cover the physical records, including [variable-address I²C](fpga/i2c/random/README.md).
+
 [formal/lean](formal/lean/README.md) contains the RTL extractor, Lean properties and two negative controls.
 
 [External SPI](fpga/spi/README.md) includes the fixed ID reader, FPGA wrapper, Pi observer and decoder. [Human trial](tools/human/README.md) describes the participant packet and grading procedure.

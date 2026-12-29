@@ -1,0 +1,113 @@
+pex47.bit: OK
+probe.py: OK
+plan.json: OK
+check.py: OK
+run-board.sh: OK
+error connecting to /tmp/tmux-1000/default (No such file or directory)
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+	Subsystem: Squirrels Research Labs Device [1e24:021f]
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+	Subsystem: Squirrels Research Labs Device [1e24:021f]
+ 3: no    pu | -- // GPIO3 = none
+ 4: no    pu | -- // GPIO4 = none
+Tue 29 Dec 06:02:13 UTC 2026
+pi-sw2-p43
+1
+
+Load SRAM: [================================================= ] 98.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+Shift IR 35
+ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+{"utc": "2026-12-29T06:02:30.168011+00:00", "case": "load", "addr": 62}
+{"utc": "2026-12-29T06:02:30.174249+00:00", "case": "miss", "word": 220, "ack": false, "samples": "110111001"}
+{"utc": "2026-12-29T06:02:30.252563+00:00", "case": "exchange", "addr": 62, "split": false, "tx": "a365cc81", "fifo": "a365cc81", "rx": "06c06924", "samples": "011111000101000110011001010110011000100000010011111010000001100110000000011010010001001001", "service_ns": 23820390, "level": 0}
+{"utc": "2026-12-29T06:02:30.258668+00:00", "case": "miss", "word": 73, "ack": false, "samples": "010010011"}
+{"utc": "2026-12-29T06:02:30.324597+00:00", "case": "exchange", "addr": 62, "split": false, "tx": "7d865d", "fifo": "7d865d", "rx": "d823f8", "samples": "011111000011111010100001100010111010011111010110110000001000110111110001", "service_ns": 21599354, "level": 0}
+{"utc": "2026-12-29T06:02:30.330736+00:00", "case": "miss", "word": 126, "ack": false, "samples": "011111101"}
+{"utc": "2026-12-29T06:02:30.363832+00:00", "case": "exchange", "addr": 62, "split": true, "tx": "a5", "fifo": "a5", "rx": "00", "samples": "011111000101001010011111010000000001", "service_ns": 8247030, "level": 0}
+{"utc": "2026-12-29T06:02:30.369932+00:00", "case": "miss", "word": 87, "ack": false, "samples": "010101111"}
+{"utc": "2026-12-29T06:02:30.418243+00:00", "case": "exchange", "addr": 62, "split": true, "tx": "bc31", "fifo": "bc31", "rx": "1994", "samples": "011111000101111000001100010011111010000110010100101001", "service_ns": 13420860, "level": 0}
+{"utc": "2026-12-29T06:02:30.517013+00:00", "case": "load", "addr": 49}
+{"utc": "2026-12-29T06:02:30.523218+00:00", "case": "miss", "word": 74, "ack": false, "samples": "010010101"}
+{"utc": "2026-12-29T06:02:30.586451+00:00", "case": "exchange", "addr": 49, "split": false, "tx": "ab1443", "fifo": "ab1443", "rx": "0eb1e6", "samples": "011000100101010110000101000010000110011000110000011100101100010111001101", "service_ns": 18606856, "level": 0}
+{"utc": "2026-12-29T06:02:30.592544+00:00", "case": "miss", "word": 41, "ack": false, "samples": "001010011"}
+{"utc": "2026-12-29T06:02:30.641028+00:00", "case": "exchange", "addr": 49, "split": false, "tx": "f184", "fifo": "f184", "rx": "5421", "samples": "011000100111100010100001000011000110010101000001000011", "service_ns": 14197971, "level": 0}
+{"utc": "2026-12-29T06:02:30.647179+00:00", "case": "miss", "word": 94, "ack": false, "samples": "010111101"}
+{"utc": "2026-12-29T06:02:30.680265+00:00", "case": "exchange", "addr": 49, "split": true, "tx": "9b", "fifo": "9b", "rx": "3e", "samples": "011000100100110110011000110001111101", "service_ns": 8252771, "level": 0}
+{"utc": "2026-12-29T06:02:30.686318+00:00", "case": "miss", "word": 23, "ack": false, "samples": "000101111"}
+{"utc": "2026-12-29T06:02:30.764601+00:00", "case": "exchange", "addr": 49, "split": true, "tx": "fae3b8ac", "fifo": "fae3b8ac", "rx": "5f461d09", "samples": "011000100111110100111000110101110000101011000011000110010111110010001100000111010000010011", "service_ns": 23790686, "level": 0}
+{"utc": "2026-12-29T06:02:30.862874+00:00", "case": "load", "addr": 19}
+{"utc": "2026-12-29T06:02:30.868995+00:00", "case": "miss", "word": 178, "ack": false, "samples": "101100101"}
+{"utc": "2026-12-29T06:02:30.901704+00:00", "case": "exchange", "addr": 19, "split": false, "tx": "f0", "fifo": "f0", "rx": "55", "samples": "001001100111100000001001110010101011", "service_ns": 8251549, "level": 0}
+{"utc": "2026-12-29T06:02:30.907751+00:00", "case": "miss", "word": 73, "ack": false, "samples": "010010011"}
+{"utc": "2026-12-29T06:02:30.970816+00:00", "case": "exchange", "addr": 19, "split": false, "tx": "e7b365", "fifo": "e7b365", "rx": "4216c0", "samples": "001001100111001110101100110011001010001001110010000100000101100110000001", "service_ns": 18709338, "level": 0}
+{"utc": "2026-12-29T06:02:30.976888+00:00", "case": "miss", "word": 28, "ack": false, "samples": "000111001"}
+{"utc": "2026-12-29T06:02:31.055583+00:00", "case": "exchange", "addr": 19, "split": true, "tx": "a07526aa", "fifo": "a07526aa", "rx": "05d0830f", "samples": "001001100101000000011101010001001100101010100001001110000001010110100000100000110000011111", "service_ns": 23774056, "level": 0}
+{"utc": "2026-12-29T06:02:31.061662+00:00", "case": "miss", "word": 153, "ack": false, "samples": "100110011"}
+{"utc": "2026-12-29T06:02:31.109823+00:00", "case": "exchange", "addr": 19, "split": true, "tx": "3693", "fifo": "3693", "rx": "9336", "samples": "001001100001101100100100110001001110100100110001101101", "service_ns": 13634009, "level": 0}
+{"utc": "2026-12-29T06:02:31.205488+00:00", "case": "load", "addr": 50}
+{"utc": "2026-12-29T06:02:31.211655+00:00", "case": "miss", "word": 214, "ack": false, "samples": "110101101"}
+{"utc": "2026-12-29T06:02:31.245557+00:00", "case": "exchange", "addr": 50, "split": false, "tx": "7b", "fifo": "7b", "rx": "de", "samples": "011001000011110110011001010110111101", "service_ns": 8141902, "level": 0}
+{"utc": "2026-12-29T06:02:31.251734+00:00", "case": "miss", "word": 215, "ack": false, "samples": "110101111"}
+{"utc": "2026-12-29T06:02:31.299584+00:00", "case": "exchange", "addr": 50, "split": false, "tx": "e842", "fifo": "e842", "rx": "4de7", "samples": "011001000111010000010000100011001010010011010111001111", "service_ns": 13439157, "level": 0}
+{"utc": "2026-12-29T06:02:31.305721+00:00", "case": "miss", "word": 174, "ack": false, "samples": "101011101"}
+{"utc": "2026-12-29T06:02:31.384377+00:00", "case": "exchange", "addr": 50, "split": true, "tx": "0854ce1c", "fifo": "0854ce1c", "rx": "adf16bb9", "samples": "011001000000010000010101000110011100000111000011001010101011010111100010011010110101110011", "service_ns": 23775223, "level": 0}
+{"utc": "2026-12-29T06:02:31.390293+00:00", "case": "miss", "word": 169, "ack": false, "samples": "101010011"}
+{"utc": "2026-12-29T06:02:31.456598+00:00", "case": "exchange", "addr": 50, "split": true, "tx": "6510c0", "fifo": "6510c0", "rx": "c0b565", "samples": "011001000011001010000100000110000000011001010110000000101101010011001011", "service_ns": 18638615, "level": 0}
+{"utc": "2026-12-29T06:02:31.552084+00:00", "case": "load", "addr": 30}
+{"utc": "2026-12-29T06:02:31.561084+00:00", "case": "miss", "word": 70, "ack": false, "samples": "010001101"}
+{"utc": "2026-12-29T06:02:31.593812+00:00", "case": "exchange", "addr": 30, "split": false, "tx": "2b", "fifo": "2b", "rx": "8e", "samples": "001111000001010110001111010100011101", "service_ns": 8280068, "level": 0}
+{"utc": "2026-12-29T06:02:31.599949+00:00", "case": "miss", "word": 161, "ack": false, "samples": "101000011"}
+{"utc": "2026-12-29T06:02:31.647803+00:00", "case": "exchange", "addr": 30, "split": false, "tx": "1775", "fifo": "1775", "rx": "b2d0", "samples": "001111000000101110011101010001111010101100100110100001", "service_ns": 13428416, "level": 0}
+{"utc": "2026-12-29T06:02:31.653888+00:00", "case": "miss", "word": 124, "ack": false, "samples": "011111001"}
+{"utc": "2026-12-29T06:02:31.719900+00:00", "case": "exchange", "addr": 30, "split": true, "tx": "63c617", "fifo": "63c617", "rx": "c663b2", "samples": "001111000011000110110001100000101110001111010110001100011000110101100101", "service_ns": 18534060, "level": 0}
+{"utc": "2026-12-29T06:02:31.725997+00:00", "case": "miss", "word": 49, "ack": false, "samples": "001100011"}
+{"utc": "2026-12-29T06:02:31.804597+00:00", "case": "exchange", "addr": 30, "split": true, "tx": "8ef9c048", "fifo": "8ef9c048", "rx": "2b5c65ed", "samples": "001111000100011100111110010110000000010010000001111010001010110010111000011001010111011011", "service_ns": 23791926, "level": 0}
+{"utc": "2026-12-29T06:02:31.903059+00:00", "case": "load", "addr": 31}
+{"utc": "2026-12-29T06:02:31.909276+00:00", "case": "miss", "word": 106, "ack": false, "samples": "011010101"}
+{"utc": "2026-12-29T06:02:31.987471+00:00", "case": "exchange", "addr": 31, "split": false, "tx": "cfc4de7e", "fifo": "cfc4de7e", "rx": "6a617bdb", "samples": "001111100110011110110001000110111100011111100001111110011010100011000010011110110110110111", "service_ns": 23777426, "level": 0}
+{"utc": "2026-12-29T06:02:31.993642+00:00", "case": "miss", "word": 205, "ack": false, "samples": "110011011"}
+{"utc": "2026-12-29T06:02:32.056565+00:00", "case": "exchange", "addr": 31, "split": false, "tx": "5a6d86", "fifo": "5a6d86", "rx": "ffc823", "samples": "001111100010110100011011010100001100001111110111111110110010000001000111", "service_ns": 18758782, "level": 0}
+{"utc": "2026-12-29T06:02:32.062681+00:00", "case": "miss", "word": 68, "ack": false, "samples": "010001001"}
+{"utc": "2026-12-29T06:02:32.095811+00:00", "case": "exchange", "addr": 31, "split": true, "tx": "9c", "fifo": "9c", "rx": "39", "samples": "001111100100111000001111110001110011", "service_ns": 8246142, "level": 0}
+{"utc": "2026-12-29T06:02:32.101877+00:00", "case": "miss", "word": 115, "ack": false, "samples": "011100111"}
+{"utc": "2026-12-29T06:02:32.150230+00:00", "case": "exchange", "addr": 31, "split": true, "tx": "bf72", "fifo": "bf72", "rx": "1ad7", "samples": "001111100101111110011100100001111110000110100110101111", "service_ns": 13423027, "level": 0}
+{"utc": "2026-12-29T06:02:32.248153+00:00", "case": "load", "addr": 32}
+{"utc": "2026-12-29T06:02:32.254351+00:00", "case": "miss", "word": 194, "ack": false, "samples": "110000101"}
+{"utc": "2026-12-29T06:02:32.332273+00:00", "case": "exchange", "addr": 32, "split": false, "tx": "01bc818c", "fifo": "01bc818c", "rx": "a4192429", "samples": "010000000000000010101111000100000010100011000010000010101001000000110010001001000001010011", "service_ns": 23789038, "level": 0}
+{"utc": "2026-12-29T06:02:32.338258+00:00", "case": "miss", "word": 117, "ack": false, "samples": "011101011"}
+{"utc": "2026-12-29T06:02:32.371478+00:00", "case": "exchange", "addr": 32, "split": false, "tx": "cd", "fifo": "cd", "rx": "68", "samples": "010000000110011010010000010011010001", "service_ns": 8326216, "level": 0}
+{"utc": "2026-12-29T06:02:32.377550+00:00", "case": "miss", "word": 184, "ack": false, "samples": "101110001"}
+{"utc": "2026-12-29T06:02:32.425920+00:00", "case": "exchange", "addr": 32, "split": true, "tx": "e320", "fifo": "e320", "rx": "4685", "samples": "010000000111000110001000000010000010010001100100001011", "service_ns": 13427583, "level": 0}
+{"utc": "2026-12-29T06:02:32.431979+00:00", "case": "miss", "word": 131, "ack": false, "samples": "100000111"}
+{"utc": "2026-12-29T06:02:32.495082+00:00", "case": "exchange", "addr": 32, "split": true, "tx": "f155e5", "fifo": "f155e5", "rx": "54f040", "samples": "010000000111100010010101010111001010010000010010101000111100000010000001", "service_ns": 18594949, "level": 0}
+{"utc": "2026-12-29T06:02:32.592738+00:00", "case": "load", "addr": 57}
+{"utc": "2026-12-29T06:02:32.598967+00:00", "case": "miss", "word": 170, "ack": false, "samples": "101010101"}
+{"utc": "2026-12-29T06:02:32.664292+00:00", "case": "exchange", "addr": 57, "split": false, "tx": "253ff7", "fifo": "253ff7", "rx": "809a52", "samples": "011100100001001010001111110111101110011100110100000000100110100010100101", "service_ns": 18519042, "level": 0}
+{"utc": "2026-12-29T06:02:32.670434+00:00", "case": "miss", "word": 183, "ack": false, "samples": "101101111"}
+{"utc": "2026-12-29T06:02:32.748598+00:00", "case": "exchange", "addr": 57, "split": false, "tx": "27462803", "fifo": "27462803", "rx": "82e38da6", "samples": "011100100001001110010001100001010000000000110011100110100000100111000110100011010101001101", "service_ns": 23799519, "level": 0}
+{"utc": "2026-12-29T06:02:32.754680+00:00", "case": "miss", "word": 132, "ack": false, "samples": "100001001"}
+{"utc": "2026-12-29T06:02:32.787815+00:00", "case": "exchange", "addr": 57, "split": true, "tx": "89", "fifo": "89", "rx": "2c", "samples": "011100100100010010011100110001011001", "service_ns": 8246235, "level": 0}
+{"utc": "2026-12-29T06:02:32.793859+00:00", "case": "miss", "word": 21, "ack": false, "samples": "000101011"}
+{"utc": "2026-12-29T06:02:32.843394+00:00", "case": "exchange", "addr": 57, "split": true, "tx": "8213", "fifo": "8213", "rx": "27b6", "samples": "011100100100000100000100110011100110001001110101101101", "service_ns": 15233581, "level": 0}
+1 1
+ 3: no    pu | -- // GPIO3 = none
+ 4: no    pu | -- // GPIO4 = none
+	line   3:      "GPIO3"       unused   input  active-high 
+	line   4:      "GPIO4"       unused   input  active-high 
+Restoring lab ready image in volatile SRAM
+
+Load SRAM: [==================================================] 99.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+Shift IR 35
+ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+1
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+RESTORED
+Tue 29 Dec 06:02:57 UTC 2026

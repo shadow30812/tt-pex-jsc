@@ -1,5 +1,7 @@
 # USB status and Ethernet recovery on the frozen layout
 
+[Run 52396838166](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) passed all 29 cases in both RTL and gate simulation. The two status records and ARP record matched byte for byte.
+
 These firmware experiments extend two of the 51 families. Both use the existing engines, SRAM and codec. The tests count falling edges on management chip select. Each measured window must have zero.
 
 ## USB full speed at 48 MHz

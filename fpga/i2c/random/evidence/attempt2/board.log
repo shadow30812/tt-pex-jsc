@@ -1,0 +1,59 @@
+pex47.bit: OK
+probe.py: OK
+plan.json: OK
+check.py: OK
+run-board.sh: OK
+error connecting to /tmp/tmux-1000/default (No such file or directory)
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+	Subsystem: Squirrels Research Labs Device [1e24:021f]
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+	Subsystem: Squirrels Research Labs Device [1e24:021f]
+ 3: no    pu | -- // GPIO3 = none
+ 4: no    pu | -- // GPIO4 = none
+Tue 29 Dec 06:00:24 UTC 2026
+pi-sw2-p43
+1
+
+Load SRAM: [==================================================] 98.99%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+Shift IR 35
+ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+{"utc": "2026-12-29T06:00:41.195240+00:00", "case": "load", "addr": 62}
+{"utc": "2026-12-29T06:00:41.201451+00:00", "case": "miss", "word": 220, "ack": false, "samples": "110111001"}
+{"utc": "2026-12-29T06:00:41.283835+00:00", "case": "exchange", "addr": 62, "split": false, "tx": "a365cc81", "fifo": "a365cc81", "rx": "06c06924", "samples": "011111000101000110011001010110011000100000010011111010000001100110000000011010010001001001", "service_ns": 27850286, "level": 0}
+{"utc": "2026-12-29T06:00:41.289991+00:00", "case": "miss", "word": 73, "ack": false, "samples": "010010011"}
+{"utc": "2026-12-29T06:00:41.353149+00:00", "case": "exchange", "addr": 62, "split": false, "tx": "7d865d", "fifo": "7d865d", "rx": "d823f8", "samples": "011111000011111010100001100010111010011111010110110000001000110111110001", "service_ns": 18608283, "level": 0}
+{"utc": "2026-12-29T06:00:41.359220+00:00", "case": "miss", "word": 126, "ack": false, "samples": "011111101"}
+{"utc": "2026-12-29T06:00:41.392264+00:00", "case": "exchange", "addr": 62, "split": true, "tx": "a5", "fifo": "a5", "rx": "00", "samples": "011111000101001010011111010000000001", "service_ns": 8237283, "level": 0}
+{"utc": "2026-12-29T06:00:41.398128+00:00", "case": "miss", "word": 87, "ack": false, "samples": "010101111"}
+{"utc": "2026-12-29T06:00:41.416358+00:00", "error": "unexpected SDA level in transmitted byte", "samples": "01111100010111100000110000"}
+Traceback (most recent call last):
+  File "/home/pi/Uploads/pex-i2c-00abb2a/probe.py", line 207, in <module>
+    trial(**case)
+  File "/home/pi/Uploads/pex-i2c-00abb2a/probe.py", line 148, in trial
+    if not send(byte):
+           ^^^^^^^^^^
+  File "/home/pi/Uploads/pex-i2c-00abb2a/probe.py", line 90, in send
+    raise RuntimeError("unexpected SDA level in transmitted byte")
+RuntimeError: unexpected SDA level in transmitted byte
+1 1
+ 3: no    pu | -- // GPIO3 = none
+ 4: no    pu | -- // GPIO4 = none
+	line   3:      "GPIO3"       unused   input  active-high 
+	line   4:      "GPIO4"       unused   input  active-high 
+Restoring lab ready image in volatile SRAM
+
+Load SRAM: [==================================================] 99.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+Shift IR 35
+ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+1
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+RESTORED
+Tue 29 Dec 06:01:06 UTC 2026

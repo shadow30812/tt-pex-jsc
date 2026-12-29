@@ -1,5 +1,7 @@
 # PEX write-up
 
+[Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
+
 In the [external SPI experiment](../fpga/spi/README.md), E0 validates a UART frame, E1 sends its byte to an SPI flash and returns 24 bits. A Pi separately reconstructs the transaction on two GPIOs. All three IDs matched, including the two reads after rejected commands.
 
 [Version 1.8](after-v17.md) covers 51 dedicated families on the existing 50 MHz layout. Its [26-case replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52335236672) passed on RTL and functional gates.
