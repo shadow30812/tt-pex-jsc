@@ -78,8 +78,8 @@ netlist from [run 51924651173](https://github.com/shadow30812/tt-pex-jsc/actions
 It loaded the new programs over SPI without rerunning synthesis or layout.
 These tests supplement the original 47 gate cases at 48 MHz and 25 at 40 MHz.
 
-The [eight pin tests](firmware_examples.md) use the 48 MHz netlist from run
-51924651173. They run separately from the release suite. The testbench
+The [eight pin tests](firmware_examples.md) first used the 48 MHz netlist from run
+51924651173. [Suite E](protocols.md#50-mhz-layout) repeated all eight at 50 MHz. They run separately from the release suite. The testbench
 compares pad transitions, checks the SWD response and drives the 1-Wire
 presence and HDMI-CEC ACK slots. The model also covers absent devices.
 
@@ -119,6 +119,8 @@ pointers, then ends the read with NACK and STOP. The simulated peer
 supplies the data. Stock sigrok decoders interpret seven device replies.
 The host checks the SMBus packet error code and rejects a one-bit error.
 The [line-code tests](line-codes.md) use separate pin monitors.
+
+[Suite E](protocols.md#50-mhz-layout) repeated the original 15 decoder cases at 50 MHz on gates. The same transactions also passed locally on SRAM RTL. They count once in the coverage total.
 
 The [sigrok workflow](../.github/workflows/sigrok.yaml) runs 15 existing
 transactions twice, once on SRAM and codec RTL and once on the archived
