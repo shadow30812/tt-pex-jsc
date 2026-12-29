@@ -48,7 +48,8 @@
     "substituting_steps": {
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
       "+OpenROAD.RepairDesignPostGPL": "Project.SizeLongNor",
-      "+OpenROAD.ResizerTimingPostCTS": "Project.PadVirtualReadback"
+      "+OpenROAD.ResizerTimingPostCTS": "Project.PadVirtualReadback",
+      "+Project.PadVirtualReadback": "Project.RepairMargins"
     }
   },
 

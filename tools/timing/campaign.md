@@ -428,3 +428,24 @@ Running to the blocking pull before pad assignment removed the extra
 edge on RTL and gates. This exposed a startup error invisible to a decoder
 that starts after loading. The new tests therefore watch ownership changes.
 No routing, STA or electrical figures changed.
+
+## 29 December 2026 — larger margins at 50 MHz
+
+The experimental target is strictly above 1 ns setup and 0.5 ns hold on
+the same extracted build. The v1.9 layout stays frozen. Replaying the
+38378f8 netlist with its own SDC and nominal SPEF reproduced +0.618767 ns
+slow setup and +0.114219 ns fast hold. With one path per endpoint pin
+and 10,000 paths per group, OpenSTA reported 19 of 1,873 slow maximum
+checks below 1 ns and 1,752 of 1,873 fast minimum checks below 0.5 ns.
+Fourteen of the 19 setup destinations also missed the hold goal. Padding
+every register input would directly delay the long paths.
+
+Trial M1 keeps the original repair and the topology checks. It reuses
+the drive changes and three branch edits from ddbebaa, whose extracted
+wires under the 20 ns release SDC gave +0.830118/+0.113970 ns. A second
+multi-corner post-CTS pass then requests 1.10 ns setup and 0.56 ns hold
+before global routing. The extra 100 ps and 60 ps are provisional
+allowances for routing. Setup violations remain disallowed during hold
+repair. Check the actual inserted buffer count, congestion and extracted
+paths before making another change. No change to RTL, timing exceptions,
+clock uncertainty, period, tool versions or electrical limits.
