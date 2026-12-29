@@ -10,6 +10,7 @@ plan = json.loads((here/'plan.json').read_text())
 # Reuse the tested open-drain bus tasks, with a faster UART for simulation.
 tasks = (here.parent/'bench.v').read_text()
 tasks = tasks[tasks.index(' integer stretch'):tasks.index(' task exchange')]
+tasks = tasks.replace('#1000', '#12000').replace('#200;', '#2000;')
 uart = (root/'fpga/live/bench.v').read_text()
 uart = uart[uart.index(' task send'):uart.index(' initial begin')]
 uart = uart.replace('task send', 'task uart').replace('8681','400').replace('13021','600')
@@ -45,7 +46,7 @@ for i, case in enumerate(plan['cases']):
         body.append(f"send({b},0);")
     if case['split']:
         body.append('stop;')
-    body.append(f'''start; send({addr*2+1},0); ds=0; dc=0; #1000;
+    body.append(f'''start; send({addr*2+1},0); ds=0; dc=0; #12000;
 if(scl!==0) $fatal(1,"expected hold {i}");''')
     for b in data:
         xfer(bytes([0,81,0,0,0]),bytes([0,b]))
@@ -57,7 +58,7 @@ if(scl!==0) $fatal(1,"expected hold {i}");''')
         body.append(f'recv({b^165},{int(k==len(data)-1)});')
     body.append(f'stop; $display("case {i} passed");')
 body.append('''$display("PASS 32 exchanges and 32 rejected addresses"); $finish; end
-initial #200000000 $fatal(1,"timeout");
+initial #400000000 $fatal(1,"timeout");
 endmodule''')
 with tempfile.TemporaryDirectory() as tmp:
     bench = Path(tmp)/'bench.v'

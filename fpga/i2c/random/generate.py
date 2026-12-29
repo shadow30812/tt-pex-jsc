@@ -12,6 +12,10 @@ for word in (here.parent / 'boot.hex').read_text().splitlines()[:172]:
         frames.append(bytes(frame).hex())
         frame = []
 assert not frame and frames[-4] == '40500052' and frames[-1] == '40100012'
+# Seven-sample qualification for both open-drain inputs. Sample engine
+# WAITs every microsecond, well inside the slow Pi controller phases.
+frames.insert(1, '401b000f')
+frames[frames.index('40400001')] = '40400032'
 seed = 0x50455819
 rng = random.Random(seed)
 addresses = rng.sample(range(8, 120), 8)
