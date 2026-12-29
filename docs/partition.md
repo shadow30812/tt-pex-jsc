@@ -121,18 +121,18 @@ the address range itself.
 
 | Example | SPI header per byte | Address range | Dummy clocks | E0 / E1 words |
 |---|---|---|---:|---:|
-| [Registers](../sw/partition/examples/registers.json) | Address with bit 7 set | 0–31 | 0 | 63 / 30 |
-| [Memory](../sw/partition/examples/memory.json) | 03 followed by the address | 0–255 | 8 | 63 / 32 |
+| [Registers](../sw/partition/examples/registers.json) | Address with bit 7 set | 0 to 31 | 0 | 63 / 30 |
+| [Memory](../sw/partition/examples/memory.json) | 03 followed by the address | 0 to 255 | 8 | 63 / 32 |
 
 Each byte gets a fresh SPI select. These are sequential single-byte
 reads. A peripheral that expects one uninterrupted burst needs another
-implementation. Both formats use mode 0. The compiler accepts 1–7
-address bits for the compact header and 1–8 for the two-byte header.
-It accepts 0–8 dummy clocks. The engine divider rounds up to keep SCK
+implementation. Both formats use mode 0. The compiler accepts 1 to 7
+address bits for the compact header and 1 to 8 for the two-byte header.
+It accepts 0 to 8 dummy clocks. The engine divider rounds up to keep SCK
 at or below the requested ceiling.
 
-For a request starting from empty queues with one selector at most,
-budget four E1 ticks per SPI bit, 40 E1 ticks for dispatch and handoff,
+Start with empty queues and send at most one selector per read.
+Allow four E1 ticks per SPI bit, 40 E1 ticks for dispatch and handoff,
 and 20 E0 ticks for the target. The deadline covers the SCL-low interval
 after the address or data ACK. It excludes the time the controller takes
 to clock the byte. The controller must allow clock stretching and resume
@@ -146,3 +146,10 @@ response budget. The [corrected bench](../sw/bench/rtl_partition.py)
 measures from the falling edge after ACK to the first rising edge of
 the next byte. It checks the SPI header, returned data, number of selects
 and absence of management traffic.
+
+[Run 52611731714](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52611731714)
+at `8015478` matched seven RTL and M3 functional gate records byte for
+byte, including both register formats. The [cycle-model sweep](../tools/check_register_peer.py)
+replaces E0 with FIFO requests and tests E1 at divider four. All 135
+combinations of address width, header and dummy clocks passed 675 requests
+in total. Only the two examples above have two-engine gate evidence.

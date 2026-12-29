@@ -266,7 +266,7 @@ python -m pytest -q sw/tests/test_playground.py
 ```
 
 All 14 stock playground runs passed. The 12 playground cases are included in the
-620 passing software tests.
+622 passing software tests.
 
 ## L4: SPI controller against an independent target
 
@@ -502,3 +502,10 @@ python -m pytest -q sw/tests/test_can.py
 Low-speed USB passed at 50 MHz. Full-speed enumeration uses 48.003 MHz and
 10 Mbit/s Ethernet uses 40 MHz on the same layout. See the [test matrix](protocols.md)
 and [proposed extensions](protocol-limits.md).
+
+Run `PYTHONPATH=sw:sw/tests python3 tools/check_register_peer.py` to
+check 135 SPI reader configurations in the cycle model. The driver
+injects 675 FIFO requests in place of E0 and runs E1 at divider four.
+It checks headers, select counts, data, invalid addresses and recovery.
+The [two-engine tests](partition.md#reading-a-range-of-registers) use
+the actual dividers and simulated I²C and SPI peers.

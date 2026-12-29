@@ -7,7 +7,7 @@ The [transaction compiler](partition.md) adds a FIFO event model above the assem
 | `sw/pexsim/` | Cycle-accurate model of the whole chip in plain Python (standard library only) |
 | `sw/pexasm/` | Two-pass assembler with a static timing checker |
 | `sw/firmware/` | The protocol programs (see the table in `sw/README.md`): `.pex` source, `.hex`, `_config.py` |
-| `sw/tests/` | 620 pytest tests for the model, the assembler, firmware and playground checks |
+| `sw/tests/` | 622 pytest tests for the model, the assembler, firmware and playground checks |
 | `sw/bench/` | USB low-speed reference host and model cable shared with the playground |
 | `docs/spec_questions.md` | 39 places where the spec left a choice, with the reading taken |
 
@@ -33,7 +33,7 @@ why they exist and how to trust them.
 ```bash
 . ./env.sh
 cd sw
-../pex/bin/python -m pytest -q tests          # 620 passed
+../pex/bin/python -m pytest -q tests          # 622 passed
 ../pex/bin/python -m pexasm firmware/uart_tx.pex -o /tmp/uart_tx.hex --timing --fclk 48e6
 ```
 

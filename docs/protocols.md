@@ -165,3 +165,11 @@ make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=test_spi_mode
 make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m,bench.rtl_ethernet
 make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=bench.rtl_examples
 ```
+
+## Sequential register gateway tests
+
+The [register examples](partition.md#reading-a-range-of-registers) use
+I²C to select a starting address and SPI to read a simulated peripheral.
+The controller sets the length through ACK and NACK. These tests add
+coverage to two existing families. The physical flash demonstration
+remains limited to JEDEC identification.
