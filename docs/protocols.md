@@ -1,16 +1,20 @@
 # Protocols and verification evidence
 
-PEX runs **51 dedicated protocol families** on one 50 MHz layout. The matrix lists the operation tested, the chip clock and the evidence for each claim. USB speeds, SPI modes and transmit or receive roles count once per family.
+PEX has **51 dedicated protocol families**. The original catalogue used the v1.9 layout. M3 keeps the same RTL and instruction set. The matrix lists the operation tested, the chip clock and the evidence for each claim. USB speeds, SPI modes and transmit or receive roles count once per family.
 
 ## At a Glance
 
 | Area | How to read the results |
 |---|---|
-| Silicon | [One routed design](hardening.md) supplies the gate netlist. Clock values are tested operating points. ASIC hardware remains untested. |
+| Silicon | [The hardening report](hardening.md) identifies each gate netlist. Clock values are tested operating points. ASIC hardware remains untested. |
 | Protocols | [23 baseline families](#protocol-matrix) plus [28 additional families](#additional-families). Three of the [11 host-framed streams](stream-replay.md) overlap. The 18 device transactions and two motion interfaces have separate counts. |
-| Physical FPGA | See the Acorn records for [UART](../fpga/acorn/README.md), [I²C at eight addresses](../fpga/i2c/random/README.md), [LIN and DMX512](../fpga/serial/README.md), and [Wiegand, PS/2 and NEC](../fpga/live/README.md). The [external SPI trial](../fpga/spi/README.md) reads a physical flash. The earlier UART bridge used an internal peer. |
+| Physical FPGA | The [autonomous gateway](../fpga/gateway/README.md) reads a flash ID through I²C and SPI. See the Acorn records for [UART](../fpga/acorn/README.md), [I²C at eight addresses](../fpga/i2c/random/README.md), [LIN and DMX512](../fpga/serial/README.md), and [Wiegand, PS/2 and NEC](../fpga/live/README.md). The [external SPI trial](../fpga/spi/README.md) reads a physical flash. The earlier UART bridge used an internal peer. |
 | Verification | [Linux USB enumeration](frozen-challenges.md#linux-as-usb-host) used SRAM RTL. [Ethernet and USB retries](after-v17.md) ran on RTL and functional gates. [Sigrok and delayed replay](verification.md) cover selected cases. |
 | Interactive Exhibits | [Inspect a frame](https://shadow30812.github.io/tt-pex-jsc/signal-detective/), [trace the bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) or [open the five exhibits](../README.md#explore-pex). These illustrate behavior using models and layout data. |
+
+## Compiled transactions
+
+The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates. These are additional uses of existing protocols. They add no families.
 
 ## Protocol matrix
 
@@ -72,7 +76,9 @@ The [two-peer ARP image](wire-recovery.md) recovers after rejected frames. The [
 
 ## 50 MHz layout
 
-**Suite E.** [Run 52553628636](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52553628636) passed all 85 functional gate cases at revision 3abd4f3. At 50 MHz it ran 44 release cases (including all SPI modes), 13 clocked cases, [eight firmware examples](firmware_examples.md) and 15 overlapping sigrok checks. At 48 MHz it ran three full-speed USB cases and two low-speed deadline tests. Ethernet runs separately at 40 MHz. These are repeat measurements on the same routed netlist. The family count stays at 51.
+[The M3 replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577874469) passed all 85 functional gate cases on the new route. The 80 cases at 50 MHz include 15 overlapping sigrok checks. Five USB cases ran at 48 MHz. Ethernet runs separately at 40 MHz. This replay covers a subset of the 51 families.
+
+**Suite E (v1.9 layout).** [Run 52553628636](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52553628636) passed all 85 functional gate cases at revision 3abd4f3. At 50 MHz it ran 44 release cases (including all SPI modes), 13 clocked cases, [eight firmware examples](firmware_examples.md) and 15 overlapping sigrok checks. At 48 MHz it ran three full-speed USB cases and two low-speed deadline tests. Ethernet runs separately at 40 MHz. These are repeat measurements on the same routed netlist. The family count stays at 51.
 
 ### Earlier measurements
 

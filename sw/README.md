@@ -1,5 +1,9 @@
 # PEX software: golden model, assembler, firmware
 
+[Your first output pin](../docs/first-pin.md) shows how to select a pin, set its level and read a shared wire.
+
+Run `PYTHONPATH=sw python3 -m partition sw/partition/examples/frame.json /tmp/pex-frame` from the repository root with a fresh output path. The [compiler guide](../docs/partition.md) explains the two programs, placement report, clock assumptions and rejection messages.
+
 The [Acorn flash reader](../fpga/spi/rdid.pex) uses the FPGA adapter’s pin map. It accepts only 0x9F. See the [board test](../fpga/spi/README.md) for the UART input and SPI traces.
 
 [Single-word firmware](../docs/after-v17.md) covers an ADB command, DALI forward frame and RC5 and Sony SIRC envelopes on G0. The three overlapping stream examples retain their original results.

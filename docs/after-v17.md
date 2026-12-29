@@ -1,5 +1,7 @@
 # PEX v1.8 at 50 MHz
 
+The [M3 comparison](partition.md) adds a compiler and an [autonomous physical gateway](../fpga/gateway/README.md). The table below describes the earlier v1.9 layout and experiments.
+
 [The v1.9 firmware](wire-recovery.md) handles USB retries through status OUT and answers two ARP senders without reloading after a rejected frame.
 
 The [v1.7 release](https://github.com/shadow30812/tt-pex-jsc/tree/v1.7-submission) contains the physical I²C target and 47 protocol families. Version 1.8 keeps the [50 MHz layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204) and brings the dedicated count to 51. The [Acorn tests](../fpga/live/README.md) use FPGA memories. All ASIC gate tests use functional cell models.
@@ -11,7 +13,7 @@ The [v1.7 release](https://github.com/shadow30812/tt-pex-jsc/tree/v1.7-submissio
 | Question | Evidence | Limit |
 |---|---|---|
 | What ran on external wires? | [UART bridge](../fpga/acorn/README.md), [I²C](../fpga/i2c/README.md), [serial](../fpga/serial/README.md) and [five firmware loads](../fpga/live/README.md) | The original bridge used an internal peer. The [later Acorn test](../fpga/spi/README.md) uses external flash with two mirrored GPIO signals. Direct four-channel probing remains open. |
-| Can another programmer use the ISA? | [Fresh AI trial](../tools/fresh/README.md) and [diverse draw](diverse-draw.md) | The [human trial](../tools/human/README.md) has no submitted result. |
+| Can another programmer use the ISA? | [Fresh AI trial](../tools/fresh/README.md) and [diverse draw](diverse-draw.md) | The [human trial](../tools/human/README.md) has no published independent pass. |
 | When does host absence matter? | [Burst limits and NAKs](host-independence.md), plus the retries below | Overload can corrupt data. USB still needs scheduled service. Ethernet accepts fixed requests. |
 | What did formal checks establish? | [Deadlines and equivalence](formal.md) at 5,478 boundary bits | The comparison assumes matching state and SRAM reads. It excludes macro internals and electrical timing. |
 | What is frozen? | [Hardening report](hardening.md) and [campaign](../tools/timing/campaign.md) | At the slow corner, 222 fanout, 96 slew and four capacitance violations remain. |

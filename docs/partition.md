@@ -1,0 +1,99 @@
+# Compiling a transaction for two engines
+
+A PEX engine holds 64 instructions. The compiler decides how many bytes
+of a fixed frame to put beside the output loop and how many to generate
+on the other engine. The two programs communicate through a four-word
+FIFO. Use this when a transaction must finish after the host leaves.
+
+## Run a transaction
+
+From the repository root, choose a fresh output directory.
+
+```sh
+export PYTHONPATH="$PWD/sw"
+work=$(mktemp -d)
+python3 -m partition sw/partition/examples/frame.json "$work/frame"
+python3 -m partition sw/partition/examples/held.json "$work/held"
+python3 -m partition sw/partition/examples/gateway.json "$work/gateway"
+python3 -m partition sw/partition/examples/usb.json "$work/usb"
+```
+
+Each directory holds two readable assembly programs, two JSON files with
+machine words and engine registers, and a placement report. The caller
+provides global pin ownership, clock, reset and trigger. See the
+[pin harness](../sw/bench/rtl_partition.py) for the setup sequence.
+
+| Input | E0 words | E1 words | Decision and observed RTL result |
+|---|---:|---:|---|
+| [SPI](../sw/partition/examples/frame.json) | 38 | 37 | Inline four bytes and stream 12. The last two bytes are 5D 0E. CS rose after 586 clocks against a 600-clock budget. |
+| [Held-out UART](../sw/partition/examples/held.json) | 32 | 27 | Inline three bytes and stream 15. The last stop bit finished after 761 clocks against 800. |
+| [USB status](../sw/partition/examples/usb.json) | 18 | 63 | Generate the eight-byte descriptor packet on E0 and serve retries and status on E1 at 48 MHz. |
+| [I²C to SPI](../fpga/gateway/README.md) | 63 | 33 | Route requests and replies through opposite FIFOs. Sycamore returned the live JEDEC ID. |
+
+[Archived gates](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) and [M3 gates](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) each matched five RTL records byte for byte. The runs cover the two frames, a gateway with a changing flash model and both USB lengths. The I²C peer samples midway through SCL high. An earlier test sampled before releasing SCL and returned 7F instead of FF during a stretch.
+
+## Frame language and search
+
+For `spi` and `uart`, supply `hex`, a positive integer
+`deadline_cycles` and optionally `checksum` set to `crc16-ccitt`.
+The compiler computes that checksum over the fixed payload with seed
+FFFF and polynomial 1021 and appends the high byte first. The CRC unit
+is free at runtime. The host loads both engines, holds G8 low until
+both wait and triggers one frame by raising G8. Both engines halt.
+Use G14, G15 and G16 for SPI clock, active-low select and MOSI.
+UART sends 8N1 on G13. At 50 MHz the UART bit lasts 80 ns.
+SPI is mode 0 with four clocks per bit and gaps between bytes.
+
+The [search](../sw/partition/__init__.py) tries every nonempty suffix up
+to 16 bytes. The loop counter fits four bits. E0 produces one word per
+suffix byte. E1 emits its local prefix, then pulls those words in order.
+The search assembles each pair, rejects either image over 64 instructions
+and simulates FIFO events. On simultaneous accesses an empty read or a
+full write waits one clock. A blocked producer can resume because the
+consumer reaches its pull without waiting for the producer elsewhere.
+The search minimizes the larger image, then total words, then completion
+time. Eight of 16 cuts passed for each recorded frame.
+
+The report gives peak occupancy, waits and a completion budget including
+six clocks for synchronization, output and edge phase. The SPI estimate
+is 588 clocks and the UART estimate is 764. Change the SPI budget to 20
+to see rejected placements with concrete cycle counts. A 30-byte literal
+payload exceeds this template's capacity. Neither rejection proves that
+a hand-written implementation is impossible.
+
+## What the special cases check
+
+USB pins the codec to E1. The compiler tries local packet literals and
+the existing streamed [status program](../sw/host/pex_usb_status.py).
+For eight bytes the inline candidate assembles to 83 words. The older
+hand-written attempt used 84. E0 can supply one word every three clocks
+while a 16-bit full-speed word takes at least 64. The 13-clock IN latency
+comes from measured descriptor cases with a 100-clock prefill. It is
+a lookup for two supported payloads. Other payloads are rejected.
+SETUP and installation still require host service.
+
+The gateway uses a fixed two-way template. A single write and read can
+queue two forward words and one return word. The 100,000-cycle allowance
+starts at the falling clock after read address ACK. Even the longest
+selection uses fewer than 180 E1 ticks at divider 500, leaving over
+10,000 clocks for the target and synchronization. This assumes idle
+queues, a running clock and a controller that tolerates stretching.
+The external peer controls how long the complete I²C transfer takes.
+
+These checks cover the stated templates. They do not synthesize arbitrary
+state machines or prove liveness for unrelated firmware. The published
+[holdout rule](../sw/partition/freeze.md) used [run 52576860127](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52576860127)
+after compiler freeze 2fd81ad. It tests a new input with a known framing
+backend. The [human exercise](../tools/human/README.md) is independent.
+
+## Checking every fitting split
+
+Run `PYTHONPATH=sw:sw/tests python3 tools/check_placements.py` from the
+repository root. The [cycle-model check](../tools/check_placements.py)
+assembles every permitted split for each frame length from 1 to 48 bytes.
+It drives the trigger and decodes the output pins for one deterministic
+payload per length. All 160 fitting UART placements finished three clocks
+inside the bound. All 128 fitting SPI placements finished two clocks
+inside it. This checks placement and timing across lengths. It samples
+payload values and uses the software model. The gate runs above cover
+selected placements.

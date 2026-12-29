@@ -1,5 +1,7 @@
 # PEX write-up
 
+The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.
+
 [Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
 
 In the [external SPI experiment](../fpga/spi/README.md), E0 validates a UART frame, E1 sends its byte to an SPI flash and returns 24 bits. A Pi separately reconstructs the transaction on two GPIOs. All three IDs matched, including the two reads after rejected commands.
@@ -332,15 +334,15 @@ The chip is hardened with LibreLane on GitHub Actions for IHP SG13CMOS5L
 | | 50 MHz build (codec in engine 1, SRAM program memories) |
 |---|---|
 | Size | 8x4 tiles, 1724 x 711 um |
-| Clock | 50 MHz (20 ns), setup slack +0.6188 ns at the slow corner |
+| Clock | 50 MHz (20 ns), setup slack +0.8240 ns at the slow corner |
 | Hold slack | +0.1142 ns |
-| Utilisation | 34.33 % |
-| Power | 6.992 mW estimated |
+| Utilisation | 34.35 % |
+| Power | 7.001 mW estimated |
 | DRC, LVS, antenna | clean |
 
-The slowest path runs from engine 1 instruction memory to the capture flip-flop `_46337_`.
+The slowest path runs from engine 0 instruction bit 1 to the capture flip-flop `_46224_`.
 Targeted buffering and shorter connections reduced the delay without changing the ISA.
-The last change shortened a 28 µm connection to one NOR input, bypassing three buffers. The [run ledger](../tools/timing/campaign.md)
+The last change moved one OR input on engine 1 bit 2 to a nearby buffer with the same polarity. The [run ledger](../tools/timing/campaign.md)
 includes failed changes and electrical violations.
 
 Three hardening problems shaped the chip:
@@ -374,7 +376,7 @@ The full report is [verification.md](verification.md). In short:
 - **Formal.** 16 k-induction properties over the FIFOs, pins, divider, reset, host bridge and issue
   timing (SymbiYosys).
 - **Protocol tests** against third-party bus models and reference models written from the
-  standards: 30 default chip tests, with archived gate-level results, and 616 software tests.
+  standards: 30 default chip tests, with archived gate-level results, and 620 software tests.
   The separate SPI suite covers both roles in all four modes on the flip-flop and SRAM RTL builds.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip

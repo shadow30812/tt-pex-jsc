@@ -66,8 +66,8 @@
   NAND, a flip-flop, a buffer, drawn once by the library and placed thousands of times. The
   rows are 3.78 µm tall. Metal1 is the wiring inside and between neighbouring cells. One
   cell, in orange, is lifted out of its row; next, a cell like it drawn flat.</p>
-  <p>The tour groups 28,116 of the 108,374 instances as logic. The rest include
-  77,956 fill cells, 1,803 tie-high cells, 497 antenna diodes and two SRAM macros.</p>
+  <p>The tour groups 28,118 of the 108,358 instances as logic. The rest include
+  77,949 fill and decoupling cells, 1,803 tie-high cells, 488 antenna diodes and two SRAM macros.</p>
 </section>
 
 <section class="step" data-step="cell" data-part="1">
@@ -113,7 +113,7 @@
 
 <section class="step" data-step="netlist" data-part="2">
   <h3>The netlist</h3>
-  <p>Synthesis turns the Verilog into a netlist: 29,854 nets joining 28,116 logic cells (fillers and taps aside). Each
+  <p>Synthesis turns the Verilog into a netlist: 29,854 nets joining 28,118 logic cells (fillers and taps aside). Each
   grey line runs from the cell that drives a net to one that listens to it, at their real
   places on the die. Placement put connected cells close together, so most lines are short.</p>
   <p class="note">A sample of 3,000 nets of 2 to 12 pins; the clock and reset nets, with
@@ -165,17 +165,17 @@
 <section class="step" id="timing" data-step="timing" data-part="2">
   <h3>Timing</h3>
   <p>At 50 MHz, a clock edge enters the chip every <strong>20 ns</strong>.
-  Start the stopwatch at the first edge. It reaches engine 1’s SRAM at
-  1.242 ns. Instruction bit 12 then crosses 34 cells along the red path
-  and arrives at the flip-flop at <strong>20.156 ns</strong>.</p>
-  <p>Why can the data arrive after 20 ns? The next clock edge also takes
-  time to travel. It reaches the flip-flop at 21.200 ns. After allowing
+  Start the stopwatch at the first edge. It reaches engine 0’s SRAM at
+  1.250 ns. Instruction bit 1 then crosses 37 cells along the red path
+  and arrives at the flip-flop at <strong>19.950 ns</strong>.</p>
+  <p>The next clock edge also takes
+  time to travel. It reaches the flip-flop at 21.201 ns. After allowing
   for clock uncertainty and setup time, the data must arrive by
-  <strong>20.775 ns</strong>. It beats that deadline by 0.619 ns.</p>
-  <p>The <a href="https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270">extracted report</a>
-  gives +0.6188 ns setup slack at the slow corner and +0.1142 ns hold slack
-  at the fast corner. Cell utilisation is 34.33% and estimated power is
-  6.992 mW at the typical corner.</p>
+  <strong>20.774 ns</strong>. It beats that deadline by 0.824 ns.</p>
+  <p>The <a href="https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191">extracted report</a>
+  gives +0.8240 ns setup slack at the slow corner and +0.1142 ns hold slack
+  at the fast corner. Cell utilisation is 34.35% and estimated power is
+  7.001 mW at the typical corner.</p>
 </section>
 
 <section class="part" id="part3" data-part="3">

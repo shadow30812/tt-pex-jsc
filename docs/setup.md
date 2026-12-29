@@ -1,5 +1,7 @@
 # Setup
 
+The [transaction compiler](partition.md) uses Python and the existing assembler. Replay the [external gateway](../fpga/gateway/README.md) with Python alone. Vivado is needed only to rebuild its bitstream.
+
 [Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
 
 The [external SPI demonstration](../fpga/spi/README.md) uses the Acorn configuration flash. H5 and J5 carry mirrored signals into the Pi. Keep both Pi pins as inputs. Only 0x9F is accepted.

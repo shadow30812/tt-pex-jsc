@@ -1,6 +1,6 @@
 name: pages
 # Pages holds one deployment. Rebuild the browser sites together and take the
-# viewer and die tour geometry from the latest successful main-branch layout.
+# viewer and die tour geometry from the verified M3 layout.
 on:
   push:
     branches: [main]
@@ -65,12 +65,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow gds.yaml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
-          # Fall back to the verified 50 MHz run if the lookup returns
-          # no main build or an older layout.
-          if [[ -z "$RUN" || "$RUN" == null || "$RUN" -lt 52041031270 ]]; then
-            RUN=52041031270
-          fi
+          # Match the extracted DEF and timing path, even during a new main build.
+          RUN=52544740191
+
           echo "layout from gds run $RUN"
           # artifact downloads sometimes fail with a 503 from GitHub's storage; retry
           get() { for i in 1 2 3 4 5; do rm -rf "$3.tmp"; gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$1" -D "$3.tmp" && break; echo "retry $i"; sleep 60; done; mkdir -p "$3"; cp -r "$3.tmp"/. "$3"; rm -rf "$3.tmp"; }

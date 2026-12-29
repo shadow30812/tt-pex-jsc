@@ -1,4 +1,12 @@
-# PEX timing decision, 27 December 2026
+# PEX timing campaign
+
+## 30 December 2026 · M3 at 50 MHz
+
+[Run 52544740191](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191) and [repeat 52574151011](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52574151011) built `3d54f42` independently. Both measured +0.824000 ns setup and +0.114207 ns hold at 20 ns with zero TNS. Each passed 10 prechecks, 30 main gate cases and 25 Ethernet cases. The gate netlist and LEF matched byte for byte. GDS and nominal SPEF matched after timestamp removal. The netlist SHA-256 is `117e19cc6efe9ca71cb6d76751921fbebf4fb030d0867b9dbcc0594be79a1a5d`.
+
+The [pin audit](m3-electrical.tsv) matched across both builds. The 320 slow warnings affect 275 distinct nets. M3 meets both project margins and gains 0.205 ns setup over v1.9. Keep 50 MHz. Setup is still 0.176 ns below the 1 ns stretch goal and hold remains below 0.5 ns. The earlier v1.9 layout stays archived.
+
+## 27 December 2026 decision
 
 The [50 MHz build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270)
 at `38378f8` cleared both project margins at 20 ns. The final NOR
@@ -555,8 +563,7 @@ counts were zero.
 
 Compared with the frozen release, slow fanout rose by three, slew fell
 by four and capacitance fell by one. The total fell from 322 to 320.
-M3 gained about 0.205 ns of setup with similar hold. It remains a single
-trial, 0.176 ns short of 1 ns setup and below the secondary 0.5 ns hold
+M3 gained about 0.205 ns of setup with similar hold. The first run was 0.176 ns short of 1 ns setup and below the secondary 0.5 ns hold
 goal. Before another change, inspect the shared portion of the two E0
 paths against extracted delays and check the shortest paths through any
-proposed edit. The released layout remains unchanged.
+proposed edit. The v1.9 archive remains unchanged.

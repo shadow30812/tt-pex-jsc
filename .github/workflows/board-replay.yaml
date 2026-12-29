@@ -18,3 +18,8 @@ jobs:
             (cd "$d" && sha256sum -c outputs.sha256 && grep -q RESTORED board.log)
           done
           python3 fpga/spi/test_direct.py
+      - name: Verify the physical gateway inputs and boot stream
+        run: |
+          (cd fpga/gateway && sha256sum -c evidence/inputs.sha256 --ignore-missing)
+          (cd fpga/gateway/evidence && sha256sum -c inputs.sha256 --ignore-missing)
+          PYTHONPATH=sw python3 fpga/gateway/boot.py | cmp - fpga/gateway/boot.hex

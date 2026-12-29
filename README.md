@@ -5,17 +5,23 @@
 
 # PEX: a programmable protocol emulator chip
 
-PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [v1.9 submission](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.9-submission) brings together the 50 MHz layout, firmware and board records. [Replay the evidence in five minutes](docs/five-minutes.md).
+PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [archived v1.9 submission](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.9-submission) preserves the earlier layout and board records. The current build uses M3. [Replay the evidence in five minutes](docs/five-minutes.md).
 
 ## At a Glance
 
 | Area | What PEX demonstrates |
 |---|---|
-| Silicon | [50 MHz on IHP 130 nm](docs/hardening.md), 8 × 4 Tiny Tapeout tiles. Extracted setup and hold slack of +0.619 ns and +0.114 ns. Electrical warnings remain. No fabricated chip has been tested. |
+| Silicon | [50 MHz on IHP 130 nm](docs/hardening.md), 8 × 4 Tiny Tapeout tiles. Extracted setup and hold slack of +0.824 ns and +0.114 ns. Electrical warnings remain. No fabricated chip has been tested. |
 | Protocols | [51 dedicated families](docs/protocols.md). Linux configured the [simulated USB device](docs/frozen-challenges.md#linux-as-usb-host) at 48 MHz. [10 Mbit/s Ethernet](docs/wire-recovery.md) ran at 40 MHz on RTL and gates. |
-| Physical FPGA | A Pi captured [three reads of an external SPI flash ID](fpga/spi/README.md) and checked [UART](fpga/acorn/README.md), [eight I²C addresses](fpga/i2c/random/README.md), [LIN and DMX512](fpga/serial/README.md). [Five programs](fpga/live/README.md) ran on one unchanged FPGA image. |
+| Physical FPGA | A [compiler-generated I²C to SPI gateway](fpga/gateway/README.md) returned a real flash ID on Sycamore. A Pi also captured [three reads of an external SPI flash ID](fpga/spi/README.md) and checked [UART](fpga/acorn/README.md), [eight I²C addresses](fpga/i2c/random/README.md), [LIN and DMX512](fpga/serial/README.md). [Five programs](fpga/live/README.md) ran on one unchanged FPGA image. |
 | Verification | [Lean 4 divider and FIFO proofs](formal/lean/README.md), [45.2 million lockstep instructions](docs/verification.md), [equivalence across 5,478 boundary bits](docs/formal.md#rtl-to-synthesis), 45 sigrok cases and [29 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) on both RTL and gates. |
 | Interactive Exhibits | [Run firmware](https://shadow30812.github.io/tt-pex-jsc/playground/), [tour the die](https://shadow30812.github.io/tt-pex-jsc/tour/) or [explore all five exhibits](#explore-pex). |
+
+## One request through both engines
+
+A Raspberry Pi writes an index over I²C. E0 holds the clock low while E1 reads the selected identification byte from a real SPI flash. The hardware returned 01 02 19. All 23 valid reads showed stretching. Nine invalid or missing selections returned FF.
+
+The [transaction compiler](docs/partition.md) generates the two programs. For fixed UART and SPI frames it searches instruction placements and checks FIFO stalls and deadlines. The gateway and USB use specialized templates. [Replay the physical record](fpga/gateway/README.md) or [compare the generated programs on M3 gates](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166).
 
 ## What PEX does that a PIO cannot
 
@@ -45,7 +51,7 @@ each shell).
 
 | What | Where | Command |
 |---|---|---|
-| 50 MHz release, two independent builds | [Setup, hold and electrical warnings](docs/hardening.md#50-mhz-release) | [Integrated GDS and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204) |
+| 50 MHz release, two independent builds | [Setup, hold and electrical warnings](docs/hardening.md#50-mhz-release) | [M3 GDS and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191) |
 | Firmware added after routing | [Protocol matrix](docs/protocols.md), [public draw](docs/blind-challenge.md) | [Register and line-code results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223) |
 | Independent decoding and delayed simulation | [45 decoder cases](docs/verification.md#independent-pin-decoding), [SDF scope](tools/sdf/README.md) | [Fast and slow replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310) |
 | NEC infrared after the RTL freeze, including the 38 kHz carrier | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
@@ -145,9 +151,9 @@ after a cut-off frame and [UART edges with their source instructions](https://sh
   decode a bus, including one driven by its other engine (`test_logic_analyzer`; on the model it
   decodes an I2C write it sniffs on the same chip).
 
-- [50 MHz layout](docs/hardening.md) with 34.33% utilisation and 6.992 mW estimated power.
-  Setup is +0.6188 ns. Hold is +0.1142 ns.
-  [Layout, precheck and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270).
+- [50 MHz layout](docs/hardening.md) with 34.35% utilisation and 7.001 mW estimated power.
+  Setup is +0.8240 ns. Hold is +0.1142 ns.
+  [Layout, precheck and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191).
   See the [timing campaign](tools/timing/campaign.md) for earlier builds and failed experiments.
 - **Verified four independent ways**: a golden Python model written from the spec by a
   separate AI session that never saw the RTL, random lockstep of RTL against that model

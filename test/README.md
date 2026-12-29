@@ -1,5 +1,7 @@
 # PEX chip tests, lockstep, and mutation testing
 
+See [compiled transaction tests](../docs/partition.md) for the SPI, UART, USB and physical gateway inputs. Run `bench.rtl_partition` at 20 ns and `bench.rtl_status` at 20.832 ns. Set PEX_CAPTURES to a writable directory and include sw and sw/tests in PYTHONPATH.
+
 ## v1.8 replay
 
 See [the replay instructions](https://github.com/shadow30812/tt-pex-jsc/blob/f36bc9a/docs/after-v17.md) for the fixed Ethernet

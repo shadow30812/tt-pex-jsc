@@ -1,6 +1,6 @@
 # Five minutes with PEX
 
-Can a new program change what the same hardware does on a wire? Start with the [v1.9 submission](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.9-submission). Download the source ZIP, extract it and open a terminal at the checkout root. The replay needs Python 3.10 or newer. It uses recorded signals and runs offline.
+Can a new program change what the same hardware does on a wire? Start with [the current source](https://github.com/shadow30812/tt-pex-jsc/tree/main). Download the source ZIP, extract it and open a terminal at the checkout root. The replay needs Python 3.10 or newer. It uses recorded signals and runs offline.
 
 ## Minute 1. Replay the board records
 
@@ -9,6 +9,8 @@ python3 tools/replay_board.py
 ```
 
 Look for five firmware loads followed by 27 passing cases. The next checks use separate FPGA experiments. Expect three matching external flash IDs and two rejected commands, then 13 original I²C transactions. Two [seeded I²C sessions](../fpga/i2c/random/README.md) each show eight loads, 32 address rejections and 32 successful follow-ups. The Pi supplies the application reply over UART while the target stretches SCL. The script checks saved data and does not program a board.
+
+The [I²C to SPI gateway](../fpga/gateway/README.md) adds 23 live ID reads and nine invalid or missing selectors. Inspect [the compiler output](partition.md) to see how E0 requests a byte from E1.
 
 ## Minute 2. Follow one firmware change
 
@@ -27,7 +29,7 @@ The [29-case replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/5239
 ## Minute 5. Check what was proved and laid out
 
 - [Lean 4](../formal/lean/README.md) checks the divider and four-entry FIFO. [The proof run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52455210913) includes counterexamples for two deliberately changed RTL copies.
-- [The 50 MHz layout](hardening.md) passed ten prechecks. Extracted margins were +0.619 ns setup and +0.114 ns hold. Electrical warnings remain. The FPGA uses different memories and routing.
+- [The 50 MHz layout](hardening.md) passed ten prechecks. Extracted margins were +0.824 ns setup and +0.114 ns hold. Electrical warnings remain. The FPGA uses different memories and routing.
 - [Selected delay tests](verification.md) use cell timing and explicit delay approximations. Functional gate replay checks logic. No fabricated ASIC measurement is claimed.
 
 For the exact operations behind the 51 families, use the [protocol matrix](protocols.md).
