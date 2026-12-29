@@ -77,10 +77,12 @@ def compile_pair(spec):
     if not isinstance(spec, dict):
         raise ValueError('expected a JSON object')
     mode = spec.get('transaction')
-    if mode not in ('spi', 'uart', 'usb-status', 'i2c-rdid'):
+    if mode not in ('spi', 'uart', 'usb-status', 'i2c-rdid', 'i2c-registers'):
         raise ValueError('unsupported transaction')
     allowed = {'transaction', 'deadline_cycles'}
-    if mode != 'i2c-rdid':
+    if mode == 'i2c-registers':
+        allowed.update(('address_bits', 'framing', 'dummy_clocks', 'max_sck_hz'))
+    elif mode != 'i2c-rdid':
         allowed.add('hex')
     if mode in ('spi', 'uart'):
         allowed.add('checksum')
@@ -90,7 +92,10 @@ def compile_pair(spec):
     if type(deadline) is not int or deadline <= 0:
         raise ValueError('positive integer deadline_cycles required')
     candidates = []
-    if mode == 'i2c-rdid':
+    if mode == 'i2c-registers':
+        from .registers import compile_reads
+        candidates.append(compile_reads(spec, gateway()[0]))
+    elif mode == 'i2c-rdid':
         # Fresh, idle FIFOs. One selector and one read token, then one
         # response. Even at 32 SCK edges this needs < 180 slow ticks.
         candidates.append((gateway(), dict(bound_cycles=100000, peak=2,

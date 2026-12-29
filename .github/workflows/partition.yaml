@@ -1,7 +1,7 @@
 name: partition
 on:
   push:
-    branches: [main, firmware/partition-gateway]
+    branches: [main, firmware/partition-gateway, firmware/gateway-reads]
     paths: ['sw/partition/**', 'tools/check_placements.py', 'sw/bench/rtl_partition.py', 'sw/bench/rtl_status.py', 'fpga/gateway/**', '.github/workflows/partition.yaml']
   workflow_dispatch:
 permissions:
@@ -62,7 +62,7 @@ jobs:
           if [ "$mode" = gate ]; then flags=(GATES=yes); fi
           PYTHONPATH=sw python3 fpga/gateway/boot.py | cmp - fpga/gateway/boot.hex
           python3 fpga/gateway/check.py fpga/gateway/evidence/results.jsonl
-          for item in status:20.832:2 partition:20:3; do
+          for item in status:20.832:2 partition:20:5; do
             IFS=: read -r suite ns count <<< "$item"
             make -C test "${flags[@]}" SIM_BUILD="sim_$mode" PEX_CLK_NS="$ns" COCOTB_TEST_MODULES="bench.rtl_$suite" COCOTB_PLUSARGS=-none
             cp test/results.xml "$PEX_CAPTURES/$suite.xml"
@@ -87,6 +87,6 @@ jobs:
         with:
           pattern: partition-*
       - run: |
-          for item in status-4 status-8 frame held gateway; do
+          for item in status-4 status-8 frame held gateway registers memory; do
             cmp "partition-rtl/captures/rtl/$item.json" "partition-gate/captures/gate/$item.json"
           done

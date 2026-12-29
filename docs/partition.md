@@ -97,3 +97,52 @@ inside the bound. All 128 fitting SPI placements finished two clocks
 inside it. This checks placement and timing across lengths. It samples
 payload values and uses the software model. The gate runs above cover
 selected placements.
+
+## Reading a range of registers
+
+The `i2c-registers` compiler generates an SPI reader for a simulated peripheral.
+The physical Sycamore bitstream still issues only JEDEC ID reads. Do not
+load the register examples onto that board. Their wire formats describe
+the test peers and may mean something different to a real device.
+
+```sh
+work=$(mktemp -d)
+PYTHONPATH=sw python3 -m partition sw/partition/examples/registers.json "$work/registers"
+PYTHONPATH=sw python3 -m partition sw/partition/examples/memory.json "$work/memory"
+```
+
+Write a one-byte starting address to the I²C target at 0x52. Issue a
+repeated START and read one or more bytes. E0 asks E1 for one byte at a
+time. An ACK requests the next byte. A NACK ends the read. No extra word
+accumulates in the FIFO. E1 retains the next address until a new selection
+or reset. A missing or out-of-range address returns FF without selecting
+the peripheral. FF can also be valid data, so the controller must check
+the address range itself.
+
+| Example | SPI header per byte | Address range | Dummy clocks | E0 / E1 words |
+|---|---|---|---:|---:|
+| [Registers](../sw/partition/examples/registers.json) | Address with bit 7 set | 0–31 | 0 | 63 / 30 |
+| [Memory](../sw/partition/examples/memory.json) | 03 followed by the address | 0–255 | 8 | 63 / 32 |
+
+Each byte gets a fresh SPI select. These are sequential single-byte
+reads. A peripheral that expects one uninterrupted burst needs another
+implementation. Both formats use mode 0. The compiler accepts 1–7
+address bits for the compact header and 1–8 for the two-byte header.
+It accepts 0–8 dummy clocks. The engine divider rounds up to keep SCK
+at or below the requested ceiling.
+
+For a request starting from empty queues with one selector at most,
+budget four E1 ticks per SPI bit, 40 E1 ticks for dispatch and handoff,
+and 20 E0 ticks for the target. The deadline covers the SCL-low interval
+after the address or data ACK. It excludes the time the controller takes
+to clock the byte. The controller must allow clock stretching and resume
+clocking. There is no timeout for a controller that leaves mid-bit.
+
+The SRAM RTL test received 12 register bytes and 11 memory bytes,
+including error replies. Each peripheral saw eight selects. The longest
+low intervals were 8,800 and 18,900 clocks against budgets of 11,400
+and 22,000. The initial test incorrectly timed a whole byte against the
+response budget. The [corrected bench](../sw/bench/rtl_partition.py)
+measures from the falling edge after ACK to the first rising edge of
+the next byte. It checks the SPI header, returned data, number of selects
+and absence of management traffic.
