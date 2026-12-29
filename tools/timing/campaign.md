@@ -567,3 +567,24 @@ M3 gained about 0.205 ns of setup with similar hold. The first run was 0.176 ns 
 goal. Before another change, inspect the shared portion of the two E0
 paths against extracted delays and check the shortest paths through any
 proposed edit. The v1.9 archive remains unchanged.
+
+## 30 December 2026 · M4 slew screen
+
+The [OpenSTA screen](m4-screen.tcl) uses M3's extracted wires and the
+original corner libraries. Set PEX_FINAL to the extracted final folder,
+CORNER to slow, typ or fast, and CELL_LIB to its standard cell library.
+Run `sta -no_init -exit tools/timing/m4-screen.tcl` from the project root.
+
+| Cumulative driver changes | Slow slew | Typical slew | Fast slew |
+|---|---:|---:|---:|
+| M3 | 92 | 10 | 8 |
+| 16 NOR gates | 42 | 10 | 8 |
+| Two enable buffers | 40 | 9 | 7 |
+| Seven address selectors | 37 | 4 | 1 |
+
+Each step retained +0.824000 ns slow setup, +0.114207 ns fast hold
+and three capacitance warnings per corner. The local placement replay
+on the M3 step 39 database passed all pin maps and legal placement.
+The screen keeps existing wires, so another route is needed to measure
+the real result, including antenna loads, fanout and coupling changes.
+No SRAM limits, clocks, tools or RTL changed.

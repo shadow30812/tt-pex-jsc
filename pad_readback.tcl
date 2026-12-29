@@ -403,6 +403,31 @@ foreach {name old new} {
     fanout911 buf_2 buf_4
     fanout669 buf_2 buf_4
     fanout1387 buf_2 buf_4
+    _30678_ nor4_1 nor4_2
+    _30729_ nor4_1 nor4_2
+    _30764_ nor4_1 nor4_2
+    _30797_ nor3_1 nor3_2
+    _30808_ nor3_1 nor3_2
+    _30818_ nor3_1 nor3_2
+    _30828_ nor3_1 nor3_2
+    _30839_ nor3_1 nor3_2
+    _30850_ nor3_1 nor3_2
+    _30860_ nor3_1 nor3_2
+    _30869_ nor3_1 nor3_2
+    _32439_ nor4_1 nor4_2
+    _32562_ nor4_1 nor4_2
+    _32569_ nor4_1 nor4_2
+    _39185_ nor4_1 nor4_2
+    _26980_ nor3_1 nor3_2
+    _24026_ buf_2 buf_8
+    fanout849 buf_2 buf_8
+    _26618_ mux2_1 mux2_2
+    _28134_ mux2_1 mux2_2
+    _28229_ mux2_1 mux2_2
+    _28351_ mux2_1 mux2_2
+    _28432_ mux2_1 mux2_2
+    _28489_ mux2_1 mux2_2
+    _28560_ mux2_1 mux2_2
 } {
     set gate [$block findInst $name]
     if {$gate eq "NULL" || [[$gate getMaster] getName] ne "sg13cmos5l_$old"} {
