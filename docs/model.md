@@ -1,11 +1,13 @@
 # The golden model (pexsim) and assembler
 
+The [transaction compiler](partition.md) adds a FIFO event model above the assembler. It checks fixed frames before pin simulation. The functional check still runs the actual assembled programs.
+
 | Path | What |
 |---|---|
 | `sw/pexsim/` | Cycle-accurate model of the whole chip in plain Python (standard library only) |
 | `sw/pexasm/` | Two-pass assembler with a static timing checker |
 | `sw/firmware/` | The protocol programs (see the table in `sw/README.md`): `.pex` source, `.hex`, `_config.py` |
-| `sw/tests/` | 565 pytest tests for the model, the assembler, firmware and playground checks |
+| `sw/tests/` | 620 pytest tests for the model, the assembler, firmware and playground checks |
 | `sw/bench/` | USB low-speed reference host and model cable shared with the playground |
 | `docs/spec_questions.md` | 39 places where the spec left a choice, with the reading taken |
 
@@ -31,7 +33,7 @@ why they exist and how to trust them.
 ```bash
 . ./env.sh
 cd sw
-../pex/bin/python -m pytest -q tests          # 565 passed
+../pex/bin/python -m pytest -q tests          # 620 passed
 ../pex/bin/python -m pexasm firmware/uart_tx.pex -o /tmp/uart_tx.hex --timing --fclk 48e6
 ```
 
@@ -41,7 +43,7 @@ in a copy of `uart_tx.pex` by one and watch the checker reject it.
 From the repository root, run `sh playground/build.sh && python3 -m http.server -d playground/_site 8000`,
 then open http://localhost:8000 (or run `python3 playground/driver.py` for a text check of
 all 14 scenarios). The Pages build checks these runs and both sides of the USB timing
-boundary before publishing. For the 20.832 ns model and 27 ns reference measurements, see [USB and the bridge](tests.md#uart-to-spi-bridge-and-usb-deadline)
+boundary before publishing. For the 50 MHz bridge, 48 MHz USB model and 27 ns reference measurements, see [USB and the bridge](tests.md#uart-to-spi-bridge-and-usb-deadline)
 and [PS/2 recovery and UART edges](tests.md#ps2-recovery-and-uart-edge-attribution).
 
 The three [browser exhibits](../README.md#explore-pex) also use this model. To reproduce their saved captures, run these commands from the repository root after activating the Python environment.

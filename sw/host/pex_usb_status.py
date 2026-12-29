@@ -3,7 +3,7 @@ import pexasm
 from bench.usb import SYNC, data_packet
 
 
-def status_cache(payload):
+def status_sources(payload):
     if len(payload) not in (4, 8):
         raise ValueError("expected four or eight descriptor bytes")
     packet = bytes([SYNC]) + data_packet("DATA1", payload)
@@ -80,4 +80,8 @@ codec eop
 wait 1 event txidle
 halt
 """
-    return pexasm.assemble(feed), pexasm.assemble(code)
+    return feed, code
+
+
+def status_cache(payload):
+    return tuple(pexasm.assemble(s) for s in status_sources(payload))

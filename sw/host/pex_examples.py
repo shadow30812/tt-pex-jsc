@@ -1,4 +1,4 @@
-"""48 MHz demo settings. Each tuple gives CLKDIV_INT, owned pin count and TX words.
+"""50 MHz demo settings. DShot also needs CLKDIV_FRAC=53. Each tuple gives CLKDIV_INT, owned pin count and TX words.
 Use engine 0, consecutive pins from G0. Release G0 before handing over open drain.
 """
 
@@ -35,7 +35,7 @@ def lin_frame(identifier, first, second):
 
 
 OPEN_DRAIN = {"onewire", "cec"}
-EXAMPLES = {
+EXAMPLES_48 = {
     "onewire": (240, 1, (0x44cc,)),
     "swd": (12, 2, (0xe79e, 0xa5)),
     "mdio": (4, 2, mdio_write(3, 5, 0xa55a)),
@@ -45,6 +45,15 @@ EXAMPLES = {
     "dmx512": (48, 1, (0, 0x12, 0xe7)),
     "cec": (4800, 1, (0x4480,)),
 }
+
+
+# At 50 MHz, 16 DShot ticks per bit need 5 + 53/256 clocks per tick.
+# Other examples use integer divisors. Retain the old 48 MHz replay.
+DIVIDERS_50 = dict(onewire=250, swd=13, mdio=4, i2s=8, dshot=5,
+                   lin=651, dmx512=50, cec=5000)
+EXAMPLES = {name: (DIVIDERS_50[name], pins, words)
+            for name, (_, pins, words) in EXAMPLES_48.items()}
+FRACTIONS_50 = {"dshot": 53}
 
 
 def swd_idcode(words):

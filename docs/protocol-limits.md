@@ -1,5 +1,7 @@
 # What the pin tests leave open
 
+The [gateway](../fpga/gateway/README.md) reads one of three JEDEC identification bytes per selection. No arbitrary flash read, mid-bit cancellation or direct SPI probe is claimed. The [compiler](partition.md) checks a restricted grammar with explicit initial conditions.
+
 [Follow-up tests](recovery.md) cover queued USB replies during reset and a full-frame Ethernet CRC-32 check on the same layout.
 
 The [protocol matrix](protocols.md) lists the evidence for each operation.

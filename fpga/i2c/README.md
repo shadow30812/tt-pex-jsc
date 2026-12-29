@@ -1,5 +1,7 @@
 # Bidirectional I²C on the Welland Acorn
 
+The [later gateway](../gateway/README.md) replaces the runtime reply service with a second PEX engine connected to a physical flash. The records below describe the earlier host-serviced target.
+
 A [separate Sycamore trial](random/README.md) uses the frozen live loader to vary the target address and test recovery. The original Olive setup below uses a fixed ROM and a different FPGA image.
 
 ## Physical result on 28 December 2026

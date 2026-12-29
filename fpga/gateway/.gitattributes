@@ -1,0 +1,3 @@
+evidence/load.log binary
+evidence/restore.log binary
+evidence/* -whitespace

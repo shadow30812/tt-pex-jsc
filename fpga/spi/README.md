@@ -1,5 +1,7 @@
 # UART to an external SPI flash
 
+The [later gateway](../gateway/README.md) uses the same read-only command and serves an I²C controller directly. The two GPIO lines carry I²C there, so the mirrored trace below belongs only to the UART experiment.
+
 This experiment uses the Acorn CLE-215+ configuration flash as a separate physical SPI peripheral. The only command accepted by the fixed [firmware](rdid.pex) is the JEDEC identification request, 0x9F. The experiment never reads an address, enables writes, erases or programs flash. Loading the FPGA uses volatile JTAG configuration. Only the FPGA adapter, programs and checks change relative to [the 50 MHz submission](https://github.com/shadow30812/tt-pex-jsc/tree/v1.8-final).
 
 ## Olive results

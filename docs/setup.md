@@ -1,5 +1,7 @@
 # Setup
 
+The [transaction compiler](partition.md) uses Python and the existing assembler. Replay the [external gateway](../fpga/gateway/README.md) with Python alone. Vivado is needed only to rebuild its bitstream.
+
 [Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
 
 The [external SPI demonstration](../fpga/spi/README.md) uses the Acorn configuration flash. H5 and J5 carry mirrored signals into the Pi. Keep both Pi pins as inputs. Only 0x9F is accepted.
@@ -49,7 +51,7 @@ See [die tour exports](../tour/README.md) for the geometry dependencies.
 ## Running the additional firmware examples
 
 After completing the setup below, follow [the eight examples](firmware_examples.md).
-They use the standard SRAM and CODEC1 build at 20.832 ns. No extra packages
+They use the standard SRAM and CODEC1 build at 20 ns. No extra packages
 or layout run are needed for RTL simulation.
 
 ## What you need

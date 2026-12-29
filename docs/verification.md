@@ -1,5 +1,7 @@
 # Verification report
 
+The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.
+
 [Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
 
 [The v1.9 firmware](wire-recovery.md) handles USB retries through status OUT and answers two ARP senders without reloading after a rejected frame.
@@ -45,13 +47,13 @@ The [public draw and follow-up](blind-challenge.md) add six SPI-loaded programs 
 
 ## 50 MHz release
 
-The [first run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270) and
-[independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52047971659)
-use the same commit, `38378f8`. The 20 ns constraint leaves +0.6188 ns
-setup and +0.1142 ns hold. Each run passed 10 prechecks, 30 gate cases at
-50 MHz and 25 Manchester and Ethernet cases at 40 MHz. The netlists and
-LEFs match byte for byte. The GDS and nominal SPEF match after excluding
-timestamps. These are simulation and extracted timing results.
+[M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191) and its [independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52574151011) use revision `3d54f42` at 50 MHz (20 ns). Both runs measured +0.8240 ns setup and +0.1142 ns hold. The 51-family catalogue includes earlier evidence on the archived v1.9 netlist. Each report identifies the layout it used. See [the physical report](hardening.md) for the three corners.
+
+[The M3 replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577874469) passed all 85 functional gate cases on the new route. The 80 cases at 50 MHz include 15 overlapping sigrok checks. Five USB cases ran at 48 MHz. Ethernet runs separately at 40 MHz. This replay covers a subset of the 51 families.
+
+### Earlier v1.9 measurements
+
+The original netlist at 38378f8 came from [run 52041031270](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270). The SDF and earlier functional replay numbers below refer to that generation.
 
 The [firmware replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52048872089)
 uses the first run's netlist. It exercises the new programs at 50 MHz and
@@ -59,7 +61,7 @@ retains the 20.832 ns clock for the USB full-speed suite, the eight earlier
 firmware examples and independent sigrok decoding. See the
 [protocol matrix](protocols.md) for the limits of each test.
 
-The software suite passed 616 tests. [Sigrok](#independent-pin-decoding) also checked 15 traces on both RTL and the archived 48 MHz gates in [run 52009503520](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52009503520).
+The software suite passed 620 tests. [Sigrok](#independent-pin-decoding) also checked 15 traces on both RTL and the archived 48 MHz gates in [run 52009503520](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52009503520).
 
 See the [protocol matrix](protocols.md) for the tested operation, clock, model, RTL and gate evidence for each family.
 
@@ -78,8 +80,8 @@ netlist from [run 51924651173](https://github.com/shadow30812/tt-pex-jsc/actions
 It loaded the new programs over SPI without rerunning synthesis or layout.
 These tests supplement the original 47 gate cases at 48 MHz and 25 at 40 MHz.
 
-The [eight pin tests](firmware_examples.md) use the 48 MHz netlist from run
-51924651173. They run separately from the release suite. The testbench
+The [eight pin tests](firmware_examples.md) first used the 48 MHz netlist from run
+51924651173. [Suite E](protocols.md#50-mhz-layout) repeated all eight at 50 MHz. They run separately from the release suite. The testbench
 compares pad transitions, checks the SWD response and drives the 1-Wire
 presence and HDMI-CEC ACK slots. The model also covers absent devices.
 
@@ -120,13 +122,17 @@ supplies the data. Stock sigrok decoders interpret seven device replies.
 The host checks the SMBus packet error code and rejects a one-bit error.
 The [line-code tests](line-codes.md) use separate pin monitors.
 
+[Suite E](protocols.md#50-mhz-layout) repeated the original 15 decoder cases at 50 MHz on gates. The same transactions also passed locally on SRAM RTL. They count once in the coverage total.
+
 The [sigrok workflow](../.github/workflows/sigrok.yaml) runs 15 existing
 transactions twice, once on SRAM and codec RTL and once on the archived
-48 MHz functional netlist. The gate job verifies the release commit, PDK
+50 MHz functional netlist. The gate job verifies the release commit, PDK
 revision and netlist SHA-256 before simulation. Neither job changes the layout.
 
 [The capture bench](../sw/bench/sigrok_capture.py) records one byte per chip
-clock at 20.832 ns, or 48,003,072 samples/s rounded to the nearest hertz.
+clock. New captures record 50,000,000 samples/s in a .hz file beside each trace.
+Older captures without that file used 20.832 ns (48,003,072 samples/s).
+The low-speed USB decoder also checks operation at 50 MHz. The playground and full-speed tests use 48 MHz.
 [The checker](../sw/bench/sigrok_check.py) sends these bytes to stock
 sigrok-cli decoders and checks ordered annotations against fixed values.
 Missing captures, wrong payloads and decoder errors fail the job. Download
@@ -154,7 +160,7 @@ requirements, Icarus Verilog and Ubuntu 24.04's sigrok-cli package.
 ```sh
 export PYTHONPATH="$PWD/sw:$PYTHONPATH"
 export PEX_CAPTURES="$(mktemp -d)"
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.sigrok_capture
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=bench.sigrok_capture
 python sw/bench/sigrok_check.py "$PEX_CAPTURES"
 ```
 
@@ -218,14 +224,14 @@ keys, none of them derived from the RTL:
 | Level | What | Where | Result |
 |---|---|---|---|
 | L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block and FF/SRAM instruction memory against Python references, random stimulus | `test/unit` | 11 parameterized cases |
-| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 616 tests |
+| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 620 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
-| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with two-cycle spikes (54 ns at 27 ns) on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 30 baseline cases; four need the codec and are exercised on the codec builds |
+| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with two-cycle spikes (54 ns at 27 ns) on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py`, `test_host.py` | 30 baseline cases; four need the codec and are exercised on the codec builds |
 | L4 SPI modes | Both SPI roles in modes 0–3 against `cocotbext-spi` at 27 ns | `test/test_spi_modes.py` | 8/8 on both flip-flop and SRAM+CODEC1 RTL |
 | L4 UART-to-SPI bridge | 32 bytes per SPI mode at 27 ns, monitored for host SPI traffic during the transfer | `test/test_pairs.py`, `test/test_uart_spi_bridge.py` | 4/4 on both RTL builds, 0 host frames per mode ([measurements](tests.md#uart-to-spi-bridge-and-usb-deadline)) |
 | L4 USB deadline boundary | Adjacent timer settings at 27 ns, with FIFO service over the hardware host SPI interface in simulation | `test/test_usb_turnaround.py` | 2/2 on submitted RTL ([measurements](tests.md#one-timer-tick-across-the-usb-deadline)) |
 | C coverage, mutation | Verilator coverage; 40 source mutants | `test/coverage`, `test/mutation` | 78.9 % lines/branches; 28/37 mutants killed, 28/29 that can fail (section below) |
-| L5 gate level | `test/test.py` on the hardened netlist | `gds` workflow (`gl_test`) | pass |
+| L5 gate level | 30 cases on the hardened netlist (19 protocol, 8 paired, 1 reset, 2 host) | `gds` workflow (`gl_test`) | pass |
 | F formal | k-induction (unbounded) and BMC with SymbiYosys | `formal/` | 16 induction properties and three bounded properties, with mutation checks described in [formal.md](formal.md) |
 
 Formal properties, all proven unbounded unless noted: FIFO level, flags and data order (both
@@ -295,7 +301,7 @@ Two lessons kept:
 python -m pytest -q test/unit                         # L1
 python -m pytest -q sw/tests               # L2 (and firmware on the model)
 python -m pytest -q test/lockstep -k regression       # L3 regressions; volume.py for volume
-make -C test                                                # L4: test.py, test_pairs, test_reset
+make -C test                                                # L4: test.py, test_pairs, test_reset, test_host
 make -C test SRAM=yes CODEC1=yes                            # L4 on the submitted build
 make -C test COCOTB_TEST_MODULES=test_spi_modes             # L4: both SPI roles, modes 0–3
 sh formal/run.sh                                       # F (about a minute)

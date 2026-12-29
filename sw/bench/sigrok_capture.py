@@ -43,7 +43,7 @@ async def observe(dut, signals, changes, stop):
 @cocotb.test(timeout_time=120, timeout_unit="ms")
 @cocotb.parametrize(name=list(CASES))
 async def capture(dut, name):
-    assert CLK_PS == 20832
+    assert CLK_PS in (20000, 20832)
     case, pins = CASES[name]
     args = (name,) if case is rtl_examples.demo else (False,) if name == "ps2" else ()
     await record(dut, name, case, pins, args)
@@ -70,7 +70,8 @@ async def record(dut, name, case, pins, args):
         # The decoder treats either polarity held >88 us as BREAK.
         # Limit pre-trigger idle to 10 us, preserving the entire actual break.
         trigger = next(i for i, sample in enumerate(samples) if not sample & 1)
-        samples = samples[max(0, trigger - 480):]
+        samples = samples[max(0, trigger - 10_000_000 // CLK_PS):]
     out = Path(os.environ["PEX_CAPTURES"])
     out.mkdir(exist_ok=True, parents=True)
     (out / (name + ".bin")).write_bytes(samples)
+    (out / (name + ".hz")).write_text(str(round(1e12 / CLK_PS)) + "\n")

@@ -1,4 +1,12 @@
-# PEX timing decision, 27 December 2026
+# PEX timing campaign
+
+## 30 December 2026 · M3 at 50 MHz
+
+[Run 52544740191](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191) and [repeat 52574151011](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52574151011) built `3d54f42` independently. Both measured +0.824000 ns setup and +0.114207 ns hold at 20 ns with zero TNS. Each passed 10 prechecks, 30 main gate cases and 25 Ethernet cases. The gate netlist and LEF matched byte for byte. GDS and nominal SPEF matched after timestamp removal. The netlist SHA-256 is `117e19cc6efe9ca71cb6d76751921fbebf4fb030d0867b9dbcc0594be79a1a5d`.
+
+The [pin audit](m3-electrical.tsv) matched across both builds. The 320 slow warnings affect 275 distinct nets. M3 meets both project margins and gains 0.205 ns setup over v1.9. Keep 50 MHz. Setup is still 0.176 ns below the 1 ns stretch goal and hold remains below 0.5 ns. The earlier v1.9 layout stays archived.
+
+## 27 December 2026 decision
 
 The [50 MHz build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270)
 at `38378f8` cleared both project margins at 20 ns. The final NOR
@@ -428,3 +436,134 @@ Running to the blocking pull before pad assignment removed the extra
 edge on RTL and gates. This exposed a startup error invisible to a decoder
 that starts after loading. The new tests therefore watch ownership changes.
 No routing, STA or electrical figures changed.
+
+## 29 December 2026 — larger margins at 50 MHz
+
+The experimental target is strictly above 1 ns setup and 0.5 ns hold on
+the same extracted build. The v1.9 layout stays frozen. Replaying the
+38378f8 netlist with its own SDC and nominal SPEF reproduced +0.618767 ns
+slow setup and +0.114219 ns fast hold. With one path per endpoint pin
+and 10,000 paths per group, OpenSTA reported 19 of 1,873 slow maximum
+checks below 1 ns and 1,752 of 1,873 fast minimum checks below 0.5 ns.
+Fourteen of the 19 setup destinations also missed the hold goal. Padding
+every register input would directly delay the long paths.
+
+Trial M1 keeps the original repair and the topology checks. It reuses
+the drive changes and three branch edits from ddbebaa, whose extracted
+wires under the 20 ns release SDC gave +0.830118/+0.113970 ns. A second
+multi-corner post-CTS pass then requests 1.10 ns setup and 0.56 ns hold
+before global routing. The extra 100 ps and 60 ps are provisional
+allowances for routing. Setup violations remain disallowed during hold
+repair. Check the actual inserted buffer count, congestion and extracted
+paths before making another change. No change to RTL, timing exceptions,
+clock uncertainty, period, tool versions or electrical limits.
+
+### M1 stopped after extraction
+
+[Run 52503559482](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52503559482)
+at `a3cf9db` reached +0.5885 ns hold but failed setup at −1.3536 ns
+with −39.0032 ns setup TNS. Of the 1,000 reported internal paths,
+102 missed setup. Of those, 92 started at engine 1 instruction bit 3
+and crossed `hold5757`. The worst ended at engine 1 SRAM address bit 4.
+The timing summary identifies a shared branch but cannot isolate how
+much of the loss came from the delay cell versus the new routing.
+
+| Corner | Fanout, release → M1 | Slew | Capacitance |
+|---|---:|---:|---:|
+| Slow | 222 → 204 | 96 → 72 | 4 → 5 |
+| Typical | 222 → 204 | 9 → 6 | 4 → 6 |
+| Fast | 222 → 204 | 8 → 2 | 4 → 6 |
+
+Utilization rose from 34.33% to 40.61%. Routing DRC, antenna and LVS
+counts were zero. The setup failure skipped precheck and gate tests.
+The increase from four to six capacitance violations at two corners
+and the setup loss rule out repeating this broad repair. Keep v1.9.
+
+### M2 — prioritize setup at 20 ns
+
+The slow-corner sum fell from 322 to 281 reports in M1. Typical fell
+from 235 to 216 and fast from 234 to 212. The increase in capacitance
+reports warrants pin review alongside those reductions. Count reports
+within a corner, since several may describe the same net.
+
+Prefer setup above 1 ns with hold at least +0.100 ns. Return to the
+release's original hold repair. Replay the ddbebaa netlist and its SPEF
+with the 20 ns release SDC. For each slow maximum path, try stronger
+versions of the same cells one at a time, undo each trial and check the
+original slack before keeping the best improvement. Eight buffers took
+the projection from +0.830118 to +1.102823 ns. Fast hold stayed at
++0.113970 ns. Slow slew and capacitance counts stayed at 81 and four
+in this model. Routing can change all these values. Keep M1's extra
+hold pass out of this trial so we can measure the setup changes alone.
+
+### M1 shared delay sensitivity
+
+The second repair inserted 4,662 delay buffers. On the slow worst
+path, `hold5757` drives the B1 input of `_27892_` and `hold5758` follows
+that gate. There are three more delay cells downstream on the path to
+engine 1 SRAM address bit 4. We tested a noninverting `buf_2` in place
+of each shared delay, retaining M1 wire parasitics.
+
+| Model | Worst setup through hold5757 | Global setup | Setup TNS | Fast hold through hold5757 | Global hold |
+|---|---:|---:|---:|---:|---:|
+| Original | −1.353641 | −1.353641 | −39.003 | +1.384850 | +0.588522 |
+| Change hold5757 | −0.827470 | −1.285621 | −13.187 | +1.191141 | +0.588522 |
+| Change both | −0.300020 | −1.285621 | −9.473 | +0.996748 | +0.588522 |
+
+All times are ns. After the first change, the engine 0 path to
+`_46887_/D` limits setup. To reproduce the table, point PEX_FINAL at
+M1's extracted final directory, set CORNER to slow then fast, and
+set CELL_LIB to the corresponding standard cell Liberty file.
+Run `sta -no_init -exit tools/timing/m1-hold.tcl` from the project root.
+
+A wider screen considered 373 delay cells on paths below +1.05 ns
+in the first 1,000 reported slow paths. In descending order of path
+count, keep a smaller buffer only if fast hold stays above +0.58850 ns.
+The 293 accepted substitutions still left −0.239105 ns setup.
+Allowing +0.505 ns hold accepted 314 changes with the same setup miss.
+These estimates do not justify a new route on M1.
+
+### M2 result and M3 hypothesis
+
+[M2](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52524977763)
+at `d60c713` routed with +0.0634 ns setup and +0.1127 ns hold. The
+setup projection missed by over 1 ns. Electrical counts were 219/88/7
+slow, 219/14/7 typical and 219/9/7 fast (314, 240 and 235 reports).
+DRC, LVS and antenna counts were zero. The previous 20 ns reference
+[d8692d3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52126108801)
+achieved +0.830116/+0.113970 ns but had one Metal3 antenna violation.
+Neither supersedes v1.9.
+
+The eight worst paths start at E1 instruction bit 2. On the worst,
+the signal reaches `_26974_/X` at 6.740235 ns and passes fanout1698,
+`_26986_` and fanout1543 before reaching `_27460_/B` at 8.284300 ns.
+The adjacent NOR input `_27463_/B` already receives the same bit via
+one buffer. The two cells are 5.70 µm apart before legalization.
+The archived reference with M2 cell sizes estimates 0.244 ns from the
+root to the nearer buffer output versus 1.455 ns to fanout1543.
+Those estimates justify testing one connection. They do not predict
+the new routed slack. M3 checks adjacency, noninverting ancestry,
+fanout and distance before moving only the OR input to the NOR's net.
+
+### M3 result at 50 MHz
+
+[Run 52544740191](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191)
+at 3d54f42 passed hardening, timing, precheck and functional gate tests.
+The single E1 bit 2 connection change on top of M2 moved the two worst
+paths to E0 instruction bit 1. They end at `_46224_/D` and `_46192_/D`
+with +0.82400 and +0.83842 ns setup. The next path has +1.05270 ns.
+Worst hold was +0.1142 ns. Setup and hold TNS, DRC, LVS and antenna
+counts were zero.
+
+| Corner | Fanout | Slew | Capacitance | Total |
+|---|---:|---:|---:|---:|
+| Slow | 225 | 92 | 3 | 320 |
+| Typical | 225 | 10 | 3 | 238 |
+| Fast | 225 | 8 | 3 | 236 |
+
+Compared with the frozen release, slow fanout rose by three, slew fell
+by four and capacitance fell by one. The total fell from 322 to 320.
+M3 gained about 0.205 ns of setup with similar hold. The first run was 0.176 ns short of 1 ns setup and below the secondary 0.5 ns hold
+goal. Before another change, inspect the shared portion of the two E0
+paths against extracted delays and check the shortest paths through any
+proposed edit. The v1.9 archive remains unchanged.

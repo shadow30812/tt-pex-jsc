@@ -1,25 +1,29 @@
 # Protocols and verification evidence
 
-PEX runs **51 dedicated protocol families** on one 50 MHz layout. The matrix lists the operation tested, the chip clock and the evidence for each claim. USB speeds, SPI modes and transmit or receive roles count once per family.
+PEX has **51 dedicated protocol families**. The original catalogue used the v1.9 layout. M3 keeps the same RTL and instruction set. The matrix lists the operation tested, the chip clock and the evidence for each claim. USB speeds, SPI modes and transmit or receive roles count once per family.
 
 ## At a Glance
 
 | Area | How to read the results |
 |---|---|
-| Silicon | [One routed design](hardening.md) supplies the gate netlist. Clock values are tested operating points. ASIC hardware remains untested. |
+| Silicon | [The hardening report](hardening.md) identifies each gate netlist. Clock values are tested operating points. ASIC hardware remains untested. |
 | Protocols | [23 baseline families](#protocol-matrix) plus [28 additional families](#additional-families). Three of the [11 host-framed streams](stream-replay.md) overlap. The 18 device transactions and two motion interfaces have separate counts. |
-| Physical FPGA | See the Acorn records for [UART](../fpga/acorn/README.md), [I²C at eight addresses](../fpga/i2c/random/README.md), [LIN and DMX512](../fpga/serial/README.md), and [Wiegand, PS/2 and NEC](../fpga/live/README.md). The [external SPI trial](../fpga/spi/README.md) reads a physical flash. The earlier UART bridge used an internal peer. |
+| Physical FPGA | The [autonomous gateway](../fpga/gateway/README.md) reads a flash ID through I²C and SPI. See the Acorn records for [UART](../fpga/acorn/README.md), [I²C at eight addresses](../fpga/i2c/random/README.md), [LIN and DMX512](../fpga/serial/README.md), and [Wiegand, PS/2 and NEC](../fpga/live/README.md). The [external SPI trial](../fpga/spi/README.md) reads a physical flash. The earlier UART bridge used an internal peer. |
 | Verification | [Linux USB enumeration](frozen-challenges.md#linux-as-usb-host) used SRAM RTL. [Ethernet and USB retries](after-v17.md) ran on RTL and functional gates. [Sigrok and delayed replay](verification.md) cover selected cases. |
 | Interactive Exhibits | [Inspect a frame](https://shadow30812.github.io/tt-pex-jsc/signal-detective/), [trace the bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) or [open the five exhibits](../README.md#explore-pex). These illustrate behavior using models and layout data. |
 
+## Compiled transactions
+
+The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates. These are additional uses of existing protocols. They add no families.
+
 ## Protocol matrix
 
-The clock column gives chip frequencies in MHz. USB has two rows and counts once. [Suites A, B and C](#archived-48-mhz-gate-runs-and-physical-evidence) used the 48 MHz layout. [Suite D](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204) covers the 50 MHz baseline. See [evidence definitions](#how-to-read-the-evidence) and [remaining limits](protocol-limits.md).
+The clock column gives chip frequencies in MHz. USB has two rows and counts once. [Suites A, B and C](#archived-48-mhz-gate-runs-and-physical-evidence) used the 48 MHz layout. [Suite D](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204) covers the 50 MHz baseline. [Suite E](#50-mhz-layout) repeats the pin tests with the current dividers. See [evidence definitions](#how-to-read-the-evidence) and [remaining limits](protocol-limits.md).
 
 | Family | Operation demonstrated | Clock | Model | RTL test | Gates | Limits |
 |---|---|---:|---|---|---|---|
 | UART | 8N1 send and receive, ±3% baud offset | 48, 50 | [TX/RX](../sw/tests/test_e2e.py) | [test_project, test_uart_rx](../test/test.py) | A, D | [Physical RX at 115200 baud](../fpga/acorn/README.md) on FPGA. The wrapper drives the return UART. |
-| SPI | Controller and peripheral in modes 0 to 3 | 48 all modes, 50 mode 0 | [Loopback and peripheral](../sw/tests/test_e2e.py) | [All eight role/mode pairs](../test/test_spi_modes.py) | A, D | 8-bit MSB-first examples. [Acorn RDID](../fpga/spi/README.md) uses a dedicated mode 0 program at 50 MHz. |
+| SPI | Controller and peripheral in modes 0 to 3 | 48, 50 | [Loopback and peripheral](../sw/tests/test_e2e.py) | [All eight role/mode pairs](../test/test_spi_modes.py) | A, D, E | 8-bit MSB-first examples. [Acorn RDID](../fpga/spi/README.md) uses a dedicated mode 0 program at 50 MHz. |
 | I²C | Controller write and [register read](register-reads.md), target read/write, stretching, repeated START, arbitration | 48, 50 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A, D | [Physical target](../fpga/i2c/README.md) at 50 MHz. Base writer has no busy check. [Optional guard](field-interfaces.md#optional-i²c-check-before-start) samples both lines. Keep G2 through G7 quiet in target mode |
 | USB low speed | 1.5 Mbit/s line coding, CRC, ACK/NAK/DATA turnaround | 48, 50 | [Device](../sw/tests/test_usb_dev.py) | [test_usb_ls, test_usb_dev](../test/test.py) | A, D | The [adjacent timer settings](../test/test_usb_target.py) ran on RTL only. No enumeration at this speed |
 | USB full speed | 12 Mbit/s descriptor reads, retries, address and configuration, [status and STALL recovery](usb_full_speed.md) | 48.003 | [Codec only](../sw/tests/test_codec.py) | [control_read, enumeration](../test/test_usb_fs_device.py) | A plus [extended requests](../sw/bench/rtl_ep0.py) | [Scheduled host and SPI service](usb_full_speed.md). [Scheduled status OUT](wire-recovery.md). No real PC, bus-reset recovery or general endpoints |
@@ -30,18 +34,18 @@ The clock column gives chip frequencies in MHz. USB has two rows and counts once
 | HD44780 | LCD initialization and transfers over four data pins | 48, 50 | [LCD](../sw/tests/test_hd44780.py) | [test_hd44780](../test/test.py) | A, D | Uses delays for busy time |
 | SDI-12 | Half-duplex recorder, 1200 baud 7E1 | 48, 50 | [Sensors](../sw/tests/test_sdi12.py) | [test_sdi12](../test/test.py) | A, D | Recorder role |
 | Wiegand | Send and receive DATA0/DATA1 pulses | 48, 50 | [Cards](../sw/tests/test_wiegand.py) | [test_wiegand](../test/test.py) | A, D | Includes 26-bit H10301 examples |
-| JTAG | TAP control and IDCODE scans | 48 | [Chains](../sw/tests/test_jtag.py) | [jtag_idcode](../sw/bench/rtl_extra_pins.py) | A | Host supplies TAP sequence. Longer chains tested in model |
-| PS/2 | Keyboard receive and recovery after a truncated frame | 48 | [Keyboard](../sw/tests/test_ps2.py) | [keyboard](../sw/bench/rtl_extra_pins.py) | A | Receive only |
+| JTAG | TAP control and IDCODE scans | 48, 50 | [Chains](../sw/tests/test_jtag.py) | [jtag_idcode](../sw/bench/rtl_extra_pins.py) | A, E | Host supplies TAP sequence. Longer chains tested in model |
+| PS/2 | Keyboard receive and recovery after a truncated frame | 48, 50 | [Keyboard](../sw/tests/test_ps2.py) | [keyboard](../sw/bench/rtl_extra_pins.py) | A, E | Receive only |
 | CAN 2.0A | 1 Mbit/s TX/RX data frames, CRC-15 and stuffing | 48, 50 | [Frames](../sw/tests/test_can.py) | [test_can](../test/test.py) | A, D | No arbitration or ACK check |
 | Ethernet | 10 Mbit/s Manchester, fixed broadcast TX/RX, 16 phases, corrupt frames and [variable TX](packet-replay.md) | 40 | [Manchester only](../sw/tests/test_codec.py) | [transmit, receive](../sw/bench/rtl_ethernet.py) | B for fixed frames, [packet tests](../sw/bench/rtl_packet.py) for TX | Host supplies expected FCS. No Ethernet PHY or network stack |
-| 1-Wire | Reset, presence, Skip ROM and Convert T | 48 | [Presence and absence](../sw/tests/test_eight_examples.py) | onewire | C | Single externally powered device. No temperature readback |
-| SWD | Switch to SWD and read DPIDR with ACK and parity | 48 | [ID and error checks](../sw/tests/test_eight_examples.py) | swd | C | No WAIT retry, fault recovery or memory access |
-| MDIO | Clause 22 register write at 2 MHz MDC | 48 | [Write](../sw/tests/test_eight_examples.py) | mdio | C | No reads or Clause 45 |
-| I²S | Two 16-bit stereo pairs with a 1.5 MHz bit clock | 48 | [Stereo](../sw/tests/test_eight_examples.py) | i2s | C | Burst only |
-| DShot600 | Throttle word and checksum | 48 | [Frame](../sw/tests/test_eight_examples.py) | dshot | C | Transmit only, no telemetry |
-| LIN | 19,200 baud publisher frame with protected ID, two data bytes and enhanced checksum | 48 | [Frame](../sw/tests/test_eight_examples.py) | lin | C | [50 MHz FPGA](../fpga/serial/README.md) 8/8. No subscriber or scheduling |
-| DMX512 | Break, mark, null start and two lighting channels at 250 kbaud | 48 | [Packet](../sw/tests/test_eight_examples.py) | dmx512 | C | [50 MHz FPGA](../fpga/serial/README.md) 8/8 short packets, no RDM |
-| HDMI-CEC | Logical address poll with a simulated follower | 48 | [ACK and NACK](../sw/tests/test_eight_examples.py) | cec | C | Idle bus, no arbitration or HDMI video |
+| 1-Wire | Reset, presence, Skip ROM and Convert T | 48, 50 | [Presence and absence](../sw/tests/test_eight_examples.py) | onewire | C, E | Single externally powered device. No temperature readback |
+| SWD | Switch to SWD and read DPIDR with ACK and parity | 48, 50 | [ID and error checks](../sw/tests/test_eight_examples.py) | swd | C, E | No WAIT retry, fault recovery or memory access |
+| MDIO | Clause 22 register write at 2 or 2.083 MHz MDC | 48, 50 | [Write](../sw/tests/test_eight_examples.py) | mdio | C, E | No reads or Clause 45 |
+| I²S | Two 16-bit stereo pairs with a 1.5 or 1.5625 MHz bit clock | 48, 50 | [Stereo](../sw/tests/test_eight_examples.py) | i2s | C, E | Burst only |
+| DShot600 | Throttle word and checksum | 48, 50 | [Frame](../sw/tests/test_eight_examples.py) | dshot | C, E | Transmit only, no telemetry |
+| LIN | Nominal 19,200 baud publisher frame with protected ID, two data bytes and enhanced checksum | 48, 50 | [Frame](../sw/tests/test_eight_examples.py) | lin | C, E | [50 MHz FPGA](../fpga/serial/README.md) 8/8. No subscriber or scheduling |
+| DMX512 | Break, mark, null start and two lighting channels at 250 kbaud | 48, 50 | [Packet](../sw/tests/test_eight_examples.py) | dmx512 | C, E | [50 MHz FPGA](../fpga/serial/README.md) 8/8 short packets, no RDM |
+| HDMI-CEC | Logical address poll with a simulated follower | 48, 50 | [ACK and NACK](../sw/tests/test_eight_examples.py) | cec | C, E | Idle bus, no arbitration or HDMI video |
 
 ## Additional families
 
@@ -71,6 +75,12 @@ The [two-peer ARP image](wire-recovery.md) recovers after rejected frames. The [
 - **GDS** is the shared physical layout. Extracted static timing, DRC, LVS and precheck apply to that layout. There is no separate GDS for each protocol.
 
 ## 50 MHz layout
+
+[The M3 replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577874469) passed all 85 functional gate cases on the new route. The 80 cases at 50 MHz include 15 overlapping sigrok checks. Five USB cases ran at 48 MHz. Ethernet runs separately at 40 MHz. This replay covers a subset of the 51 families.
+
+**Suite E (v1.9 layout).** [Run 52553628636](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52553628636) passed all 85 functional gate cases at revision 3abd4f3. At 50 MHz it ran 44 release cases (including all SPI modes), 13 clocked cases, [eight firmware examples](firmware_examples.md) and 15 overlapping sigrok checks. At 48 MHz it ran three full-speed USB cases and two low-speed deadline tests. Ethernet runs separately at 40 MHz. These are repeat measurements on the same routed netlist. The family count stays at 51.
+
+### Earlier measurements
 
 [Run 52041031270](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270) passed 30 baseline cases
 at 50 MHz and 25 Manchester and Ethernet cases at 40 MHz. The
@@ -149,8 +159,9 @@ Follow [setup](setup.md). Use [the test instructions](tests.md) for RTL, [clock-
 ```sh
 (cd sw && python -m pytest -q tests)
 export PYTHONPATH="$PWD/sw:$PYTHONPATH"
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device,test_spi_modes,test_uart_spi_bridge,bench.rtl_extra_pins,test_usb_target
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device,test_usb_target
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,bench.rtl_extra_pins,test_usb_target
 make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m,bench.rtl_ethernet
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.rtl_examples
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=bench.rtl_examples
 ```

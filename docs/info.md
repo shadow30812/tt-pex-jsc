@@ -23,6 +23,8 @@ empty an RX FIFO at least as fast as data arrives, or wait for the interrupt lin
 G19–G23 are internal signals. A pin is driven only by the engine (or host GPIO register) that
 owns it.
 
+The transaction compiler splits fixed frames across the two 64-word memories. In the physical Acorn gateway, engine 0 stretches I²C while engine 1 reads a flash ID over SPI. The management loader stops after boot. The FPGA test covers digital behavior, not ASIC pad timing.
+
 Full specification: `docs/isa.md` and `docs/regs.md` in the repository.
 
 ## How to test
@@ -35,13 +37,13 @@ show the corresponding experiment through the host SPI link.
 For physical bring-up after fabrication:
 
 1. Start at 10 MHz and reset. The nominal clock is 50 MHz. At the 20 ns constraint,
-   setup slack is +0.6188 ns and hold slack is +0.1142 ns. Use 40 MHz for Ethernet.
+   setup slack is +0.8240 ns and hold slack is +0.1142 ns. Use 40 MHz for Ethernet.
    Calculate protocol dividers from the actual clock.
 2. Over SPI (SCK at most fclk/8): read register 0x00, which returns 0x5045.
 3. Load the UART transmitter example into engine 0, configure it, set G13's owner to engine 0
    and write bytes to engine 0's TX FIFO: they appear as 8N1 serial data on `uo[2]`.
 
-RTL defaults to 27 ns. Gate tests read the 20 ns constraint. From the repository
+RTL and gate tests default to the 20 ns constraint. From the repository
 root with the test environment active, run `make -C test SRAM=yes CODEC1=yes` for the 30 default
 chip tests with the submitted SRAM and codec configuration, or
 `make -C test COCOTB_TEST_MODULES=test_pairs` for the eight paired-protocol tests.

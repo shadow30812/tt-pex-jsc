@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.
+
 [Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
 
 [The v1.9 firmware](wire-recovery.md) handles USB retries through status OUT and answers two ARP senders without reloading after a rejected frame.
@@ -49,14 +51,14 @@ The [peripheral tests](device-pins.md) exercise an NES controller,
 an HX711 ADC, a flash ID read, SD card entry to idle and two display
 interfaces. None required changes to the layout.
 
-## Eight more protocols at 48 MHz
+## Eight more protocols at 50 MHz
 
 See [the waveform and response checks](firmware_examples.md).
 
 From the repository root after activating the environment, run the pin tests with
 
 ```sh
-PYTHONPATH="$PWD/sw:$PYTHONPATH" make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.rtl_examples
+PYTHONPATH="$PWD/sw:$PYTHONPATH" make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=bench.rtl_examples
 ```
 
 ## Clock-specific protocol tests
@@ -65,19 +67,20 @@ From the repository root with the project environment active, run
 
 ```sh
 export PYTHONPATH="$PWD/sw:${PYTHONPATH:-}"
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test,test_pairs,test_reset,test_host,test_usb_fs_line,test_usb_fs_device
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20
 python -m cocotb_tools.check_results test/results.xml
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_target,bench.rtl_extra_pins
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device,test_usb_target
+python -m cocotb_tools.check_results test/results.xml
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_target,bench.rtl_extra_pins
 python -m cocotb_tools.check_results test/results.xml
 make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m,bench.rtl_ethernet
 python -m cocotb_tools.check_results test/results.xml
 ```
 
-Use an even number of picoseconds for the period. Gate simulation reads
-CLOCK_PERIOD from src/config.json. RTL defaults to 27 ns for the original
-regression. At 20.832 ns the first command runs 33 cases, including USB
-full speed, and the second runs 16 including PS/2 timeout recovery and
-JTAG IDCODE. At 25 ns the Ethernet and Manchester tests run 25 cases.
+Use an even number of picoseconds for the period. RTL and gate simulation read
+CLOCK_PERIOD from src/config.json (20 ns). The commands run 30 baseline
+cases at 50 MHz, three full-speed and two low-speed USB cases at 48 MHz and 16 additional
+cases at 50 MHz, including PS/2 timeout recovery and JTAG IDCODE. At 25 ns the Ethernet and Manchester tests run 25 cases.
 See the [gate and RTL results](../tools/timing/protocol-clocks.md).
 
 Levels:
@@ -87,7 +90,7 @@ Levels:
 | L1 | Each infrastructure block against a small Python reference | `test/unit` ([blocks](blocks.md)) | done |
 | L2 | Model directed tests: every opcode, timing rule and corner case | `sw/tests` ([model](model.md)) | done (model side) |
 | L3 | Random lockstep: RTL against the model, random programs | `test/lockstep` | clean; in CI on every push |
-| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py`, `test/test_reset.py` | UART TX, SPI controller, I2C write (ACK and NACK); 8 concurrent pairs incl. full-duplex UART and controller-vs-target SPI and I2C on one chip; I2C under two-cycle glitches with PIN_FILT; reset mid-transfer and reload |
+| L4 | Protocols against third-party models (`cocotbext-uart/spi/i2c`) | `test/test.py`, `test/test_pairs.py`, `test/test_reset.py`, `test/test_host.py` | UART TX, SPI controller, I2C write (ACK and NACK); 8 concurrent pairs incl. full-duplex UART and controller-vs-target SPI and I2C on one chip; I2C under two-cycle glitches with PIN_FILT; reset mid-transfer and reload |
 | L5 | Gate level: L4 smoke test on the hardened netlist | `gds` workflow | passes on the submitted layout ([hardening.md](hardening.md)) |
 | F | Formal properties | [formal.md](formal.md) | six block checks in CI, separate bounded retirement and CRC runs |
 
@@ -176,11 +179,11 @@ below show mode 0. The host link also uses mode 0, regardless of the firmware un
 
 [Two Engines, One Bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) replays a model capture for any byte from 00 to FF. Follow the UART input samples, the FIFO handoff and the SPI sample edges, then compare with the independent RTL measurements below.
 
-The playground runs both demos on `pexsim` at 20.832 ns (48.003 MHz). The UART-to-SPI waveform
+The playground runs the bridge at 50 MHz (20 ns) and USB at 48 MHz (20.832 ns in simulation). The UART-to-SPI waveform
 shows 250 kbaud UART RX on G8 and SPI on G14–G16. With the stock input `PEX`, MOSI decodes
 to `50 45 58` in each mode. SCK idles low in modes 0 and 1 and high in modes 2 and 3.
-The first UART start edge is at cycle 193 and the first SCK edge at cycle 1842 in each
-stock capture (1649 cycles apart, 34.352 us).
+The first UART start edge is at cycle 200 and the first SCK edge at cycle 1922 in each
+stock capture (1722 cycles apart, 34.440 µs).
 
 The chip tests watch the host link's CS_N while 32 UART bytes cross the bridge. All 32
 bytes matched in every mode, and the monitor counted 0 host SPI frames during each
@@ -233,25 +236,25 @@ SETUP ACK misses its deadline in the second RTL run. These are adjacent settings
 the stock control-transfer stimulus with the stated FIFO service and clock.
 
 ```bash
-make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_usb_turnaround
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=27 COCOTB_TEST_MODULES=test_usb_turnaround
 python -m cocotb_tools.check_results test/results.xml
 python -m pytest -q sw/tests/test_playground.py -k usb
 ```
 
 ## PS/2 recovery and UART edge attribution
 
-Both demos run on the model at 20.832 ns. The PS/2 keyboard trace sends four bits of `5A`,
+Both demos run on the model at 20 ns. The PS/2 keyboard trace sends four bits of `5A`,
 holds CLK high, then sends a complete `1C` frame. The two receivers share G8 CLK and
-G9 DATA. CLK stops at cycle 17280. The timeout receiver raises IRQ 0 at cycle 54286
-(770.909 us later) and delivers valid `1C` at cycle 117608. The plain receiver delivers
-`C2` with invalid framing at cycle 102247. The demo checks that the partial frame is
+G9 DATA. CLK stops at cycle 18000. The timeout receiver raises IRQ 0 at cycle 68006
+(1000.120 µs later) and delivers valid `1C` at cycle 122504. The plain receiver delivers
+`C2` with invalid framing at cycle 106503. The demo checks that the partial frame is
 discarded and that the complete frame is the timeout receiver's only output.
 
 In the UART scene, select an edge on G13 to see the engine, PC and source line. With
 `55` as the input, PC 1 sets TX low at cycle 3 and the pad falls at cycle 5. PC 2
 writes the first data bit high at cycle 15 and the pad rises at cycle 17. Change
 `[3]` to `[2]` on the start bit. The rise moves to cycle 14 and the start pulse goes
-from 249.984 ns (12 cycles) to 187.488 ns (9 cycles). Both runs decode `55`. A blocked
+from 240 ns (12 cycles) to 180 ns (9 cycles). Both runs decode `55`. A blocked
 instruction may apply side-set before retiring, so the viewer reports whether an
 instruction retired on the write cycle. PS/2 keyboard edges and USB host, codec and
 pull-up transitions show the source of the level on the wire.
@@ -263,7 +266,7 @@ python -m pytest -q sw/tests/test_playground.py
 ```
 
 All 14 stock playground runs passed. The 12 playground cases are included in the
-565 passing software tests.
+620 passing software tests.
 
 ## L4: SPI controller against an independent target
 
@@ -331,7 +334,7 @@ How it sees the bus:
   host therefore slows the bus down; no byte is lost.
 
 Speed limit, measured on the model: SCL high and low phases of 7 cycles or more work, 6 fail.
-The header asks for 8 (216 ns at the default 27 ns clock). I2C fast mode (400 kHz) has 600 ns high and 1300 ns
+The header asks for 8 (160 ns at 50 MHz). I2C fast mode (400 kHz) has 600 ns high and 1300 ns
 low, so it is well inside.
 
 Tests: `sw/tests/test_e2e.py -k i2c_target` (model, with a cycle-level controller model that
@@ -392,7 +395,7 @@ directions of every byte (the controller gets the peripheral's queued reply, the
 receives the controller's byte); the I2C test also checks that a write to another address is
 NACKed.
 
-**Glitch injection** (`test.py::test_i2c_glitch`). The bench waits 150–349 core cycles between injection attempts and pulls a high SDA or SCL low for two cycles (54 ns at the default 27 ns clock). The controller writes four bytes at 400 kHz and reads two
+**Glitch injection** (`test.py::test_i2c_glitch`). The bench waits 150–349 core cycles between injection attempts and pulls a high SDA or SCL low for two cycles (40 ns at 50 MHz). The controller writes four bytes at 400 kHz and reads two
 back without spikes (the bench controller has no filter of its own). With `PIN_FILT` length
 3 on G0/G1 all three seeds are exact after 21-31 spikes each; with the filter off all three
 fail (NACKs, lost bytes), so the spikes do reach the engine and the filter is what stops
@@ -480,7 +483,7 @@ Four baseline cases require a codec. Run them on the submitted configuration wit
 |---|---|
 | `test_usb_ls` | USB low-speed packet out of D+/D- read by the reference USB decoder, and one received from the reference waveform ([codec.md](codec.md)) |
 | `test_usb_dev` | USB control transfer against the reference host, including handshake timing and the CRC-16 checked by engine 0 |
-| `test_can` | CAN 2.0A at 1 Mbit/s (37 cycles per bit at the default 27 ns clock). Engine 0 (`can_crc.pex`) computes the CRC-15 of the frame the host gives it, engine 1 (`can_tx.pex`) sends the frame on G0, and the reference decoder (`sw/tests/can_ref.py`, written from the Bosch CAN 2.0 spec before the firmware) reads the pad: identifier, data, CRC, stuff bits, recessive trailer. The pad must also equal the reference bus levels cycle for cycle. Then `can_rx.pex` receives a different frame driven 1 % fast on G3, and engine 0's CRC over the received bits is 0. Two frames, one with long runs of equal bits so stuffing is exercised |
+| `test_can` | CAN 2.0A at 1 Mbit/s (50 cycles per bit at 50 MHz). Engine 0 (`can_crc.pex`) computes the CRC-15 of the frame the host gives it, engine 1 (`can_tx.pex`) sends the frame on G0, and the reference decoder (`sw/tests/can_ref.py`, written from the Bosch CAN 2.0 spec before the firmware) reads the pad: identifier, data, CRC, stuff bits, recessive trailer. The pad must also equal the reference bus levels cycle for cycle. Then `can_rx.pex` receives a different frame driven 1 % fast on G3, and engine 0's CRC over the received bits is 0. Two frames, one with long runs of equal bits so stuffing is exercised |
 | `test_manchester` | Manchester (IEEE 802.3 polarity) at 20 cycles per bit: 64 bits on G0 equal the reference encoder cycle for cycle; four words received from the reference waveform driven 5 % slow on G3 |
 
 Before these, Manchester and CAN-style stuffing were only tested on the model and in codec

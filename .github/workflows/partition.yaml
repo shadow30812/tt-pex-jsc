@@ -1,0 +1,92 @@
+name: partition
+on:
+  push:
+    branches: [main, firmware/partition-gateway]
+    paths: ['sw/partition/**', 'tools/check_placements.py', 'sw/bench/rtl_partition.py', 'sw/bench/rtl_status.py', 'fpga/gateway/**', '.github/workflows/partition.yaml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  pins:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [rtl, gate]
+    timeout-minutes: 80
+    env:
+      PEX_CAPTURES: ${{ github.workspace }}/captures
+      PDK: ihp-sg13cmos5l
+      PDK_ROOT: /home/runner/pdk
+      PDK_VERSION: 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: '52544740191'
+          github-token: ${{ github.token }}
+          path: archive
+      - name: Verify the archived netlist and process
+        run: |
+          cd archive/tt_submission
+          test "$(jq -r .commit commit_id.json)" = "3d54f4212f20f04972e3bcbfca30b7dd969cc9a6"
+          echo "117e19cc6efe9ca71cb6d76751921fbebf4fb030d0867b9dbcc0594be79a1a5d  tt_um_shadow30812_pex.v" | sha256sum -c -
+          test "$(jq -r .PDK pdk.json)" = "$PDK"
+          test "$(jq -r .PDK_VERSION pdk.json)" = "$PDK_VERSION"
+          cp tt_um_shadow30812_pex.v ../../test/gate_level_netlist.v
+      - uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install the same simulator as the submission flow
+        run: |
+          pip install -r test/requirements.txt scapy==2.6.1
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+      - name: Check the generated programs
+        run: |
+          export PYTHONPATH="$PWD/sw:$PWD/sw/tests:$PYTHONPATH"
+          mode=${{ matrix.mode }}
+          if [ "$mode" = rtl ]; then python3 tools/check_placements.py; fi
+          export PEX_CAPTURES="$PWD/captures/$mode"
+          mkdir -p "$PEX_CAPTURES"
+          flags=(SRAM=yes CODEC1=yes)
+          if [ "$mode" = gate ]; then flags=(GATES=yes); fi
+          PYTHONPATH=sw python3 fpga/gateway/boot.py | cmp - fpga/gateway/boot.hex
+          python3 fpga/gateway/check.py fpga/gateway/evidence/results.jsonl
+          for item in status:20.832:2 partition:20:3; do
+            IFS=: read -r suite ns count <<< "$item"
+            make -C test "${flags[@]}" SIM_BUILD="sim_$mode" PEX_CLK_NS="$ns" COCOTB_TEST_MODULES="bench.rtl_$suite" COCOTB_PLUSARGS=-none
+            cp test/results.xml "$PEX_CAPTURES/$suite.xml"
+            python -m cocotb_tools.check_results test/results.xml
+            python -c "import xml.etree.ElementTree as ET; tests = ET.parse('test/results.xml').findall('.//testcase'); assert len(tests) == $count and all(t.find('skipped') is None for t in tests)"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: partition-${{ matrix.mode }}
+          path: |
+            test/results.xml
+            captures/
+
+
+  compare:
+    needs: pins
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: partition-*
+      - run: |
+          for item in status-4 status-8 frame held gateway; do
+            cmp "partition-rtl/captures/rtl/$item.json" "partition-gate/captures/gate/$item.json"
+          done

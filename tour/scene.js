@@ -384,8 +384,8 @@ export class DieScene {
     }
     if (step.path && this.pathData) {
       const st = this.pathData.stages, a = st[0], b = st[st.length - 1];
-      labels.push({ label: "start: SRAM read", centre: [a.x, a.y], color: "#e8412c" },
-                  { label: `end: flip-flop, ${this.pathData.arrival.toFixed(1)} ns later`,
+      labels.push({ label: `SRAM clock · ${a.t.toFixed(3)} ns`, centre: [a.x, a.y], color: "#e8412c" },
+                  { label: `Data at flip-flop · ${this.pathData.arrival.toFixed(3)} ns`,
                     centre: [b.x, b.y], color: "#e8412c" });
     }
     this.labelFor(labels);
@@ -457,7 +457,7 @@ export class DieScene {
         }
       }
       if (n === "path" && target > 0) {
-        // the signal runs the path in about 2.6 s (26 ns, slowed 10^8 times), then waits 0.8 s
+        // Illustrative sweep over the route for 2.6 s, then a 0.8 s pause.
         const pr = m.material.uniforms.progress;
         pr.value = Math.min(((now / 3400) % 1) * 1.3, 1);
         moving = true;

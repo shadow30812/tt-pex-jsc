@@ -29,7 +29,7 @@ test_tm1637: sw/firmware/tm1637 writes "1234" to a TM1637 display-driver model
 (sw/tests/tm1637_ref.py) on two open-drain wires.
 test_hd44780: sw/firmware/hd44780 initialises an HD44780 LCD model (sw/tests/hd44780_ref.py)
 for the 4-bit bus by instruction and writes text on both lines.
-test_i2c_glitch: the I2C target under 50 ns spikes on SDA and SCL, with and without PIN_FILT.
+test_i2c_glitch: the I2C target under two-cycle spikes (54 ns at 27 ns, 40 ns at 20 ns) on SDA and SCL, with and without PIN_FILT.
 test_sdi12: sw/firmware/sdi12 (data recorder) sends break + "0!" and "0M!" to an SDI-12
 sensor model (sw/tests/sdi12_ref.py) on one half-duplex line and reads the answers.
 test_logic_analyzer: sw/firmware/logic_analyzer records every change on G8..G15 with its
@@ -1346,7 +1346,7 @@ async def test_sdi12(dut):
 async def test_i2c_glitch(dut):
     """Exercise the three-sample filter with two-core-cycle glitches.
     The I2C target (engine 1, G0/G1) is written and read by cocotbext-i2c at 400 kHz while
-    the bench pulls SDA or SCL low for 2 cycles (54 ns at the default 27 ns clock) at random moments, about
+    the bench pulls SDA or SCL low for 2 cycles (40 ns at the default 20 ns clock) at random moments, about
     once every 6 us, during a 4-byte write (the engine is the receiver; the bench's
     controller has no filter of its own, so the spikes stop before it reads two bytes back,
     which checks the target is still in step). With PIN_FILT length 3 on both pins every

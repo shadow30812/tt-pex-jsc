@@ -1,5 +1,7 @@
 # AI-assisted design and verification workflow
 
+Codex implemented the [transaction compiler](partition.md), generated the [gateway](../fpga/gateway/README.md), operated the authorized idle board and checked the records. The UART payload came from a GitHub run ID issued after the compiler freeze. This is a held-out input test. The separate human trial has no recorded score.
+
 A [fresh Codex agent](../tools/fresh/README.md) wrote a 41-word program using the wire contract, ISA and assembler in a separate directory. This was an independent AI implementation. No human programmer took part in the trial. The physical FPGA results include [saved peer records](../fpga/live/README.md).
 
 Codex wrote the [external flash firmware, FPGA adapter and Pi capture tools](../fpga/spi/README.md). The Pi sampled the two mirrored signals on its own clock. The decoder and firmware share an author.
@@ -9,7 +11,7 @@ write the sigrok checks and extend the firmware replay tests.
 It inspected extracted timing reports, proposed and tested buffer changes,
 and compared the two 48 MHz layouts after removing timestamps. It also wrote
 the fixed-frame Ethernet and full-speed USB experiments, including the SPI-side enumeration service. Gemini compared a public experimental branch with other entries. I checked timing and test claims against the archived runs. The [experiment log](../tools/timing/campaign.md)
-lists the failed trials. The evidence comes from CI and simulation. The original timing campaign predated the physical FPGA tests.
+[The timing campaign](../tools/timing/campaign.md) lists the failed trials. The evidence comes from CI and simulation. The original timing campaign predated the physical FPGA tests.
 
 Anthropic's Claude (through Claude Code), Google Gemini and OpenAI's ChatGPT (through Codex)
 were used as coding and exploration assistants during the development of PEX— helping

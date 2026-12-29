@@ -29,15 +29,15 @@ jobs:
         if: matrix.design == 'gates'
         with:
           name: tt_submission
-          run-id: '51924651173'
+          run-id: '52544740191'
           github-token: ${{ github.token }}
           path: archive
       - name: Verify the archived netlist and process
         if: matrix.design == 'gates'
         run: |
           cd archive/tt_submission
-          test "$(jq -r .commit commit_id.json)" = "85429ac26e733acd7d6dad3d9945da537fd37acd"
-          echo "c7c551c83bf11db6a3a26bfa3c470cad0419e03a61f8277131a45d770a279e45  tt_um_shadow30812_pex.v" | sha256sum -c -
+          test "$(jq -r .commit commit_id.json)" = "3d54f4212f20f04972e3bcbfca30b7dd969cc9a6"
+          echo "117e19cc6efe9ca71cb6d76751921fbebf4fb030d0867b9dbcc0594be79a1a5d  tt_um_shadow30812_pex.v" | sha256sum -c -
           test "$(jq -r .PDK pdk.json)" = "$PDK"
           test "$(jq -r .PDK_VERSION pdk.json)" = "$PDK_VERSION"
           cp tt_um_shadow30812_pex.v ../../test/gate_level_netlist.v
@@ -65,7 +65,7 @@ jobs:
           else
             options="SRAM=yes CODEC1=yes"
           fi
-          make -C test $options PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.sigrok_capture
+          make -C test $options PEX_CLK_NS=20 COCOTB_TEST_MODULES=bench.sigrok_capture
           python -m cocotb_tools.check_results test/results.xml
           python sw/bench/sigrok_check.py captures
       - uses: actions/upload-artifact@v7

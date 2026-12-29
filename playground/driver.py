@@ -20,8 +20,9 @@ from bench.usb import (DEVICE_DESC, DM, DP, GET_DESCRIPTOR, PID, USB_CTRL, VERDI
 from pexsim import Chip  # noqa: E402
 from pexsim import regs as R  # noqa: E402
 
-CLK_NS = 20.832                   # constrained clock period
+CLK_NS = 20                      # 50 MHz release clock
 WS2812_DIV = divmod(round(256 * 1e9 / (CLK_NS * 8_000_000)), 256)
+USB_CLK_NS = 20.832              # 48 MHz USB simulation period
 USB_TIMER_PRESETS = (231, 232)    # adjacent settings in the stock model run
 
 
@@ -257,7 +258,7 @@ def run_usb_deadline(prog, data, cycles):
     """A low-speed control read, with measured reply windows on the wire."""
     if not 1 <= len(data) <= 8:
         raise ValueError("queue 1 to 8 reply bytes for USB low speed")
-    period = 1e9 / (CLK_NS * 1_500_000)
+    period = 1e9 / (USB_CLK_NS * 1_500_000)
     dev_period = bitp(period) / 16
     c = Chip(has_crc=[True, False], has_codec=[False, True])
     install(c, 0, pexasm.assemble(firmware_text("usb_crc")), CLKDIV_INT=1)
@@ -278,7 +279,7 @@ def run_usb_deadline(prog, data, cycles):
         if expected is None:
             good &= reply is None
             return
-        deadline = end + int(5000 // CLK_NS)          # last sampled cycle within 7.5 bit times
+        deadline = end + int(5000 // USB_CLK_NS)          # last sampled cycle within 7.5 bit times
         marks.extend([{"cycle": end, "label": f"{name} EOP"},
                       {"cycle": deadline, "label": "last on-time sample"}])
         windows.append((end, deadline))
@@ -286,13 +287,13 @@ def run_usb_deadline(prog, data, cycles):
             lines.append(f"{name}: no reply in the capture")
         else:
             delay = round(ta * period)
-            margin = round(5000 - delay * CLK_NS, 3)
+            margin = round(5000 - delay * USB_CLK_NS, 3)
             late = margin < 0
-            replies.append(dict(name=name, end=end, cycle=end + delay, ns=delay * CLK_NS,
+            replies.append(dict(name=name, end=end, cycle=end + delay, ns=delay * USB_CLK_NS,
                                 margin=margin, correct=reply == expected, on_time=turnaround_ok(ta)))
             marks.append({"cycle": end + delay, "label": "late reply" if late else "reply",
                           "late": late})
-            lines.append(f"{name}: {fmt(reply)}   {ta:.3f} bit times ({delay * CLK_NS:.3f} ns), "
+            lines.append(f"{name}: {fmt(reply)}   {ta:.3f} bit times ({delay * USB_CLK_NS:.3f} ns), "
                          f"deadline margin {margin:+.3f} ns")
         good &= reply == expected and ta is not None and turnaround_ok(ta)
 
@@ -512,7 +513,7 @@ SCENARIOS.update({
     for mode in range(4)
 })
 SCENARIOS["usb_deadline"] = dict(
-    title="USB low-speed reply deadline", firmware="usb_dev", run=run_usb_deadline,
+    title="USB low-speed reply deadline", clock_ns=USB_CLK_NS, firmware="usb_dev", run=run_usb_deadline,
     data=" ".join(f"0x{b:02X}" for b in DEVICE_DESC), cycles=23000, engine=1,
     test="test/test_usb_turnaround.py",
     note="Engine 0 checks the CRC; engine 1 replies. The host model tries IN before and after "
@@ -563,6 +564,9 @@ def scenario_list():
 
 def scenario_source(name):
     source = firmware_text(SCENARIOS[name]["firmware"])
+    if name == "ps2_fault":
+        # Show the actual 1 MHz timer setting in the editable source.
+        source = source.replace("tmr_prescale=36", f"tmr_prescale={round(1000 / CLK_NS) - 1}")
     return turnaround_source(source) if name == "usb_deadline" else source
 
 
@@ -583,7 +587,7 @@ def prerun():
     boundary = usb_boundary_results()
     for ticks, margin in zip(USB_TIMER_PRESETS, (0.320, -20.512)):
         result = boundary[ticks]
-        if not (result["ok"] and result["match"] == (margin > 0)
+        if not (result["ok"] and result["match"] == (margin >= 0)
                 and len(result["replies"]) == 4
                 and all(r["correct"] and r["margin"] == margin for r in result["replies"])):
             raise ValueError(f"USB timer {ticks}: {result.get('errors', result.get('decoded'))}")
@@ -618,7 +622,7 @@ def run(scenario, source, data_text, cycles):
     return json.dumps({
         "ok": True, "listing": listing, "warnings": prog.warnings,
         "timing": prog.timing_report, "config": {k: f"0x{v:04X}" for k, v in prog.config.items()},
-        "cycles": max(map(len, traces.values())), "clock_ns": CLK_NS,
+        "cycles": max(map(len, traces.values())), "clock_ns": sc.get("clock_ns", CLK_NS),
         "markers": extras[0] if extras else [], "engine": engine, "edges": edges,
         "replies": extras[2] if len(extras) > 2 else [],
         "traces": {k: runlength(v) for k, v in traces.items()},

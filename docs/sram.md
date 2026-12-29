@@ -1,6 +1,6 @@
 # Instruction memory in an SRAM macro
 
-The 50 MHz layout meets the 20 ns constraint with +0.6188 ns setup and +0.1142 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.
+The 50 MHz layout meets the 20 ns constraint with +0.8240 ns setup and +0.1142 ns hold. Both exceed the project margins of +0.500 ns and +0.100 ns. The measurements come from extracted static timing analysis.
 
 Both 64-word SRAMs remain in the lower corners. See [hardening](hardening.md) for the drive changes. The runs below document the original macro integration.
 
@@ -106,7 +106,7 @@ shows where the router ran out of room.
 are off the 0.48 µm Metal2 pitch by different amounts, so no placement fixes them; the router
 reaches them anyway.
 
-The FF layout targeted 25 ns. The original SRAM layout targeted 27 ns, which is also the default period for chip tests on both memory configurations.
+The FF layout targeted 25 ns. The original SRAM layout targeted 27 ns. Both memory configurations now default to the release period of 20 ns in simulation.
 
 ### Third run (46428739001): congestion, not the strip
 

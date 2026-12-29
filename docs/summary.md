@@ -1,5 +1,7 @@
 # PEX in four pages
 
+The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.
+
 [Version 1.8](after-v17.md) runs 51 dedicated families on the 50 MHz layout. On a separate [Acorn FPGA](../fpga/live/README.md), the Pi loaded five programs into one image and checked 27 cases over two external wires. One program came from an independent AI trial. A second was written after the FPGA image was frozen.
 
 [After the freeze](frozen-challenges.md), Linux configured the simulated USB device and two engines replied to fixed Ethernet requests without management traffic.
@@ -107,8 +109,8 @@ No pad is driven until the host gives it an owner, and a formal proof shows it.
 
 | 50 MHz layout | |
 |---|---|
-| Area | 8x4 tiles, 1724 x 711 um, 34.33 % utilisation |
-| Timing | 50 MHz, setup +0.6188 ns, hold +0.1142 ns, estimated power 6.992 mW |
+| Area | 8x4 tiles, 1724 x 711 um, 34.35 % utilisation |
+| Timing | 50 MHz, setup +0.8240 ns, hold +0.1142 ns, estimated power 7.001 mW |
 | Sign-off | DRC, LVS and antenna clean; precheck passes; 30/30 baseline gate tests |
 
 Three problems shaped it. Flip-flop program memories made routing too slow for GitHub's job
@@ -122,7 +124,7 @@ not fit, and neither did the codec in both engines: it is in engine 1 only.
 |---|---|
 | Independent golden model, random lockstep against the RTL | 45.2 M instructions, 8687 seeds, clean; 5 RTL bugs and 5 spec gaps found on the way |
 | Formal (SymbiYosys) | 16 k-induction properties (FIFOs, pins, divider, reset, host bridge, issue timing), plus bounded retirement and CRC checks |
-| Protocol tests | 30 baseline chip tests on the submitted build (RTL and gate level), 13 additional demonstration cases in RTL CI, 565 software tests |
+| Protocol tests | 30 baseline chip tests on the submitted build (RTL and gate level), 13 additional demonstration cases in RTL CI, 620 software tests |
 | Coverage (Verilator) | 78.9 % of lines and branches |
 | Mutation testing | 28 of the 29 mutants that can fail are caught; the survivors are listed with reasons |
 

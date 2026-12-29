@@ -1,63 +1,28 @@
 # Hardening
 
-[The electrical screen](../tools/timing/campaign.md#28-december-2026--electrical-checks-on-the-frozen-route) evaluated stronger drivers with the original wire capacitances. The submitted layout is unchanged.
+[The electrical screen](../tools/timing/campaign.md#28-december-2026--electrical-checks-on-the-frozen-route) evaluated stronger drivers with the original wire capacitances. The M3 route below is a separate build.
 
 ## 50 MHz release
 
-The [first run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270) and
-[independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52047971659)
-use the same commit, `38378f8`. The 20 ns constraint leaves +0.6188 ns
-setup and +0.1142 ns hold. Each run passed 10 prechecks, 30 gate cases at
-50 MHz and 25 Manchester and Ethernet cases at 40 MHz. The netlists and
-LEFs match byte for byte. The GDS and nominal SPEF match after excluding
-timestamps. These are simulation and extracted timing results.
+[M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191) and its [independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52574151011) use revision `3d54f42` at 50 MHz (20 ns). Both runs measured +0.8240 ns setup and +0.1142 ns hold. The 51-family catalogue includes earlier evidence on the archived v1.9 netlist. Each report identifies the layout it used.
 
-The [firmware replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52048872089)
-uses the first run's netlist. It exercises the new programs at 50 MHz and
-retains the 20.832 ns clock for the USB full-speed suite, the eight earlier
-firmware examples and independent sigrok decoding. See the
-[protocol matrix](protocols.md) for the limits of each test.
+M3 strengthens eight buffers and moves one OR input on engine 1 instruction bit 2 to a nearby noninverting branch. The slowest path now starts at engine 0 instruction bit 1 and ends at `_46224_/D`. The [campaign](../tools/timing/campaign.md) records the failed trials. No RTL, clock, process or tool version changed.
 
-| Corner | Setup (ns) | Hold (ns) | Setup and hold TNS (ns) |
-|---|---:|---:|---:|
-| Slow, 1.08 V, 125 °C | +0.6188 | +0.6231 | 0 |
-| Typical, 1.20 V, 25 °C | +7.9782 | +0.2970 | 0 |
-| Fast, 1.32 V, −40 °C | +12.1392 | +0.1142 | 0 |
+| Corner | Setup ns | Hold ns | Setup and hold TNS | Fanout | Slew | Capacitance |
+|---|---:|---:|---:|---:|---:|---:|
+| Slow | +0.8240 | +0.6231 | 0 | 225 | 92 | 3 |
+| Typical | +8.0537 | +0.2970 | 0 | 225 | 10 | 3 |
+| Fast | +12.2086 | +0.1142 | 0 | 225 | 8 | 3 |
 
-The layout uses 30,416 standard cells covering 384,292 µm². Utilisation is
-34.33% and estimated power is 6.992 mW. DRC, LVS and antenna checks passed.
-The slow corner still reports **222 fanout, 96 slew and 4 capacitance
-violations**. Compared with the 48 MHz release, fanout is unchanged, slew
-violations rose by eight and capacitance violations fell by one.
-
-The critical path starts at engine 1 instruction bit 12 and ends at
-`_46337_/D`. The [campaign](../tools/timing/campaign.md) explains the
-driver and buffer changes. The toolchain and RTL remain unchanged.
+M3 uses 30,407 standard cells covering 384,548 µm². Utilisation is 34.35% and estimated power is 7.001 mW. Routing DRC, LVS and antenna counts are zero. The v1.9 layout at 38378f8 measured +0.6188 ns setup and +0.1142 ns hold. Slow electrical reports fell from 322 to 320.
 
 ### Which nets account for the warnings?
 
-The two independent builds and [main](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52060174204)
-produced identical pin lists. The counts below include antenna cells.
-Timing closure does not clear these electrical warnings.
+The [pin audit](../tools/timing/m3-electrical.tsv) maps 320 slow-corner warnings to 275 nets. Of 225 fanout reports, 130 refer to clocks. Each remaining net has at most eight loads when antenna pins are counted separately. Those pins still present a real load.
 
-| Slow-corner check | Measured result |
-| --- | --- |
-| Fanout | 130 of 222 outputs belong to the clock tree. Each of the other 92 nets has antenna diodes. On the worst net, `net1409`, 16 diode inputs and eight logic inputs give 24 loads against a limit of eight. |
-| Slew | 96 pin violations span 46 nets. The worst transition is 3.865821 ns against 2.507400 ns on `_00461_`. This net feeds the register for `uio_out[3]` as well as an antenna diode. |
-| Capacitance | `eng_out[21]` and `eng_out[19]` carry 0.378397 and 0.322949 pF against 0.300 pF. Engine 1 SRAM bit 15 and engine 0 SRAM bit 11 carry 0.091811 and 0.073523 pF against 0.064 pF. |
+The 92 slew reports span 47 nets. Engine 1 SRAM address bit 0 reaches 2.254166 ns against 0.595200 ns. The longest transition on `_00458_` takes 3.802917 ns against 2.507400 ns. Three SRAM outputs exceed 0.064 pF. Engine 0 bits 10 and 11 carry 0.077725 and 0.067435 pF, and engine 1 bit 15 carries 0.077890 pF. Extracted wire load alone exceeds the limit on all three.
 
-All 92 non-clock nets have at most the allowed number of loads if diode
-inputs are counted separately. Those inputs still load the drivers. Removing
-protection cells could cause antenna failures. The SRAM and output findings
-also show why the counts cannot be attributed solely to reset or configuration.
-The report measures connectivity and electrical limits, not switching activity.
-
-To reproduce the [pin audit](../tools/timing/electrical.py), extract the
-GDS_logs artifact and run this command from the project root.
-
-```sh
-python3 tools/timing/electrical.py GDS_logs/runs/wokwi electrical.tsv
-```
+Reproduce from the M3 GDS_logs artifact with `python3 tools/timing/electrical.py GDS_logs/runs/wokwi electrical.tsv`. The [older gate and delay results](verification.md) remain scoped to the layouts they used.
 
 ## 48 MHz release
 

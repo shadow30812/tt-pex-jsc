@@ -27,10 +27,13 @@ def check(name, edges, div):
             assert [v >> 2 & 1 for _,v in clocks] == [i//16 % 2 for i in range(65)]
     elif name == 'dshot':
         assert len(rises) == len(falls) == 16
-        assert all(b-a == 16*div for a,b in zip(rises,rises[1:]))
+        # The fractional accumulator rounds each interval to either adjacent
+        # integer. Bound cumulative phase too, so a systematic slip fails.
+        assert all(abs(b-a-16*div) < 1 for a,b in zip(rises,rises[1:]))
+        assert all(abs(t-rises[0]-i*16*div) < 1 for i,t in enumerate(rises))
         widths = [b-a for a,b in zip(rises,falls)]
-        assert set(widths) <= {6*div, 12*div}
-        v = int(''.join('1' if t == 12*div else '0' for t in widths), 2)
+        assert all(min(abs(w-6*div), abs(w-12*div)) < 1 for w in widths)
+        v = int(''.join('1' if w > 9*div else '0' for w in widths), 2)
         assert v >> 5 == 1000 and not v & 16
         assert (v & 15) ^ (v >> 4 & 15) ^ (v >> 8 & 15) ^ (v >> 12) == 0
     elif name in ('lin', 'dmx512'):

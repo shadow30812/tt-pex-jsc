@@ -1,5 +1,7 @@
 # PEX chip tests, lockstep, and mutation testing
 
+See [compiled transaction tests](../docs/partition.md) for the SPI, UART, USB and physical gateway inputs. Run `bench.rtl_partition` at 20 ns and `bench.rtl_status` at 20.832 ns. Set PEX_CAPTURES to a writable directory and include sw and sw/tests in PYTHONPATH.
+
 ## v1.8 replay
 
 See [the replay instructions](https://github.com/shadow30812/tt-pex-jsc/blob/f36bc9a/docs/after-v17.md) for the fixed Ethernet
@@ -24,19 +26,20 @@ From the repository root with the project environment active, run
 
 ```sh
 export PYTHONPATH="$PWD/sw:${PYTHONPATH:-}"
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test,test_pairs,test_reset,test_host,test_usb_fs_line,test_usb_fs_device
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20
 python -m cocotb_tools.check_results test/results.xml
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_target,bench.rtl_extra_pins
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device,test_usb_target
+python -m cocotb_tools.check_results test/results.xml
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_target,bench.rtl_extra_pins
 python -m cocotb_tools.check_results test/results.xml
 make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m,bench.rtl_ethernet
 python -m cocotb_tools.check_results test/results.xml
 ```
 
-Use an even number of picoseconds for the period. Gate simulation reads
-CLOCK_PERIOD from src/config.json. RTL defaults to 27 ns for the original
-regression. At 20.832 ns the first command runs 33 cases, including USB
-full speed, and the second runs 16 including PS/2 timeout recovery and
-JTAG IDCODE. At 25 ns the Ethernet and Manchester tests run 25 cases.
+Use an even number of picoseconds for the period. RTL and gate simulation read
+CLOCK_PERIOD from src/config.json (20 ns). The commands run 30 baseline
+cases at 50 MHz, three full-speed and two low-speed USB cases at 48 MHz and 16 additional
+cases at 50 MHz, including PS/2 timeout recovery and JTAG IDCODE. At 25 ns the Ethernet and Manchester tests run 25 cases.
 See the [gate and RTL results](../tools/timing/protocol-clocks.md).
 
 This directory holds the cocotb chip-level testbenches (RTL and gate-level), block unit tests,
@@ -64,14 +67,14 @@ make -C test COCOTB_TEST_MODULES=test_spi_modes
 make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_spi_modes
 
 # Submitted RTL demonstrations in CI (8 SPI role/mode cases, 3 bridge modes, 2 USB cases)
-make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_turnaround
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=27 COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_turnaround
 python -m cocotb_tools.check_results test/results.xml
 
 # Gate-level simulation (requires gate_level_netlist.v from a hardened build)
 make -C test GATES=yes
 ```
 
-The SPI mode suite clocks the chip at 27 ns by default. It checks the protocol
+The SPI mode suite clocks the chip at 20 ns by default. It checks the protocol
 firmware against an independent controller and peripheral. The host bridge used
 to load the firmware stays in mode 0.
 

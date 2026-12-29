@@ -76,13 +76,13 @@ pex/
 │   ├── README.md                 the firmware list and how to add a protocol
 │   ├── pexasm/                   assembler: .pex -> program words, register settings, timing listing
 │   ├── pexsim/                   golden model, cycle exact, written from docs/ only
-│   ├── firmware/                 *.pex programs, with the assembled .hex and _config.py beside each
+│   ├── firmware/                 *.pex programs. Selected examples include .hex and _config.py outputs
 │   ├── host/                     host drivers: pex_host.py (RP2350 or PC), board_tt.py (demo
 │   │                             board), pex_jtag.py (JTAG scans)
 │   ├── regs/                     gen.py (regs.yaml -> pex_csr.v, regs.md, pex_regs.py)
 │   ├── tools/figures.py          draws the waveforms in docs/figures
 │   ├── bench/                    USB reference host and model cable shared by tests and playground
-│   └── tests/                    565 software tests: test_*.py, and *_ref.py reference models
+│   └── tests/                    616 software tests: test_*.py, and *_ref.py reference models
 │                                 written from each protocol's standard
 │
 ├── test/                         tests of the RTL and the gate-level netlist (cocotb)

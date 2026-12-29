@@ -75,7 +75,10 @@ if __name__ == "__main__":
         raise ValueError("Each decoder needs transaction expectations")
     for name, decoder in DECODERS.items():
         path = Path(sys.argv[1]) / (name + ".bin")
-        result = decode(path, decoder)
+        # Archived captures predate rate sidecars and used a 20.832 ns period.
+        hz = path.with_suffix(".hz")
+        rate = int(hz.read_text()) if hz.exists() else 48_003_072
+        result = decode(path, decoder, rate)
         path.with_suffix(".txt").write_text(result)
         check(name, result)
         print("PASS", name)

@@ -38,7 +38,7 @@ export const STEPS = {
   pins:    { view: { target: [0.064, 0.93], dist: 0.11, azimuth: 0, elevation: 88 },
              show: ["Metal2", "Metal3", "Metal4"], pins: true,
              opacity: { Metal2: 0.4, Metal3: 0.4, Metal4: 0.4 } },
-  timing:  { view: { target: [0.62, 0.45], dist: 1.0, azimuth: 0, elevation: 62 }, show: FAR,
+  timing:  { view: { target: [0.28, 0.29], dist: 0.88, azimuth: 0, elevation: 62 }, show: FAR,
              path: true, opacity: Object.fromEntries(FAR.map((n) => [n, 0.3])) },
   hand:    { view: TOP, show: MAP, modules: ["spi", "tx0"], flow: ["spi", "tx0"] },
   crc15:   { view: TOP, show: MAP, modules: ["tx0", "eng0", "crc", "rx0", "spi"],
