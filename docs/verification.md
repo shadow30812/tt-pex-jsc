@@ -220,12 +220,12 @@ keys, none of them derived from the RTL:
 | L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block and FF/SRAM instruction memory against Python references, random stimulus | `test/unit` | 11 parameterized cases |
 | L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 616 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
-| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with two-cycle spikes (54 ns at 27 ns) on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py` | 30 baseline cases; four need the codec and are exercised on the codec builds |
+| L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with two-cycle spikes (54 ns at 27 ns) on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py`, `test_host.py` | 30 baseline cases; four need the codec and are exercised on the codec builds |
 | L4 SPI modes | Both SPI roles in modes 0–3 against `cocotbext-spi` at 27 ns | `test/test_spi_modes.py` | 8/8 on both flip-flop and SRAM+CODEC1 RTL |
 | L4 UART-to-SPI bridge | 32 bytes per SPI mode at 27 ns, monitored for host SPI traffic during the transfer | `test/test_pairs.py`, `test/test_uart_spi_bridge.py` | 4/4 on both RTL builds, 0 host frames per mode ([measurements](tests.md#uart-to-spi-bridge-and-usb-deadline)) |
 | L4 USB deadline boundary | Adjacent timer settings at 27 ns, with FIFO service over the hardware host SPI interface in simulation | `test/test_usb_turnaround.py` | 2/2 on submitted RTL ([measurements](tests.md#one-timer-tick-across-the-usb-deadline)) |
 | C coverage, mutation | Verilator coverage; 40 source mutants | `test/coverage`, `test/mutation` | 78.9 % lines/branches; 28/37 mutants killed, 28/29 that can fail (section below) |
-| L5 gate level | `test/test.py` on the hardened netlist | `gds` workflow (`gl_test`) | pass |
+| L5 gate level | 30 cases on the hardened netlist (19 protocol, 8 paired, 1 reset, 2 host) | `gds` workflow (`gl_test`) | pass |
 | F formal | k-induction (unbounded) and BMC with SymbiYosys | `formal/` | 16 induction properties and three bounded properties, with mutation checks described in [formal.md](formal.md) |
 
 Formal properties, all proven unbounded unless noted: FIFO level, flags and data order (both
@@ -295,7 +295,7 @@ Two lessons kept:
 python -m pytest -q test/unit                         # L1
 python -m pytest -q sw/tests               # L2 (and firmware on the model)
 python -m pytest -q test/lockstep -k regression       # L3 regressions; volume.py for volume
-make -C test                                                # L4: test.py, test_pairs, test_reset
+make -C test                                                # L4: test.py, test_pairs, test_reset, test_host
 make -C test SRAM=yes CODEC1=yes                            # L4 on the submitted build
 make -C test COCOTB_TEST_MODULES=test_spi_modes             # L4: both SPI roles, modes 0–3
 sh formal/run.sh                                       # F (about a minute)

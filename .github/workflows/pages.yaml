@@ -66,9 +66,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow gds.yaml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')
-          # Until the 50 MHz merge builds, main still points to the 48 MHz
-          # artifact. Use the measured layout that supplied the tour data
-          # until the integrated build finishes.
+          # Fall back to the verified 50 MHz run if the lookup returns
+          # no main build or an older layout.
           if [[ -z "$RUN" || "$RUN" == null || "$RUN" -lt 52041031270 ]]; then
             RUN=52041031270
           fi

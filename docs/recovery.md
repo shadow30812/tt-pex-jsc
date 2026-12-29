@@ -2,9 +2,7 @@
 
 [The v1.8 replay](after-v17.md) tests three IN responses to a short descriptor read at 48 MHz and three fixed Ethernet replies per image at 40 MHz. SPI stays idle during those sequences. Setup and recovery still need host support.
 
-The 47-family release uses layout c6dc64e. These follow-up experiments
-use the same gates. They add checks to existing operations, so the
-protocol count stays at 47. [Run 52271397326](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52271397326) matched all 19 RTL and gate captures, including the three interruptions and twelve Ethernet cases.
+The original 19-case recovery run used the 47-family release on layout c6dc64e. The [current catalogue](protocols.md) covers 51 families on the same layout. [Run 52271397326](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52271397326) matched all 19 RTL and gate captures, including the three interruptions and twelve Ethernet cases.
 
 ## When a reset interrupts USB
 
@@ -64,7 +62,7 @@ exchange. A truncated input can leave an engine waiting for more data.
 ## Reproduce
 
 Use the [frozen workflow](../.github/workflows/frozen.yaml) for the
-pinned netlist and byte comparisons. It runs 19 tests per mode.
+pinned netlist and byte comparisons. The v1.9 workflow runs 29 cases per mode. It compares 25 JSON records byte for byte. For ADB, SIRC, DALI and RC5 it allows a first-edge offset of at most one clock and checks every subsequent edge relative to that start.
 To repeat the two affected suites locally, follow the
 [RTL setup](frozen-challenges.md#reproduce) and run the following.
 

@@ -47,7 +47,7 @@ The DEF and report are in the `gds` run's `GDS_logs` artifact: `runs/wokwi/final
   instanced cube per box (1.4 M boxes) was unusable on an integrated GPU.
 - Custom shaders must end with `#include <colorspace_fragment>`, or colours come out dark.
 - The block map is traced from flip-flop net names through the netlist; the pin matrix label
-  spreads too far (8613 cells), so its outline is rough.
+  spreads too far (8,579 cells), so its outline is rough.
 - In a hidden browser tab, requestAnimationFrame and IntersectionObserver do not run. To test
   there: `window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16)`,
   then `tourGo("cells", true)` in the console.
