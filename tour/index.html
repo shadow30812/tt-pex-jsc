@@ -251,8 +251,8 @@ bit:    out   codec, 1      ; 2 ticks per bit
 </section>
 
 <footer>
-  <p>Try the USB reply deadline and the UART-to-SPI bridge in the
-  <a href="../playground/">playground</a> at its 20.832 ns demonstration clock.</p>
+  <p>Try the UART-to-SPI bridge at 50 MHz (20 ns per cycle) in the
+  <a href="../playground/">playground</a>. The USB demo uses 48 MHz so each low-speed bit spans 32 clocks. The Ethernet tests use 40 MHz for four clocks per 10 Mbit/s bit.</p>
   <p>Explore the original layout in <a href="../after-the-freeze/">After the Freeze</a> to see how its engines learned to send and receive infrared after the RTL freeze.</p>
   <p>The layout of this page is inspired by
   <a href="https://kjartanvandriel.github.io/asic/">Reverse engineering an ASIC</a> by Kjartan

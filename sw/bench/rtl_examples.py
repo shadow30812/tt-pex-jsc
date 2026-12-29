@@ -1,4 +1,4 @@
-"""Run eight firmware-only examples over the SPI bridge at the 48 MHz constraint."""
+"""Run eight firmware-only examples over the SPI bridge at 50 MHz or the archived 48 MHz clock."""
 import sys
 from pathlib import Path
 
@@ -7,7 +7,7 @@ from cocotb.triggers import Event, First, ReadOnly, Timer, ValueChange, FallingE
 from cocotb.utils import get_sim_time
 from chip_timing import CLK_PS
 from test import Pex, R, reset
-from host.pex_examples import EXAMPLES, OPEN_DRAIN, swd_idcode
+from host.pex_examples import EXAMPLES, EXAMPLES_48, FRACTIONS_50, OPEN_DRAIN, swd_idcode
 from bench.example_pins import check
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tests'))
@@ -59,14 +59,15 @@ async def swd_target(dut):
 @cocotb.test(timeout_time=110, timeout_unit='ms')
 @cocotb.parametrize(name=list(EXAMPLES))
 async def demo(dut, name):
-    assert CLK_PS == 20832
+    assert CLK_PS in (20000, 20832)
     await reset(dut)
     pex = Pex(dut)
-    div, count, words = EXAMPLES[name]
+    div, count, words = (EXAMPLES if CLK_PS == 20000 else EXAMPLES_48)[name]
+    frac = FRACTIONS_50.get(name, 0) if CLK_PS == 20000 else 0
     od = name in OPEN_DRAIN
     fw = firmware(name)
     await pex.load(0, fw.words)
-    await pex.configure(0, dict(fw.config, CLKDIV_INT=div))
+    await pex.configure(0, dict(fw.config, CLKDIV_INT=div, CLKDIV_FRAC=frac))
     await pex.enable(1)
     if od:
         await pex.write(R.PIN_OD, 1)
@@ -86,7 +87,7 @@ async def demo(dut, name):
         await pex.run(0)
     ticks = dict(cec=500, onewire=500, dmx512=280, lin=300, i2s=280,
                  swd=800, dshot=275, mdio=400)
-    await delay(ticks[name]*div + 20)
+    await delay((ticks[name] * (256*div + frac) + 255) // 256 + 20)
     stop.set()
     await monitor
     if od:
@@ -98,4 +99,4 @@ async def demo(dut, name):
         assert swd_idcode(samples) == 0x2ba01477
     if name == 'onewire':
         assert len(edges) == 35
-    check(name, edges, div)
+    check(name, edges, div + frac/256)

@@ -49,7 +49,7 @@ See [die tour exports](../tour/README.md) for the geometry dependencies.
 ## Running the additional firmware examples
 
 After completing the setup below, follow [the eight examples](firmware_examples.md).
-They use the standard SRAM and CODEC1 build at 20.832 ns. No extra packages
+They use the standard SRAM and CODEC1 build at 20 ns. No extra packages
 or layout run are needed for RTL simulation.
 
 ## What you need

@@ -106,7 +106,7 @@ shows where the router ran out of room.
 are off the 0.48 µm Metal2 pitch by different amounts, so no placement fixes them; the router
 reaches them anyway.
 
-The FF layout targeted 25 ns. The original SRAM layout targeted 27 ns, which is also the default period for chip tests on both memory configurations.
+The FF layout targeted 25 ns. The original SRAM layout targeted 27 ns. Both memory configurations now default to the release period of 20 ns in simulation.
 
 ### Third run (46428739001): congestion, not the strip
 

@@ -26,6 +26,7 @@ def test_uart_spi_bridge(mode):
     assert r["traces"]["G14 SCK"][-1][1] == mode >> 1
     assert r["markers"][0]["cycle"] < r["markers"][1]["cycle"]
     assert r["engine"] == 1
+    assert r["clock_ns"] == 20
 
 
 def test_uart_spi_bridge_rejects_wrong_polarity():

@@ -149,8 +149,9 @@ Follow [setup](setup.md). Use [the test instructions](tests.md) for RTL, [clock-
 ```sh
 (cd sw && python -m pytest -q tests)
 export PYTHONPATH="$PWD/sw:$PYTHONPATH"
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device,test_spi_modes,test_uart_spi_bridge,bench.rtl_extra_pins,test_usb_target
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device,test_usb_target
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,bench.rtl_extra_pins,test_usb_target
 make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m,bench.rtl_ethernet
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.rtl_examples
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=bench.rtl_examples
 ```

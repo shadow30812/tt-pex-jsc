@@ -2,7 +2,7 @@
 import pytest
 from helpers import firmware, install, owner
 from pexsim import Chip, regs as R
-from host.pex_examples import EXAMPLES, OPEN_DRAIN, dshot_word, lin_pid, mdio_write, swd_idcode
+from host.pex_examples import EXAMPLES, FRACTIONS_50, OPEN_DRAIN, dshot_word, lin_pid, mdio_write, swd_idcode
 from bench.example_pins import check
 
 
@@ -16,7 +16,8 @@ def test_example(name, respond):
     c = Chip()
     fw = firmware(name)
     assert len(fw.words) <= 64 and len(words) <= 4
-    install(c, 0, fw, CLKDIV_INT=div)
+    frac = FRACTIONS_50.get(name, 0)
+    install(c, 0, fw, CLKDIV_INT=div, CLKDIV_FRAC=frac)
     if od:
         c.write_reg(R.GLOBAL['PIN_OD'], 1)
         for _ in range(4*div):
@@ -63,7 +64,7 @@ def test_example(name, respond):
         assert (len(edges) == 35 if respond else len(edges) == 3)
     if name == 'swd':
         assert swd_idcode(c.engines[0].rxfifo) == 0x2ba01477
-    check(name, edges, div)
+    check(name, edges, div + frac/256)
 
 
 def test_host_fields():

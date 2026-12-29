@@ -122,11 +122,13 @@ The [line-code tests](line-codes.md) use separate pin monitors.
 
 The [sigrok workflow](../.github/workflows/sigrok.yaml) runs 15 existing
 transactions twice, once on SRAM and codec RTL and once on the archived
-48 MHz functional netlist. The gate job verifies the release commit, PDK
+50 MHz functional netlist. The gate job verifies the release commit, PDK
 revision and netlist SHA-256 before simulation. Neither job changes the layout.
 
 [The capture bench](../sw/bench/sigrok_capture.py) records one byte per chip
-clock at 20.832 ns, or 48,003,072 samples/s rounded to the nearest hertz.
+clock. New captures record 50,000,000 samples/s in a .hz file beside each trace.
+Older captures without that file used 20.832 ns (48,003,072 samples/s).
+The low-speed USB decoder also checks operation at 50 MHz. The playground and full-speed tests use 48 MHz.
 [The checker](../sw/bench/sigrok_check.py) sends these bytes to stock
 sigrok-cli decoders and checks ordered annotations against fixed values.
 Missing captures, wrong payloads and decoder errors fail the job. Download
@@ -154,7 +156,7 @@ requirements, Icarus Verilog and Ubuntu 24.04's sigrok-cli package.
 ```sh
 export PYTHONPATH="$PWD/sw:$PYTHONPATH"
 export PEX_CAPTURES="$(mktemp -d)"
-make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=bench.sigrok_capture
+make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=bench.sigrok_capture
 python sw/bench/sigrok_check.py "$PEX_CAPTURES"
 ```
 

@@ -47,7 +47,7 @@ Both packages were written from `docs/isa.md` and `docs/regs.yaml` alone, withou
 RTL, so the model is an independent check on it. Every place where the spec left a choice
 is listed in `docs/spec_questions.md`.
 
-## Loading the eight 48 MHz examples
+## Loading the eight 50 MHz examples
 
 [Host settings](host/pex_examples.py) give each program's clock divider,
 pin count and FIFO words. [The examples](../docs/firmware_examples.md)
@@ -253,7 +253,7 @@ Set the controller divider to `fclk / (ticks_per_bit * f_sck)`. Use at least
 four core cycles per tick for pad and input synchronizer latency, and keep CS
 high until SCK is idle. Modes 1 and 3 pause SCK at idle between bytes while
 loading the next byte. For a common speed across all four peripheral variants,
-allow at least 16 core cycles per SCK half-period (1.5 MHz at 48 MHz).
+allow at least 16 core cycles per SCK half-period (1.5625 MHz at 50 MHz).
 The mode 0 peripheral also has coverage at higher rates. Queue each reply byte
 before its first clock and drain the RX FIFO. G13 drives MISO continuously, so
 use a single peripheral on that wire or buffer it externally. Restart the
@@ -281,9 +281,9 @@ STOP or repeated START. With `run=False`, the installer leaves the pins
 unowned and the engine halted. Use the helper with `run=True` when ready
 to join the bus.
 
-The nominal clock is 50 MHz (20 ns). At 48 MHz, use divider 6 for
-8 MHz WS2812 ticks, PS/2 timeout prescale 47 with reload 1000 for 1 ms, and
-CDC_BITP 512 for low-speed USB. Recalculate from the actual board clock.
+The nominal clock is 50 MHz (20 ns). Use divider 6 + 64/256 for
+8 MHz WS2812 ticks and PS/2 timeout prescale 49 with reload 1000 for 1 ms.
+At 48 MHz use CDC_BITP 512 for low-speed USB. Recalculate from the actual board clock.
 
 For Ethernet at 40 MHz, load either engine 1 program and preload the four words
 from `host/pex_eth.py` before starting. See [pin setup and host data](../tools/timing/protocol-clocks.md).

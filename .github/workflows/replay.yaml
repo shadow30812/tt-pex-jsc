@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [clocked, release, examples, sigrok]
+        suite: [clocked, release, usb48, examples, sigrok]
     env:
       SUITE: ${{ matrix.suite }}
       PEX_CAPTURES: ${{ github.workspace }}/captures
@@ -33,13 +33,13 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: tt_submission
-          run-id: '52041031270'
+          run-id: '52060174204'
           github-token: ${{ github.token }}
           path: archive
       - name: Verify the archived netlist and process
         run: |
           cd archive/tt_submission
-          test "$(jq -r .commit commit_id.json)" = "38378f82c9c61544917ac6f430339ee20cfcc712"
+          test "$(jq -r .commit commit_id.json)" = "c6dc64e9421196cf441cde144cb44d186b490b1a"
           echo "a9d249cb5790de1627e06834f977f7d91934c819e6bb67f1d5dd308089dcf9dd  tt_um_shadow30812_pex.v" | sha256sum -c -
           test "$(jq -r .PDK pdk.json)" = "$PDK"
           test "$(jq -r .PDK_VERSION pdk.json)" = "$PDK_VERSION"
@@ -64,9 +64,10 @@ jobs:
           export PYTHONPATH="$PWD/sw:$PYTHONPATH"
           case "$SUITE" in
             clocked) ns=20; count=13; modules=bench.rtl_clocked,bench.rtl_stream ;;
-            release) ns=20.832; count=47; modules="" ;;
-            examples) ns=20.832; count=8; modules=bench.rtl_examples ;;
-            sigrok) ns=20.832; count=15; modules=bench.sigrok_capture ;;
+            release) ns=20; count=44; modules=test,test_pairs,test_reset,test_host,test_spi_modes,test_uart_spi_bridge,bench.rtl_extra_pins ;;
+            usb48) ns=20.832; count=5; modules=test_usb_fs_line,test_usb_fs_device,test_usb_target ;;
+            examples) ns=20; count=8; modules=bench.rtl_examples ;;
+            sigrok) ns=20; count=15; modules=bench.sigrok_capture ;;
           esac
           make -C test GATES=yes PEX_CLK_NS="$ns" ${modules:+COCOTB_TEST_MODULES="$modules"}
           python -m cocotb_tools.check_results test/results.xml
