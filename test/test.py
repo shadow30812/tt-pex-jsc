@@ -29,7 +29,7 @@ test_tm1637: sw/firmware/tm1637 writes "1234" to a TM1637 display-driver model
 (sw/tests/tm1637_ref.py) on two open-drain wires.
 test_hd44780: sw/firmware/hd44780 initialises an HD44780 LCD model (sw/tests/hd44780_ref.py)
 for the 4-bit bus by instruction and writes text on both lines.
-test_i2c_glitch: the I2C target under 50 ns spikes on SDA and SCL, with and without PIN_FILT.
+test_i2c_glitch: the I2C target under two-cycle spikes (54 ns at 27 ns, 40 ns at 20 ns) on SDA and SCL, with and without PIN_FILT.
 test_sdi12: sw/firmware/sdi12 (data recorder) sends break + "0!" and "0M!" to an SDI-12
 sensor model (sw/tests/sdi12_ref.py) on one half-duplex line and reads the answers.
 test_logic_analyzer: sw/firmware/logic_analyzer records every change on G8..G15 with its
