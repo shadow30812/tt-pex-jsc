@@ -1,5 +1,7 @@
 # AI-assisted design and verification workflow
 
+Codex wrote the [CAN, USB and Ethernet programs and peers](autonomous-transactions.md). Separate Codex audits identified an SPI clock interval that was too short, incomplete timing assertions and stale layout references. No private participant files are included.
+
 Codex implemented the [transaction compiler](partition.md), generated the [gateway](../fpga/gateway/README.md), operated the authorized idle board and checked the records. The UART payload came from a GitHub run ID issued after the compiler freeze. This is a held-out input test. The separate human trial has no recorded score.
 
 A [fresh Codex agent](../tools/fresh/README.md) wrote a 41-word program using the wire contract, ISA and assembler in a separate directory. This was an independent AI implementation. No human programmer took part in the trial. The physical FPGA results include [saved peer records](../fpga/live/README.md).

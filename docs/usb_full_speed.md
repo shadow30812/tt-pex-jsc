@@ -1,5 +1,7 @@
 # Full-speed USB enumeration at 48 MHz
 
+The [fixed address-zero responder](autonomous-transactions.md#usb-from-setup-through-status) starts before SETUP and serves repeated four-byte or eight-byte reads without management traffic. The general enumeration sequence below still needs service.
+
 [The v1.9 firmware](wire-recovery.md) handles USB retries through status OUT and answers two ARP senders without reloading after a rejected frame.
 
 [The v1.8 replay](after-v17.md) tests three IN responses to a short descriptor read at 48 MHz and three fixed Ethernet replies per image at 40 MHz. SPI stays idle during those sequences. Setup and recovery still need host support.

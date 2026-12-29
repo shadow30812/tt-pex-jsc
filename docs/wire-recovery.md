@@ -1,5 +1,7 @@
 # USB status and Ethernet recovery on the frozen layout
 
+[The next experiments](autonomous-transactions.md) remove the mid-transfer USB installation for one request and demonstrate Ethernet replies with four bytes supplied at runtime. The v1.9 measurements below retain their original scope.
+
 [Run 52396838166](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) passed all 29 cases in both RTL and gate simulation. The two status records and ARP record matched byte for byte.
 
 These firmware experiments extend two of the 51 families. Both use the existing engines, SRAM and codec. The tests count falling edges on management chip select. Each measured window must have zero.

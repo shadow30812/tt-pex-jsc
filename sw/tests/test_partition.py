@@ -63,3 +63,33 @@ def test_register_rejection():
                        ('framing', 'write'), ('opcode', 6), ('hex', 'ff')]:
         with pytest.raises(ValueError, match=key):
             compile_pair({**spec, key: value})
+
+
+def test_runtime_crc():
+    for mode in ('spi','uart'):
+        spec = dict(transaction=mode, hex='504558303132333435', runtime_bytes=4,
+                    checksum='crc16-ccitt', deadline_cycles=650)
+        pair, plan = compile_pair(spec)
+        assert 'crc feed' in pair[0] and 'crc' not in pair[1]
+        assert 0 < plan['inline'] < 9 and plan['peak'] == 4
+        assert plan['feasible'] > 1
+        for count in (1,2,3,4):
+            _, short = compile_pair(dict(spec, hex='', runtime_bytes=count))
+            assert short['streamed'] == count+2
+        for bad in (True,0,5):
+            with pytest.raises(ValueError, match='runtime_bytes'):
+                compile_pair(dict(spec, runtime_bytes=bad))
+        with pytest.raises(ValueError, match='budget'):
+            compile_pair(dict(spec, deadline_cycles=10))
+        with pytest.raises(ValueError, match='checksum|crc16'):
+            compile_pair(dict(spec, checksum='none'))
+
+
+def test_fixed_usb_capacity():
+    for length in (4,8):
+        spec = dict(transaction='usb-fixed', hex='1201000200000008'[:2*length],
+                    deadline_cycles=20)
+        _, plan = compile_pair(spec)
+        assert plan['words'] == [56+length,62]
+        with pytest.raises(ValueError, match='budget'):
+            compile_pair(dict(spec,deadline_cycles=19))

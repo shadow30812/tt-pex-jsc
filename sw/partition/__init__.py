@@ -85,7 +85,7 @@ def compile_pair(spec):
     elif mode != 'i2c-rdid':
         allowed.add('hex')
     if mode in ('spi', 'uart'):
-        allowed.add('checksum')
+        allowed.update(('checksum', 'runtime_bytes'))
     if set(spec)-allowed:
         raise ValueError(f'unsupported fields: {sorted(set(spec)-allowed)}')
     deadline = spec.get('deadline_cycles')
@@ -105,7 +105,10 @@ def compile_pair(spec):
         if not isinstance(spec.get('hex'), str):
             raise ValueError('a hexadecimal byte string is required')
         data = bytes.fromhex(spec['hex'])
-        if mode == 'usb-fixed':
+        if 'runtime_bytes' in spec:
+            from .runtime import candidates as runtime_candidates
+            candidates.extend(runtime_candidates(spec, data, mode))
+        elif mode == 'usb-fixed':
             from host.pex_usb_fixed import fixed_sources
             if data not in (bytes.fromhex('12010002'), bytes.fromhex('1201000200000008')):
                 raise ValueError('only the 4 or 8 byte device descriptor prefix is characterized')

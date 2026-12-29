@@ -7,6 +7,8 @@
 
 PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [archived v1.9 submission](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.9-submission) preserves the earlier layout and board records. The current build uses M3. [Replay the evidence in five minutes](docs/five-minutes.md).
 
+[Three tests with management SPI idle](docs/autonomous-transactions.md) cover CAN arbitration and retry, USB from SETUP through status, and Ethernet replies carrying data chosen at runtime.
+
 ## At a Glance
 
 | Area | What PEX demonstrates |
@@ -142,7 +144,7 @@ after a cut-off frame and [UART edges with their source instructions](https://sh
   | PS/2 keyboard receiver (device-clocked, odd parity; a variant with a clock timeout resynchronises after a cut-off frame) | `ps2_rx`, `ps2_rx_resync` | keyboard model from the PS/2 spec: scan code set 2, 10-16.7 kHz clock (model and pin tests) |
   | Ethernet broadcast TX and fixed-frame RX at 40 MHz | `eth_tx`, `eth_rx` | 10 Mbit/s Manchester, two headers, 16 receive phases, four corruptions |
   | USB full-speed enumeration sequence at 48 MHz | `usb_fs_dev`, `usb_fs_crc` | [12 Mbit/s transactions](docs/usb_full_speed.md), ACK in 7 bit times |
-  | CAN 2.0A data frames, TX and RX at 1 Mbit/s: CRC-15 from engine 0's CRC unit, stuffing and bit timing from engine 1's codec (no arbitration or ACK check) | `can_crc` + `can_tx`, `can_rx` | reference frame encoder/decoder from the Bosch CAN 2.0 spec, 1 % clock error |
+  | CAN 2.0A data frames, TX and RX at 1 Mbit/s: CRC-15 from engine 0's CRC unit, stuffing and bit timing from engine 1's codec (the [GPIO contender](docs/autonomous-transactions.md) handles arbitration and ACK separately) | `can_crc` + `can_tx`, `can_rx` | reference frame encoder/decoder from the Bosch CAN 2.0 spec, 1 % clock error |
 
   The codec's Manchester mode (IEEE 802.3 polarity) is tested on the chip too (`test_manchester`).
 
@@ -294,8 +296,7 @@ including what went wrong: [docs/ai_use.md](docs/ai_use.md).
 - The line codec is in engine 1 only and the CRC unit in engine 0 only, to fit the area.
 - Protocol scope: I2C does not detect an already-busy bus, after arbitration loss the host
   must wait for the winning controller to finish before queuing a retry, and `i2c_target`
-  watches `G0–G7` so `G2–G7` must stay quiet while it is active; CAN lacks arbitration and
-  ACK checking; USB enumeration used a simulated device; JTAG and PS/2 passed model and gate tests.
+  watches `G0–G7` so `G2–G7` must stay quiet while it is active; CAN contention uses a scheduled digital peer, with no bus-off recovery, USB enumeration used a simulated device; JTAG and PS/2 passed model and gate tests.
 - Not yet on silicon: Tiny Tapeout chips arrive after the shuttle; the bring-up plan is in
   [docs/bringup.md](docs/bringup.md).
 

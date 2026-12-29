@@ -1,0 +1,5 @@
+.program lamp
+.config set_base=6 set_count=1
+    set pins, 1
+    set pindirs, 1
+    halt

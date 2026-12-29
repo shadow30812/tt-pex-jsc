@@ -1,5 +1,7 @@
 # Compiling a transaction for two engines
 
+[The fixed USB program](autonomous-transactions.md#usb-from-setup-through-status) can be generated with the [eight-byte example](../sw/partition/examples/fixed.json). The earlier usb-status profile below begins after SETUP.
+
 A PEX engine holds 64 instructions. The compiler decides how many bytes
 of a fixed frame to put beside the output loop and how many to generate
 on the other engine. The two programs communicate through a four-word
@@ -140,8 +142,8 @@ clocking. There is no timeout for a controller that leaves mid-bit.
 
 The SRAM RTL test received 12 register bytes and 11 memory bytes,
 including error replies. Each peripheral saw eight selects. The longest
-low intervals were 8,800 and 18,900 clocks against budgets of 11,400
-and 22,000. The initial test incorrectly timed a whole byte against the
+low intervals were 8,800 and 19,000 clocks against computed bounds of 11,400
+and 22,000. The requested deadlines were 12,000 and 22,000 clocks. The initial test incorrectly timed a whole byte against the
 response budget. The [corrected bench](../sw/bench/rtl_partition.py)
 measures from the falling edge after ACK to the first rising edge of
 the next byte. It checks the SPI header, returned data, number of selects
@@ -153,3 +155,40 @@ byte, including both register formats. The [cycle-model sweep](../tools/check_re
 replaces E0 with FIFO requests and tests E1 at divider four. All 135
 combinations of address width, header and dummy clocks passed 675 requests
 in total. Only the two examples above have two-engine gate evidence.
+
+The original comparison missed a short first dummy clock. The interval
+was 375 clocks where 500 were required. The reader now holds SCK low
+for another tick. Both the cycle model and the pin test check each
+rising-edge interval. The original data comparison alone could not
+establish the maximum SPI clock rate.
+
+## Late input and hardware CRC
+
+Use [live.json](../sw/partition/examples/live.json) when the last bytes
+are unknown at compile time. Supply a constant prefix in `hex`,
+`runtime_bytes` from one to four, and `checksum` set to `crc16-ccitt`.
+Before launch, queue each input byte as a separate low-byte word in
+E0's TX FIFO. Enable both engines at divider one and hold G8 low for at
+least 16 clocks before the rising trigger. The output includes the prefix,
+input bytes and CRC-16/CCITT-FALSE in high-byte-first order.
+
+The [search](../sw/partition/runtime.py) tries every prefix split.
+E0 must see every byte for its CRC unit. E1 can still emit part of the
+prefix directly. Duplicating those constants can reduce FIFO stalls.
+The compiler assembles each pair, rejects overfull images and runs the
+cycle model with all-zero and all-one inputs. It checks for leftover
+words, stalls that prevent completion within 4,096 clocks and differences
+in the schedule. Four clocks cover output and trigger alignment after
+the model halts. This is a model-based estimate. It assumes the exact
+input count is queued and the caller supplies the specified trigger.
+
+| Output | Inline prefix bytes | Words E0 / E1 | Predicted upper bound | RTL clocks |
+|---|---:|---:|---:|---:|
+| SPI | 4 of 9 | 44 / 37 | 553 | 550 |
+| UART | 5 of 9 | 42 / 39 | 639 | 635 |
+
+The [pin test](../sw/bench/rtl_runtime.py) runs identical program words
+with inputs 00000000, FFFFFFFF and 70FE118D. It calculates the expected
+checksums independently. The observed trailers were F8B4, 617B and 32F5.
+There was no management selection after the trigger. Each run starts
+from reset. Neither program is a continuous stream processor.

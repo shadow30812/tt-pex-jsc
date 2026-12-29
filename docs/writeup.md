@@ -1,5 +1,7 @@
 # PEX write-up
 
+[Three transactions](autonomous-transactions.md) show how PEX reacts to information it receives after loading. A competing CAN identifier changes when it transmits, a repeated USB request changes what it resends, and an Ethernet packet supplies four bytes of the reply.
+
 The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.
 
 [Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
@@ -340,7 +342,7 @@ The chip is hardened with LibreLane on GitHub Actions for IHP SG13CMOS5L
 | Power | 7.001 mW estimated |
 | DRC, LVS, antenna | clean |
 
-The slowest path runs from engine 0 instruction bit 1 to the capture flip-flop `_46224_`.
+The slowest path runs from engine 0 instruction bit 1 to the capture flip-flop `_46244_`.
 Targeted buffering and shorter connections reduced the delay without changing the ISA.
 The last change moved one OR input on engine 1 bit 2 to a nearby buffer with the same polarity. The [run ledger](../tools/timing/campaign.md)
 includes failed changes and electrical violations.
@@ -376,7 +378,7 @@ The full report is [verification.md](verification.md). In short:
 - **Formal.** 16 k-induction properties over the FIFOs, pins, divider, reset, host bridge and issue
   timing (SymbiYosys).
 - **Protocol tests** against third-party bus models and reference models written from the
-  standards: 30 default chip tests, with archived gate-level results, and 622 software tests.
+  standards: 30 default chip tests, with archived gate-level results, and 624 software tests.
   The separate SPI suite covers both roles in all four modes on the flip-flop and SRAM RTL builds.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip

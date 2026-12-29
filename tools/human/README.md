@@ -18,3 +18,15 @@ PYTHONPATH=sw python3 tools/human/grade.py "$d/driver/Vtt_um_shadow30812_pex" an
 ```
 
 The first run accelerates the divider and stimulus by 100. It sweeps the byte space and interruption cases. The full-rate check retains the original divider for valid commands, near misses, interruptions and recovery. Both use the existing external-pin driver on SRAM RTL. A passing test covers those patterns, without establishing a universal timing guarantee. Apply the same rules to every participant.
+
+## Guided edition
+
+For a first encounter with assembly, run
+`python3 tools/human/packet.py --guided guided.zip`.
+The [warm-up](START-HERE.md) includes a one-pin exercise, a clock
+diagram and an assembler reference. It uses the same task and grader.
+Record the packet digest, prior experience, warm-up time, task time
+and any outside help. Report this edition separately from the original
+because it supplies more instruction. A trial with outside assistance
+can inform documentation but does not meet the unaided condition.
+Keep the participant's identity and work private unless they consent.
