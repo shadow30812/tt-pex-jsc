@@ -1,5 +1,7 @@
 # Repository tree
 
+[formal/lean](formal/lean/README.md) contains the RTL extractor, Lean properties and two negative controls.
+
 [External SPI](fpga/spi/README.md) includes the fixed ID reader, FPGA wrapper, Pi observer and decoder. [Human trial](tools/human/README.md) describes the participant packet and grading procedure.
 
 [The v1.8 evidence guide](docs/after-v17.md) links the seven added replay cases. [fpga/live](fpga/live/README.md) contains the UART loader and both physical sessions. [tools/fresh](tools/fresh/README.md) records the independent AI implementation. [tools/frozen](tools/frozen) contains the mutation records and classification.
