@@ -164,13 +164,18 @@
 
 <section class="step" id="timing" data-step="timing" data-part="2">
   <h3>Timing</h3>
-  <p>The 50 MHz build uses a 20 ns clock constraint. Setup slack is
-  +0.6188 ns at the slow corner and hold slack is +0.1142 ns at the fast corner.
-  The <a href="https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270">layout</a>
-  uses 34.33% of the available cell area. Estimated power is 6.992 mW.</p>
-  <p>The red path starts at engine 1’s SRAM and crosses 34 intermediate cells.
-  Instruction bit 12 reaches the capture flip-flop at 20.156 ns against a
-  required time of 20.775 ns. The difference gives the setup slack.</p>
+  <p>At 50 MHz, a clock edge enters the chip every <strong>20 ns</strong>.
+  Start the stopwatch at the first edge. It reaches engine 1’s SRAM at
+  1.242 ns. Instruction bit 12 then crosses 34 cells along the red path
+  and arrives at the flip-flop at <strong>20.156 ns</strong>.</p>
+  <p>Why can the data arrive after 20 ns? The next clock edge also takes
+  time to travel. It reaches the flip-flop at 21.200 ns. After allowing
+  for clock uncertainty and setup time, the data must arrive by
+  <strong>20.775 ns</strong>. It beats that deadline by 0.619 ns.</p>
+  <p>The <a href="https://github.com/shadow30812/tt-pex-jsc/actions/runs/52041031270">extracted report</a>
+  gives +0.6188 ns setup slack at the slow corner and +0.1142 ns hold slack
+  at the fast corner. Cell utilisation is 34.33% and estimated power is
+  6.992 mW at the typical corner.</p>
 </section>
 
 <section class="part" id="part3" data-part="3">
