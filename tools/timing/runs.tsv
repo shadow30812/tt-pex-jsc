@@ -65,3 +65,4 @@ release-1.8	f36bc9a	52335236672	20	26 cases per mode including USB at 20.832 ns 
 margin-baseline	38378f8	52041031270	20	OpenSTA replay, 19 setup and 1752 hold checks below new targets	replay only	0.618767	0.114219	222	96	4	34.3306	6.992
 margin-reference	ddbebaa	52110278074	20	Archived extraction evaluated with release SDC	replay only	0.830118	0.113970	NA	NA	NA	NA	NA
 margin-M1	a3cf9db	52503559482	20	Second post-CTS repair, stopped for setup failure and increased capacitance violations	failed	-1.3536	0.5885	204	72	5	40.6098	6.99985
+margin-M2-model	ddbebaa	local	20	Eight stronger buffers on archived wires, measured against release SDC	replay only	1.102823	0.113970	NA	81	4	NA	NA

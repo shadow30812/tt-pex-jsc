@@ -470,3 +470,20 @@ Utilization rose from 34.33% to 40.61%. Routing DRC, antenna and LVS
 counts were zero. The setup failure skipped precheck and gate tests.
 The increase from four to six capacitance violations at two corners
 and the setup loss rule out repeating this broad repair. Keep v1.9.
+
+### M2 — prioritize setup at 20 ns
+
+The slow-corner sum fell from 322 to 281 reports in M1. Typical fell
+from 235 to 216 and fast from 234 to 212. The increase in capacitance
+reports warrants pin review alongside those reductions. Count reports
+within a corner, since several may describe the same net.
+
+Prefer setup above 1 ns with hold at least +0.100 ns. Return to the
+release's original hold repair. Replay the ddbebaa netlist and its SPEF
+with the 20 ns release SDC. For each slow maximum path, try stronger
+versions of the same cells one at a time, undo each trial and check the
+original slack before keeping the best improvement. Eight buffers took
+the projection from +0.830118 to +1.102823 ns. Fast hold stayed at
++0.113970 ns. Slow slew and capacitance counts stayed at 81 and four
+in this model. Routing can change all these values. Keep M1's extra
+hold pass out of this trial so we can measure the setup changes alone.

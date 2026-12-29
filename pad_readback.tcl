@@ -384,14 +384,22 @@ shortcut _26994_ _27019_ 3 45
 retap _25298_ _25298_ _25337_ nor4_1 A 30
 
 # Slow paths in 52060174204. Use only higher-drive versions of the same
-# function. Reject a changed topology instead of resizing an unrelated gate.
+# function. M2 uses eight stronger buffers selected by extracted delay.
+# Reject a changed topology instead of resizing an unrelated gate.
 foreach {name old new} {
     _34814_ nor4_1 nor4_2
     _35727_ nand2b_1 nand2b_2
     _42343_ nor2_1 nor2_2
     _25042_ a21oi_1 a21oi_2
     _33364_ nor2_1 nor2_2
-    fanout1756 buf_2 buf_4
+    fanout1756 buf_2 buf_16
+    _26973_ buf_4 buf_16
+    _26772_ buf_2 buf_16
+    fanout565 buf_2 buf_16
+    _24230_ buf_4 buf_16
+    _24228_ buf_8 buf_16
+    _26974_ buf_4 buf_16
+    fanout604 buf_2 buf_16
     fanout911 buf_2 buf_4
     fanout669 buf_2 buf_4
     fanout1387 buf_2 buf_4
