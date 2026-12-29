@@ -3,7 +3,8 @@ import cocotb
 from cocotb.triggers import ClockCycles
 from test_usb_fs_device import device, U, firmware
 from host.pex_usb_ep0 import EndpointZero, DEVICE
-from host.pex_usb_status import status_cache
+import pexasm
+from partition import compile_pair
 from bench.rtl_autonomy import save, watch_host
 
 
@@ -17,7 +18,10 @@ async def status(dut, size):
     req = bytes.fromhex("800600010000") + bytes([size, 0])
     await exchange(U.data_packet("DATA0", req), ack)
     assert await ep.setup()
-    pair = status_cache(DEVICE[:size])
+    sources, report = compile_pair(dict(transaction='usb-status', hex=DEVICE[:size].hex(),
+                                        deadline_cycles=13))
+    pair = [pexasm.assemble(src) for src in sources]
+    assert report['words'] == [len(f.words) for f in pair]
     for i, fw in enumerate(pair):
         await pex.ewrite(i, "DBG", 1)
         await pex.load(i, fw.words)
