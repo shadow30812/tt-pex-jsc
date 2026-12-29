@@ -1,7 +1,8 @@
 """Host-idle DATA1 retries and status for a scheduled descriptor request."""
 import cocotb
 from cocotb.triggers import ClockCycles
-from test_usb_fs_device import device, U, firmware
+from test_usb_fs_device import U, firmware
+from bench.usb_turnaround import device
 from host.pex_usb_ep0 import EndpointZero, DEVICE
 import pexasm
 from partition import compile_pair
@@ -37,8 +38,10 @@ async def status(dut, size):
     token = U.token("IN")
     await exchange(token[:-1] + bytes([token[-1] ^ 8]))
     expected = U.data_packet("DATA1", bytes.fromhex("1201000200000008")[:size])
+    delays = []
     for _ in range(3):
-        await exchange(token, expected)
+        delays.append(await exchange(token, expected))
+    assert max(delays) <= report["bound_cycles"]
     await exchange(ack)
     await exchange(token)
     empty = U.data_packet("DATA1", [])
@@ -52,4 +55,4 @@ async def status(dut, size):
     await exchange(token)
     monitor.cancel()
     assert not cs
-    save(f"status-{size}", [[len(f.words) for f in pair], expected.hex(), 3, ack.hex(), cs])
+    save(f"status-{size}", [[len(f.words) for f in pair], expected.hex(), delays, ack.hex(), cs])

@@ -20,6 +20,7 @@ def exercise(fmt, width, dummy):
         expected = 1 if addr is None else addr
         header = (0x80 | expected) if fmt == 'msb-read' else (0x300 | expected)
         header_length = 8 if fmt == 'msb-read' else 16
+        rise = -16
         prev = 16
         selects = count = cmd = miso = 0
         for tick in range(800):
@@ -27,6 +28,8 @@ def exercise(fmt, width, dummy):
             if prev & 16 and not pads & 16:
                 selects += 1
             if pads & 8 and not prev & 8:
+                assert tick - rise >= 16, (fmt, width, dummy, count, tick - rise)
+                rise = tick
                 assert not pads & 16
                 if count < header_length:
                     cmd = cmd*2 + ((pads >> 6) & 1)

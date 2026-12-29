@@ -1,0 +1,105 @@
+"""Preinstalled USB FS EP0 for one exact address-zero GET_DESCRIPTOR."""
+from bench.usb import SYNC, data_packet
+import pexasm
+
+
+def fixed_sources(size):
+    if size not in (4, 8):
+        raise ValueError('only four or eight descriptor bytes')
+    setup = data_packet('DATA0', bytes.fromhex('800600010000')+bytes([size,0]))[1:]
+    descriptor = bytes.fromhex('1201000200000008')[:size]
+    packet = bytes([SYNC])+data_packet('DATA1', descriptor)
+    # Command 0 = IN, C3 = SETUP data, 4B = status data. Y keeps the phase.
+    feed = ['.program matcher', '.config autopush=1 push_thresh=16 chain_out=1 autopull=1 pull_thresh=16',
+            'idle: out x, 16', 'jmp !x, send',
+            'shr x, 7', 'jmp !x, status']
+    # SETUP restarts the matcher. Drain exactly the remaining words on mismatch.
+    for i in range(0,10,2):
+        w = int.from_bytes(setup[i:i+2], 'little')
+        feed.append('out y, 16')
+        if w < 32:
+            feed.append(f'set x, {w}')
+        else:
+            feed.extend([f'ldx {w>>8}', f'ldx {w&255}'])
+        feed.append(f'jmpf x!=y, drop{5-i//2}')
+    feed.extend(['out y, 16','jmpf !y, bad','set y, 1','jmp accept',
+                 'status: out x, 16', 'jmp !x, empty', 'out null, 16', 'jmp reject',
+                 'empty: out x, 16', 'jmp !x, reject', 'jmpf !y, reject',
+                 'set y, 2', 'accept: in y, 16', 'jmp idle',
+                 'send: set x, 1', 'jmpf x!=y, reject',
+                 f'set x, {len(packet)//2}', 'in x, 16'])
+    for i in range(0,len(packet),2):
+        if packet[i:i+2] == bytes(2):
+            feed.append('in null, 16')
+        else:
+            feed.extend([f'ldx {packet[i+1]}', f'ldx {packet[i]}', 'in x, 16'])
+    feed.append('jmp idle')
+    feed.extend(f'drop{n}: out null, 16' for n in range(5,0,-1))
+    feed.extend(['bad: set y, 0','reject: in null, 16'])
+    line = '''.program fixed
+.config in_shift=right out_shift=right autopull=1 pull_thresh=8
+top: codec hunt
+in codec, 8
+jmpf flag, top
+mov osr, ><isr
+in codec, 16
+jmpf flag, top
+mov y, isr
+in codec, 8
+jmpf flag, token
+jmp top
+token: codec hunt
+ldx 0x10
+ldx 0
+jmpf x!=y, top
+out y, 8
+ldx 0x69
+jmpf x!=y, other
+mov isr, null
+push chain
+out y, 16
+jmpf !y, top
+sub y, 1
+send: out codec, 16
+jmp y--, send
+jmp finish
+other: set x, 0
+ldx 0x2d
+jmpf x!=y, status
+set x, 0
+ldx 0xc3
+jmp receive
+status: set x, 0
+ldx 0xe1
+jmpf x!=y, top
+set x, 0
+ldx 0x4b
+receive: in codec, 8
+mov osr, ><isr
+out y, 8
+jmpf x!=y, top
+mov isr, x
+push chain
+shr x, 7
+shl x, 2
+mov y, x
+body: mov isr, !null
+in codec, 16
+push chain
+jmp y--, body
+mov isr, !null
+in codec, 8
+jmpf flag, submit
+mov isr, null
+submit: push chain
+out x, 16
+jmp !x, top
+ldx 0xd2
+ldx 0x80
+mov osr, x
+out codec, 16
+finish: codec eop
+wait 1 event txidle
+
+'''
+    return '\n'.join(feed)+'\n',line

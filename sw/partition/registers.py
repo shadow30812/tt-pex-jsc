@@ -24,7 +24,7 @@ def compile_reads(spec, target):
     clocks = 8 if compact else 16
     padding = ''
     if dummy:
-        padding = f'''set x, {dummy-1} side 0
+        padding = f'''set x, {dummy-1} side 0 [1]
 pad: nop side 1 [1]
 jmp x--, pad side 0 [1]
 '''

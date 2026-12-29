@@ -77,7 +77,7 @@ def compile_pair(spec):
     if not isinstance(spec, dict):
         raise ValueError('expected a JSON object')
     mode = spec.get('transaction')
-    if mode not in ('spi', 'uart', 'usb-status', 'i2c-rdid', 'i2c-registers'):
+    if mode not in ('spi', 'uart', 'usb-status', 'usb-fixed', 'i2c-rdid', 'i2c-registers'):
         raise ValueError('unsupported transaction')
     allowed = {'transaction', 'deadline_cycles'}
     if mode == 'i2c-registers':
@@ -105,7 +105,14 @@ def compile_pair(spec):
         if not isinstance(spec.get('hex'), str):
             raise ValueError('a hexadecimal byte string is required')
         data = bytes.fromhex(spec['hex'])
-        if mode == 'usb-status':
+        if mode == 'usb-fixed':
+            from host.pex_usb_fixed import fixed_sources
+            if data not in (bytes.fromhex('12010002'), bytes.fromhex('1201000200000008')):
+                raise ValueError('only the 4 or 8 byte device descriptor prefix is characterized')
+            candidates.append((fixed_sources(len(data)), dict(bound_cycles=20, peak=4,
+                origin='end of SE0 to first K on tested responses', period_ps=20832,
+                roles=['SETUP matcher and producer', 'codec'], dividers=[1, 1], measured=True)))
+        elif mode == 'usb-status':
             from host.pex_usb_status import status_sources
             # The endpoint is tied to E1. Compile a constant packet producer
             # separately. The first word is prefilled and each subsequent

@@ -81,6 +81,14 @@ async def serial(dut, name):
     save(name, [data.hex(), elapsed, report])
 
 
+async def measure_low(dut, low):
+    while True:
+        await FallingEdge(dut.scl)
+        t = now()
+        await RisingEdge(dut.scl)
+        low.append(now()-t)
+
+
 class StretchMaster(I2cMaster):
     # cocotbext-i2c 0.1.2 recv_bit samples *before* releasing SCL.
     # Sample midway through the actual high phase after any stretch.
@@ -106,6 +114,9 @@ async def gateway(dut):
     frames = []
     monitor = cocotb.start_soon(watch_host(dut, frames))
 
+    low = []
+    scl = cocotb.start_soon(measure_low(dut, low))
+
     async def flash(offset, ident):
         await FallingEdge(dut.g15)
         cmd = 0
@@ -128,16 +139,18 @@ async def gateway(dut):
         await ctrl.send_start()
         task = cocotb.start_soon(flash(offset, ident)) if ident else None
         assert not await ctrl.send_byte(0xa5)
+        base = len(low)
         start = now()
         value = await ctrl.recv_byte(True)
         # Includes the controller's data clocks, so check the stretch separately.
         elapsed = now()-start
+        assert len(low) == base + 9 and low[base] <= report['bound_cycles']
         await ctrl.send_stop()
         if task:
             await task
         assert value == (ident[offset] if ident else 255)
-        assert elapsed <= report['bound_cycles'] + 10*2000
-        replies.append([value, elapsed])
+        replies.append([value, elapsed, low[base]])
+    scl.cancel()
     monitor.cancel()
     assert not frames
     save('gateway', replies)
@@ -155,12 +168,15 @@ async def register_reads(dut, name):
     host = cocotb.start_soon(watch_host(dut, frames))
 
     low = []
-    async def measure_low():
+    intervals = []
+    async def check_sck():
+        last = None
         while True:
-            await FallingEdge(dut.scl)
-            t = now()
-            await RisingEdge(dut.scl)
-            low.append(now()-t)
+            await RisingEdge(dut.g14)
+            if last is not None:
+                intervals.append(now()-last)
+                assert intervals[-1] >= 4*report['dividers'][1]
+            last = now()
 
     async def count_selects():
         while True:
@@ -188,7 +204,8 @@ async def register_reads(dut, name):
         await RisingEdge(dut.g15)
         assert not int(dut.g14.value)
 
-    scl = cocotb.start_soon(measure_low())
+    sck = cocotb.start_soon(check_sck())
+    scl = cocotb.start_soon(measure_low(dut, low))
     cs = cocotb.start_soon(count_selects())
     limit = 32 if name == 'registers' else 256
     requests = [(None, 1), (limit-2, 4), (6, 1), (6, 3), (0, 2)]
@@ -222,6 +239,8 @@ async def register_reads(dut, name):
             replies.append([address, index, actual, low[base]])
         await task
         await ctrl.send_stop()
+    sck.cancel()
+    assert len(intervals) == 8*report["sck_edges_per_read"]-1
     scl.cancel()
     cs.cancel()
     host.cancel()

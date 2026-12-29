@@ -14,6 +14,8 @@ M3 strengthens eight buffers and moves one OR input on engine 1 instruction bit 
 | Typical | +8.0537 | +0.2970 | 0 | 225 | 10 | 3 |
 | Fast | +12.2086 | +0.1142 | 0 | 225 | 8 | 3 |
 
+The warning totals are 320 at slow, 238 at typical and 236 at fast. A net can appear at several corners.
+
 M3 uses 30,407 standard cells covering 384,548 µm². Utilisation is 34.35% and estimated power is 7.001 mW. Routing DRC, LVS and antenna counts are zero. The v1.9 layout at 38378f8 measured +0.6188 ns setup and +0.1142 ns hold. Slow electrical reports fell from 322 to 320.
 
 ### Which nets account for the warnings?
