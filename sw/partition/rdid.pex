@@ -1,0 +1,37 @@
+; Byte selectors 0..2. A read token (ffff) consumes the last selector.
+.program identify
+.side_set 2
+.config ss_base=14 out_base=17 out_count=1 out_shift=left in_base=9 in_shift=left
+reset: set y, 7 side 2
+idle: pull block side 2
+mov x, osr side 2
+shr x, 8 side 2
+jmp !x, select side 2
+set x, 0 side 2
+jmpf x!=y, one side 2
+jmp issue side 2
+one: set x, 1 side 2
+jmpf x!=y, two side 2
+jmp issue side 2
+two: set x, 2 side 2
+jmpf x!=y, error side 2
+issue: ldx 0x9f side 2
+ldx 0 side 2
+mov osr, x side 2
+set x, 7 side 0
+cmd: out pins, 1 side 0 [1]
+jmp x--, cmd side 1 [1]
+byte: mov isr, null side 0 [1]
+set x, 7 side 0
+sample: in pins, 1 side 1 [1]
+jmp x--, sample side 0 [1]
+jmp y--, byte side 0
+mov x, isr side 2
+shl x, 8 side 2
+mov isr, x side 2
+reply: push block chain side 2
+jmp reset side 2
+select: mov y, osr side 2
+jmp idle side 2
+error: mov isr, !null side 2
+jmp reply side 2
