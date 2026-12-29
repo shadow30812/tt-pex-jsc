@@ -14,6 +14,21 @@ def record(**values):
                           **values)), flush=True)
 
 
+class OpenDrain:
+    """Avoid reconfiguring a released line, especially SCL during stretch."""
+    def __init__(self, line):
+        self.line = line
+        self.value = 1
+
+    def set_value(self, value):
+        if self.value != value:
+            self.line.set_value(value)
+            self.value = value
+
+    def get_value(self):
+        return self.line.get_value()
+
+
 def tick():
     time.sleep(0.00005)
 
@@ -59,6 +74,9 @@ def bit(value):
     tick()
     high()
     level = sda.get_value()
+    tick()
+    if not scl.get_value() or sda.get_value() != level:
+        raise RuntimeError("unstable high phase")
     samples.append(str(level))
     scl.set_value(0)
     tick()
@@ -176,6 +194,7 @@ with ExitStack() as stack:
                      default_val=1)
         stack.callback(line.release)
         stack.callback(line.set_value, 1)
+    scl, sda = OpenDrain(scl), OpenDrain(sda)
     tick()
     if not (scl.get_value() and sda.get_value()):
         raise RuntimeError('bus busy')
