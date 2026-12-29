@@ -424,5 +424,18 @@ retap _26974_ _27016_ _27463_ nor2_1 B 230
 retap _24231_ _24231_ _25503_ nor2_1 A 130
 shortcut _24293_ _24483_ 5 250
 
+# M2: the B inputs on these adjacent OR and NOR gates carry IR[2].
+# Reuse the checked local tap at the NOR instead of crossing three buffers.
+set adjacent [$block findInst _27463_]
+set target [$block findInst _27460_]
+if {$adjacent eq "NULL" || $target eq "NULL" ||
+    [[[$adjacent findITerm B] getNet] getName] ne [[[[$block findInst _27016_] findITerm X] getNet] getName]} {
+    error "IR bit 2 local branch moved"
+}
+set distance [expr {abs([[$adjacent getBBox] xMin] - [[$target getBBox] xMin]) +
+                    abs([[$adjacent getBBox] yMin] - [[$target getBBox] yMin])}]
+if {$distance > 10 * [$block getDbUnitsPerMicron]} { error "IR bit 2 sinks no longer adjacent" }
+retap _26974_ _27016_ _27460_ or2_1 B 235
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views

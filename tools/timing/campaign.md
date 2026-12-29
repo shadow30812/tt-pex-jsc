@@ -487,3 +487,52 @@ the projection from +0.830118 to +1.102823 ns. Fast hold stayed at
 +0.113970 ns. Slow slew and capacitance counts stayed at 81 and four
 in this model. Routing can change all these values. Keep M1's extra
 hold pass out of this trial so we can measure the setup changes alone.
+
+### M1 shared delay sensitivity
+
+The second repair inserted 4,662 delay buffers. On the slow worst
+path, `hold5757` drives the B1 input of `_27892_` and `hold5758` follows
+that gate. There are three more delay cells downstream on the path to
+engine 1 SRAM address bit 4. We tested a noninverting `buf_2` in place
+of each shared delay, retaining M1 wire parasitics.
+
+| Model | Worst setup through hold5757 | Global setup | Setup TNS | Fast hold through hold5757 | Global hold |
+|---|---:|---:|---:|---:|---:|
+| Original | −1.353641 | −1.353641 | −39.003 | +1.384850 | +0.588522 |
+| Change hold5757 | −0.827470 | −1.285621 | −13.187 | +1.191141 | +0.588522 |
+| Change both | −0.300020 | −1.285621 | −9.473 | +0.996748 | +0.588522 |
+
+All times are ns. After the first change, the engine 0 path to
+`_46887_/D` limits setup. To reproduce the table, point PEX_FINAL at
+M1's extracted final directory, set CORNER to slow then fast, and
+set CELL_LIB to the corresponding standard cell Liberty file.
+Run `sta -no_init -exit tools/timing/m1-hold.tcl` from the project root.
+
+A wider screen considered 373 delay cells on paths below +1.05 ns
+in the first 1,000 reported slow paths. In descending order of path
+count, keep a smaller buffer only if fast hold stays above +0.58850 ns.
+The 293 accepted substitutions still left −0.239105 ns setup.
+Allowing +0.505 ns hold accepted 314 changes with the same setup miss.
+These estimates do not justify a new route on M1.
+
+### M2 result and M3 hypothesis
+
+[M2](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52524977763)
+at `d60c713` routed with +0.0634 ns setup and +0.1127 ns hold. The
+setup projection missed by over 1 ns. Electrical counts were 219/88/7
+slow, 219/14/7 typical and 219/9/7 fast (314, 240 and 235 reports).
+DRC, LVS and antenna counts were zero. The previous 20 ns reference
+[d8692d3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52126108801)
+achieved +0.830116/+0.113970 ns but had one Metal3 antenna violation.
+Neither supersedes v1.9.
+
+The eight worst paths start at E1 instruction bit 2. On the worst,
+the signal reaches `_26974_/X` at 6.740235 ns and passes fanout1698,
+`_26986_` and fanout1543 before reaching `_27460_/B` at 8.284300 ns.
+The adjacent NOR input `_27463_/B` already receives the same bit via
+one buffer. The two cells are 5.70 µm apart before legalization.
+The archived reference with M2 cell sizes estimates 0.244 ns from the
+root to the nearer buffer output versus 1.455 ns to fanout1543.
+Those estimates justify testing one connection. They do not predict
+the new routed slack. M3 checks adjacency, noninverting ancestry,
+fanout and distance before moving only the OR input to the NOR's net.
