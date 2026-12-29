@@ -5,11 +5,8 @@
 SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 
-# Gate simulation follows the physical constraint. Keep the 27 ns RTL regressions.
-ifeq ($(GATES),yes)
-export PEX_CLK_NS := $(shell python3 -c 'import json; print(json.load(open("../src/config.json"))["CLOCK_PERIOD"])')
-endif
-export PEX_CLK_NS ?= 27
+# RTL and gates share the physical clock unless a suite requests another period.
+export PEX_CLK_NS ?= $(shell python3 -c 'import json; print(json.load(open("../src/config.json"))["CLOCK_PERIOD"])')
 # The submitted gate-level build has a codec. Its testbench also probes the register.
 export PEX_TEST_CODEC := $(if $(filter yes,$(CODEC) $(CODEC1) $(GATES)),1,0)
 TOPLEVEL_LANG ?= verilog

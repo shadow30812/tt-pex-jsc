@@ -41,7 +41,7 @@ For physical bring-up after fabrication:
 3. Load the UART transmitter example into engine 0, configure it, set G13's owner to engine 0
    and write bytes to engine 0's TX FIFO: they appear as 8N1 serial data on `uo[2]`.
 
-RTL defaults to 27 ns. Gate tests read the 20 ns constraint. From the repository
+RTL and gate tests default to the 20 ns constraint. From the repository
 root with the test environment active, run `make -C test SRAM=yes CODEC1=yes` for the 30 default
 chip tests with the submitted SRAM and codec configuration, or
 `make -C test COCOTB_TEST_MODULES=test_pairs` for the eight paired-protocol tests.

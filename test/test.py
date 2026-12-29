@@ -1346,7 +1346,7 @@ async def test_sdi12(dut):
 async def test_i2c_glitch(dut):
     """Exercise the three-sample filter with two-core-cycle glitches.
     The I2C target (engine 1, G0/G1) is written and read by cocotbext-i2c at 400 kHz while
-    the bench pulls SDA or SCL low for 2 cycles (54 ns at the default 27 ns clock) at random moments, about
+    the bench pulls SDA or SCL low for 2 cycles (40 ns at the default 20 ns clock) at random moments, about
     once every 6 us, during a 4-byte write (the engine is the receiver; the bench's
     controller has no filter of its own, so the spikes stop before it reads two bytes back,
     which checks the target is still in step). With PIN_FILT length 3 on both pins every

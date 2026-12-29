@@ -68,7 +68,7 @@ jobs:
 
       - name: Codec in engine 1 only, no CRC in engine 1 (PEX_CODEC1, SRAM), chip tests
         run: |
-          cd test && make SRAM=yes CODEC1=yes
+          cd test && make SRAM=yes CODEC1=yes PEX_CLK_NS=27
           python -m cocotb_tools.check_results results.xml
 
       - name: Codec in engine 1 only (PEX_CODEC1, SRAM), random lockstep (2 fresh seeds) and directed
@@ -91,12 +91,14 @@ jobs:
           export PYTHONPATH="$PWD/sw:$PYTHONPATH"
           make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=25 COCOTB_TEST_MODULES=test_manchester_10m,bench.rtl_ethernet
           python -m cocotb_tools.check_results test/results.xml
-          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device,bench.rtl_extra_pins,test_spi_modes,test_uart_spi_bridge
+          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20.832 COCOTB_TEST_MODULES=test_usb_fs_line,test_usb_fs_device,test_usb_target
+          python -m cocotb_tools.check_results test/results.xml
+          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=20 COCOTB_TEST_MODULES=bench.rtl_extra_pins,test_spi_modes,test_uart_spi_bridge
           python -m cocotb_tools.check_results test/results.xml
 
-      - name: Submitted RTL demonstrations at 27 ns
+      - name: Historical RTL reference at 27 ns
         run: |
-          make -C test SRAM=yes CODEC1=yes COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_turnaround
+          make -C test SRAM=yes CODEC1=yes PEX_CLK_NS=27 COCOTB_TEST_MODULES=test_spi_modes,test_uart_spi_bridge,test_usb_turnaround
           python -m cocotb_tools.check_results test/results.xml
 
       - name: Upload unit-test results
