@@ -536,3 +536,27 @@ root to the nearer buffer output versus 1.455 ns to fanout1543.
 Those estimates justify testing one connection. They do not predict
 the new routed slack. M3 checks adjacency, noninverting ancestry,
 fanout and distance before moving only the OR input to the NOR's net.
+
+### M3 result at 50 MHz
+
+[Run 52544740191](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191)
+at 3d54f42 passed hardening, timing, precheck and functional gate tests.
+The single E1 bit 2 connection change on top of M2 moved the two worst
+paths to E0 instruction bit 1. They end at `_46224_/D` and `_46192_/D`
+with +0.82400 and +0.83842 ns setup. The next path has +1.05270 ns.
+Worst hold was +0.1142 ns. Setup and hold TNS, DRC, LVS and antenna
+counts were zero.
+
+| Corner | Fanout | Slew | Capacitance | Total |
+|---|---:|---:|---:|---:|
+| Slow | 225 | 92 | 3 | 320 |
+| Typical | 225 | 10 | 3 | 238 |
+| Fast | 225 | 8 | 3 | 236 |
+
+Compared with the frozen release, slow fanout rose by three, slew fell
+by four and capacitance fell by one. The total fell from 322 to 320.
+M3 gained about 0.205 ns of setup with similar hold. It remains a single
+trial, 0.176 ns short of 1 ns setup and below the secondary 0.5 ns hold
+goal. Before another change, inspect the shared portion of the two E0
+paths against extracted delays and check the shortest paths through any
+proposed edit. The released layout remains unchanged.
