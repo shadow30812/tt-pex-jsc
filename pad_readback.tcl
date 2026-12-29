@@ -383,5 +383,59 @@ shortcut _26994_ _27019_ 3 45
 # faa23a8: one NOR input is 28 um from the upstream buffer.
 retap _25298_ _25298_ _25337_ nor4_1 A 30
 
+# Slow paths in 52060174204. Use only higher-drive versions of the same
+# function. M2 uses eight stronger buffers selected by extracted delay.
+# Reject a changed topology instead of resizing an unrelated gate.
+foreach {name old new} {
+    _34814_ nor4_1 nor4_2
+    _35727_ nand2b_1 nand2b_2
+    _42343_ nor2_1 nor2_2
+    _25042_ a21oi_1 a21oi_2
+    _33364_ nor2_1 nor2_2
+    fanout1756 buf_2 buf_16
+    _26973_ buf_4 buf_16
+    _26772_ buf_2 buf_16
+    fanout565 buf_2 buf_16
+    _24230_ buf_4 buf_16
+    _24228_ buf_8 buf_16
+    _26974_ buf_4 buf_16
+    fanout604 buf_2 buf_16
+    fanout911 buf_2 buf_4
+    fanout669 buf_2 buf_4
+    fanout1387 buf_2 buf_4
+} {
+    set gate [$block findInst $name]
+    if {$gate eq "NULL" || [[$gate getMaster] getName] ne "sg13cmos5l_$old"} {
+        error "Unexpected driver $name, expected $old"
+    }
+    set drive_master [[[$gate getMaster] getLib] findMaster sg13cmos5l_$new]
+    if {$drive_master eq "NULL"} { error "Missing drive variant $new" }
+    set original [pin_map $gate]
+    $gate swapMaster $drive_master
+    if {[[$gate getMaster] getName] ne "sg13cmos5l_$new" || [pin_map $gate] ne $original} {
+        error "Drive change on $name altered connectivity"
+    }
+    puts "Resized $name from $old to $new with unchanged connections"
+}
+
+# 52081838881: these three branches cover 11, 5 and 2 paths below
+# +0.500 ns. The fourth source uses the 0.184 pF fanout1387 above.
+retap _26974_ _27016_ _27463_ nor2_1 B 230
+retap _24231_ _24231_ _25503_ nor2_1 A 130
+shortcut _24293_ _24483_ 5 250
+
+# M2: the B inputs on these adjacent OR and NOR gates carry IR[2].
+# Reuse the checked local tap at the NOR instead of crossing three buffers.
+set adjacent [$block findInst _27463_]
+set target [$block findInst _27460_]
+if {$adjacent eq "NULL" || $target eq "NULL" ||
+    [[[$adjacent findITerm B] getNet] getName] ne [[[[$block findInst _27016_] findITerm X] getNet] getName]} {
+    error "IR bit 2 local branch moved"
+}
+set distance [expr {abs([[$adjacent getBBox] xMin] - [[$target getBBox] xMin]) +
+                    abs([[$adjacent getBBox] yMin] - [[$target getBBox] yMin])}]
+if {$distance > 10 * [$block getDbUnitsPerMicron]} { error "IR bit 2 sinks no longer adjacent" }
+retap _26974_ _27016_ _27460_ or2_1 B 235
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
