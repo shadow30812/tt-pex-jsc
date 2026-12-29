@@ -1,5 +1,7 @@
 # Formal verification
 
+[Lean 4 proofs](../formal/lean/README.md) compare the extracted divider and four-entry FIFO against independent word-level specifications. The FIFO occupancy proof uses induction over arbitrary runs. The existing SymbiYosys checks below cover additional blocks and FIFO depths.
+
 | File | Checks |
 | --- | --- |
 | `formal/fifo.sby`, `check_fifo.sv`, and the `ifdef FORMAL` block in `src/pex_fifo.v` | F-FIFO-1..3 at depths 2, 4, 8 |

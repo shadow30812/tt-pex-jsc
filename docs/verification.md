@@ -1,5 +1,7 @@
 # Verification report
 
+[Six Lean 4 theorems](../formal/lean/README.md) cover the fractional divider and four-entry FIFO. The negative tests require a counterexample for each of two modified RTL copies.
+
 The [physical SPI test](../fpga/spi/README.md) compared three flash IDs decoded from the Pi GPIOs with the data that PEX returned over UART. Both invalid inputs stayed silent. The capture used two FPGA mirror pins.
 
 [Version 1.8](after-v17.md) covers 51 dedicated families on the existing 50 MHz layout. Its [26-case replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52335236672) passed on RTL and functional gates.
