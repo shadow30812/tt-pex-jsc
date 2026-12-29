@@ -1,0 +1,2 @@
+PASS           6 flash transactions,           9 stretches
+bench.v:71: $finish called at 24607470000 (1ps)

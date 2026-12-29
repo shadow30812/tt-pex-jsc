@@ -1,4 +1,6 @@
 """Generate a finite configuration stream. No runtime SPI service."""
+import json
+import pexasm
 import partition
 from regs import pex_regs as R
 
@@ -12,10 +14,12 @@ def write(a, w):
     frame(0x40, a, w >> 8, w & 255)
 
 
-for e, src in enumerate(partition.gateway()):
-    p = partition.pexasm.assemble(src)
+spec = json.loads((partition.HERE / 'examples/gateway.json').read_text())
+sources, report = partition.compile_pair(spec)
+for e, src in enumerate(sources):
+    p = pexasm.assemble(src)
     frame(0x80 | (e << 4), 0, *(b for w in p.words for b in (w >> 8, w & 255)))
-    for k, v in dict(p.config, CLKDIV_INT=(50, 500)[e]).items():
+    for k, v in dict(p.config, CLKDIV_INT=report['dividers'][e]).items():
         write(R.eng(e, getattr(R, 'E_'+k)), v)
 write(R.PIN_OD, 3)
 write(R.PIN_FILT0, 15)

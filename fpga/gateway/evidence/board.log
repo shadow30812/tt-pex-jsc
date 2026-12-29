@@ -1,0 +1,73 @@
+gateway.bit: OK
+probe.py: OK
+check.py: OK
+run-board.sh: OK
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+	Subsystem: Squirrels Research Labs Device [1e24:021f]
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+	Subsystem: Squirrels Research Labs Device [1e24:021f]
+ 3: no    pu | -- // GPIO3 = none
+ 4: no    pu | -- // GPIO4 = none
+Tue 29 Dec 17:35:43 UTC 2026
+pi-sw2-p43
+1
+
+Load SRAM: [================================================= ] 97.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+Shift IR 35
+ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+{"utc": "2026-12-29T17:35:59.747562+00:00", "case": "wrong-address", "ack": false, "samples": "101001101"}
+{"utc": "2026-12-29T17:35:59.758725+00:00", "case": "read", "selectors": [], "split": false, "value": 255, "samples": "101001010111111111", "stretches": []}
+{"utc": "2026-12-29T17:35:59.783198+00:00", "case": "read", "selectors": [0], "split": true, "value": 1, "samples": "101001000000000000101001010000000011", "stretches": [[27, 636277]]}
+{"utc": "2026-12-29T17:35:59.806492+00:00", "case": "read", "selectors": [1], "split": false, "value": 2, "samples": "101001000000000010101001010000000101", "stretches": [[27, 1086239]]}
+{"utc": "2026-12-29T17:35:59.829944+00:00", "case": "read", "selectors": [2], "split": true, "value": 25, "samples": "101001000000000100101001010000110011", "stretches": [[27, 1424257]]}
+{"utc": "2026-12-29T17:35:59.851614+00:00", "case": "read", "selectors": [255], "split": false, "value": 255, "samples": "101001000111111110101001010111111111", "stretches": []}
+{"utc": "2026-12-29T17:35:59.874706+00:00", "case": "read", "selectors": [1], "split": true, "value": 2, "samples": "101001000000000010101001010000000101", "stretches": [[27, 1082943]]}
+{"utc": "2026-12-29T17:35:59.902707+00:00", "case": "read", "selectors": [0, 2], "split": false, "value": 25, "samples": "101001000000000000000000100101001010000110011", "stretches": [[36, 1417220]]}
+{"utc": "2026-12-29T17:35:59.913795+00:00", "case": "read", "selectors": [], "split": true, "value": 255, "samples": "101001010111111111", "stretches": []}
+{"utc": "2026-12-29T17:35:59.935933+00:00", "case": "read", "selectors": [1], "split": false, "value": 2, "samples": "101001000000000010101001010000000101", "stretches": [[27, 1055109]]}
+{"utc": "2026-12-29T17:35:59.960946+00:00", "case": "read", "selectors": [0], "split": true, "value": 1, "samples": "101001000000000000101001010000000011", "stretches": [[27, 661036]]}
+{"utc": "2026-12-29T17:35:59.983154+00:00", "case": "read", "selectors": [0], "split": false, "value": 1, "samples": "101001000000000000101001010000000011", "stretches": [[27, 659665]]}
+{"utc": "2026-12-29T17:36:00.006592+00:00", "case": "read", "selectors": [2], "split": true, "value": 25, "samples": "101001000000000100101001010000110011", "stretches": [[27, 1412758]]}
+{"utc": "2026-12-29T17:36:00.028281+00:00", "case": "read", "selectors": [159], "split": false, "value": 255, "samples": "101001000100111110101001010111111111", "stretches": []}
+{"utc": "2026-12-29T17:36:00.050272+00:00", "case": "read", "selectors": [3], "split": true, "value": 255, "samples": "101001000000000110101001010111111111", "stretches": []}
+{"utc": "2026-12-29T17:36:00.072491+00:00", "case": "read", "selectors": [0], "split": false, "value": 1, "samples": "101001000000000000101001010000000011", "stretches": [[27, 658665]]}
+{"utc": "2026-12-29T17:36:00.097247+00:00", "case": "read", "selectors": [0], "split": true, "value": 1, "samples": "101001000000000000101001010000000011", "stretches": [[27, 635869]]}
+{"utc": "2026-12-29T17:36:00.120517+00:00", "case": "read", "selectors": [159], "split": false, "value": 255, "samples": "101001000100111110101001010111111111", "stretches": []}
+{"utc": "2026-12-29T17:36:00.143177+00:00", "case": "read", "selectors": [0], "split": true, "value": 1, "samples": "101001000000000000101001010000000011", "stretches": [[27, 660147]]}
+{"utc": "2026-12-29T17:36:00.166161+00:00", "case": "read", "selectors": [2], "split": false, "value": 25, "samples": "101001000000000100101001010000110011", "stretches": [[27, 1424405]]}
+{"utc": "2026-12-29T17:36:00.188275+00:00", "case": "read", "selectors": [159], "split": true, "value": 255, "samples": "101001000100111110101001010111111111", "stretches": []}
+{"utc": "2026-12-29T17:36:00.210827+00:00", "case": "read", "selectors": [1], "split": false, "value": 2, "samples": "101001000000000010101001010000000101", "stretches": [[27, 1073055]]}
+{"utc": "2026-12-29T17:36:00.233382+00:00", "case": "read", "selectors": [0], "split": true, "value": 1, "samples": "101001000000000000101001010000000011", "stretches": [[27, 658518]]}
+{"utc": "2026-12-29T17:36:00.256486+00:00", "case": "read", "selectors": [0], "split": false, "value": 1, "samples": "101001000000000000101001010000000011", "stretches": [[27, 636536]]}
+{"utc": "2026-12-29T17:36:00.280402+00:00", "case": "read", "selectors": [2], "split": true, "value": 25, "samples": "101001000000000100101001010000110011", "stretches": [[27, 1426054]]}
+{"utc": "2026-12-29T17:36:00.303355+00:00", "case": "read", "selectors": [2], "split": false, "value": 25, "samples": "101001000000000100101001010000110011", "stretches": [[27, 1424905]]}
+{"utc": "2026-12-29T17:36:00.325392+00:00", "case": "read", "selectors": [159], "split": true, "value": 255, "samples": "101001000100111110101001010111111111", "stretches": []}
+{"utc": "2026-12-29T17:36:00.347597+00:00", "case": "read", "selectors": [0], "split": false, "value": 1, "samples": "101001000000000000101001010000000011", "stretches": [[27, 658980]]}
+{"utc": "2026-12-29T17:36:00.370159+00:00", "case": "read", "selectors": [0], "split": true, "value": 1, "samples": "101001000000000000101001010000000011", "stretches": [[27, 648777]]}
+{"utc": "2026-12-29T17:36:00.391887+00:00", "case": "read", "selectors": [159], "split": false, "value": 255, "samples": "101001000100111110101001010111111111", "stretches": []}
+{"utc": "2026-12-29T17:36:00.417191+00:00", "case": "read", "selectors": [2], "split": true, "value": 25, "samples": "101001000000000100101001010000110011", "stretches": [[27, 1456165]]}
+{"utc": "2026-12-29T17:36:00.440155+00:00", "case": "read", "selectors": [2], "split": false, "value": 25, "samples": "101001000000000100101001010000110011", "stretches": [[27, 1425276]]}
+{"utc": "2026-12-29T17:36:00.463589+00:00", "case": "read", "selectors": [2], "split": true, "value": 25, "samples": "101001000000000100101001010000110011", "stretches": [[27, 1424739]]}
+ID 010219 valid reads 23 observed holds 23 invalid/missing 9
+1 1
+ 3: no    pu | -- // GPIO3 = none
+ 4: no    pu | -- // GPIO4 = none
+	line   3:      "GPIO3"       unused   input  active-high 
+	line   4:      "GPIO4"       unused   input  active-high 
+Restoring lab ready image in volatile SRAM
+
+Load SRAM: [==================================================] 99.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+Shift IR 35
+ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+1
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+RESTORED
+Tue 29 Dec 17:36:25 UTC 2026
