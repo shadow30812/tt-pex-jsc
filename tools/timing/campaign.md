@@ -449,3 +449,24 @@ allowances for routing. Setup violations remain disallowed during hold
 repair. Check the actual inserted buffer count, congestion and extracted
 paths before making another change. No change to RTL, timing exceptions,
 clock uncertainty, period, tool versions or electrical limits.
+
+### M1 stopped after extraction
+
+[Run 52503559482](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52503559482)
+at `a3cf9db` reached +0.5885 ns hold but failed setup at −1.3536 ns
+with −39.0032 ns setup TNS. Of the 1,000 reported internal paths,
+102 missed setup. Of those, 92 started at engine 1 instruction bit 3
+and crossed `hold5757`. The worst ended at engine 1 SRAM address bit 4.
+The timing summary identifies a shared branch but cannot isolate how
+much of the loss came from the delay cell versus the new routing.
+
+| Corner | Fanout, release → M1 | Slew | Capacitance |
+|---|---:|---:|---:|
+| Slow | 222 → 204 | 96 → 72 | 4 → 5 |
+| Typical | 222 → 204 | 9 → 6 | 4 → 6 |
+| Fast | 222 → 204 | 8 → 2 | 4 → 6 |
+
+Utilization rose from 34.33% to 40.61%. Routing DRC, antenna and LVS
+counts were zero. The setup failure skipped precheck and gate tests.
+The increase from four to six capacitance violations at two corners
+and the setup loss rule out repeating this broad repair. Keep v1.9.
