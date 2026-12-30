@@ -2,7 +2,7 @@ name: partition
 on:
   push:
     branches: [main, firmware/partition-gateway, firmware/gateway-reads, verification/overnight]
-    paths: ['sw/partition/**', 'tools/check_placements.py', 'tools/check_register_peer.py', 'sw/bench/usb_turnaround.py', 'sw/bench/rtl_runtime.py', 'sw/bench/rtl_contender.py', 'sw/bench/rtl_echo.py', 'sw/bench/rtl_fixed.py', 'sw/host/pex_can_contender.py', 'sw/host/pex_eth_echo.py', 'sw/host/pex_usb_fixed.py', 'sw/bench/rtl_partition.py', 'sw/bench/rtl_status.py', 'fpga/gateway/**', '.github/workflows/partition.yaml']
+    paths: ['sw/partition/**', 'tools/check_placements.py', 'tools/check_register_peer.py', 'tools/check_can_stream.py', 'sw/bench/usb_turnaround.py', 'sw/bench/rtl_runtime.py', 'sw/bench/rtl_contender.py', 'sw/bench/rtl_echo.py', 'sw/bench/rtl_fixed.py', 'sw/host/pex_can_contender.py', 'sw/host/pex_eth_echo.py', 'sw/host/pex_usb_fixed.py', 'sw/bench/rtl_partition.py', 'sw/bench/rtl_status.py', 'fpga/gateway/**', '.github/workflows/partition.yaml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,14 +55,14 @@ jobs:
         run: |
           export PYTHONPATH="$PWD/sw:$PWD/sw/tests:$PYTHONPATH"
           mode=${{ matrix.mode }}
-          if [ "$mode" = rtl ]; then python3 tools/check_placements.py && python3 tools/check_register_peer.py; fi
+          if [ "$mode" = rtl ]; then python3 tools/check_placements.py && python3 tools/check_register_peer.py && python3 tools/check_can_stream.py; fi
           export PEX_CAPTURES="$PWD/captures/$mode"
           mkdir -p "$PEX_CAPTURES"
           flags=(SRAM=yes CODEC1=yes)
           if [ "$mode" = gate ]; then flags=(GATES=yes); fi
           PYTHONPATH=sw python3 fpga/gateway/boot.py | cmp - fpga/gateway/boot.hex
           python3 fpga/gateway/check.py fpga/gateway/evidence/results.jsonl | grep -Fx 'ID 010219 valid reads 23 observed holds 23 invalid/missing 9'
-          for item in runtime:20:6 contender:20:19 echo:25:3 fixed:20.832:6 status:20.832:2 partition:20:6; do
+          for item in runtime:20:16 contender:20:20 echo:25:3 fixed:20.832:6 status:20.832:2 partition:20:6; do
             IFS=: read -r suite ns count <<< "$item"
             make -C test "${flags[@]}" SIM_BUILD="sim_$mode" PEX_CLK_NS="$ns" COCOTB_TEST_MODULES="bench.rtl_$suite" COCOTB_PLUSARGS=-none
             cp test/results.xml "$PEX_CAPTURES/$suite.xml"
@@ -87,6 +87,6 @@ jobs:
         with:
           pattern: partition-*
       - run: |
-          for item in status-4 status-8 frame held gateway registers memory runtime-spi runtime-uart fixed-4 fixed-8 echo can-early can-late can-stuffed can-win can-missing can-delimiter can-eof can-busy bank fixed-4-a7 fixed-8-a7 fixed-4-a127 fixed-8-a127 echo-2 echo-6 can-dlc{0..8} can-retry8 can-loss8 runtime-{spi,uart}-{7,8}; do
+          for item in status-4 status-8 frame held gateway registers memory runtime-spi runtime-uart fixed-4 fixed-8 echo can-early can-late can-stuffed can-win can-missing can-delimiter can-eof can-busy bank fixed-4-a7 fixed-8-a7 fixed-4-a127 fixed-8-a127 echo-2 echo-6 can-dlc{0..8} can-retry8 can-loss8 can-late_start runtime-{spi,uart}-{1,2,3,5,6,7,8}; do
             cmp "partition-rtl/captures/rtl/$item.json" "partition-gate/captures/gate/$item.json"
           done

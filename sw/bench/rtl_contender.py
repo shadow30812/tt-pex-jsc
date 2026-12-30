@@ -10,10 +10,10 @@ from can_ref import wire_bits, decode
 
 
 @cocotb.test(timeout_time=2, timeout_unit='ms')
-@cocotb.parametrize(case=['early', 'late', 'stuffed', 'win', 'missing', 'delimiter', 'eof', 'busy', 'dlc0', 'dlc1', 'dlc2', 'dlc3', 'dlc4', 'dlc5', 'dlc6', 'dlc7', 'dlc8', 'retry8', 'loss8'])
+@cocotb.parametrize(case=['early', 'late', 'stuffed', 'win', 'missing', 'delimiter', 'eof', 'busy', 'dlc0', 'dlc1', 'dlc2', 'dlc3', 'dlc4', 'dlc5', 'dlc6', 'dlc7', 'dlc8', 'retry8', 'loss8', 'late_start'])
 async def contend(dut, case):
-    paired = case.startswith('dlc') or case in ('retry8', 'loss8')
-    payload = bytes.fromhex('00ff55aa7e81f00f')[:int(case[-1])] if paired else b'\xa5'
+    paired = case.startswith('dlc') or case in ('retry8', 'loss8', 'late_start')
+    payload = bytes.fromhex('00ff55aa7e81f00f')[:(1 if case == 'late_start' else int(case[-1]))] if paired else b'\xa5'
     if case in ('retry8', 'loss8'):
         payload = bytes(8)
     label = case
@@ -58,6 +58,13 @@ async def contend(dut, case):
 
     for _ in range(busy):
         assert await step(0) == 1
+    if case == 'late_start':
+        # Another SOF arrives while E0 is finishing the quiet-bus test.
+        for _ in range(610):
+            assert await step(1) == 1
+        for level in wire_bits(0x7ff, b''):
+            for _ in range(50):
+                assert await step(level) == 1
     attempts = []
     for attempt in range(1+int(retry)):
         for _ in range(1800):

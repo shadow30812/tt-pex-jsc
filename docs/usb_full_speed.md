@@ -1,6 +1,6 @@
 # Full-speed USB enumeration at 48 MHz
 
-The [fixed address-zero responder](autonomous-transactions.md#usb-from-setup-through-status) starts before SETUP and serves repeated four-byte or eight-byte reads without management traffic. The general enumeration sequence below still needs service.
+The [preaddressed EP0 responder](autonomous-transactions.md#usb-from-setup-through-status) starts before SETUP and serves repeated four-byte or eight-byte reads without management traffic. Its address is fixed at compile time. General enumeration still needs service.
 
 [The v1.9 firmware](wire-recovery.md) handles USB retries through status OUT and answers two ARP senders without reloading after a rejected frame.
 

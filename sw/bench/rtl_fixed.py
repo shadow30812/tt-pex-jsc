@@ -36,10 +36,20 @@ async def fixed(dut, size, address):
         await exchange(U.token('SETUP', addr=address), gap=8)
         await exchange(bad)
         await exchange(U.token('IN', addr=address))
+    # A new SETUP carrying a DATA1 packet must invalidate a prior read.
+    await exchange(U.token('SETUP', addr=address), gap=8)
+    await exchange(U.data_packet('DATA0', req), ack)
+    await exchange(U.token('SETUP', addr=address), gap=8)
+    await exchange(U.data_packet('DATA1', req))
+    await exchange(U.token('IN', addr=address))
     for _ in range(2):
         await exchange(U.token('SETUP', addr=address), gap=8)
         timings.append(await exchange(U.data_packet('DATA0', req), ack))
         await exchange(U.token('IN', addr=address ^ 1))
+        await exchange(U.token('IN', addr=address, endp=1))
+        damaged = bytearray(U.token('IN', addr=address))
+        damaged[-1] ^= 0x08
+        await exchange(bytes(damaged))
         for _ in range(2):
             timings.append(await exchange(U.token('IN', addr=address), data))
         await exchange(ack)

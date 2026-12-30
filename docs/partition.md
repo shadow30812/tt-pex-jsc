@@ -21,6 +21,8 @@ From the repository root, choose a fresh output directory.
 export PYTHONPATH="$PWD/sw"
 work=$(mktemp -d)
 python3 -m partition sw/partition/examples/frame.json "$work/frame"
+python3 -m partition sw/partition/examples/can.json "$work/can"
+python3 -m partition sw/partition/examples/bank.json "$work/bank"
 python3 -m partition sw/partition/examples/held.json "$work/held"
 python3 -m partition sw/partition/examples/gateway.json "$work/gateway"
 python3 -m partition sw/partition/examples/usb.json "$work/usb"
@@ -131,12 +133,19 @@ the address range itself.
 |---|---|---|---:|---:|
 | [Registers](../sw/partition/examples/registers.json) | Address with bit 7 set | 0 to 31 | 0 | 63 / 30 |
 | [Memory](../sw/partition/examples/memory.json) | 03 followed by the address | 0 to 255 | 8 | 63 / 32 |
+| [Bank](../sw/partition/examples/bank.json) | 0B, 12, AB, then the selector | 0 to 255 | 8 | 63 / 38 |
+
+The banked simulation fixes the upper 16 address bits at compile time.
+Its example reads within 0x12AB00 through 0x12ABFF. A read past FF
+returns FF without wrapping to another page. The longest observed SCL
+low interval was 22,100 clocks against a bound of 24,200. The physical
+Acorn still uses only the identification command 9F.
 
 Each byte gets a fresh SPI select. These are sequential single-byte
 reads. A peripheral that expects one uninterrupted burst needs another
-implementation. Both formats use mode 0. The compiler accepts 1 to 7
+implementation. All three formats use mode 0. The compiler accepts 1 to 7
 address bits for the compact header and 1 to 8 for the two-byte header.
-It accepts 0 to 8 dummy clocks. The engine divider rounds up to keep SCK
+The banked format requires eight dummy clocks. The others accept zero through eight. The engine divider rounds up to keep SCK
 at or below the requested ceiling.
 
 Start with empty queues and send at most one selector per read.
@@ -158,9 +167,7 @@ and absence of management traffic.
 [Run 52611731714](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52611731714)
 at `8015478` matched seven RTL and M3 functional gate records byte for
 byte, including both register formats. The [cycle-model sweep](../tools/check_register_peer.py)
-replaces E0 with FIFO requests and tests E1 at divider four. All 135
-combinations of address width, header and dummy clocks passed 675 requests
-in total. Only the two examples above have two-engine gate evidence.
+replaces E0 with FIFO requests and tests E1 at divider four. The expanded sweep passed 715 requests across 143 configurations. The original 135 combinations covered the first two formats. Eight more cover the banked reader.
 
 The original comparison missed a short first dummy clock. The interval
 was 375 clocks where 500 were required. The reader now holds SCK low
@@ -172,9 +179,12 @@ establish the maximum SPI clock rate.
 
 Use [live.json](../sw/partition/examples/live.json) when the last bytes
 are unknown at compile time. Supply a constant prefix in `hex`,
-`runtime_bytes` from one to four, and `checksum` set to `crc16-ccitt`.
-Before launch, queue each input byte as a separate low-byte word in
-E0's TX FIFO. Enable both engines at divider one and hold G8 low for at
+`runtime_bytes` from one to eight, and `checksum` set to `crc16-ccitt`.
+For one through four bytes, queue one byte per word in E0, low byte
+first. For five through eight, pack pairs into little-endian words.
+For example, bytes 12 34 56 78 9A become 3412, 7856 and 009A. The high
+byte of the last word is ignored for an odd count. Check `input_packing`
+in the report before loading. Enable both engines at divider one and hold G8 low for at
 least 16 clocks before the rising trigger. The output includes the prefix,
 input bytes and CRC-16/CCITT-FALSE in high-byte-first order.
 
@@ -198,3 +208,9 @@ with inputs 00000000, FFFFFFFF and 70FE118D. It calculates the expected
 checksums independently. The observed trailers were F8B4, 617B and 32F5.
 There was no management selection after the trigger. Each run starts
 from reset. Neither program is a continuous stream processor.
+
+With eight runtime bytes, SPI took 694 clocks against 697 and UART
+took 803 against 807. The assembler used 43 / 37 and 41 / 39 words
+respectively. The paired [CAN profile](autonomous-transactions.md#can-arbitration-and-retry)
+instead assigns the wire to E0 and the payload producer to E1. It
+uses a fixed placement. Only the UART and SPI profiles search prefix splits.

@@ -39,9 +39,9 @@ def echo_sources(payload_bytes=4):
     # On rejection only the words still in the FIFO need draining. The completion flag keeps
     # the virtual verdict stable until E1 has sampled it.
     prefetch = 'pull\nmov isr, osr\n' if words == 3 else ''
-    emit = ('mov osr, isr\nout codec, 16\n' if prefetch else '') + 'pull\nout codec, 16\n' * min(words, 2)
+    emit = ('mov osr, isr\nout codec, 16\n' if prefetch else '') + 'out codec, 16\n' * min(words, 2)
     line = f'''.program echo
-.config in_shift=right out_shift=right jmp_pin=19
+.config in_shift=right out_shift=right jmp_pin=19 autopull=1 pull_thresh=16
 start: codec hunt
 set y, 3
 pre: in codec, 16
@@ -54,10 +54,15 @@ set y, 31
 body: in codec, 16
 push chain
 jmp y--, body
-codec rxoff
+in codec, 1
+set x, 0
+jmpf flag, ended
+set x, 1
+ended:
 {prefetch}irq take 4
+jmp x--, reject
 jmpf pin, reply
-set y, {min(words, 2)+1}
+reject: set y, {min(words, 2)+1}
 drain: pull
 jmp y--, drain
 irq set 6
@@ -92,9 +97,7 @@ out codec, 16
 pad: mov osr, null
 out codec, 16
 jmp y--, pad
-pull
 out codec, 16
-pull
 out codec, 16
 codec eop
 wait 1 event txidle

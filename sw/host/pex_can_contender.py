@@ -69,11 +69,13 @@ jmp x--, body [8]
 set pins, 1
 set pindirs, 1
 idle: wait 1 pin 0
-set x, 12
-quiet: jmpf pin, recessive [11]
+set x, 29
+quiet: jmpf pin, recessive [5]
 jmp idle
-recessive: jmp x--, quiet [12]
+recessive: jmp x--, quiet [6]
 {load(chunks[0])}
+jmpf pin, arb
+jmp idle
 arb: out y, 1
 mov pins, y [13]
 jmpf pin, high

@@ -10,13 +10,14 @@ from partition import HERE, compile_pair
 
 
 @cocotb.test(timeout_time=4, timeout_unit='ms')
-@cocotb.parametrize(mode=['spi','uart'], count=[4, 7, 8])
+@cocotb.parametrize(mode=['spi','uart'], count=list(range(1, 9)))
 async def runtime(dut, mode, count):
     spec = json.loads((HERE/'examples/live.json').read_text())
+    spec['runtime_bytes'] = count
     if mode == 'uart':
         spec.update(transaction=mode, deadline_cycles=650)
     if count > 4:
-        spec.update(runtime_bytes=count, deadline_cycles=850)
+        spec.update(deadline_cycles=850)
     sources, plan = compile_pair(spec)
     programs = [pexasm.assemble(src) for src in sources]
     log = []
@@ -28,7 +29,7 @@ async def runtime(dut, mode, count):
             await pex.configure(e, dict(program.config, CLKDIV_INT=1))
         words = list(payload) if count <= 4 else [
             int.from_bytes(payload[i:i+2], 'little') for i in range(0, count, 2)]
-        if count % 2:
+        if count > 4 and count % 2:
             words[-1] |= 0xa500  # unused padding must never reach the wire or CRC
         await pex.push(0, words)
         await pex.enable(3)

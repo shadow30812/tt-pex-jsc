@@ -90,7 +90,7 @@ def test_fixed_usb_capacity():
         spec = dict(transaction='usb-fixed', hex='1201000200000008'[:2*length],
                     deadline_cycles=20)
         _, plan = compile_pair(spec)
-        assert plan['words'] == [56+length,62]
+        assert plan['words'] == [56+length,63]
         with pytest.raises(ValueError, match='budget'):
             compile_pair(dict(spec,deadline_cycles=19))
 
@@ -105,7 +105,7 @@ def test_can_deadline_and_capacity():
                         deadline_cycles=duration)
             _, report = compile_pair(spec)
             assert report['bound_cycles'] == duration
-            assert report['words'][0] == 48 and report['words'][1] <= 29
+            assert report['words'][0] == 50 and report['words'][1] <= 29
             with pytest.raises(ValueError, match='budget'):
                 compile_pair(dict(spec, deadline_cycles=duration-1))
     for invalid in (dict(identifier=True), dict(identifier=2048), dict(hex='00'*9)):
@@ -115,9 +115,12 @@ def test_can_deadline_and_capacity():
 
 def test_fixed_address_range():
     spec = dict(transaction='usb-fixed', hex='1201000200000008', deadline_cycles=21)
+    from host.pex_usb_fixed import address_word
+    from bench.usb import token
     for address in range(128):
+        assert address_word(address).to_bytes(2, 'little') == token('IN', address)[1:]
         _, report = compile_pair(dict(spec, address=address))
-        assert report['words'] == [64, 63 if address else 62]
+        assert report['words'] == [64, 64 if address else 63]
         assert report['bound_cycles'] == (21 if address else 20)
     for address in (-1, False, 128):
         with pytest.raises(ValueError):
