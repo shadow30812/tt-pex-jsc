@@ -8,8 +8,8 @@ def image(identifier, byte):
     return pexasm.assemble(sources(identifier, bytes([byte]), single=True)[0])
 
 
-def sources(identifier, data, single=False):
-    """Return the one-engine legacy image or a retry-aligned two-engine pair."""
+def stuffed_frame(identifier, data):
+    """Return the stuffed bits through CRC and arbitration split point."""
     if type(identifier) is not int or not 0 <= identifier < 2048:
         raise ValueError('standard CAN identifier required')
     if not isinstance(data, bytes) or len(data) > 8:
@@ -27,6 +27,12 @@ def sources(identifier, data, single=False):
             wire += '0' if bit == '1' else '1'
         if index == 12:
             split = len(wire)
+    return wire, split
+
+
+def sources(identifier, data, single=False):
+    """Return the one-engine legacy image or a retry-aligned two-engine pair."""
+    wire, split = stuffed_frame(identifier, data)
     chunks = [wire[:split], wire[split:split+16], wire[split+16:]]
     if single and not all(1 <= len(c) <= 16 for c in chunks):
         raise ValueError('stuffed frame exceeds three chunks')
