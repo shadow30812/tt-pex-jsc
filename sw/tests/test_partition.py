@@ -139,3 +139,26 @@ def test_banked_gateway_limits():
                 dict(framing='read-03'), dict(deadline_cycles=24199)):
         with pytest.raises(ValueError):
             compile_pair(dict(spec, **bad))
+
+
+def test_can_placement_uses_actual_stuffed_length():
+    from can_ref import wire_bits, stuff, frame_bits
+    seen = set()
+    for size in range(9):
+        for ident in (0, 0x123, 0x7ff):
+            for byte in (0, 0x55, 0xff):
+                data = bytes([byte])*size
+                spec = dict(transaction='can-data', identifier=ident, hex=data.hex(),
+                            deadline_cycles=50*len(wire_bits(ident, data)))
+                _, plan = compile_pair(dict(spec, objective='fewest-engines'))
+                prefix = stuff(frame_bits(ident, data)[:13])
+                bits = len(wire_bits(ident, data))-10-len(prefix)
+                inline = bits <= 32
+                assert plan['active_engines'] == (1 if inline else 2)
+                assert plan['peak'] == (0 if inline else 4)
+                assert plan['feasible'] == 1 + int(inline)
+                assert compile_pair(spec)[1]['active_engines'] == 2
+                seen.add((size, inline))
+    assert {(0, True), (1, True), (1, False), (8, False)} <= seen
+    with pytest.raises(ValueError, match='fewest-engines'):
+        compile_pair(dict(spec, objective='unknown'))

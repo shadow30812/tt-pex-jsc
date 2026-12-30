@@ -91,7 +91,9 @@ def compile_pair(spec):
     if mode == 'usb-fixed':
         allowed.add('address')
     if mode == 'can-data':
-        allowed.add('identifier')
+        allowed.update(('identifier', 'objective'))
+        if spec.get('objective', 'balanced') not in ('balanced', 'fewest-engines'):
+            raise ValueError('expected balanced or fewest-engines')
     if set(spec)-allowed:
         raise ValueError(f'unsupported fields: {sorted(set(spec)-allowed)}')
     deadline = spec.get('deadline_cycles')
@@ -113,7 +115,15 @@ def compile_pair(spec):
         data = bytes.fromhex(spec['hex'])
         if mode == 'can-data':
             from host.pex_can_contender import sources as can_sources
-            candidates.append(can_sources(spec.get('identifier'), data))
+            pair, plan = can_sources(spec.get('identifier'), data)
+            candidates.append((pair, dict(plan, active_engines=2)))
+            # Arbitration is one chunk. The single-engine loop can hold two
+            # further 16-bit chunks, including every inserted stuff bit.
+            if plan['body_bits'] <= 32:
+                inline, = can_sources(spec.get('identifier'), data, single=True)
+                candidates.append(((inline, '.program idle\nhalt\n'),
+                    dict(plan, active_engines=1, peak=0, body_words=0,
+                         roles=['arbitration and inline body', 'unused'])))
         elif 'runtime_bytes' in spec:
             from .runtime import candidates as runtime_candidates
             candidates.extend(runtime_candidates(spec, data, mode))
@@ -176,7 +186,8 @@ def compile_pair(spec):
         elif report['bound_cycles'] > deadline:
             rejected.append(f"{sizes} words need {report['bound_cycles']} cycles, budget {deadline}")
         else:
-            choices.append(((max(sizes), sum(sizes), report['bound_cycles']), sources,
+            priority = report['active_engines'] if spec.get('objective') == 'fewest-engines' else 0
+            choices.append(((priority, max(sizes), sum(sizes), report['bound_cycles']), sources,
                             dict(report, words=sizes, deadline_cycles=deadline)))
     if not choices:
         raise ValueError(f'no feasible placement ({len(rejected)} tried): '+ '; '.join(rejected[-3:]))

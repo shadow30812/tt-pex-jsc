@@ -10,9 +10,10 @@ from can_ref import wire_bits, decode
 
 
 @cocotb.test(timeout_time=2, timeout_unit='ms')
-@cocotb.parametrize(case=['early', 'late', 'stuffed', 'win', 'missing', 'delimiter', 'eof', 'busy', 'dlc0', 'dlc1', 'dlc2', 'dlc3', 'dlc4', 'dlc5', 'dlc6', 'dlc7', 'dlc8', 'retry8', 'loss8', 'late_start'])
+@cocotb.parametrize(case=['early', 'late', 'stuffed', 'win', 'missing', 'delimiter', 'eof', 'busy', 'dlc0', 'dlc1', 'dlc2', 'dlc3', 'dlc4', 'dlc5', 'dlc6', 'dlc7', 'dlc8', 'retry8', 'loss8', 'late_start', 'compact0', 'compact1', 'compact8'])
 async def contend(dut, case):
-    paired = case.startswith('dlc') or case in ('retry8', 'loss8', 'late_start')
+    compact = case.startswith('compact')
+    paired = compact or case.startswith('dlc') or case in ('retry8', 'loss8', 'late_start')
     payload = bytes.fromhex('00ff55aa7e81f00f')[:(1 if case == 'late_start' else int(case[-1]))] if paired else b'\xa5'
     if case in ('retry8', 'loss8'):
         payload = bytes(8)
@@ -29,9 +30,13 @@ async def contend(dut, case):
     pex = Pex(dut)
     if paired:
         programs, report = compile_pair(dict(transaction='can-data', identifier=ident,
-                                              hex=payload.hex(), deadline_cycles=7000))
+                                              hex=payload.hex(), deadline_cycles=7000,
+                                              objective='fewest-engines' if compact else 'balanced'))
+        paired = report['active_engines'] == 2
+        if compact:
+            assert paired == (len(payload) == 8)
         assert report['bound_cycles'] == 50*len(own)
-        images = [pexasm.assemble(program) for program in programs]
+        images = [pexasm.assemble(program) for program in programs[:report["active_engines"]]]
     else:
         images = [image(ident, 0xa5)]
     for engine, fw in enumerate(images):

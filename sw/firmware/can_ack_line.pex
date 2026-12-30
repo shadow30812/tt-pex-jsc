@@ -1,0 +1,55 @@
+; E1 samples G3 with the NRZ codec. Drive G0 dominant only in the ACK slot.
+.program can_ack_line
+.config in_shift=left set_base=0 set_count=1 jmp_pin=19 tmr_reload0=400
+set pins, 1
+set pindirs, 1
+start: codec hunt
+in codec, 15
+push chain
+in codec, 4
+mov y, isr
+push chain
+mov x, y
+sub x, 9
+shr x, 15
+jmp !x, invalid
+jmpf !y, check
+sub y, 1
+data: in codec, 8
+push chain
+jmp y--, data
+check: in codec, 15
+push chain
+in codec, 1
+mov x, isr
+irq take 4
+jmp !x, bad
+tmr start 3
+wait 1 event rxerr
+jmpf flag, verdict
+jmp bad
+verdict: jmpf pin, ack
+bad: irq set 5
+jmp invalid
+ack: irq set 5 [9]
+set pins, 0 [15]
+nop [15]
+nop [15]
+nop [1]
+set pins, 1
+irq set 0
+jmp gap
+; A corrupt DLC can leave us in the middle of a stuffed frame. Re-arm
+; after eight continuous recessive bit times, longer than any stuffed run.
+invalid: irq set 1
+codec rxoff
+quiet: wait 1 gpio 3
+tmr reload0
+wait 0 gpio 3
+jmpf flag, start
+tmr stop
+jmp quiet
+gap: codec rxoff
+set x, 20
+pause: jmp x--, pause [15]
+jmp start
