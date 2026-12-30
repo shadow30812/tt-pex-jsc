@@ -268,7 +268,7 @@ python -m pytest -q sw/tests/test_playground.py
 ```
 
 All 14 stock playground runs passed. The 12 playground cases are included in the
-627 passing software tests.
+628 passing software tests.
 
 ## L4: SPI controller against an independent target
 

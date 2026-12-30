@@ -1,8 +1,8 @@
 # Compiling a transaction for two engines
 
-[Run 52685734390](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52685734390)
-matched 53 SRAM RTL records with 53 functional gate records on M3.
-The cases cover 20 CAN scenarios, 16 runtime CRC programs, six fixed
+[Run 52708819141](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52708819141)
+matched 83 SRAM RTL records with 83 functional gate records on M6.
+The cases cover 44 CAN scenarios, 16 runtime CRC programs, twelve fixed
 USB reads, two scheduled USB reads, three Ethernet images, four gateway
 tests and two fixed serial frames. They add no new protocol families.
 See [the wire report](autonomous-transactions.md) for the scope.
@@ -23,6 +23,7 @@ export PYTHONPATH="$PWD/sw"
 work=$(mktemp -d)
 python3 -m partition sw/partition/examples/frame.json "$work/frame"
 python3 -m partition sw/partition/examples/can.json "$work/can"
+python3 -m partition sw/partition/examples/can-inline.json "$work/inline"
 python3 -m partition sw/partition/examples/bank.json "$work/bank"
 python3 -m partition sw/partition/examples/held.json "$work/held"
 python3 -m partition sw/partition/examples/gateway.json "$work/gateway"
@@ -212,6 +213,21 @@ from reset. Neither program is a continuous stream processor.
 
 With eight runtime bytes, SPI took 694 clocks against 697 and UART
 took 803 against 807. The assembler used 43 / 37 and 41 / 39 words
-respectively. The paired [CAN profile](autonomous-transactions.md#can-arbitration-and-retry)
-instead assigns the wire to E0 and the payload producer to E1. It
-uses a fixed placement. Only the UART and SPI profiles search prefix splits.
+respectively.
+
+## Choosing one or two CAN engines
+
+The [short example](../sw/partition/examples/can-inline.json) transmits
+one zero byte with identifier 0x123. After bit stuffing, exactly 32 bits
+remain beyond arbitration. E0 can hold both 16-bit chunks locally.
+With `"objective": "fewest-engines"` the compiler selects a 59-word E0
+image with no FIFO traffic. Leave E1 disabled. Its one-word halt file
+keeps the two-file output format.
+
+The default `balanced` objective minimizes the larger program first.
+It chooses a 50-word E0 wire loop and an E1 producer. Above 32 body bits
+both objectives choose that pair. Two frames with the same byte count
+can require different placements because stuffing depends on the bits.
+Inspect `body_bits`, `active_engines`, `words` and `peak` in report.json.
+The deadline starts at the winning SOF and assumes an ACK with no faults.
+See [arbitration and retry](autonomous-transactions.md#can-arbitration-and-retry).

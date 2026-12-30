@@ -14,9 +14,9 @@ PEX has **51 dedicated protocol families**. The original catalogue used the v1.9
 
 ## Compiled transactions
 
-[Run 52685734390](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52685734390)
-matched 53 SRAM RTL records with 53 functional gate records on M3.
-The cases cover 20 CAN scenarios, 16 runtime CRC programs, six fixed
+[Run 52708819141](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52708819141)
+matched 83 SRAM RTL records with 83 functional gate records on M6.
+The cases cover 44 CAN scenarios, 16 runtime CRC programs, twelve fixed
 USB reads, two scheduled USB reads, three Ethernet images, four gateway
 tests and two fixed serial frames. They add no new protocol families.
 See [the wire report](autonomous-transactions.md) for the scope.
