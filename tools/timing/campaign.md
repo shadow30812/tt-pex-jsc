@@ -630,3 +630,19 @@ M6 exceeds the 1 ns setup target by 155 ps. Its hold slack exceeds the 100 ps fl
 Use M6 as the control. Stop if extracted slow setup falls below +1.000 ns. At 20 ns, the fixed-route OpenSTA replay counted 1,762 minimum checks below +0.500 ns. The 44 below +0.150 ns all end at D inputs. Their smallest slow setup margin is +1.388987 ns. A single buffer on each capture branch avoids the shared data-path delay that hurt M1.
 
 The screen redirected the original SPEF sink to each buffer input and treated the short new output connection as ideal. The worst slow setup stayed at +1.155106 ns in this local replay. The reset synchronizer's own slow setup changed from +18.653286 ns to +18.541399 ns. This is a timing budget, not a metastability reliability measurement. Fast hold rose from +0.113862 ns to +0.152407 ns. OpenROAD verified all 44 original pin connections, then legalized the changes on the M6 step 39 checkpoint. Only extraction after a fresh route can establish the actual result.
+
+### H1 stops at the 1 ns setup cutoff
+
+[H1](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52699908234)
+inserted 44 local noninverting buffers on the shortest capture branches.
+Contracting them with [the netlist check](check_h1.py) recovered all
+29,922 M6 cell maps. The pre-route estimate reused M6 wires and assigned
+zero load to new links. Actual routing moved the limiting path to engine
+0 instruction bit 12 ending at `_46192_/D`, one of the padded branches.
+
+At 20 ns the slow setup margin fell from +1.155103 to +0.603508 ns.
+Fast hold rose from +0.113862 to +0.145415 ns. Slow fanout, slew and
+capacitance counts were 218, 40 and 4, totalling 262 against M6's 257.
+The final antenna, routing DRC, LVS and TNS checks passed. The 31.553 ps
+hold gain cost 551.595 ps of setup. Reject H1 without a second build.
+The release stays on M6.
