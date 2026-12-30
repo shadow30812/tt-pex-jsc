@@ -1,9 +1,12 @@
-"""Preinstalled USB FS EP0 for one exact address-zero GET_DESCRIPTOR."""
-from bench.usb import SYNC, data_packet
+"""Preinstalled USB FS EP0 for one exact preaddressed GET_DESCRIPTOR."""
+from bench.usb import SYNC, data_packet, token
 import pexasm
 
 
-def fixed_sources(size):
+def fixed_sources(size, address=0):
+    if type(address) is not int or not 0 <= address <= 127:
+        raise ValueError('USB address must be an integer from 0 to 127')
+    _, lo, hi = token('IN', address)
     if size not in (4, 8):
         raise ValueError('only four or eight descriptor bytes')
     setup = data_packet('DATA0', bytes.fromhex('800600010000')+bytes([size,0]))[1:]
@@ -36,7 +39,9 @@ def fixed_sources(size):
     feed.append('jmp idle')
     feed.extend(f'drop{n}: out null, 16' for n in range(5,0,-1))
     feed.extend(['bad: set y, 0','reject: in null, 16'])
-    line = '''.program fixed
+    # LDX shifts in a byte. Clear the low address before comparing the PID.
+    clear = "set x, 0\n" if lo else ""
+    line = f'''.program fixed
 .config in_shift=right out_shift=right autopull=1 pull_thresh=8
 top: codec hunt
 in codec, 8
@@ -49,11 +54,11 @@ in codec, 8
 jmpf flag, token
 jmp top
 token: codec hunt
-ldx 0x10
-ldx 0
+ldx {hi}
+ldx {lo}
 jmpf x!=y, top
 out y, 8
-ldx 0x69
+{clear}ldx 0x69
 jmpf x!=y, other
 mov isr, null
 push chain

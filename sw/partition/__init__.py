@@ -77,15 +77,21 @@ def compile_pair(spec):
     if not isinstance(spec, dict):
         raise ValueError('expected a JSON object')
     mode = spec.get('transaction')
-    if mode not in ('spi', 'uart', 'usb-status', 'usb-fixed', 'i2c-rdid', 'i2c-registers'):
+    if mode not in ('can-data', 'spi', 'uart', 'usb-status', 'usb-fixed', 'i2c-rdid', 'i2c-registers'):
         raise ValueError('unsupported transaction')
     allowed = {'transaction', 'deadline_cycles'}
     if mode == 'i2c-registers':
         allowed.update(('address_bits', 'framing', 'dummy_clocks', 'max_sck_hz'))
+        if spec.get('framing') == 'fast-0b':
+            allowed.add('page')
     elif mode != 'i2c-rdid':
         allowed.add('hex')
     if mode in ('spi', 'uart'):
         allowed.update(('checksum', 'runtime_bytes'))
+    if mode == 'usb-fixed':
+        allowed.add('address')
+    if mode == 'can-data':
+        allowed.add('identifier')
     if set(spec)-allowed:
         raise ValueError(f'unsupported fields: {sorted(set(spec)-allowed)}')
     deadline = spec.get('deadline_cycles')
@@ -105,16 +111,21 @@ def compile_pair(spec):
         if not isinstance(spec.get('hex'), str):
             raise ValueError('a hexadecimal byte string is required')
         data = bytes.fromhex(spec['hex'])
-        if 'runtime_bytes' in spec:
+        if mode == 'can-data':
+            from host.pex_can_contender import sources as can_sources
+            candidates.append(can_sources(spec.get('identifier'), data))
+        elif 'runtime_bytes' in spec:
             from .runtime import candidates as runtime_candidates
             candidates.extend(runtime_candidates(spec, data, mode))
         elif mode == 'usb-fixed':
             from host.pex_usb_fixed import fixed_sources
             if data not in (bytes.fromhex('12010002'), bytes.fromhex('1201000200000008')):
                 raise ValueError('only the 4 or 8 byte device descriptor prefix is characterized')
-            candidates.append((fixed_sources(len(data)), dict(bound_cycles=20, peak=4,
+            address = spec.get('address', 0)
+            sources = fixed_sources(len(data), address)
+            candidates.append((sources, dict(bound_cycles=21 if address else 20, peak=4,
                 origin='end of SE0 to first K on tested responses', period_ps=20832,
-                roles=['SETUP matcher and producer', 'codec'], dividers=[1, 1], measured=True)))
+                roles=['SETUP matcher and producer', 'codec'], dividers=[1, 1], measured=address in (0, 7, 127))))
         elif mode == 'usb-status':
             from host.pex_usb_status import status_sources
             # The endpoint is tied to E1. Compile a constant packet producer

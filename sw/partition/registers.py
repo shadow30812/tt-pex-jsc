@@ -4,8 +4,8 @@
 def compile_reads(spec, target):
     bits = spec.get('address_bits')
     framing = spec.get('framing')
-    if framing not in ('msb-read', 'read-03'):
-        raise ValueError('framing must be msb-read or read-03')
+    if framing not in ('msb-read', 'read-03', 'fast-0b'):
+        raise ValueError('framing must be msb-read, read-03 or fast-0b')
     compact = framing == 'msb-read'
     limit = 7 if compact else 8
     if type(bits) is not int or not 1 <= bits <= limit:
@@ -22,6 +22,21 @@ def compile_reads(spec, target):
     header = ('ldx 0 side 2\nldx 128 side 2\nadd x, y side 2\nshl x, 8 side 2'
               if compact else 'ldx 3 side 2\nldx 0 side 2\nadd x, y side 2')
     clocks = 8 if compact else 16
+    prefix = ''
+    if framing == 'fast-0b':
+        page = spec.get('page')
+        if type(page) is not int or not 0 <= page <= 65535 or dummy != 8:
+            raise ValueError('fast-0b requires a 16-bit page and eight dummy clocks')
+        # Emit 0B and the high address byte first. Keep CS low while
+        # combining the page's low byte with the runtime selector in Y.
+        prefix = f'''ldx 11 side 2
+ldx {page >> 8} side 2
+mov osr, x side 2
+set x, 15 side 0
+upper: out pins, 1 side 0 [1]
+jmp x--, upper side 1 [1]
+'''
+        header = f'ldx {page & 255} side 0\nldx 0 side 0\nadd x, y side 0'
     padding = ''
     if dummy:
         padding = f'''set x, {dummy-1} side 0 [1]
@@ -41,8 +56,8 @@ shr x, {bits} side 2
 jmp !x, issue side 2
 mov isr, !null side 2
 jmp reply side 2
-issue: {header}
-mov osr, x side 2
+issue: {prefix}{header}
+mov osr, x side {0 if prefix else 2}
 set x, {clocks-1} side 0
 cmd: out pins, 1 side 0 [1]
 jmp x--, cmd side 1 [1]
@@ -61,7 +76,7 @@ jmp idle side 2
 '''
     # One selector plus one token. Allow 40 E1 ticks for dispatch, setup,
     # selector, turnaround and FIFO phase, plus 20 E0 ticks to release SCL.
-    count = clocks + dummy + 8
+    count = clocks + dummy + 8 + (16 if prefix else 0)
     report = dict(bound_cycles=(4*count+40)*divider+1000, peak=2, return_peak=1,
                   origin='SCL fall after read ACK, per byte', period_ps=20000,
                   dividers=[50, divider], roles=['target', 'SPI register reader'],

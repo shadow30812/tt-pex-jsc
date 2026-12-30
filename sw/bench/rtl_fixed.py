@@ -9,11 +9,11 @@ import pexasm
 
 
 @cocotb.test(timeout_time=3, timeout_unit='ms')
-@cocotb.parametrize(size=[4, 8])
-async def fixed(dut, size):
+@cocotb.parametrize(size=[4, 8], address=[0, 7, 127])
+async def fixed(dut, size, address):
     pex, exchange, _ = await device(dut)
     sources, report = compile_pair(dict(transaction='usb-fixed',
-        hex='1201000200000008'[:2*size], deadline_cycles=20))
+        hex='1201000200000008'[:2*size], deadline_cycles=21 if address else 20, address=address))
     for i, src in enumerate(sources):
         fw = pexasm.assemble(src)
         await pex.ewrite(i, 'DBG', 1)
@@ -29,26 +29,26 @@ async def fixed(dut, size):
     req = bytes.fromhex('800600010000')+bytes([size,0])
     data = U.data_packet('DATA1', bytes.fromhex('1201000200000008')[:size])
     empty = U.data_packet('DATA1', [])
-    await exchange(U.token('IN'))
+    await exchange(U.token('IN', addr=address))
     for bad in [U.data_packet('DATA0', req, corrupt=True),
                 U.data_packet('DATA0', req[:6]+bytes([12-size,0])),
                 U.data_packet('DATA0', req[:-2])]:
-        await exchange(U.token('SETUP'), gap=8)
+        await exchange(U.token('SETUP', addr=address), gap=8)
         await exchange(bad)
-        await exchange(U.token('IN'))
+        await exchange(U.token('IN', addr=address))
     for _ in range(2):
-        await exchange(U.token('SETUP'), gap=8)
+        await exchange(U.token('SETUP', addr=address), gap=8)
         timings.append(await exchange(U.data_packet('DATA0', req), ack))
-        await exchange(U.token('IN', addr=1))
+        await exchange(U.token('IN', addr=address ^ 1))
         for _ in range(2):
-            timings.append(await exchange(U.token('IN'), data))
+            timings.append(await exchange(U.token('IN', addr=address), data))
         await exchange(ack)
-        await exchange(U.token('OUT'), gap=8)
+        await exchange(U.token('OUT', addr=address), gap=8)
         await exchange(U.data_packet('DATA1', [], corrupt=True))
         for _ in range(2):
-            await exchange(U.token('OUT'), gap=8)
+            await exchange(U.token('OUT', addr=address), gap=8)
             timings.append(await exchange(empty, ack))
-        await exchange(U.token('IN'))
+        await exchange(U.token('IN', addr=address))
     monitor.cancel()
     assert not cs and max(timings) <= report["bound_cycles"]
-    save(f'fixed-{size}', [timings, cs])
+    save(f'fixed-{size}' + (f'-a{address}' if address else ''), [timings, cs])

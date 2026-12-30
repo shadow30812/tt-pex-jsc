@@ -11,9 +11,10 @@ from test import _codec_bench, _capture_pin
 
 
 @cocotb.test(timeout_time=6, timeout_unit='ms')
-async def echo(dut):
+@cocotb.parametrize(size=[2, 4, 6])
+async def echo(dut, size):
     pex, _, _ = await _codec_bench(dut)
-    for i, fw in enumerate(echo_pair()):
+    for i, fw in enumerate(echo_pair(size)):
         await pex.load(i, fw.words)
         cfg = dict(fw.config, CLKDIV_INT=1)
         if i:
@@ -33,8 +34,8 @@ async def echo(dut):
     rng = random.Random(731)
     for i, kind in enumerate(['ok','crc','ok','dst','ok','src','ok','type','ok',
                               'pad','ok','body','ok','ok','ok','ok']):
-        token = [bytes(4),bytes(4),bytes([255])*4][i] if i<3 else rng.randbytes(4)
-        req = bytearray(bytes(Ether(dst=station,src=peer,type=0x88b5))+token+bytes(42))
+        token = [bytes(size),bytes(size),bytes([255])*size][i] if i<3 else rng.randbytes(size)
+        req = bytearray(bytes(Ether(dst=station,src=peer,type=0x88b5))+token+bytes(46-size))
         if kind in ('dst','src','type','pad'):
             req[{'dst':3,'src':10,'type':13,'pad':50}[kind]] ^= 1
         frame = bytearray(PRE+req+fcs(req))
@@ -48,7 +49,7 @@ async def echo(dut):
         await ClockCycles(dut.clk,3300)
         w = wave[start:]
         if kind == 'ok':
-            reply = bytes(Ether(dst=peer,src=station,type=0x88b6))+token+bytes(42)
+            reply = bytes(Ether(dst=peer,src=station,type=0x88b6))+token+bytes(46-size)
             expected = [v for v in halves(PRE+reply+fcs(reply)) for _ in range(2)]
             assert 1 in w, (i,kind)
             offset = w.index(1)-2
@@ -61,4 +62,4 @@ async def echo(dut):
     capture.cancel()
     monitor.cancel()
     assert not cs
-    save('echo',log)
+    save('echo' if size == 4 else f'echo-{size}',log)

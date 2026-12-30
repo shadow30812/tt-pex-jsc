@@ -6,7 +6,7 @@ from helpers import install, owner, run
 
 def exercise(fmt, width, dummy):
     pair, report = compile_pair(dict(transaction='i2c-registers', address_bits=width,
-        framing=fmt, dummy_clocks=dummy, max_sck_hz=250000, deadline_cycles=100000))
+        framing=fmt, dummy_clocks=dummy, **({'page':0x12ab} if fmt=='fast-0b' else {}), max_sck_hz=250000, deadline_cycles=100000))
     chip = Chip()
     install(chip, 1, pexasm.assemble(pair[1]), CLKDIV_INT=4)
     for p in (14, 15, 17):
@@ -20,10 +20,12 @@ def exercise(fmt, width, dummy):
         expected = 1 if addr is None else addr
         header = (0x80 | expected) if fmt == 'msb-read' else (0x300 | expected)
         header_length = 8 if fmt == 'msb-read' else 16
+        if fmt == 'fast-0b':
+            header, header_length = 0x0b12ab00 | expected, 32
         rise = -16
         prev = 16
         selects = count = cmd = miso = 0
-        for tick in range(800):
+        for tick in range(1000):
             pads = chip.step(miso << 4, 255)['uo_out']
             if prev & 16 and not pads & 16:
                 selects += 1
@@ -56,4 +58,6 @@ for fmt, maximum in [('msb-read',7),('read-03',8)]:
     for width in range(1,maximum+1):
         for dummy in range(9):
             exercise(fmt,width,dummy)
-print('135 E1 configurations passed, 675 tokens, accelerated divider 4')
+for width in range(1,9):
+    exercise('fast-0b',width,8)
+print('143 E1 configurations passed, 715 tokens, accelerated divider 4')

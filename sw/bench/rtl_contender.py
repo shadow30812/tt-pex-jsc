@@ -1,5 +1,7 @@
 """Scheduled digital CAN bus resolver. No transceiver or management service."""
 import cocotb
+import pexasm
+from partition import compile_pair
 from cocotb.triggers import FallingEdge
 from test import reset, Pex, R
 from host.pex_can_contender import image
@@ -8,23 +10,38 @@ from can_ref import wire_bits, decode
 
 
 @cocotb.test(timeout_time=2, timeout_unit='ms')
-@cocotb.parametrize(case=['early', 'late', 'stuffed', 'win', 'missing', 'delimiter', 'eof', 'busy'])
+@cocotb.parametrize(case=['early', 'late', 'stuffed', 'win', 'missing', 'delimiter', 'eof', 'busy', 'dlc0', 'dlc1', 'dlc2', 'dlc3', 'dlc4', 'dlc5', 'dlc6', 'dlc7', 'dlc8', 'retry8', 'loss8'])
 async def contend(dut, case):
+    paired = case.startswith('dlc') or case in ('retry8', 'loss8')
+    payload = bytes.fromhex('00ff55aa7e81f00f')[:int(case[-1])] if paired else b'\xa5'
+    if case in ('retry8', 'loss8'):
+        payload = bytes(8)
+    label = case
+    case = {'retry8':'missing', 'loss8':'late'}.get(case,case)
     ident = {'stuffed': 0x7ff, 'busy': 0x024}.get(case, 0x123)
     opponent = {'early': 0x023, 'late': 0x122, 'stuffed': 0x7fe, 'win': 0x124}.get(case)
-    own = wire_bits(ident, [0xa5])
+    own = wire_bits(ident, payload)
     peer = wire_bits(opponent, [0x3c]) if opponent is not None else None
     loss = peer is not None and opponent < ident
     mismatch = next((j for j, (a,b) in enumerate(zip(own,peer or [])) if a!=b), None)
     retry = loss or case in ('missing','delimiter','eof')
     await reset(dut)
     pex = Pex(dut)
-    fw = image(ident, 0xa5)
-    await pex.load(0, fw.words)
-    await pex.configure(0, fw.config)
+    if paired:
+        programs, report = compile_pair(dict(transaction='can-data', identifier=ident,
+                                              hex=payload.hex(), deadline_cycles=7000))
+        assert report['bound_cycles'] == 50*len(own)
+        images = [pexasm.assemble(program) for program in programs]
+    else:
+        images = [image(ident, 0xa5)]
+    for engine, fw in enumerate(images):
+        await pex.load(engine, fw.words)
+        await pex.configure(engine, fw.config)
     await pex.set_owner(0, 2)
     dut.uio_drv.value = 0xf7
-    await pex.enable(1)
+    await pex.enable(3 if paired else 1)
+    if paired:
+        await pex.run(1)
     await pex.run(0)
     cs = []
     monitor = cocotb.start_soon(watch_host(dut,cs))
@@ -71,7 +88,7 @@ async def contend(dut, case):
             bits = [b for _,b in samples[start+25::50]]
             assert bits[ack] == 0
             assert decode(bits) == (opponent if loss and not attempt else ident,
-                                    bytes([0x3c if loss and not attempt else 0xa5]))
+                                    bytes([0x3c]) if loss and not attempt else payload)
         for _ in range(150):
             assert await step(1) == 1
     for _ in range(800):
@@ -81,5 +98,5 @@ async def contend(dut, case):
     flags = await pex.read(R.IRQ_FLAGS)
     expected = 1 | (2 if loss else 4 if case=='missing' else 8 if retry else 0)
     assert flags & 15 == expected, (case,flags,expected)
-    save('can-'+case, [attempts, flags, [[i,*v] for i,v in enumerate(samples)
+    save('can-'+label, [attempts, flags, [[i,*v] for i,v in enumerate(samples)
                                          if i==0 or v != samples[i-1]]])

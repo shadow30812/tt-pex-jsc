@@ -13,7 +13,11 @@ def programs(prefix, count, mode, inline):
         feed.extend([f'ldx {value}', 'crc feed 8'])
         if i >= inline:
             feed.extend(emit)
-    feed.extend([f'set y, {count-1}', 'input: pull block', 'mov x, osr',
+    fetch = ['input: pull block', 'mov x, osr']
+    if count > 4:
+        feed[1] += ' out_shift=right autopull=1 pull_thresh=16'
+        fetch = ['input: out x, 8']
+    feed.extend([f'set y, {count-1}', *fetch,
                  'crc feed 8', *emit, 'jmp y--, input', 'mov x, crc',
                  'mov isr, ><x' if uart else 'mov isr, x',
                  'push block chain', *emit, 'halt'])
@@ -32,8 +36,8 @@ def profile(pair, count, fill):
             raise ValueError('load failed')
         for key, value in fw.config.items():
             chip.write_reg(regs.eng(i,key),value)
-    for _ in range(count):
-        chip.write_reg(regs.eng(0,'TXFIFO'),fill)
+    for _ in range(count if count <= 4 else (count+1)//2):
+        chip.write_reg(regs.eng(0,'TXFIFO'), fill if count <= 4 else fill*257)
     chip.write_reg(regs.GLOBAL['CTRL'],3)
     for i in (0,1):
         chip.write_reg(regs.eng(i,'DBG'),0)
@@ -52,8 +56,8 @@ def profile(pair, count, fill):
 
 def candidates(spec, prefix, mode):
     count = spec['runtime_bytes']
-    if type(count) is not int or not 1 <= count <= 4:
-        raise ValueError('runtime_bytes must fit the four-word E0 TX FIFO (1..4)')
+    if type(count) is not int or not 1 <= count <= 8:
+        raise ValueError('runtime_bytes must fit the four-word E0 TX FIFO (1..8)')
     if spec.get('checksum') != 'crc16-ccitt':
         raise ValueError('runtime_bytes requires crc16-ccitt')
     if len(prefix) > 24:
@@ -70,7 +74,8 @@ def candidates(spec, prefix, mode):
         if profile(pair,count,255) != (cycles,peak):
             raise ValueError('data-dependent schedule')
         yield sources, dict(bound_cycles=cycles+4, peak=peak, model_cycles=cycles,
-                            runtime_bytes=count, inline=inline, dividers=[1,1],
+                            runtime_bytes=count, inline=inline,
+                            input_packing="low-byte" if count <= 4 else "little-endian-pairs", dividers=[1,1],
                             streamed=len(prefix)+count+2-inline, period_ps=20000,
                             origin='G8 rising to completion, E0 TX preloaded',
                             roles=['CRC-16/CCITT-FALSE and producer',mode])

@@ -19,7 +19,7 @@ async def load(dut, name):
         fw = pexasm.assemble(src)
         await pex.load(e, fw.words)
         await pex.configure(e, dict(fw.config, CLKDIV_INT=report['dividers'][e]))
-    if name in ('gateway', 'registers', 'memory'):
+    if name in ('gateway', 'registers', 'memory', 'bank'):
         await pex.write(R.PIN_OD, 3)
         await pex.write(R.PIN_FILT0, 15)
         await pex.push(0, [0x52])
@@ -29,7 +29,7 @@ async def load(dut, name):
     pins = {'gateway': [14, 15, 17], 'held': [13], 'frame': [14, 15, 16]}
     for pin in pins.get(name, pins['gateway']):
         await pex.set_owner(pin, 3)
-    if name in ('gateway', 'registers', 'memory'):
+    if name in ('gateway', 'registers', 'memory', 'bank'):
         for pin in (0, 1):
             await pex.set_owner(pin, 2)
     await ClockCycles(dut.clk, 1500)
@@ -157,7 +157,7 @@ async def gateway(dut):
 
 
 @cocotb.test(timeout_time=45, timeout_unit='ms')
-@cocotb.parametrize(name=['registers', 'memory'])
+@cocotb.parametrize(name=['registers', 'memory', 'bank'])
 async def register_reads(dut, name):
     import random
     report = await load(dut, name)
@@ -186,6 +186,8 @@ async def register_reads(dut, name):
     async def peer(address, data):
         await FallingEdge(dut.g15)
         header = [0x80 | address] if name == 'registers' else [3, address]
+        if name == 'bank':
+            header = [11, 0x12, 0xab, address]
         for byte in header:
             actual = 0
             for _ in range(8):
@@ -193,7 +195,7 @@ async def register_reads(dut, name):
                 assert not int(dut.g15.value)
                 actual = actual*2 + int(dut.uo_out.value[6])
             assert actual == byte, (actual, byte)
-        if name == 'memory':
+        if name in ('memory', 'bank'):
             for _ in range(8):
                 await RisingEdge(dut.g14)
         for bit in reversed(range(8)):

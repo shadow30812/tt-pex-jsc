@@ -73,10 +73,10 @@ def test_runtime_crc():
         assert 'crc feed' in pair[0] and 'crc' not in pair[1]
         assert 0 < plan['inline'] < 9 and plan['peak'] == 4
         assert plan['feasible'] > 1
-        for count in (1,2,3,4):
+        for count in range(1,9):
             _, short = compile_pair(dict(spec, hex='', runtime_bytes=count))
             assert short['streamed'] == count+2
-        for bad in (True,0,5):
+        for bad in (True,0,9):
             with pytest.raises(ValueError, match='runtime_bytes'):
                 compile_pair(dict(spec, runtime_bytes=bad))
         with pytest.raises(ValueError, match='budget'):
@@ -93,3 +93,46 @@ def test_fixed_usb_capacity():
         assert plan['words'] == [56+length,62]
         with pytest.raises(ValueError, match='budget'):
             compile_pair(dict(spec,deadline_cycles=19))
+
+
+def test_can_deadline_and_capacity():
+    from can_ref import wire_bits
+    for n in range(9):
+        for ident in (0, 0x123, 0x7ff):
+            data = bytes([0xff if ident else 0])*n
+            duration = 50*len(wire_bits(ident, data))
+            spec = dict(transaction='can-data', identifier=ident, hex=data.hex(),
+                        deadline_cycles=duration)
+            _, report = compile_pair(spec)
+            assert report['bound_cycles'] == duration
+            assert report['words'][0] == 48 and report['words'][1] <= 29
+            with pytest.raises(ValueError, match='budget'):
+                compile_pair(dict(spec, deadline_cycles=duration-1))
+    for invalid in (dict(identifier=True), dict(identifier=2048), dict(hex='00'*9)):
+        with pytest.raises(ValueError):
+            compile_pair(dict(spec, **invalid))
+
+
+def test_fixed_address_range():
+    spec = dict(transaction='usb-fixed', hex='1201000200000008', deadline_cycles=21)
+    for address in range(128):
+        _, report = compile_pair(dict(spec, address=address))
+        assert report['words'] == [64, 63 if address else 62]
+        assert report['bound_cycles'] == (21 if address else 20)
+    for address in (-1, False, 128):
+        with pytest.raises(ValueError):
+            compile_pair(dict(spec, address=address))
+    with pytest.raises(ValueError, match='budget'):
+        compile_pair(dict(spec, address=7, deadline_cycles=20))
+
+
+def test_banked_gateway_limits():
+    spec = dict(transaction='i2c-registers', address_bits=8, framing='fast-0b',
+                page=65535, dummy_clocks=8, max_sck_hz=125000, deadline_cycles=24200)
+    _, plan = compile_pair(spec)
+    assert plan['sck_edges_per_read'] == 48 and plan['bound_cycles'] == 24200
+    assert plan['simulation_only']
+    for bad in (dict(page=-1), dict(page=65536), dict(page=True), dict(dummy_clocks=0),
+                dict(framing='read-03'), dict(deadline_cycles=24199)):
+        with pytest.raises(ValueError):
+            compile_pair(dict(spec, **bad))
