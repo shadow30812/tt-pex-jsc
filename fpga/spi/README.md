@@ -55,7 +55,7 @@ For the [Welland board](https://docs.fpgas.online/en/latest/user/boards/acorn/lo
 
 ## Direct four-channel capture remains open
 
-The [Pi 5 wiring table](https://docs.fpgas.online/en/latest/boards/acorn/wiring/rpi-5.html) shows the UART and two spare GPIO lines on P2. P1 carries JTAG. Neither header exposes all four flash signals. The archived two-wire trace cannot supply the missing channels. Direct capture needs a lab operator or another board with analyzer probes at the peripheral.
+The [Pi 5 wiring table](https://docs.fpgas.online/en/latest/boards/acorn/setup/rpi-5/wiring.html) shows the UART and two spare GPIO lines on P2. P1 carries JTAG. The Pi column lists SPI alternate functions for GPIO11, GPIO9, GPIO8 and GPIO10, but the Acorn ends of those wires are TCK, TDO, TMS and TDI. Neither header exposes all four flash signals. The archived two-wire trace cannot supply the missing channels. Direct capture needs a lab operator or another board with analyzer probes at the peripheral.
 
 For a new run, record probe locations, voltage threshold, sample rate, board ID, bitstream digest and the method used to align each UART request with the analyzer window. Preserve the original analyzer export. Use passive inputs sharing board ground. Capture CS_N, SCK, MOSI and MISO at the flash during the same five requests, in order 9F, 00, 9F, FF, 9F. Include at least 65 ms per window, starting and ending with CS_N high and clock low. Exclude FPGA configuration.
 

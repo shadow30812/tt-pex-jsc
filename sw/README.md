@@ -1,5 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
+[Compile and test autonomous transactions](../docs/autonomous-transactions.md) for CAN, USB and Ethernet. The SPI register peers in the [compiler guide](../docs/partition.md) are simulation fixtures.
+
 [Your first output pin](../docs/first-pin.md) shows how to select a pin, set its level and read a shared wire.
 
 Run `PYTHONPATH=sw python3 -m partition sw/partition/examples/frame.json /tmp/pex-frame` from the repository root with a fresh output path. The [compiler guide](../docs/partition.md) explains the two programs, placement report, clock assumptions and rejection messages.

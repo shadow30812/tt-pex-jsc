@@ -1,5 +1,14 @@
 # Compiling a transaction for two engines
 
+[Run 52708819141](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52708819141)
+matched 83 SRAM RTL records with 83 functional gate records on M6.
+The cases cover 44 CAN scenarios, 16 runtime CRC programs, twelve fixed
+USB reads, two scheduled USB reads, three Ethernet images, four gateway
+tests and two fixed serial frames. They add no new protocol families.
+See [the wire report](autonomous-transactions.md) for the scope.
+
+[The fixed USB program](autonomous-transactions.md#usb-from-setup-through-status) can be generated with the [eight-byte example](../sw/partition/examples/fixed.json). The earlier usb-status profile below begins after SETUP.
+
 A PEX engine holds 64 instructions. The compiler decides how many bytes
 of a fixed frame to put beside the output loop and how many to generate
 on the other engine. The two programs communicate through a four-word
@@ -13,6 +22,9 @@ From the repository root, choose a fresh output directory.
 export PYTHONPATH="$PWD/sw"
 work=$(mktemp -d)
 python3 -m partition sw/partition/examples/frame.json "$work/frame"
+python3 -m partition sw/partition/examples/can.json "$work/can"
+python3 -m partition sw/partition/examples/can-inline.json "$work/inline"
+python3 -m partition sw/partition/examples/bank.json "$work/bank"
 python3 -m partition sw/partition/examples/held.json "$work/held"
 python3 -m partition sw/partition/examples/gateway.json "$work/gateway"
 python3 -m partition sw/partition/examples/usb.json "$work/usb"
@@ -97,3 +109,125 @@ inside the bound. All 128 fitting SPI placements finished two clocks
 inside it. This checks placement and timing across lengths. It samples
 payload values and uses the software model. The gate runs above cover
 selected placements.
+
+## Reading a range of registers
+
+The `i2c-registers` compiler generates an SPI reader for a simulated peripheral.
+The physical Sycamore bitstream still issues only JEDEC ID reads. Do not
+load the register examples onto that board. Their wire formats describe
+the test peers and may mean something different to a real device.
+
+```sh
+work=$(mktemp -d)
+PYTHONPATH=sw python3 -m partition sw/partition/examples/registers.json "$work/registers"
+PYTHONPATH=sw python3 -m partition sw/partition/examples/memory.json "$work/memory"
+```
+
+Write a one-byte starting address to the I²C target at 0x52. Issue a
+repeated START and read one or more bytes. E0 asks E1 for one byte at a
+time. An ACK requests the next byte. A NACK ends the read. No extra word
+accumulates in the FIFO. E1 retains the next address until a new selection
+or reset. A missing or out-of-range address returns FF without selecting
+the peripheral. FF can also be valid data, so the controller must check
+the address range itself.
+
+| Example | SPI header per byte | Address range | Dummy clocks | E0 / E1 words |
+|---|---|---|---:|---:|
+| [Registers](../sw/partition/examples/registers.json) | Address with bit 7 set | 0 to 31 | 0 | 63 / 30 |
+| [Memory](../sw/partition/examples/memory.json) | 03 followed by the address | 0 to 255 | 8 | 63 / 32 |
+| [Bank](../sw/partition/examples/bank.json) | 0B, 12, AB, then the selector | 0 to 255 | 8 | 63 / 38 |
+
+The banked simulation fixes the upper 16 address bits at compile time.
+Its example reads within 0x12AB00 through 0x12ABFF. A read past FF
+returns FF without wrapping to another page. The longest observed SCL
+low interval was 22,100 clocks against a bound of 24,200. The physical
+Acorn still uses only the identification command 9F.
+
+Each byte gets a fresh SPI select. These are sequential single-byte
+reads. A peripheral that expects one uninterrupted burst needs another
+implementation. All three formats use mode 0. The compiler accepts 1 to 7
+address bits for the compact header and 1 to 8 for the two-byte header.
+The banked format requires eight dummy clocks. The others accept zero through eight. The engine divider rounds up to keep SCK
+at or below the requested ceiling.
+
+Start with empty queues and send at most one selector per read.
+Allow four E1 ticks per SPI bit, 40 E1 ticks for dispatch and handoff,
+and 20 E0 ticks for the target. The deadline covers the SCL-low interval
+after the address or data ACK. It excludes the time the controller takes
+to clock the byte. The controller must allow clock stretching and resume
+clocking. There is no timeout for a controller that leaves mid-bit.
+
+The SRAM RTL test received 12 register bytes and 11 memory bytes,
+including error replies. Each peripheral saw eight selects. The longest
+low intervals were 8,800 and 19,000 clocks against computed bounds of 11,400
+and 22,000. The requested deadlines were 12,000 and 22,000 clocks. The initial test incorrectly timed a whole byte against the
+response budget. The [corrected bench](../sw/bench/rtl_partition.py)
+measures from the falling edge after ACK to the first rising edge of
+the next byte. It checks the SPI header, returned data, number of selects
+and absence of management traffic.
+
+[Run 52611731714](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52611731714)
+at `8015478` matched seven RTL and M3 functional gate records byte for
+byte, including both register formats. The [cycle-model sweep](../tools/check_register_peer.py)
+replaces E0 with FIFO requests and tests E1 at divider four. The expanded sweep passed 715 requests across 143 configurations. The original 135 combinations covered the first two formats. Eight more cover the banked reader.
+
+The original comparison missed a short first dummy clock. The interval
+was 375 clocks where 500 were required. The reader now holds SCK low
+for another tick. Both the cycle model and the pin test check each
+rising-edge interval. The original data comparison alone could not
+establish the maximum SPI clock rate.
+
+## Late input and hardware CRC
+
+Use [live.json](../sw/partition/examples/live.json) when the last bytes
+are unknown at compile time. Supply a constant prefix in `hex`,
+`runtime_bytes` from one to eight, and `checksum` set to `crc16-ccitt`.
+For one through four bytes, queue one byte per word in E0, low byte
+first. For five through eight, pack pairs into little-endian words.
+For example, bytes 12 34 56 78 9A become 3412, 7856 and 009A. The high
+byte of the last word is ignored for an odd count. Check `input_packing`
+in the report before loading. Enable both engines at divider one and hold G8 low for at
+least 16 clocks before the rising trigger. The output includes the prefix,
+input bytes and CRC-16/CCITT-FALSE in high-byte-first order.
+
+The [search](../sw/partition/runtime.py) tries every prefix split.
+E0 must see every byte for its CRC unit. E1 can still emit part of the
+prefix directly. Duplicating those constants can reduce FIFO stalls.
+The compiler assembles each pair, rejects overfull images and runs the
+cycle model with all-zero and all-one inputs. It checks for leftover
+words, stalls that prevent completion within 4,096 clocks and differences
+in the schedule. Four clocks cover output and trigger alignment after
+the model halts. This is a model-based estimate. It assumes the exact
+input count is queued and the caller supplies the specified trigger.
+
+| Output | Inline prefix bytes | Words E0 / E1 | Predicted upper bound | RTL clocks |
+|---|---:|---:|---:|---:|
+| SPI | 4 of 9 | 44 / 37 | 553 | 550 |
+| UART | 5 of 9 | 42 / 39 | 639 | 635 |
+
+The [pin test](../sw/bench/rtl_runtime.py) runs identical program words
+with inputs 00000000, FFFFFFFF and 70FE118D. It calculates the expected
+checksums independently. The observed trailers were F8B4, 617B and 32F5.
+There was no management selection after the trigger. Each run starts
+from reset. Neither program is a continuous stream processor.
+
+With eight runtime bytes, SPI took 694 clocks against 697 and UART
+took 803 against 807. The assembler used 43 / 37 and 41 / 39 words
+respectively.
+
+## Choosing one or two CAN engines
+
+The [short example](../sw/partition/examples/can-inline.json) transmits
+one zero byte with identifier 0x123. After bit stuffing, exactly 32 bits
+remain beyond arbitration. E0 can hold both 16-bit chunks locally.
+With `"objective": "fewest-engines"` the compiler selects a 59-word E0
+image with no FIFO traffic. Leave E1 disabled. Its one-word halt file
+keeps the two-file output format.
+
+The default `balanced` objective minimizes the larger program first.
+It chooses a 50-word E0 wire loop and an E1 producer. Above 32 body bits
+both objectives choose that pair. Two frames with the same byte count
+can require different placements because stuffing depends on the bits.
+Inspect `body_bits`, `active_engines`, `words` and `peak` in report.json.
+The deadline starts at the winning SOF and assumes an ACK with no faults.
+See [arbitration and retry](autonomous-transactions.md#can-arbitration-and-retry).

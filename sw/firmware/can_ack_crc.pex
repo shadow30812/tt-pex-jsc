@@ -1,0 +1,36 @@
+; E0 accepts destuffed SOF/ID/control, then DLC, data bytes and CRC-15.
+; G19 starts high for each frame. Any unsupported field or CRC drives it low.
+.program can_ack_crc
+.config set_base=19 set_count=1
+crc preset can
+start: crc init
+set pins, 1
+pull
+mov x, osr
+crc feed 15
+set y, 7
+and x, y
+jmp !x, length
+set pins, 0
+length: pull
+mov x, osr
+crc feed 4
+mov y, x
+sub x, 9
+shr x, 15
+jmp !x, start
+jmpf !y, check
+sub y, 1
+data: pull
+mov x, osr
+crc feed 8
+jmp y--, data
+check: pull
+mov x, osr
+crc feed 15
+crc check
+jmpf flag, ready
+set pins, 0 [3]
+ready: irq set 4
+irq take 5
+jmp start

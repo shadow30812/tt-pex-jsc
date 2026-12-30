@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+[Run the autonomous transaction tests](autonomous-transactions.md#reproduce) to check CAN contention, USB at addresses 0, 7 and 127 and Ethernet payload echo at 50, 48 and 40 MHz respectively.
+
 The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.
 
 [Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
@@ -266,7 +268,7 @@ python -m pytest -q sw/tests/test_playground.py
 ```
 
 All 14 stock playground runs passed. The 12 playground cases are included in the
-620 passing software tests.
+628 passing software tests.
 
 ## L4: SPI controller against an independent target
 
@@ -502,3 +504,10 @@ python -m pytest -q sw/tests/test_can.py
 Low-speed USB passed at 50 MHz. Full-speed enumeration uses 48.003 MHz and
 10 Mbit/s Ethernet uses 40 MHz on the same layout. See the [test matrix](protocols.md)
 and [proposed extensions](protocol-limits.md).
+
+Run `PYTHONPATH=sw:sw/tests python3 tools/check_register_peer.py` to
+check 135 SPI reader configurations in the cycle model. The driver
+injects 675 FIFO requests in place of E0 and runs E1 at divider four.
+It checks headers, select counts, data, invalid addresses and recovery.
+The [two-engine tests](partition.md#reading-a-range-of-registers) use
+the actual dividers and simulated I²C and SPI peers.

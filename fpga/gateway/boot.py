@@ -15,6 +15,8 @@ def write(a, w):
 
 
 spec = json.loads((partition.HERE / 'examples/gateway.json').read_text())
+if spec.get('transaction') != 'i2c-rdid':
+    raise ValueError('The physical gateway only supports the verified JEDEC ID transaction')
 sources, report = partition.compile_pair(spec)
 for e, src in enumerate(sources):
     p = pexasm.assemble(src)

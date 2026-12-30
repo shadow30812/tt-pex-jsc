@@ -77,20 +77,33 @@ def compile_pair(spec):
     if not isinstance(spec, dict):
         raise ValueError('expected a JSON object')
     mode = spec.get('transaction')
-    if mode not in ('spi', 'uart', 'usb-status', 'i2c-rdid'):
+    if mode not in ('can-data', 'spi', 'uart', 'usb-status', 'usb-fixed', 'i2c-rdid', 'i2c-registers'):
         raise ValueError('unsupported transaction')
     allowed = {'transaction', 'deadline_cycles'}
-    if mode != 'i2c-rdid':
+    if mode == 'i2c-registers':
+        allowed.update(('address_bits', 'framing', 'dummy_clocks', 'max_sck_hz'))
+        if spec.get('framing') == 'fast-0b':
+            allowed.add('page')
+    elif mode != 'i2c-rdid':
         allowed.add('hex')
     if mode in ('spi', 'uart'):
-        allowed.add('checksum')
+        allowed.update(('checksum', 'runtime_bytes'))
+    if mode == 'usb-fixed':
+        allowed.add('address')
+    if mode == 'can-data':
+        allowed.update(('identifier', 'objective'))
+        if spec.get('objective', 'balanced') not in ('balanced', 'fewest-engines'):
+            raise ValueError('expected balanced or fewest-engines')
     if set(spec)-allowed:
         raise ValueError(f'unsupported fields: {sorted(set(spec)-allowed)}')
     deadline = spec.get('deadline_cycles')
     if type(deadline) is not int or deadline <= 0:
         raise ValueError('positive integer deadline_cycles required')
     candidates = []
-    if mode == 'i2c-rdid':
+    if mode == 'i2c-registers':
+        from .registers import compile_reads
+        candidates.append(compile_reads(spec, gateway()[0]))
+    elif mode == 'i2c-rdid':
         # Fresh, idle FIFOs. One selector and one read token, then one
         # response. Even at 32 SCK edges this needs < 180 slow ticks.
         candidates.append((gateway(), dict(bound_cycles=100000, peak=2,
@@ -100,7 +113,30 @@ def compile_pair(spec):
         if not isinstance(spec.get('hex'), str):
             raise ValueError('a hexadecimal byte string is required')
         data = bytes.fromhex(spec['hex'])
-        if mode == 'usb-status':
+        if mode == 'can-data':
+            from host.pex_can_contender import sources as can_sources
+            pair, plan = can_sources(spec.get('identifier'), data)
+            candidates.append((pair, dict(plan, active_engines=2)))
+            # Arbitration is one chunk. The single-engine loop can hold two
+            # further 16-bit chunks, including every inserted stuff bit.
+            if plan['body_bits'] <= 32:
+                inline, = can_sources(spec.get('identifier'), data, single=True)
+                candidates.append(((inline, '.program idle\nhalt\n'),
+                    dict(plan, active_engines=1, peak=0, body_words=0,
+                         roles=['arbitration and inline body', 'unused'])))
+        elif 'runtime_bytes' in spec:
+            from .runtime import candidates as runtime_candidates
+            candidates.extend(runtime_candidates(spec, data, mode))
+        elif mode == 'usb-fixed':
+            from host.pex_usb_fixed import fixed_sources
+            if len(data) not in (2, 4, 6, 8) or not bytes.fromhex('1201000200000008').startswith(data):
+                raise ValueError('expected a 2, 4, 6 or 8 byte device descriptor prefix')
+            address = spec.get('address', 0)
+            sources = fixed_sources(len(data), address)
+            candidates.append((sources, dict(bound_cycles=21 if address else 20, peak=4,
+                origin='end of SE0 to first K on tested responses', period_ps=20832,
+                roles=['SETUP matcher and producer', 'codec'], dividers=[1, 1], measured=address in (0, 7, 127))))
+        elif mode == 'usb-status':
             from host.pex_usb_status import status_sources
             # The endpoint is tied to E1. Compile a constant packet producer
             # separately. The first word is prefilled and each subsequent
@@ -150,7 +186,8 @@ def compile_pair(spec):
         elif report['bound_cycles'] > deadline:
             rejected.append(f"{sizes} words need {report['bound_cycles']} cycles, budget {deadline}")
         else:
-            choices.append(((max(sizes), sum(sizes), report['bound_cycles']), sources,
+            priority = report['active_engines'] if spec.get('objective') == 'fewest-engines' else 0
+            choices.append(((priority, max(sizes), sum(sizes), report['bound_cycles']), sources,
                             dict(report, words=sizes, deadline_cycles=deadline)))
     if not choices:
         raise ValueError(f'no feasible placement ({len(rejected)} tried): '+ '; '.join(rejected[-3:]))

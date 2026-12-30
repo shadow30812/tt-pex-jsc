@@ -1,0 +1,1 @@
+{"transaction":"i2c-registers","address_bits":8,"framing":"read-03","dummy_clocks":8,"max_sck_hz":100000,"deadline_cycles":22000}
