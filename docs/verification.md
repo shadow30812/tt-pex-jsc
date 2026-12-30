@@ -1,5 +1,11 @@
 # Verification report
 
+[Run 52623649517](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52623649517)
+passed 20 tests on SRAM RTL and the same 20 on M3 functional gates.
+The recorded outputs matched, including the corrected SPI clock checks,
+hardware CRC, autonomous USB reads, CAN contention and Ethernet echo.
+See [the wire report](autonomous-transactions.md) for the scope.
+
 [CAN, USB and Ethernet](autonomous-transactions.md) use an external bus model and a management SPI monitor. Their counts refer to test cases on the existing layout.
 
 The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.

@@ -1,5 +1,11 @@
 # Compiling a transaction for two engines
 
+[Run 52623649517](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52623649517)
+passed 20 tests on SRAM RTL and the same 20 on M3 functional gates.
+The recorded outputs matched, including the corrected SPI clock checks,
+hardware CRC, autonomous USB reads, CAN contention and Ethernet echo.
+See [the wire report](autonomous-transactions.md) for the scope.
+
 [The fixed USB program](autonomous-transactions.md#usb-from-setup-through-status) can be generated with the [eight-byte example](../sw/partition/examples/fixed.json). The earlier usb-status profile below begins after SETUP.
 
 A PEX engine holds 64 instructions. The compiler decides how many bytes

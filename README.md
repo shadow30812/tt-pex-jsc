@@ -7,8 +7,6 @@
 
 PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [archived v1.9 submission](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.9-submission) preserves the earlier layout and board records. The current build uses M3. [Replay the evidence in five minutes](docs/five-minutes.md).
 
-[Three tests with management SPI idle](docs/autonomous-transactions.md) cover CAN arbitration and retry, USB from SETUP through status, and Ethernet replies carrying data chosen at runtime.
-
 ## At a Glance
 
 | Area | What PEX demonstrates |
@@ -16,7 +14,7 @@ PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to
 | Silicon | [50 MHz on IHP 130 nm](docs/hardening.md), 8 × 4 Tiny Tapeout tiles. Extracted setup and hold slack of +0.824 ns and +0.114 ns. Electrical warnings remain. No fabricated chip has been tested. |
 | Protocols | [51 dedicated families](docs/protocols.md). Linux configured the [simulated USB device](docs/frozen-challenges.md#linux-as-usb-host) at 48 MHz. [10 Mbit/s Ethernet](docs/wire-recovery.md) ran at 40 MHz on RTL and gates. |
 | Physical FPGA | A [compiler-generated I²C to SPI gateway](fpga/gateway/README.md) returned a real flash ID on Sycamore. A Pi also captured [three reads of an external SPI flash ID](fpga/spi/README.md) and checked [UART](fpga/acorn/README.md), [eight I²C addresses](fpga/i2c/random/README.md), [LIN and DMX512](fpga/serial/README.md). [Five programs](fpga/live/README.md) ran on one unchanged FPGA image. |
-| Verification | [Lean 4 divider and FIFO proofs](formal/lean/README.md), [45.2 million lockstep instructions](docs/verification.md), [equivalence across 5,478 boundary bits](docs/formal.md#rtl-to-synthesis), 45 sigrok cases and [29 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) on both RTL and gates. |
+| Verification | [20 matching RTL and M3 records](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52623649517) include [CAN contention, USB and Ethernet](docs/autonomous-transactions.md) and [runtime CRC](docs/partition.md#late-input-and-hardware-crc). [Lean 4 divider and FIFO proofs](formal/lean/README.md), [45.2 million lockstep instructions](docs/verification.md), [equivalence across 5,478 boundary bits](docs/formal.md#rtl-to-synthesis), 45 sigrok cases and [29 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) on both RTL and gates. |
 | Interactive Exhibits | [Run firmware](https://shadow30812.github.io/tt-pex-jsc/playground/), [tour the die](https://shadow30812.github.io/tt-pex-jsc/tour/) or [explore all five exhibits](#explore-pex). |
 
 ## One request through both engines

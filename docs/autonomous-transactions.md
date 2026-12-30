@@ -11,6 +11,13 @@ clocks shown below. They add capabilities within the existing 51 families.
 | USB descriptor | 48 MHz | SETUP, IN, retries, OUT and damaged packets | Recognizes a configured request and completes the transfer |
 | Ethernet echo | 40 MHz | Four bytes unknown at loading time | Checks the request and builds a reply with a new FCS |
 
+[Run 52623649517](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52623649517)
+at `125d43b` passed 20 SRAM RTL and 20 M3 functional gate cases. All
+20 JSON records matched byte for byte. The eleven cases above share
+that run with two runtime CRC frames, two scheduled USB reads, two
+constant frames and three gateway tests. The comparator checks the
+records for each pair. No SDF or physical transceiver participates.
+
 ## CAN arbitration and retry
 
 The original codec transmitter queues bits ahead of the bus. It cannot
