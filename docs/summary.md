@@ -109,8 +109,8 @@ No pad is driven until the host gives it an owner, and a formal proof shows it.
 
 | 50 MHz layout | |
 |---|---|
-| Area | 8x4 tiles, 1724 x 711 um, 34.35 % utilisation |
-| Timing | 50 MHz, setup +0.8240 ns, hold +0.1142 ns, estimated power 7.001 mW |
+| Area | 8x4 tiles, 1724 x 711 um, 34.36 % utilisation |
+| Timing | 50 MHz, setup +1.1551 ns, hold +0.1139 ns, estimated power 7.002 mW |
 | Sign-off | DRC, LVS and antenna clean; precheck passes; 30/30 baseline gate tests |
 
 Three problems shaped it. Flip-flop program memories made routing too slow for GitHub's job

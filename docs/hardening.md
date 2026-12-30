@@ -1,28 +1,28 @@
 # Hardening
 
-[The electrical screen](../tools/timing/campaign.md#28-december-2026--electrical-checks-on-the-frozen-route) evaluated stronger drivers with the original wire capacitances. The M3 route below is a separate build.
+[The electrical screen](../tools/timing/campaign.md#28-december-2026--electrical-checks-on-the-frozen-route) evaluated stronger drivers with the original wire capacitances. The M6 route below is a separate build.
 
 ## 50 MHz release
 
-[M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191) and its [independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52574151011) use revision `3d54f42` at 50 MHz (20 ns). Both runs measured +0.8240 ns setup and +0.1142 ns hold. The 51-family catalogue includes earlier evidence on the archived v1.9 netlist. Each report identifies the layout it used.
+[M6](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52675487342) and its [independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52684221896) use revision `f92f4a9` at 50 MHz (20 ns). Both runs measured +1.1551 ns setup and +0.1139 ns hold. The 51-family catalogue includes earlier evidence on the archived v1.9 netlist. Each report identifies the layout it used.
 
-M3 strengthens eight buffers and moves one OR input on engine 1 instruction bit 2 to a nearby noninverting branch. The slowest path now starts at engine 0 instruction bit 1 and ends at `_46224_/D`. The [campaign](../tools/timing/campaign.md) records the failed trials. No RTL, clock, process or tool version changed.
+M6 inherits the M3 buffer changes, strengthens selected drivers and adds one antenna diode near `_39450_/A1`. The last antenna report caught a Metal3 violation on both M5 builds despite green CI. Both M6 builds clear it. The longest setup path starts at engine 0 SRAM bit 12 and ends at `_46756_/D`. The [campaign](../tools/timing/campaign.md) records each physical change. The RTL, clock, process and tool versions stayed fixed.
 
 | Corner | Setup ns | Hold ns | Setup and hold TNS | Fanout | Slew | Capacitance |
 |---|---:|---:|---:|---:|---:|---:|
-| Slow | +0.8240 | +0.6231 | 0 | 225 | 92 | 3 |
-| Typical | +8.0537 | +0.2970 | 0 | 225 | 10 | 3 |
-| Fast | +12.2086 | +0.1142 | 0 | 225 | 8 | 3 |
+| Slow | +1.1551 | +0.6222 | 0 | 211 | 41 | 5 |
+| Typical | +8.2696 | +0.2964 | 0 | 211 | 4 | 5 |
+| Fast | +12.3694 | +0.1139 | 0 | 211 | 0 | 5 |
 
-M3 uses 30,407 standard cells covering 384,548 µm². Utilisation is 34.35% and estimated power is 7.001 mW. Routing DRC, LVS and antenna counts are zero. The v1.9 layout at 38378f8 measured +0.6188 ns setup and +0.1142 ns hold. Slow electrical reports fell from 322 to 320.
+M6 uses 30,391 standard cells covering 384,655 µm². Utilisation is 34.36% and estimated power is 7.002 mW. Routing DRC, LVS and final antenna counts are zero. Both builds passed 10 prechecks, 30 gate cases at 50 MHz and 25 Ethernet cases at 40 MHz. Their netlists and LEFs match byte for byte. Their GDS and SPEF match after timestamp removal.
 
 ### Which nets account for the warnings?
 
-The [pin audit](../tools/timing/m3-electrical.tsv) maps 320 slow-corner warnings to 275 nets. Of 225 fanout reports, 130 refer to clocks. Each remaining net has at most eight loads when antenna pins are counted separately. Those pins still present a real load.
+The [pin audit](../tools/timing/m6-electrical.tsv) maps 257 slow-corner warnings to 241 nets. Of 211 fanout reports, 130 refer to clocks. Each remaining net has at most eight functional loads when antenna pins are counted separately. Diodes still contribute electrical load. The 41 slew reports span 25 nets.
 
-The 92 slew reports span 47 nets. Engine 1 SRAM address bit 0 reaches 2.254166 ns against 0.595200 ns. The longest transition on `_00458_` takes 3.802917 ns against 2.507400 ns. Three SRAM outputs exceed 0.064 pF. Engine 0 bits 10 and 11 carry 0.077725 and 0.067435 pF, and engine 1 bit 15 carries 0.077890 pF. Extracted wire load alone exceeds the limit on all three.
+The [previous M3 build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52607604182) had +0.824000 ns setup and +0.114207 ns hold. M6 gains 331 ps of setup and gives up 0.345 ps of hold. Slow warnings fell from 320 to 257, but capacitance violations rose from three to five. Four SRAM outputs exceed 0.064 pF. Wire alone exceeds that limit on engine 0 bits 10 and 11 and engine 1 bit 15. Engine 1 bit 5 reaches 0.064273 pF including pin loads. Register `_46875_/Q` reaches 0.300154 pF against a 0.300000 pF limit.
 
-Reproduce from the M3 GDS_logs artifact with `python3 tools/timing/electrical.py GDS_logs/runs/wokwi electrical.tsv`. The [older gate and delay results](verification.md) remain scoped to the layouts they used.
+Reproduce from the M6 GDS_logs artifact with `python3 tools/timing/check_route.py GDS_logs.zip`. After extraction, run `python3 tools/timing/electrical.py GDS_logs/runs/wokwi electrical.tsv`. The [gate and delay results](verification.md) identify their layouts.
 
 ## 48 MHz release
 

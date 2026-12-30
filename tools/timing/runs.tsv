@@ -81,3 +81,4 @@ margin-M5	897e31e	52655869510	20	Four stronger output registers and E0 NOR	CI pa
 margin-M5-repeat	897e31e	52669521723	20	Matching geometry and repeat Metal3 failure	reject antenna	1.035691	0.114132	207	43	4	34.3444	6.99953
 margin-M6	f92f4a9	52675487342	20	Local antenna diode at _39450_/A1	pass	1.155103	0.113862	211	41	5	34.3606	7.00220
 margin-M6-repeat	f92f4a9	52684221896	20	Geometry and timing reproduced with zero antenna errors	pass	1.155103	0.113862	211	41	5	34.3606	7.00220
+H1	ba7f340	52699908234	20	44 local capture buffers, new critical D pin _46192_	reject setup below 1 ns	0.603508	0.145415	218	40	4	34.3752	7.00349

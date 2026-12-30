@@ -623,4 +623,6 @@ Use `python3 tools/timing/check_route.py GDS_logs.zip` to check the final antenn
 
 The [protocol replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52686138154) passed 85 cases, including five full-speed USB cases at 48 MHz and 15 sigrok cases. The [extended M6 run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52686133565) matched its 53 records against SRAM RTL. Those same 53 records also matched [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52685734390). These are functional simulations. The suites overlap.
 
-M6 exceeds the 1 ns setup target by 155 ps. Its hold slack exceeds the 100 ps floor by 13.862 ps and falls short of the 500 ps stretch goal by 386.138 ps. Keep the submitted M3 snapshot separate. The current priority favors setup, so this trial stops here.
+M6 exceeds the 1 ns setup target by 155 ps. Its hold slack exceeds the 100 ps floor by 13.862 ps and falls short of the 500 ps stretch goal by 386.138 ps. [Main revision b9ff933](https://github.com/shadow30812/tt-pex-jsc/commit/b9ff933e31ad3b6092e960d8f0e57d36e7bbfa98) promotes M6. The previous M3 submission is archived separately.
+
+The independent [H1 hold trial](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52699908234) added 44 capture buffers. It raised fast hold to +0.145415 ns but cut slow setup to +0.603508 ns. Slow electrical warnings rose to 262. The setup floor for these experiments is 1 ns. H1 stops here and stays off main.

@@ -47,9 +47,11 @@ The [public draw and follow-up](blind-challenge.md) add six SPI-loaded programs 
 
 ## 50 MHz release
 
-[M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191) and its [independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52574151011) use revision `3d54f42` at 50 MHz (20 ns). Both runs measured +0.8240 ns setup and +0.1142 ns hold. The 51-family catalogue includes earlier evidence on the archived v1.9 netlist. Each report identifies the layout it used. See [the physical report](hardening.md) for the three corners.
+[M6](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52675487342) and its [independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52684221896) use revision `f92f4a9` at 50 MHz (20 ns). Both runs measured +1.1551 ns setup and +0.1139 ns hold. The 51-family catalogue includes earlier evidence on the archived v1.9 netlist. Each report identifies the layout it used. See [the physical report](hardening.md) for the three corners.
 
-[The M3 replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577874469) passed all 85 functional gate cases on the new route. The 80 cases at 50 MHz include 15 overlapping sigrok checks. Five USB cases ran at 48 MHz. Ethernet runs separately at 40 MHz. This replay covers a subset of the 51 families.
+[The M6 replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52686138154) passed all 85 functional gate cases on the new route. The 80 cases at 50 MHz include 15 overlapping sigrok checks. Five USB cases ran at 48 MHz. Ethernet runs separately at 40 MHz. This replay covers a subset of the 51 families.
+
+[Another M6 replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52686133565) matched 53 records between SRAM RTL and functional gates. The programs come from the separate verification branch. These tests overlap the 85-case replay. Timing sign-off comes from extracted STA.
 
 ### Earlier v1.9 measurements
 

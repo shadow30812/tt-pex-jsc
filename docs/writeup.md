@@ -334,15 +334,15 @@ The chip is hardened with LibreLane on GitHub Actions for IHP SG13CMOS5L
 | | 50 MHz build (codec in engine 1, SRAM program memories) |
 |---|---|
 | Size | 8x4 tiles, 1724 x 711 um |
-| Clock | 50 MHz (20 ns), setup slack +0.8240 ns at the slow corner |
-| Hold slack | +0.1142 ns |
-| Utilisation | 34.35 % |
-| Power | 7.001 mW estimated |
+| Clock | 50 MHz (20 ns), setup slack +1.1551 ns at the slow corner |
+| Hold slack | +0.1139 ns |
+| Utilisation | 34.36 % |
+| Power | 7.002 mW estimated |
 | DRC, LVS, antenna | clean |
 
-The slowest path runs from engine 0 instruction bit 1 to the capture flip-flop `_46224_`.
+The slowest path runs from engine 0 instruction bit 12 to the capture flip-flop `_46756_`.
 Targeted buffering and shorter connections reduced the delay without changing the ISA.
-The last change moved one OR input on engine 1 bit 2 to a nearby buffer with the same polarity. The [run ledger](../tools/timing/campaign.md)
+M6 added a diode to protect a Metal3 input after the preceding trial failed the final antenna check. The [run ledger](../tools/timing/campaign.md)
 includes failed changes and electrical violations.
 
 Three hardening problems shaped the chip:

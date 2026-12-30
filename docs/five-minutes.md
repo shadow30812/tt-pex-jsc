@@ -29,7 +29,7 @@ The [29-case replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/5239
 ## Minute 5. Check what was proved and laid out
 
 - [Lean 4](../formal/lean/README.md) checks the divider and four-entry FIFO. [The proof run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52455210913) includes counterexamples for two deliberately changed RTL copies.
-- [The 50 MHz layout](hardening.md) passed ten prechecks. Extracted margins were +0.824 ns setup and +0.114 ns hold. Electrical warnings remain. The FPGA uses different memories and routing.
+- [The 50 MHz layout](hardening.md) passed ten prechecks. Extracted margins were +1.1551 ns setup and +0.1139 ns hold. Electrical warnings remain. The FPGA uses different memories and routing.
 - [Selected delay tests](verification.md) use cell timing and explicit delay approximations. Functional gate replay checks logic. No fabricated ASIC measurement is claimed.
 
 For the exact operations behind the 51 families, use the [protocol matrix](protocols.md).

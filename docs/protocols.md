@@ -1,6 +1,6 @@
 # Protocols and verification evidence
 
-PEX has **51 dedicated protocol families**. The original catalogue used the v1.9 layout. M3 keeps the same RTL and instruction set. The matrix lists the operation tested, the chip clock and the evidence for each claim. USB speeds, SPI modes and transmit or receive roles count once per family.
+PEX has **51 dedicated protocol families**. The original catalogue used the v1.9 layout. M6 keeps the same RTL and instruction set. The matrix lists the operation tested, the chip clock and the evidence for each claim. USB speeds, SPI modes and transmit or receive roles count once per family.
 
 ## At a Glance
 
@@ -76,7 +76,7 @@ The [two-peer ARP image](wire-recovery.md) recovers after rejected frames. The [
 
 ## 50 MHz layout
 
-[The M3 replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577874469) passed all 85 functional gate cases on the new route. The 80 cases at 50 MHz include 15 overlapping sigrok checks. Five USB cases ran at 48 MHz. Ethernet runs separately at 40 MHz. This replay covers a subset of the 51 families.
+[The M6 replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52686138154) passed all 85 functional gate cases on the new route. The 80 cases at 50 MHz include 15 overlapping sigrok checks. Five USB cases ran at 48 MHz. Ethernet runs separately at 40 MHz. This replay covers a subset of the 51 families.
 
 **Suite E (v1.9 layout).** [Run 52553628636](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52553628636) passed all 85 functional gate cases at revision 3abd4f3. At 50 MHz it ran 44 release cases (including all SPI modes), 13 clocked cases, [eight firmware examples](firmware_examples.md) and 15 overlapping sigrok checks. At 48 MHz it ran three full-speed USB cases and two low-speed deadline tests. Ethernet runs separately at 40 MHz. These are repeat measurements on the same routed netlist. The family count stays at 51.
 
