@@ -4,6 +4,8 @@
 
 ## 50 MHz release
 
+[Main run 52710053354](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52710053354) built the M6 layout from `b9ff933`. All 10 prechecks, 30 baseline gate tests and 25 Ethernet tests passed. The netlist, LEF, 24 timing metrics and slow-corner pin report matched the two independent builds. The GDS and nominal SPEF also matched after removing timestamps.
+
 [M6](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52675487342) and its [independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52684221896) use revision `f92f4a9` at 50 MHz (20 ns). Both runs measured +1.1551 ns setup and +0.1139 ns hold. The 51-family catalogue includes earlier evidence on the archived v1.9 netlist. Each report identifies the layout it used.
 
 M6 inherits the M3 buffer changes, strengthens selected drivers and adds one antenna diode near `_39450_/A1`. The last antenna report caught a Metal3 violation on both M5 builds despite green CI. Both M6 builds clear it. The longest setup path starts at engine 0 SRAM bit 12 and ends at `_46756_/D`. The [campaign](../tools/timing/campaign.md) records each physical change. The RTL, clock, process and tool versions stayed fixed.

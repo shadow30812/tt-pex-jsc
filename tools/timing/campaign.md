@@ -1,5 +1,9 @@
 # PEX timing campaign
 
+## 30 December 2026 · M6 on main
+
+[Main run 52710053354](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52710053354) built the M6 layout from `b9ff933`. All 10 prechecks, 30 baseline gate tests and 25 Ethernet tests passed. The netlist, LEF, 24 timing metrics and slow-corner pin report matched the two independent builds. The GDS and nominal SPEF also matched after removing timestamps.
+
 ## 30 December 2026 · M3 at 50 MHz
 
 [Run 52544740191](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52544740191) and [repeat 52574151011](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52574151011) built `3d54f42` independently. Both measured +0.824000 ns setup and +0.114207 ns hold at 20 ns with zero TNS. Each passed 10 prechecks, 30 main gate cases and 25 Ethernet cases. The gate netlist and LEF matched byte for byte. GDS and nominal SPEF matched after timestamp removal. The netlist SHA-256 is `117e19cc6efe9ca71cb6d76751921fbebf4fb030d0867b9dbcc0594be79a1a5d`.

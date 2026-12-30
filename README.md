@@ -51,7 +51,7 @@ each shell).
 
 | What | Where | Command |
 |---|---|---|
-| 50 MHz release, two independent builds | [Setup, hold and electrical warnings](docs/hardening.md#50-mhz-release) | [M6 GDS and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52675487342) |
+| 50 MHz release, two independent builds and main | [Setup, hold and electrical warnings](docs/hardening.md#50-mhz-release) | [M6 GDS and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52710053354) |
 | Firmware added after routing | [Protocol matrix](docs/protocols.md), [public draw](docs/blind-challenge.md) | [Register and line-code results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52108747223) |
 | Independent decoding and delayed simulation | [45 decoder cases](docs/verification.md#independent-pin-decoding), [SDF scope](tools/sdf/README.md) | [Fast and slow replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52127388310) |
 | NEC infrared after the RTL freeze, including the 38 kHz carrier | [docs/case_study.md](docs/case_study.md), chip test `test_nec_ir` | `make -C test COCOTB_TEST_FILTER=test_nec_ir` |
@@ -153,7 +153,7 @@ after a cut-off frame and [UART edges with their source instructions](https://sh
 
 - [50 MHz layout](docs/hardening.md) with 34.36% utilisation and 7.002 mW estimated power.
   Setup is +1.1551 ns. Hold is +0.1139 ns.
-  [Layout, precheck and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52675487342).
+  [Layout, precheck and gate results](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52710053354).
   See the [timing campaign](tools/timing/campaign.md) for earlier builds and failed experiments.
 - **Verified four independent ways**: a golden Python model written from the spec by a
   separate AI session that never saw the RTL, random lockstep of RTL against that model
