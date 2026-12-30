@@ -19,7 +19,7 @@ async def load(dut, name):
         fw = pexasm.assemble(src)
         await pex.load(e, fw.words)
         await pex.configure(e, dict(fw.config, CLKDIV_INT=report['dividers'][e]))
-    if name in ('gateway', 'registers', 'memory', 'bank'):
+    if name in ('gateway', 'registers', 'memory', 'bank', 'wide'):
         await pex.write(R.PIN_OD, 3)
         await pex.write(R.PIN_FILT0, 15)
         await pex.push(0, [0x52])
@@ -29,7 +29,7 @@ async def load(dut, name):
     pins = {'gateway': [14, 15, 17], 'held': [13], 'frame': [14, 15, 16]}
     for pin in pins.get(name, pins['gateway']):
         await pex.set_owner(pin, 3)
-    if name in ('gateway', 'registers', 'memory', 'bank'):
+    if name in ('gateway', 'registers', 'memory', 'bank', 'wide'):
         for pin in (0, 1):
             await pex.set_owner(pin, 2)
     await ClockCycles(dut.clk, 1500)
@@ -157,7 +157,7 @@ async def gateway(dut):
 
 
 @cocotb.test(timeout_time=45, timeout_unit='ms')
-@cocotb.parametrize(name=['registers', 'memory', 'bank'])
+@cocotb.parametrize(name=['registers', 'memory', 'bank', 'wide'])
 async def register_reads(dut, name):
     import random
     report = await load(dut, name)
@@ -186,6 +186,8 @@ async def register_reads(dut, name):
     async def peer(address, data):
         await FallingEdge(dut.g15)
         header = [0x80 | address] if name == 'registers' else [3, address]
+        if name == 'wide':
+            header = [3, address >> 8, address & 255]
         if name == 'bank':
             header = [11, 0x12, 0xab, address]
         for byte in header:
@@ -213,11 +215,23 @@ async def register_reads(dut, name):
     requests = [(None, 1), (limit-2, 4), (6, 1), (6, 3), (0, 2)]
     if name == 'registers':
         requests.insert(2, (255, 1))
+    if name == 'wide':
+        limit = 65536
+        requests = [(None, 1), (b'\x40', 1), (0x12fe, 4), (0xfffe, 4),
+                    (b'abc', 1), (0, 2), (0x8000, 3), (0xffff, 1)]
+        await ctrl.send_start()
+        assert await ctrl.send_byte(0xa6)
+        await ctrl.send_stop()
     for address, length in requests:
         await ctrl.send_start()
         if address is not None:
             assert not await ctrl.send_byte(0xa4)
-            assert not await ctrl.send_byte(address)
+            selector = (address if isinstance(address, bytes) else
+                        address.to_bytes(2 if name == 'wide' else 1, 'big'))
+            for octet in selector:
+                assert not await ctrl.send_byte(octet)
+            if isinstance(address, bytes):
+                address = None
             await ctrl.send_start()
         expected = [rng.randrange(255) if address is not None and address+i < limit
                     else None for i in range(length)]
@@ -235,16 +249,22 @@ async def register_reads(dut, name):
             actual = await ctrl.recv_byte(index == length-1)
             assert actual == (255 if data is None else data), (address, index, actual, data)
             before += int(data is not None)
-            assert len(starts) == before
+            # A fast peer can already see the next select during the
+            # low phase following the controller's ACK.
+            ahead = name == 'wide' and index+1 < length and expected[index+1] is not None
+            assert before <= len(starts) <= before + int(ahead)
+            if len(starts) > before:
+                assert starts[-1] >= now()-1000  # after the ACK clock
             assert len(low) == base + 9
             assert low[base] <= report['bound_cycles']
             replies.append([address, index, actual, low[base]])
         await task
         await ctrl.send_stop()
     sck.cancel()
-    assert len(intervals) == 8*report["sck_edges_per_read"]-1
+    valid = 12 if name == 'wide' else 8
+    assert len(intervals) == valid*report["sck_edges_per_read"]-1
     scl.cancel()
     cs.cancel()
     host.cancel()
-    assert not frames and len(starts) == 8
+    assert not frames and len(starts) == valid
     save(name, replies)

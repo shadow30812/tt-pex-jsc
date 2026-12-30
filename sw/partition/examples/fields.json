@@ -1,0 +1,14 @@
+{
+  "transaction": "fields",
+  "deadline_cycles": 350,
+  "checksum": "crc16-ccitt",
+  "fields": [
+    {"bits": 3, "value": 5, "by": 30},
+    {"bits": 12, "input": true},
+    {"bits": 1, "value": 0},
+    {"bits": 16, "input": true},
+    {"bits": 5, "value": 19},
+    {"bits": 8, "input": true},
+    {"bits": 2, "value": 3}
+  ]
+}
