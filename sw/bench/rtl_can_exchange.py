@@ -8,8 +8,8 @@ from host.pex_can_exchange import images
 from test import reset, Pex, R
 
 
-@cocotb.test(timeout_time=8, timeout_unit='ms')
-@cocotb.parametrize(case=['clean', 'corrupt', 'retry', 'passive', 'busoff'])
+@cocotb.test(timeout_time=12, timeout_unit='ms')
+@cocotb.parametrize(case=['clean', 'full', 'corrupt', 'retry', 'passive', 'busoff', 'recover'])
 async def exchange_station(dut, case):
     await reset(dut)
     pex = Pex(dut)
@@ -45,4 +45,11 @@ async def exchange_station(dut, case):
     assert not cs
     flags = await pex.read(R.IRQ_FLAGS)
     assert flags == expected, (case, flags, expected)
-    save('exchange-'+case, [starts, flags, edges])
+    expected_rx = [15] if case == 'busoff' else [15, 65535]
+    if case in ('full', 'recover'):
+        expected_rx *= 2
+    count = (await pex.eread(1, 'FIFO_STAT') >> 4) & 15
+    assert count == len(expected_rx)
+    _, received = await pex.pop(1, count)
+    assert received == expected_rx
+    save('exchange-'+case, [starts, flags, edges, received])

@@ -4,7 +4,7 @@ from can_ref import wire_bits, wave, with_crc, stuff, decode, frame_bits, msb, c
 RESPONSE = 0x321, b'\x42'
 
 
-def exchange(case, response=RESPONSE, size=8, identifier=0x123):
+def exchange(case, response=RESPONSE, size=8, identifier=0x123, checkpoint=None):
     """Yield the peer level, consume the station's TX level at each clock."""
     payload = bytes.fromhex('00ff55aa7e81f00f')[:size]
     request = wire_bits(identifier, payload)
@@ -30,14 +30,16 @@ def exchange(case, response=RESPONSE, size=8, identifier=0x123):
                 t += 1
         expected |= 2
     failures = {
-        'clean': [], 'corrupt': [], 'retry': ['missing', 'delimiter', 'ack_delimiter'],
-        'passive': ['missing']*18, 'busoff': ['delimiter']*32,
+        'clean': [], 'full': [], 'corrupt': [], 'retry': ['missing', 'delimiter', 'ack_delimiter'],
+        'passive': ['missing']*18, 'busoff': ['delimiter']*32, 'recover': ['delimiter']*32,
     }[case]
     if failures:
         expected |= 4
     if len(failures) >= 16:
         expected |= 64
-    for index, bits in enumerate((request, wire_bits(0x711, b''))):
+    repeats = {'full': 4, 'recover': 2}.get(case, 1)
+    requests = (request, wire_bits(0x711, b'')) * repeats
+    for index, bits in enumerate(requests):
         lows = []
         for pos, level in enumerate(wave(bits, 50, idle_before=100)):
             if (yield level) == 0:
@@ -45,8 +47,13 @@ def exchange(case, response=RESPONSE, size=8, identifier=0x123):
             t += 1
         start = 100 + (len(bits)-9)*50
         assert len(lows) == 50 and abs(lows[0]-start) <= 3 and lows[-1]-lows[0] == 49
-        faults = failures if not index else []
-        for attempt, fault in enumerate(faults + ([] if case == 'busoff' else ['ok'])):
+        off = case == 'busoff' or (case == 'recover' and index == 1)
+        if case == 'recover':
+            # One missed ACK then success leaves a nonzero saved TEC of 7.
+            faults = (['missing'], failures, ['missing'], [])[index]
+        else:
+            faults = failures if not index else []
+        for attempt, fault in enumerate(faults + ([] if off else ['ok'])):
             for gap in range(1300):
                 tx = yield 1
                 t += 1
@@ -71,6 +78,20 @@ def exchange(case, response=RESPONSE, size=8, identifier=0x123):
                     observed.append(tx & int(not dominant))
             if fault == 'ok':
                 assert not observed[ack] and decode(observed) == response
+        if case == 'recover' and index == 0 and checkpoint:
+            checkpoint('saved')
+        if case == 'recover' and off:
+            expected |= 8
+            if checkpoint:
+                checkpoint('off')
+            # Split a long idle interval with one dominant bit. Even the
+            # valid request 62,000 clocks later must elicit no ACK or reply.
+            for level in [1]*62000 + [0]*50 + wave(request, 50, 62000, 73000):
+                tx = yield level
+                t += 1
+                assert tx == 1, 'premature bus-off recovery'
+            if checkpoint:
+                checkpoint('rearmed')
         if case == 'busoff':
             # A second valid request must elicit neither an ACK nor a response.
             for level in wave(request, 50, 2100, 4100):

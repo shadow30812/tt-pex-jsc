@@ -8,8 +8,11 @@ At 50 MHz route TX G0 to E1 and virtual verdict G19 to E0. G3 senses
 the resolved bus. This image accepts standard data frames of DLC 0..8.
 Responses must fit three words after stuffing. IRQ bits are sticky events:
 0 RX ACK sent, 1 receive reject, 2 TX error counted, 3 bus-off, 6 passive.
-IRQ 4 is a transient CRC handshake. Bus-off requires a management reset.
-There is no RX error counter, payload delivery or full CAN fault machine.
+IRQ 4 is a transient CRC handshake. Bus-off releases after at least 70,400
+consecutive recessive clocks plus receiver polling latency. This is a
+conservative idle-only guard, not a count of separate recessive runs.
+Each accepted request places its last byte (ffff for DLC 0) in the four-word
+host RX FIFO when space remains. There is no receive error counter.
 The sender checks delimiter/ACK/delimiter, not EOF or body collisions.
 """
 import pexasm
@@ -30,8 +33,10 @@ mov x, y
 sub x, 9
 shr x, 15
 jmp !x, invalid
+mov osr, !y
 jmp count
 data: in codec, 8
+mov osr, isr
 push chain
 count: jmp y--, data
 check: in codec, 15
@@ -51,24 +56,29 @@ jmp quiet
 ; Send the delimiter bit as acceptance, then ACK for 25 two-clock ticks.
 ack: push chain [1]
 set pins, 0 [15]
-nop [8]
+mov isr, osr
+push noblock [7]
 set pins, 1
 irq set 0
 .wrap_target
 ; Require eleven recessive bits before sending, eight before hunting.
-quiet: codec rxoff
+quiet: codec rxoff [11]
 wait 1 gpio 3
 jmpf pin, transmit
 tmr reload1
 jmp armed
 transmit: tmr reload0
+; An interrupted timer is superseded by the next reload. If the old
+; timeout wakes WAIT 1 during a long dominant level, WAIT 0 detects it.
 armed: wait 0 gpio 3
 jmpf flag, dispatch
-tmr stop
 jmp quiet
 dispatch: jmpf pin, send
 jmp start
-send: pull
+; While bus-off, E0 withholds data until it re-arms reception. Retry
+; the idle check rather than blocking here through the entire recovery.
+send: pull noblock
+jmpf flag, quiet
 set x, 0
 ldx {count}
 bit: out pins, 1 [15]
@@ -79,21 +89,22 @@ in pins, 1 [15]
 nop [8]
 in pins, 1
 push chain [8]
-jmpf pin, tail [1]
+jmpf pin, quiet [1]
 ; Active missing ACK. 14 + 1 + 9*15 ticks drive six dominant bits.
 set pins, 0 [13]
 set x, 8
 err: jmp x--, err [14]
 set pins, 1
-jmp quiet
-tail: nop [11]
 .wrap
 """
 
 CHECK = """.program exchange_crc
-.config jmp_pin=3 set_base=19 set_count=1 tmr_reload0=950 autopull=1 pull_thresh=16 autopush=1 push_thresh=16 chain_out=1
-crc preset can
-.wrap_target
+.config jmp_pin=3 set_base=19 set_count=1 tmr_prescale=1 tmr_reload0=475 tmr_reload1=35202 autopull=1 pull_thresh=2 out_shift=right autopush=1 push_thresh=16 chain_out=1
+; Y is zero at power-up. This entry also decrements a successful TX
+; count once, saturating at zero, then saves it in ISR across reception.
+success: jmpf !y, done
+sub y, 1
+done: mov isr, y
 start: set pins, 0
 crc init
 out x, 16
@@ -121,11 +132,17 @@ ready: irq set 4
 out x, 16
 jmp !x, start
 mov y, isr
+; A new reply and a passive retry wait 19 bit periods before filling
+; the FIFO. E1 polls for the first word once per bus idle interval.
+passive: tmr reload0
+wait 1 event timer
 retry:
 {feed}
 ; X is 10 for a clean ACK, 11 for missing and 0x for a form error.
 ; JMP X-- decrements on both branches. Only 11 leaves a zero at error.
-out x, 16 [6]
+; A full local RX FIFO leaves stale bits above the two samples in ISR.
+; Consume just the low two bits, then autopull a fresh word on the next OUT.
+out x, 2 [6]
 sub x, 2
 jmp x--, error
 nop [15]
@@ -142,19 +159,18 @@ add y, 8
 mov x, y
 shr x, 7
 jmp !x, retry
+irq set 6
 shr x, 1
 jmp !x, passive
 irq set 3
-halt
-; At TEC >=128 a lone missing ACK no longer adds eight. Hold the
-; next FIFO word for 19 bit times including eight suspend bits.
-passive: irq set 6
-tmr reload0
-wait 1 event timer
-jmp retry
-success: jmpf !y, done
-sub y, 1
-done: mov isr, y
+; Each automatic 16-bit push on the last attempt cleared ISR. After
+; recovery the old Y is discarded by the next incoming header. Use
+; 35,202 two-clock ticks (128 * 11 bits plus four clocks of guard).
+; Every observed dominant sample restarts the entire interval.
+.wrap_target
+tmr reload1
+wait 0 gpio 3
+jmpf flag, start
 .wrap
 """
 
@@ -169,6 +185,10 @@ def images(identifier, payload):
         value = int(wire[offset:offset + 16].ljust(16, '0'), 2)
         feed.extend([f'ldx {value >> 8}', f'ldx {value & 255}', 'in x, 16'])
     e0 = pexasm.assemble(CHECK.format(feed='\n'.join(feed)))
+    # Loading CRC-15/CAN through the ordinary pre-run register writes
+    # frees the instruction needed for autonomous re-entry.
+    e0.config.update(CRC_CFG=14, CRC_POLY_LO=0x4599, CRC_POLY_HI=0,
+                     CRC_RESID_LO=0, CRC_RESID_HI=0)
     e1 = pexasm.assemble(LINE.format(count=len(wire)-1))
     e1.config.update(CDC_CTRL=0x531, CDC_BITP=800, CDC_PINS=(3 << 5) | 14)
     return e0, e1

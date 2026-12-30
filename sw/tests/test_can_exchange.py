@@ -12,7 +12,7 @@ def test_exact_response_capacity():
         assert len(raw) == length
         assert list(map(int, raw)) == wire_bits(ident, payload)[:-10]
     a, b = images(0, b'\x01')
-    assert [len(a.words), len(b.words)] == [64, 63]
+    assert [len(a.words), len(b.words)] == [64, 64]
     assert b.config['CDC_BITP'] == 800
     with pytest.raises(ValueError, match='49 bits'):
         images(16, b'\xee')
