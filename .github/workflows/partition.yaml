@@ -26,14 +26,14 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: tt_submission
-          run-id: '52544740191'
+          run-id: '52655869510'
           github-token: ${{ github.token }}
           path: archive
       - name: Verify the archived netlist and process
         run: |
           cd archive/tt_submission
-          test "$(jq -r .commit commit_id.json)" = "3d54f4212f20f04972e3bcbfca30b7dd969cc9a6"
-          echo "117e19cc6efe9ca71cb6d76751921fbebf4fb030d0867b9dbcc0594be79a1a5d  tt_um_shadow30812_pex.v" | sha256sum -c -
+          test "$(jq -r .commit commit_id.json)" = "897e31e62ac574e82e11fb5b1c574a0ab5ce939d"
+          echo "6e350d51702678dd2c36a7139184672eeb8b4b4bb88d33bdd48b0a232171885b  tt_um_shadow30812_pex.v" | sha256sum -c -
           test "$(jq -r .PDK pdk.json)" = "$PDK"
           test "$(jq -r .PDK_VERSION pdk.json)" = "$PDK_VERSION"
           cp tt_um_shadow30812_pex.v ../../test/gate_level_netlist.v
