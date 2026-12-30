@@ -616,3 +616,11 @@ The [second M5 build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/526
 | Fast | 12.369444 | 0.113862 | 211 | 0 | 5 |
 
 Use `python3 tools/timing/check_route.py GDS_logs.zip` to check the final antenna report, physical metrics and timing margins. It rejects both M5 archives. The [independent M6 run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52684221896) uses the same 20 ns constraint. No frequency increase or submission change is part of this experiment.
+
+### M6 repeat and firmware checks
+
+[Run 52684221896](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52684221896) rebuilt `f92f4a9` at 50 MHz. Both runs passed 10 prechecks, 30 gate tests at 50 MHz and 25 Ethernet tests at 40 MHz. The checker found zero antenna violations in both final reports. The two netlists and LEFs match byte for byte. The GDS geometry and nominal SPEF match after removing timestamps. The slow pin lists and 24 timing metrics match. The netlist SHA-256 is `cb1cc08f6e3eea19776fefc9f4e8cac2dcb7cbbaf07eac174b615df17ef40897`.
+
+The [protocol replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52686138154) passed 85 cases, including five full-speed USB cases at 48 MHz and 15 sigrok cases. The [extended M6 run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52686133565) matched its 53 records against SRAM RTL. Those same 53 records also matched [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52685734390). These are functional simulations. The suites overlap.
+
+M6 exceeds the 1 ns setup target by 155 ps. Its hold slack exceeds the 100 ps floor by 13.862 ps and falls short of the 500 ps stretch goal by 386.138 ps. Keep the submitted M3 snapshot separate. The current priority favors setup, so this trial stops here.
