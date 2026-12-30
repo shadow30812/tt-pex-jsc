@@ -77,13 +77,17 @@ def compile_pair(spec):
     if not isinstance(spec, dict):
         raise ValueError('expected a JSON object')
     mode = spec.get('transaction')
-    if mode not in ('can-data', 'spi', 'uart', 'usb-status', 'usb-fixed', 'i2c-rdid', 'i2c-registers'):
+    if mode not in ('fields', 'i2c-wide', 'can-data', 'spi', 'uart', 'usb-status', 'usb-fixed', 'i2c-rdid', 'i2c-registers'):
         raise ValueError('unsupported transaction')
     allowed = {'transaction', 'deadline_cycles'}
     if mode == 'i2c-registers':
         allowed.update(('address_bits', 'framing', 'dummy_clocks', 'max_sck_hz'))
         if spec.get('framing') == 'fast-0b':
             allowed.add('page')
+    elif mode == 'fields':
+        allowed.update(('fields', 'checksum', 'max_edge_cycles'))
+    elif mode == 'i2c-wide':
+        allowed.add('max_sck_hz')
     elif mode != 'i2c-rdid':
         allowed.add('hex')
     if mode in ('spi', 'uart'):
@@ -100,7 +104,13 @@ def compile_pair(spec):
     if type(deadline) is not int or deadline <= 0:
         raise ValueError('positive integer deadline_cycles required')
     candidates = []
-    if mode == 'i2c-registers':
+    if mode == 'fields':
+        from .fields import candidates as field_candidates
+        candidates = field_candidates(spec)
+    elif mode == 'i2c-wide':
+        from .registers import wide_reads
+        candidates.append(wide_reads(spec, gateway()[0]))
+    elif mode == 'i2c-registers':
         from .registers import compile_reads
         candidates.append(compile_reads(spec, gateway()[0]))
     elif mode == 'i2c-rdid':
@@ -173,7 +183,9 @@ def compile_pair(spec):
                     period_ps=20000, origin='G8 rising to completion', dividers=[1, 1],
                     roles=['literal producer', mode])))
     choices, rejected = [], []
+    tried = 0
     for sources, report in candidates:
+        tried += 1
         try:
             sizes = [len(pexasm.assemble(s).words) for s in sources]
         except pexasm.AsmError as exc:
@@ -181,6 +193,8 @@ def compile_pair(spec):
             continue
         if max(sizes) > 64:
             rejected.append(f'words {sizes} exceed 64')
+        elif report.get('violation'):
+            rejected.append(f"{report['placement']}: {report['violation']}")
         elif report.get('uncharacterized'):
             rejected.append(f'{sizes} words, uncharacterized USB timing')
         elif report['bound_cycles'] > deadline:
@@ -192,5 +206,5 @@ def compile_pair(spec):
     if not choices:
         raise ValueError(f'no feasible placement ({len(rejected)} tried): '+ '; '.join(rejected[-3:]))
     _, sources, report = min(choices, key=lambda item: item[0])
-    report.update(candidates=len(candidates), feasible=len(choices), rejected=rejected)
+    report.update(candidates=tried, feasible=len(choices), rejected=rejected)
     return sources, report
