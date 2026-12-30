@@ -37,7 +37,7 @@ show the corresponding experiment through the host SPI link.
 For physical bring-up after fabrication:
 
 1. Start at 10 MHz and reset. The nominal clock is 50 MHz. At the 20 ns constraint,
-   setup slack is +0.8240 ns and hold slack is +0.1142 ns. Use 40 MHz for Ethernet.
+   setup slack is +1.1551 ns and hold slack is +0.1139 ns. Use 40 MHz for Ethernet.
    Calculate protocol dividers from the actual clock.
 2. Over SPI (SCK at most fclk/8): read register 0x00, which returns 0x5045.
 3. Load the UART transmitter example into engine 0, configure it, set G13's owner to engine 0
