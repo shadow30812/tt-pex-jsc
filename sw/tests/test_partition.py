@@ -86,11 +86,11 @@ def test_runtime_crc():
 
 
 def test_fixed_usb_capacity():
-    for length in (4,8):
+    for length, words in ((2,57),(4,60),(6,61),(8,64)):
         spec = dict(transaction='usb-fixed', hex='1201000200000008'[:2*length],
                     deadline_cycles=20)
         _, plan = compile_pair(spec)
-        assert plan['words'] == [56+length,63]
+        assert plan['words'] == [words,63]
         with pytest.raises(ValueError, match='budget'):
             compile_pair(dict(spec,deadline_cycles=19))
 

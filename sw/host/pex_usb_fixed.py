@@ -17,8 +17,8 @@ def fixed_sources(size, address=0):
     if type(address) is not int or not 0 <= address <= 127:
         raise ValueError('USB address must be an integer from 0 to 127')
     lo, hi = address_word(address).to_bytes(2, "little")
-    if size not in (4, 8):
-        raise ValueError('only four or eight descriptor bytes')
+    if type(size) is not int or size not in (2, 4, 6, 8):
+        raise ValueError('expected 2, 4, 6 or 8 descriptor bytes')
     setup = data_packet('DATA0', bytes.fromhex('800600010000')+bytes([size,0]))[1:]
     descriptor = bytes.fromhex('1201000200000008')[:size]
     packet = bytes([SYNC])+data_packet('DATA1', descriptor)
@@ -61,7 +61,7 @@ mov osr, ><isr
 in codec, 16
 jmpf flag, top
 mov y, isr
-in codec, 8
+in codec, 1
 jmpf flag, token
 jmp top
 token: codec hunt
@@ -105,7 +105,7 @@ in codec, 16
 push chain
 jmp y--, body
 mov isr, !null
-in codec, 8
+in codec, 1
 jmpf flag, submit
 mov isr, null
 submit: push chain

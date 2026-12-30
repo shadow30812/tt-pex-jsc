@@ -38,8 +38,11 @@ def echo_sources(payload_bytes=4):
     # makes room for the last FCS half before E0 posts its verdict.
     # On rejection only the words still in the FIFO need draining. The completion flag keeps
     # the virtual verdict stable until E1 has sampled it.
-    prefetch = 'pull\nmov isr, osr\n' if words == 3 else ''
+    prefetch = 'out isr, 16\n' if words == 3 else ''
     emit = ('mov osr, isr\nout codec, 16\n' if prefetch else '') + 'out codec, 16\n' * min(words, 2)
+    # X keeps the verified D555 preamble word. One LDX turns it into
+    # 5555 for TX. A missing word or extra bit clears X permanently for
+    # this request. Keep the E0 input count fixed even when RX has ended.
     line = f'''.program echo
 .config in_shift=right out_shift=right jmp_pin=19 autopull=1 pull_thresh=16
 start: codec hunt
@@ -52,25 +55,26 @@ ldy 0x55
 jmpf x!=y, start
 set y, 31
 body: in codec, 16
-push chain
+jmpf flag, short
+forward: push chain
 jmp y--, body
 in codec, 1
-set x, 0
 jmpf flag, ended
-set x, 1
+set x, 0
 ended:
 {prefetch}irq take 4
-jmp x--, reject
+jmp !x, reject
 jmpf pin, reply
 reject: set y, {min(words, 2)+1}
-drain: pull
+drain: out null, 16
 jmp y--, drain
 irq set 6
 jmp start
+short: set x, 0
+jmp forward
 reply: irq set 6
 set y, 24
 gap: jmp y--, gap [15]
-ldx 0x55
 ldx 0x55
 set y, 2
 lead: mov osr, x

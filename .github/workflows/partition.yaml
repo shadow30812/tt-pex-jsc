@@ -62,7 +62,7 @@ jobs:
           if [ "$mode" = gate ]; then flags=(GATES=yes); fi
           PYTHONPATH=sw python3 fpga/gateway/boot.py | cmp - fpga/gateway/boot.hex
           python3 fpga/gateway/check.py fpga/gateway/evidence/results.jsonl | grep -Fx 'ID 010219 valid reads 23 observed holds 23 invalid/missing 9'
-          for item in runtime:20:16 contender:20:23 can_ack:20:19 echo:25:3 fixed:20.832:6 status:20.832:2 partition:20:6; do
+          for item in runtime:20:16 contender:20:23 can_ack:20:19 echo:25:3 fixed:20.832:12 status:20.832:2 partition:20:6; do
             IFS=: read -r suite ns count <<< "$item"
             make -C test "${flags[@]}" SIM_BUILD="sim_$mode" PEX_CLK_NS="$ns" COCOTB_TEST_MODULES="bench.rtl_$suite" COCOTB_PLUSARGS=-none
             cp test/results.xml "$PEX_CAPTURES/$suite.xml"
@@ -87,6 +87,6 @@ jobs:
         with:
           pattern: partition-*
       - run: |
-          for item in status-4 status-8 frame held gateway registers memory runtime-spi runtime-uart fixed-4 fixed-8 echo can-early can-late can-stuffed can-win can-missing can-delimiter can-eof can-busy bank fixed-4-a7 fixed-8-a7 fixed-4-a127 fixed-8-a127 echo-2 echo-6 can-dlc{0..8} can-retry8 can-loss8 can-late_start can-compact{0,1,8} ack-dlc{0..8} ack-{fast,slow,crc,stuff,delimiter,ide,rtr,dlc_bad,tail,tail_bad} runtime-{spi,uart}-{1,2,3,5,6,7,8}; do
+          for item in status-4 status-8 frame held gateway registers memory runtime-spi runtime-uart fixed-{2,4,6,8} echo can-early can-late can-stuffed can-win can-missing can-delimiter can-eof can-busy bank fixed-{2,4,6,8}-a{7,127} echo-2 echo-6 can-dlc{0..8} can-retry8 can-loss8 can-late_start can-compact{0,1,8} ack-dlc{0..8} ack-{fast,slow,crc,stuff,delimiter,ide,rtr,dlc_bad,tail,tail_bad} runtime-{spi,uart}-{1,2,3,5,6,7,8}; do
             cmp "partition-rtl/captures/rtl/$item.json" "partition-gate/captures/gate/$item.json"
           done

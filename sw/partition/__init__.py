@@ -129,8 +129,8 @@ def compile_pair(spec):
             candidates.extend(runtime_candidates(spec, data, mode))
         elif mode == 'usb-fixed':
             from host.pex_usb_fixed import fixed_sources
-            if data not in (bytes.fromhex('12010002'), bytes.fromhex('1201000200000008')):
-                raise ValueError('only the 4 or 8 byte device descriptor prefix is characterized')
+            if len(data) not in (2, 4, 6, 8) or not bytes.fromhex('1201000200000008').startswith(data):
+                raise ValueError('expected a 2, 4, 6 or 8 byte device descriptor prefix')
             address = spec.get('address', 0)
             sources = fixed_sources(len(data), address)
             candidates.append((sources, dict(bound_cycles=21 if address else 20, peak=4,

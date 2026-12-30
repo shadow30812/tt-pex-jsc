@@ -9,7 +9,7 @@ import pexasm
 
 
 @cocotb.test(timeout_time=3, timeout_unit='ms')
-@cocotb.parametrize(size=[4, 8], address=[0, 7, 127])
+@cocotb.parametrize(size=[2, 4, 6, 8], address=[0, 7, 127])
 async def fixed(dut, size, address):
     pex, exchange, _ = await device(dut)
     sources, report = compile_pair(dict(transaction='usb-fixed',
@@ -31,7 +31,8 @@ async def fixed(dut, size, address):
     empty = U.data_packet('DATA1', [])
     await exchange(U.token('IN', addr=address))
     for bad in [U.data_packet('DATA0', req, corrupt=True),
-                U.data_packet('DATA0', req[:6]+bytes([12-size,0])),
+                U.data_packet('DATA0', req[:6]+bytes([10-size,0])),
+                U.data_packet('DATA0', req) + b'\x00',
                 U.data_packet('DATA0', req[:-2])]:
         await exchange(U.token('SETUP', addr=address), gap=8)
         await exchange(bad)

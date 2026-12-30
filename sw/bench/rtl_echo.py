@@ -33,12 +33,15 @@ async def echo(dut, size):
     station, peer = '02:00:02:00:02:00', '06:00:06:00:06:00'
     rng = random.Random(731)
     for i, kind in enumerate(['ok','crc','ok','dst','ok','src','ok','type','ok',
-                              'pad','ok','body','ok','trailing','ok','ok','ok']):
+                              'pad','ok','body','ok','trailing','ok','short_header','ok','short_data','ok',
+                              'short_fcs','ok','empty_body','ok','ok','ok']):
         token = [bytes(size),bytes(size),bytes([255])*size][i] if i<3 else rng.randbytes(size)
         req = bytearray(bytes(Ether(dst=station,src=peer,type=0x88b5))+token+bytes(46-size))
         if kind in ('dst','src','type','pad'):
             req[{'dst':3,'src':10,'type':13,'pad':50}[kind]] ^= 1
         frame = bytearray(PRE+req+fcs(req))
+        if kind in ('short_header', 'short_data', 'short_fcs', 'empty_body'):
+            frame = frame[:dict(short_header=15, short_data=25, short_fcs=71, empty_body=8)[kind]]
         if kind == 'trailing':
             frame.extend(b'\x00\x00')
         if kind in ('crc','body'):
