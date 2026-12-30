@@ -602,3 +602,31 @@ The M4 repeat matched the first netlist, LEF, timestamp-normalized geometry and 
 [M5](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52655869510) cleared the 1 ns setup target with +1.035691 ns setup and +0.114132 ns hold. TNS was zero. Its [254 slow warnings](m5-electrical.tsv) span 237 nets. All four output overloads disappeared. The remaining four capacitance warnings are SRAM outputs. The [85 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52669621887) and [20 transaction records](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52669617326) passed. All 20 records matched M3 gates and RTL byte for byte.
 
 The green workflow hid one antenna violation. In step 49 the summary shows a partial ratio of 196.62, but the detailed report gives a cumulative Metal3 ratio of 221.21 against 200 on net `_17390_` at `_39450_/A1`. Step 45 had reported no violations before detailed routing. M6 adds one antenna diode beside that input after checking all four original connections. A local placement replay on the M5 checkpoint passed with the diode 3.84 µm from the input cell origin. Check the detailed antenna report again after routing. Keep M3 in the submission.
+
+### M6 protects the Metal3 input at 50 MHz
+
+The [second M5 build](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52669521723) reproduced the antenna violation. Both builds matched on netlist, LEF, normalized GDS and SPEF, 24 timing metrics and the slow pin report. Neither qualifies as a clean layout.
+
+[M6](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52675487342) added one diode to the original four pins of `_17390_`. The final DEF places it 3.84 µm from the sink cell origin. The last antenna check reports zero nets and pins. Routing DRC, LVS and TNS are zero. All ten prechecks, 30 baseline gate tests and 25 Ethernet cases passed. The [slow report](m6-electrical.tsv) has 257 warnings, 63 fewer than M3. Capacitance increased from three pins to five. Four are SRAM outputs. The other is `_46875_/Q` at 0.300154 pF against 0.300000 pF. Include it even though rounding to three decimals hides the excess.
+
+| Corner | Setup ns | Hold ns | Fanout | Slew | Capacitance |
+|---|---:|---:|---:|---:|---:|
+| Slow | 1.155103 | 0.622223 | 211 | 41 | 5 |
+| Typical | 8.269605 | 0.296438 | 211 | 4 | 5 |
+| Fast | 12.369444 | 0.113862 | 211 | 0 | 5 |
+
+Use `python3 tools/timing/check_route.py GDS_logs.zip` to check the final antenna report, physical metrics and timing margins. It rejects both M5 archives. The [independent M6 run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52684221896) uses the same 20 ns constraint. No frequency increase or submission change is part of this experiment.
+
+### M6 repeat and firmware checks
+
+[Run 52684221896](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52684221896) rebuilt `f92f4a9` at 50 MHz. Both runs passed 10 prechecks, 30 gate tests at 50 MHz and 25 Ethernet tests at 40 MHz. The checker found zero antenna violations in both final reports. The two netlists and LEFs match byte for byte. The GDS geometry and nominal SPEF match after removing timestamps. The slow pin lists and 24 timing metrics match. The netlist SHA-256 is `cb1cc08f6e3eea19776fefc9f4e8cac2dcb7cbbaf07eac174b615df17ef40897`.
+
+The [protocol replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52686138154) passed 85 cases, including five full-speed USB cases at 48 MHz and 15 sigrok cases. The [extended M6 run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52686133565) matched its 53 records against SRAM RTL. Those same 53 records also matched [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52685734390). These are functional simulations. The suites overlap.
+
+M6 exceeds the 1 ns setup target by 155 ps. Its hold slack exceeds the 100 ps floor by 13.862 ps and falls short of the 500 ps stretch goal by 386.138 ps. Keep the submitted M3 snapshot separate. The current priority favors setup, so this trial stops here.
+
+### H1 · protect setup while improving fast hold
+
+Use M6 as the control. Stop if extracted slow setup falls below +1.000 ns. At 20 ns, the fixed-route OpenSTA replay counted 1,762 minimum checks below +0.500 ns. The 44 below +0.150 ns all end at D inputs. Their smallest slow setup margin is +1.388987 ns. A single buffer on each capture branch avoids the shared data-path delay that hurt M1.
+
+The screen redirected the original SPEF sink to each buffer input and treated the short new output connection as ideal. The worst slow setup stayed at +1.155106 ns in this local replay. The reset synchronizer's own slow setup changed from +18.653286 ns to +18.541399 ns. This is a timing budget, not a metastability reliability measurement. Fast hold rose from +0.113862 ns to +0.152407 ns. OpenROAD verified all 44 original pin connections, then legalized the changes on the M6 step 39 checkpoint. Only extraction after a fresh route can establish the actual result.

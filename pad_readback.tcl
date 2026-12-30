@@ -494,5 +494,90 @@ $diode setOrient [$sink getOrient]
 $diode setLocation [[$sink getBBox] xMax] [[$sink getBBox] yMin]
 $diode setPlacementStatus PLACED
 
+# H1. Pad only the 44 capture branches below 0.150 ns on M6.
+# Do not delay other loads even when a source net fans out.
+set h1_targets {
+    _47976_ {net3667}
+    _47778_ {_00427_}
+    _47394_ {_00043_}
+    _47777_ {_00426_}
+    _47779_ {_00428_}
+    _47775_ {_00424_}
+    _46887_ {_01323_}
+    _46186_ {_00622_}
+    _47288_ {_01724_}
+    _47011_ {_01447_}
+    _46218_ {_00654_}
+    _46220_ {_00656_}
+    _46188_ {_00624_}
+    _47824_ {_00473_}
+    _47243_ {_01679_}
+    _47814_ {_00463_}
+    _47071_ {_01507_}
+    _47133_ {_01569_}
+    _46179_ {_00615_}
+    _46211_ {_00647_}
+    _47281_ {_01717_}
+    _47968_ {_00017_}
+    _47121_ {_01557_}
+    _46192_ {_00628_}
+    _47790_ {_00439_}
+    _46314_ {_00750_}
+    _47207_ {_01643_}
+    _46221_ {_00657_}
+    _47772_ {_00421_}
+    _47693_ {_00342_}
+    _46189_ {_00625_}
+    _46980_ {_01416_}
+    _46792_ {_01228_}
+    _46180_ {_00616_}
+    _46224_ {_00660_}
+    _46317_ {_00753_}
+    _47214_ {_01650_}
+    _46349_ {_00785_}
+    _46307_ {_00743_}
+    _47786_ {_00435_}
+    _47935_ {_00584_}
+    _47286_ {_01722_}
+    _46212_ {_00648_}
+    _47784_ {_00433_}
+}
+if {[llength $h1_targets] != 88} {error "Expected 44 M6 hold endpoints"}
+foreach {reg source} $h1_targets {
+    set ff [$block findInst $reg]
+    if {$ff eq "NULL" || [[$ff getMaster] getName] ne "sg13cmos5l_dfrbpq_1"} {
+        error "H1 unexpected capture cell $reg"
+    }
+    set entry [$ff findITerm D]
+    set oldnet [readback_net $source]
+    if {[$entry getNet] ne $oldnet} {
+        error "H1 expected $source on $reg/D, found [[$entry getNet] getName]"
+    }
+    set before [llength [$oldnet getITerms]]
+    set master [[[$ff getMaster] getLib] findMaster sg13cmos5l_buf_2]
+    if {$master eq "NULL"} {error "Missing H1 buffer"}
+    set buffer [odb::dbInst_create $block $master pex_h1$reg]
+    set short [odb::dbNet_create $block pex_h1${reg}n]
+    $buffer setOrient [$ff getOrient]
+    $buffer setLocation [[$ff getBBox] xMax] [[$ff getBBox] yMin]
+    $buffer setPlacementStatus PLACED
+    $entry disconnect
+    [$buffer findITerm A] connect $oldnet
+    [$buffer findITerm X] connect $short
+    $entry connect $short
+    foreach port {VDD VSS} {
+        set supply [[$ff findITerm $port] getNet]
+        if {$supply eq "NULL"} {error "H1 missing $port on $reg"}
+        [$buffer findITerm $port] connect $supply
+    }
+    if {[llength [$oldnet getITerms]] != $before ||
+        [[$buffer findITerm A] getNet] ne $oldnet ||
+        [readback_sink $short sg13cmos5l_dfrbpq_1 D] ne $entry ||
+        [readback_sink $short sg13cmos5l_buf_2 X] ne [$buffer findITerm X]} {
+        error "H1 branch check failed on $reg"
+    }
+}
+puts "H1 checked 44 M6 capture branches"
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views
