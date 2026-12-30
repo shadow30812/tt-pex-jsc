@@ -588,3 +588,9 @@ on the M3 step 39 database passed all pin maps and legal placement.
 The screen keeps existing wires, so another route is needed to measure
 the real result, including antenna loads, fanout and coupling changes.
 No SRAM limits, clocks, tools or RTL changed.
+
+### M4 and M5 at 50 MHz
+
+[M4](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52622496461) gained 131 ps of setup over M3. Hold fell by 8 ps to +0.106630 ns. The slow corner went from 320 to 256 warnings. Slew improved from 92 to 41, but capacitance rose from three to eight. An [independent repeat](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52655181354) checks the same commit.
+
+M5 tests five drive changes. Four stronger output registers cover four overloaded nets. A stronger NOR on the E0 instruction bit 7 path targets setup. Run tools/timing/m5-screen.tcl with PEX_FINAL set to the extracted M4 final directory, CORNER set to slow, typ or fast and CELL_LIB pointing at the corresponding standard cell library. The fixed M4 parasitics predict +1.038783 ns setup and +0.106630 ns hold. A further buffer change left both limits unchanged, so we dropped it. The placement replay passed legalization. Only a fresh route can establish the new loads and margins.

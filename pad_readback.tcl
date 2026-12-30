@@ -403,6 +403,11 @@ foreach {name old new} {
     fanout911 buf_2 buf_4
     fanout669 buf_2 buf_4
     fanout1387 buf_2 buf_4
+    _46877_ dfrbpq_1 dfrbpq_2
+    _46878_ dfrbpq_1 dfrbpq_2
+    _46879_ dfrbpq_1 dfrbpq_2
+    _46881_ dfrbpq_1 dfrbpq_2
+    _32728_ nor2b_1 nor2b_2
     _30678_ nor4_1 nor4_2
     _30729_ nor4_1 nor4_2
     _30764_ nor4_1 nor4_2
