@@ -5,6 +5,11 @@ on:
     paths: ['sw/partition/**', 'tools/check_placements.py', 'tools/check_register_peer.py', 'tools/check_can_stream.py', 'sw/bench/usb_turnaround.py', 'sw/bench/rtl_runtime.py', 'sw/bench/rtl_contender.py', 'sw/bench/rtl_can_ack.py', 'sw/bench/rtl_can_pair.py', 'sw/bench/can_pair.v', 'tools/check_can_pair.py', 'sw/firmware/can_ack*.pex', 'sw/bench/rtl_echo.py', 'sw/bench/rtl_fixed.py', 'sw/host/pex_can_contender.py', 'sw/host/pex_eth_echo.py', 'sw/host/pex_usb_fixed.py', 'sw/bench/rtl_partition.py', 'sw/bench/rtl_status.py', 'fpga/gateway/**', '.github/workflows/partition.yaml']
   workflow_dispatch:
     inputs:
+      layout:
+        description: Pinned netlist to replay (pushes use the submitted M3)
+        type: choice
+        options: [M6, M3]
+        default: M6
       pair_only:
         type: boolean
         description: Only run the two-node CAN comparison
@@ -28,17 +33,36 @@ jobs:
       PDK_VERSION: 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
     steps:
       - uses: actions/checkout@v6
+      - name: Select pinned layout
+        id: layout
+        env:
+          LAYOUT: ${{ inputs.layout || 'M3' }}
+        run: |
+          echo "Replaying $LAYOUT"
+          case "$LAYOUT" in
+            M3)
+              echo "archive_run=52544740191" >> "$GITHUB_OUTPUT"
+              echo "revision=3d54f4212f20f04972e3bcbfca30b7dd969cc9a6" >> "$GITHUB_OUTPUT"
+              echo "digest=117e19cc6efe9ca71cb6d76751921fbebf4fb030d0867b9dbcc0594be79a1a5d" >> "$GITHUB_OUTPUT"
+              ;;
+            M6)
+              echo "archive_run=52675487342" >> "$GITHUB_OUTPUT"
+              echo "revision=f92f4a90b3e266455c756c25eb2e942841a6c91a" >> "$GITHUB_OUTPUT"
+              echo "digest=cb1cc08f6e3eea19776fefc9f4e8cac2dcb7cbbaf07eac174b615df17ef40897" >> "$GITHUB_OUTPUT"
+              ;;
+            *) exit 1 ;;
+          esac
       - uses: actions/download-artifact@v8
         with:
           name: tt_submission
-          run-id: '52544740191'
+          run-id: '${{ steps.layout.outputs.archive_run }}'
           github-token: ${{ github.token }}
           path: archive
       - name: Verify the archived netlist and process
         run: |
           cd archive/tt_submission
-          test "$(jq -r .commit commit_id.json)" = "3d54f4212f20f04972e3bcbfca30b7dd969cc9a6"
-          echo "117e19cc6efe9ca71cb6d76751921fbebf4fb030d0867b9dbcc0594be79a1a5d  tt_um_shadow30812_pex.v" | sha256sum -c -
+          test "$(jq -r .commit commit_id.json)" = "${{ steps.layout.outputs.revision }}"
+          echo "${{ steps.layout.outputs.digest }}  tt_um_shadow30812_pex.v" | sha256sum -c -
           test "$(jq -r .PDK pdk.json)" = "$PDK"
           test "$(jq -r .PDK_VERSION pdk.json)" = "$PDK_VERSION"
           cp tt_um_shadow30812_pex.v ../../test/gate_level_netlist.v
