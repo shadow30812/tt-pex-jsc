@@ -467,5 +467,32 @@ set distance [expr {abs([[$adjacent getBBox] xMin] - [[$target getBBox] xMin]) +
 if {$distance > 10 * [$block getDbUnitsPerMicron]} { error "IR bit 2 sinks no longer adjacent" }
 retap _26974_ _27016_ _27460_ or2_1 B 235
 
+# M5, step 49: cumulative Metal3 ratio 221.21 (limit 200) at this input.
+# Keep the original driver and all sinks. Add one local discharge path.
+set victim [$block findNet _17390_]
+set sink [$block findInst _39450_]
+if {$victim eq "NULL" || $sink eq "NULL" ||
+    [[$sink getMaster] getName] ne "sg13cmos5l_a221oi_1" ||
+    [llength [$victim getBTerms]] != 0} { error "M6 antenna target changed" }
+set expected {_25165_/X _31794_/A1 _39450_/A1 fanout1604/A}
+set pins {}
+foreach term [$victim getITerms] {
+    lappend pins "[[$term getInst] getName]/[[$term getMTerm] getName]"
+}
+if {[lsort $pins] ne $expected} { error "Unexpected _17390_ pins: $pins" }
+set diode_master [[[$sink getMaster] getLib] findMaster sg13cmos5l_antennanp]
+if {$diode_master eq "NULL"} { error "Missing antenna protection cell" }
+set diode [odb::dbInst_create $block $diode_master pex_m6_antenna]
+foreach pin {VDD VSS A} {
+    set net $victim
+    if {$pin ne "A"} { set net [[$sink findITerm $pin] getNet] }
+    if {$net eq "NULL"} { error "Missing $pin connection for M6" }
+    [$diode findITerm $pin] connect $net
+    if {[[$diode findITerm $pin] getNet] ne $net} { error "M6 connection failed on $pin" }
+}
+$diode setOrient [$sink getOrient]
+$diode setLocation [[$sink getBBox] xMax] [[$sink getBBox] yMin]
+$diode setPlacementStatus PLACED
+
 source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
 write_views

@@ -74,5 +74,7 @@ margin-M2	d60c713	52524977763	20	Eight stronger buffers, E1 bit 2 detour dominat
 margin-M3	3d54f42	52544740191	20	Retap E1 bit 2 OR input, E0 bit 1 now limits setup	passed once	0.8240	0.1142	225	92	3	34.3518	7.00055
 margin-M3-repeat	3d54f42	52574151011	20	Independent repeat, identical routed geometry and pin warnings	pass	0.824000	0.114207	225	92	3	34.3518	7.00055
 M4-screen	8315307	local	20	25 driver upgrades on fixed M3 extraction	screen only	0.824000	0.114207	225	37	3	NA	NA
-margin-M4	6ed7b2a	52622496461	20	25 targeted driver changes	passed once	0.954943	0.106630	207	41	8	34.3430	6.99841
+margin-M4	6ed7b2a	52622496461	20	25 targeted driver changes	passed once	0.954945	0.106630	207	41	8	34.3430	6.99841
 M5-screen	6ed7b2a	local	20	Four output registers and E0 NOR on M4 parasitics	screen only	1.038783	0.106630	NA	NA	NA	NA	NA
+margin-M4-repeat	6ed7b2a	52655181354	20	Matching geometry and 24 metrics	pass	0.954945	0.106630	207	41	8	34.3430	6.99841
+margin-M5	897e31e	52655869510	20	Four stronger output registers and E0 NOR	CI passed but one antenna violation	1.035691	0.114132	207	43	4	34.3444	6.99953
