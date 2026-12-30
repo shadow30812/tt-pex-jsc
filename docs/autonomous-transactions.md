@@ -11,12 +11,21 @@ clocks shown below. They add capabilities within the existing 51 families.
 | USB descriptor | 48 MHz | SETUP, IN, retries, OUT and damaged packets | Recognizes a configured request and completes the transfer |
 | Ethernet echo | 40 MHz | Two, four or six bytes unknown at loading time | Checks the request and builds a reply with a new FCS |
 
-[Run 52623649517](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52623649517)
-at `125d43b` passed 20 SRAM RTL and 20 M3 functional gate cases. All
-20 JSON records matched byte for byte. The eleven cases above share
-that run with two runtime CRC frames, two scheduled USB reads, two
-constant frames and three gateway tests. The comparator checks the
-records for each pair. No SDF or physical transceiver participates.
+[Run 52685734390](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52685734390)
+at `0e8d3f5` passed all 53 cases on SRAM RTL and on M3 functional gates.
+The 53 pairs of JSON records matched byte for byte. Each case records
+selected observations. The Ethernet records distinguish an undriven pad
+from driven high and low. No SDF or physical transceiver participates.
+
+| Cases | Clock | What changed |
+|---:|---:|---|
+| 20 CAN | 50 MHz | Eight original faults and arbitration scenarios plus twelve paired-engine cases |
+| 16 runtime CRC | 50 MHz | SPI and UART with one through eight live bytes |
+| 6 fixed USB | 48 MHz | Two descriptor sizes at three preconfigured addresses |
+| 2 scheduled USB | 48 MHz | Host installs the response after SETUP |
+| 3 Ethernet | 40 MHz | Two, four or six live bytes with rejection and recovery |
+| 4 gateways | 50 MHz | ID, register, memory and banked memory peers |
+| 2 serial | 50 MHz | Fixed SPI frame and held-out UART frame |
 
 ## CAN arbitration and retry
 
@@ -54,6 +63,14 @@ Twelve more cases cover all nine payload lengths, an eight-byte retry after a mi
 transceiver, oscillator drift test, receiver ACK generation, fault
 confinement or bus-off recovery. An unresponsive peer can cause continued
 retries.
+
+The [cycle-model regression](../tools/check_can_retries.py) withholds ACK
+twice, then accepts the third attempt. It covers all 16 possible final
+word alignments and 780 late peer starts. Run it with
+`PYTHONPATH=sw:sw/tests python3 tools/check_can_retries.py`. A separate
+[encoding check](../tools/check_can_stream.py) compares 55,296 generated
+bit strings with the reference encoder. That count includes repeated
+payloads at length zero. Neither sweep is a gate-test count.
 
 ## USB from SETUP through status
 
@@ -118,5 +135,5 @@ done
 
 A test case can contain multiple transactions. The expanded benches run
 20 CAN cases, six USB images and three Ethernet sequences. They exercise
-three existing families. The earlier 20-record replay above used the
+three existing families. The [earlier 20-record replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52623649517) used the
 original eight CAN cases, two USB images and one Ethernet sequence.
