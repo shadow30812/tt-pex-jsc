@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+For the [M6 tests](m6-autonomy.md), compare the partition workflow’s two capture archives. The workflow checks each pair of JSON files byte for byte.
+
 [Run the autonomous transaction tests](autonomous-transactions.md#reproduce) to check CAN contention, USB at addresses 0, 7 and 127 and Ethernet payload echo at 50, 48 and 40 MHz respectively.
 
 The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.
@@ -268,7 +270,7 @@ python -m pytest -q sw/tests/test_playground.py
 ```
 
 All 14 stock playground runs passed. The 12 playground cases are included in the
-628 passing software tests.
+649 passing software tests.
 
 ## L4: SPI controller against an independent target
 

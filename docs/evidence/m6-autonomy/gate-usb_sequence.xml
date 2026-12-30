@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="cocotb tests">
+  <testsuite name="bench.rtl_usb_sequence" errors="0" failures="0" skipped="0" tests="1" time="45.924" timestamp="2026-12-30T17:41:51.930590+00:00" hostname="localhost.localdomain">
+    <testcase classname="bench.rtl_usb_sequence" name="sequence" time="45.924">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798652465" />
+        <property name="file" value="sw/bench/rtl_usb_sequence.py" />
+        <property name="line" value="10" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="0.0" />
+        <property name="sim_time_stop" value="1368370.752" />
+        <property name="sim_time_duration" value="1368370.752" />
+        <property name="sim_time_ratio" value="29796.414365565866" />
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

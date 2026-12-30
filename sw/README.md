@@ -1,5 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
+[Five M6 examples](../docs/m6-autonomy.md) include a field compiler, a gateway with a two-byte selector, and dedicated CAN, USB and Ethernet programs.
+
 [Compile and test autonomous transactions](../docs/autonomous-transactions.md) for CAN, USB and Ethernet. The SPI register peers in the [compiler guide](../docs/partition.md) are simulation fixtures.
 
 [Your first output pin](../docs/first-pin.md) shows how to select a pin, set its level and read a shared wire.

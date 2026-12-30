@@ -1,5 +1,7 @@
 # How long can the host stay idle?
 
+The [M6 captures](m6-autonomy.md) show how long the host can stay idle during a complete CAN exchange, two consecutive USB control writes and a sequence of variable-length Ethernet requests.
+
 [Three firmware examples](autonomous-transactions.md) keep management SPI idle while handling CAN retries, a complete fixed USB descriptor read and Ethernet payload echo. All use simulated peers.
 
 The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.

@@ -1,0 +1,54 @@
+{
+  "revision": "ff65eec968e8ee661f643d425674ce2ed3c744c5",
+  "simulation": "Icarus Verilog 13.0, functional cells, no SDF",
+  "input_sha256": {
+    "udp.v": "5491a3edf7468792b5222e7abe057e0583a407c01b2086d4fd44a55b6cf88055",
+    "stdcell.v": "485945f1b167daa68354548f46c95bdbff7d931516fc5b4edd47f2e2cd555735",
+    "RM_IHPSG13_1P_64x16_c2.v": "63a682d02cc35a69cb06468c8813ec114dfa8abed505bd1d7cafc84b7a6ed806",
+    "RM_IHPSG13_1P_core_behavioral.v": "5aa61ac427a9c7253f5bcfbc4bf0717a6ffb28db514b1d5cad0ecb52a11d5790",
+    "tt_um_shadow30812_pex.v": "cb1cc08f6e3eea19776fefc9f4e8cac2dcb7cbbaf07eac174b615df17ef40897",
+    "tb.v": "5028453b1e017cb9993ef006051bd6d47f623a0cb1565edd680e646497763d55"
+  },
+  "cases": {
+    "exchange-clean": {
+      "period_ns": 20,
+      "gate_sha256": "01098eaabf02ad03450f3bf6ba4f783c92d0033b5867bd10711fda8983c27b26",
+      "rtl_sha256": "01098eaabf02ad03450f3bf6ba4f783c92d0033b5867bd10711fda8983c27b26"
+    },
+    "exchange-corrupt": {
+      "period_ns": 20,
+      "gate_sha256": "a0cba1df05f37448da79e319bbcfcadec02ba76b9936e8680dfa53ac897d61b7",
+      "rtl_sha256": "a0cba1df05f37448da79e319bbcfcadec02ba76b9936e8680dfa53ac897d61b7"
+    },
+    "exchange-retry": {
+      "period_ns": 20,
+      "gate_sha256": "de0eb0d44a76cbe158f3966b143692751a8fc161be83211937d934dfa0b206aa",
+      "rtl_sha256": "de0eb0d44a76cbe158f3966b143692751a8fc161be83211937d934dfa0b206aa"
+    },
+    "exchange-passive": {
+      "period_ns": 20,
+      "gate_sha256": "eba8ae49eba2420da6d2e223d7b87a3511695ec35fc87b1803f25e4f410d87dd",
+      "rtl_sha256": "eba8ae49eba2420da6d2e223d7b87a3511695ec35fc87b1803f25e4f410d87dd"
+    },
+    "exchange-busoff": {
+      "period_ns": 20,
+      "gate_sha256": "998ed4f1c82a096aabb565768004ac4c14572d871761446fcd2612b1fdf04160",
+      "rtl_sha256": "998ed4f1c82a096aabb565768004ac4c14572d871761446fcd2612b1fdf04160"
+    },
+    "exchange-full": {
+      "period_ns": 20,
+      "gate_sha256": "8e8c79936bf7a9057905400eb44e49a86ea9ac598ab245a7574c65c4b08ffede",
+      "rtl_sha256": "8e8c79936bf7a9057905400eb44e49a86ea9ac598ab245a7574c65c4b08ffede"
+    },
+    "exchange-recover": {
+      "period_ns": 20,
+      "gate_sha256": "a1fd96b9f4419dba200fe066e590ab448b512cebd5d5c8293399bdb201d3f161",
+      "rtl_sha256": "a1fd96b9f4419dba200fe066e590ab448b512cebd5d5c8293399bdb201d3f161"
+    },
+    "usb-sequence": {
+      "period_ns": 20.832,
+      "gate_sha256": "64a718f4a619901be5608ef83a064d6fb2f7dce4f3e2020e1b72d19b7128bdcd",
+      "rtl_sha256": "64a718f4a619901be5608ef83a064d6fb2f7dce4f3e2020e1b72d19b7128bdcd"
+    }
+  }
+}

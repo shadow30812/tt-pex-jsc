@@ -1,5 +1,7 @@
 # AI-assisted design and verification workflow
 
+Codex agents worked on USB, CAN and Ethernet in parallel. The main session integrated their programs, developed the compiler and gateway extensions, and compared the RTL and gate artifacts. The [five experiments](m6-autonomy.md) use simulated peers. These checks do not count as independent human trials.
+
 Codex wrote the [CAN, USB and Ethernet programs and peers](autonomous-transactions.md). Separate Codex audits identified an SPI clock interval that was too short, incomplete timing assertions and stale layout references. No private participant files are included.
 
 Codex implemented the [transaction compiler](partition.md), generated the [gateway](../fpga/gateway/README.md), operated the authorized idle board and checked the records. The UART payload came from a GitHub run ID issued after the compiler freeze. This is a held-out input test. The separate human trial has no recorded score.

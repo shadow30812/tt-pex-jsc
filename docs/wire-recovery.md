@@ -1,5 +1,7 @@
 # USB status and Ethernet recovery on the frozen layout
 
+The [scheduled CAN exchange and Ethernet diagnostic](m6-autonomy.md) add error handling on the M6 netlist. Each test uses a simulated peer.
+
 [The next experiments](autonomous-transactions.md) remove the mid-transfer USB installation for one request and demonstrate Ethernet replies with two, four or six bytes supplied at runtime. The v1.9 measurements below retain their original scope.
 
 [Run 52396838166](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) passed all 29 cases in both RTL and gate simulation. The two status records and ARP record matched byte for byte.

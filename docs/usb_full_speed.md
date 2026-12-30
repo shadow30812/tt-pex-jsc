@@ -1,5 +1,7 @@
 # Full-speed USB enumeration at 48 MHz
 
+[Two autonomous control writes](m6-autonomy.md#usb-control-writes) now run on a dedicated firmware pair. The Linux path described below still depends on SPI service.
+
 The [preaddressed EP0 responder](autonomous-transactions.md#usb-from-setup-through-status) starts before SETUP and serves repeated four-byte or eight-byte reads without management traffic. Its address is fixed at compile time. General enumeration still needs service.
 
 [The v1.9 firmware](wire-recovery.md) handles USB retries through status OUT and answers two ARP senders without reloading after a rejected frame.

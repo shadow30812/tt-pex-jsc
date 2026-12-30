@@ -14,12 +14,12 @@ PEX has **51 dedicated protocol families**. The original catalogue used the v1.9
 
 ## Compiled transactions
 
-[Run 52708819141](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52708819141)
-matched 83 SRAM RTL records with 83 functional gate records on M6.
-The cases cover 44 CAN scenarios, 16 runtime CRC programs, twelve fixed
-USB reads, two scheduled USB reads, three Ethernet images, four gateway
-tests and two fixed serial frames. They add no new protocol families.
-See [the wire report](autonomous-transactions.md) for the scope.
+[The M6 replay](m6-autonomy.md) matched 96 SRAM RTL records with functional
+gate captures. The five extensions cover bit-field placement, 16-bit I²C
+selectors, two-way CAN, USB control writes and variable Ethernet frames.
+The [earlier 83 cases](autonomous-transactions.md) are included.
+[Eight local comparisons](m6-autonomy.md#local-follow-up-on-the-same-netlist)
+updated five CAN cases and added three cases. The protocol count remains 51.
 
 The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates. These are additional uses of existing protocols. They add no families.
 
@@ -31,9 +31,9 @@ The clock column gives chip frequencies in MHz. USB has two rows and counts once
 |---|---|---:|---|---|---|---|
 | UART | 8N1 send and receive, ±3% baud offset | 48, 50 | [TX/RX](../sw/tests/test_e2e.py) | [test_project, test_uart_rx](../test/test.py) | A, D | [Physical RX at 115200 baud](../fpga/acorn/README.md) on FPGA. The wrapper drives the return UART. |
 | SPI | Controller and peripheral in modes 0 to 3 | 48, 50 | [Loopback and peripheral](../sw/tests/test_e2e.py) | [All eight role/mode pairs](../test/test_spi_modes.py) | A, D, E | 8-bit MSB-first examples. [Acorn RDID](../fpga/spi/README.md) uses a dedicated mode 0 program at 50 MHz. |
-| I²C | Controller write and [register read](register-reads.md), target read/write, stretching, repeated START, arbitration | 48, 50 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A, D | [Physical target](../fpga/i2c/README.md) at 50 MHz. Base writer has no busy check. [Optional guard](field-interfaces.md#optional-i²c-check-before-start) samples both lines. Keep G2 through G7 quiet in target mode |
+| I²C | Controller write and [register read](register-reads.md), target read/write, stretching, repeated START, arbitration | 48, 50 | [Bus model](../sw/tests/test_e2e.py) | [Controller and target](../test/test.py), [arbitration](../test/test_pairs.py) | A, D | [Physical target](../fpga/i2c/README.md) at 50 MHz. [Wide selector](m6-autonomy.md#wide-reads) tested on M6 gates. Base writer has no busy check. [Optional guard](field-interfaces.md#optional-i²c-check-before-start) samples both lines. Keep G2 through G7 quiet in target mode |
 | USB low speed | 1.5 Mbit/s line coding, CRC, ACK/NAK/DATA turnaround | 48, 50 | [Device](../sw/tests/test_usb_dev.py) | [test_usb_ls, test_usb_dev](../test/test.py) | A, D | The [adjacent timer settings](../test/test_usb_target.py) ran on RTL only. No enumeration at this speed |
-| USB full speed | 12 Mbit/s descriptor reads, retries, address and configuration, [status and STALL recovery](usb_full_speed.md) | 48.003 | [Codec only](../sw/tests/test_codec.py) | [control_read, enumeration](../test/test_usb_fs_device.py) | A plus [extended requests](../sw/bench/rtl_ep0.py) | [Scheduled host and SPI service](usb_full_speed.md). [Scheduled status OUT](wire-recovery.md). [Fixed GET_DESCRIPTOR without SPI](autonomous-transactions.md#usb-from-setup-through-status). No real PC, bus-reset recovery or general endpoints |
+| USB full speed | 12 Mbit/s descriptor reads, retries, address and configuration, [status and STALL recovery](usb_full_speed.md) | 48.003 | [Codec only](../sw/tests/test_codec.py) | [control_read, enumeration](../test/test_usb_fs_device.py) | A plus [extended requests](../sw/bench/rtl_ep0.py) | [Scheduled host and SPI service](usb_full_speed.md). [Scheduled status OUT](wire-recovery.md). [Fixed GET_DESCRIPTOR without SPI](autonomous-transactions.md#usb-from-setup-through-status). [Autonomous control writes](m6-autonomy.md#usb-control-writes) use a separate image. [Three-request script](m6-autonomy.md#three-requests-in-one-load) uses address 30. No physical PC, bus-reset recovery or general endpoints |
 | NEC infrared | 38 kHz carrier, TX/RX and repeat codes | 48, 50 | [NEC](../sw/tests/test_nec.py) | [test_nec_ir](../test/test.py) | A, D | [Firmware-only addition](case_study.md). No optical link |
 | WS2812 | 800 kbit/s LED pulses | 48, 50 | [Receiver](../sw/tests/test_ws2812.py) | [test_ws2812](../test/test.py) | A, D | Continuous strings depend on FIFO refill |
 | DHT22 / AM2302 | Sensor response and pulse-width decoding | 48, 50 | [Sensor](../sw/tests/test_dht22.py) | [test_dht22](../test/test.py) | A, D | Simulated sensor |
@@ -43,8 +43,8 @@ The clock column gives chip frequencies in MHz. USB has two rows and counts once
 | Wiegand | Send and receive DATA0/DATA1 pulses | 48, 50 | [Cards](../sw/tests/test_wiegand.py) | [test_wiegand](../test/test.py) | A, D | Includes 26-bit H10301 examples |
 | JTAG | TAP control and IDCODE scans | 48, 50 | [Chains](../sw/tests/test_jtag.py) | [jtag_idcode](../sw/bench/rtl_extra_pins.py) | A, E | Host supplies TAP sequence. Longer chains tested in model |
 | PS/2 | Keyboard receive and recovery after a truncated frame | 48, 50 | [Keyboard](../sw/tests/test_ps2.py) | [keyboard](../sw/bench/rtl_extra_pins.py) | A, E | Receive only |
-| CAN 2.0A | 1 Mbit/s TX/RX data frames, CRC-15 and stuffing | 48, 50 | [Frames](../sw/tests/test_can.py) | [test_can](../test/test.py) | A, D | [DLC 0–8 GPIO arbitration, ACK and retry](autonomous-transactions.md#can-arbitration-and-retry) at 50 MHz |
-| Ethernet | 10 Mbit/s Manchester, fixed broadcast TX/RX, 16 phases, corrupt frames and [variable TX](packet-replay.md) | 40 | [Manchester only](../sw/tests/test_codec.py) | [transmit, receive](../sw/bench/rtl_ethernet.py) | B for fixed frames, [packet tests](../sw/bench/rtl_packet.py) for TX | [Two-, four- or six-byte runtime echo](autonomous-transactions.md#ethernet-with-data-chosen-at-runtime) adjusts the FCS on chip. No Ethernet PHY or network stack |
+| CAN 2.0A | 1 Mbit/s TX/RX data frames, CRC-15 and stuffing | 48, 50 | [Frames](../sw/tests/test_can.py) | [test_can](../test/test.py) | A, D | [DLC 0–8 GPIO arbitration, ACK and retry](autonomous-transactions.md#can-arbitration-and-retry) at 50 MHz. [Scheduled exchange](m6-autonomy.md#can-exchange) includes passive suspension and [bus-off recovery](m6-autonomy.md#delivery-and-re-entry) |
+| Ethernet | 10 Mbit/s Manchester, fixed broadcast TX/RX, 16 phases, corrupt frames and [variable TX](packet-replay.md) | 40 | [Manchester only](../sw/tests/test_codec.py) | [transmit, receive](../sw/bench/rtl_ethernet.py) | B for fixed frames, [packet tests](../sw/bench/rtl_packet.py) for TX | [Two-, four- or six-byte runtime echo](autonomous-transactions.md#ethernet-with-data-chosen-at-runtime) adjusts the FCS on chip. [Diagnostic replies](m6-autonomy.md#ethernet-diagnostic) support changing senders and 64 to 1,518 bytes. No Ethernet PHY or network stack |
 | 1-Wire | Reset, presence, Skip ROM and Convert T | 48, 50 | [Presence and absence](../sw/tests/test_eight_examples.py) | onewire | C, E | Single externally powered device. No temperature readback |
 | SWD | Switch to SWD and read DPIDR with ACK and parity | 48, 50 | [ID and error checks](../sw/tests/test_eight_examples.py) | swd | C, E | No WAIT retry, fault recovery or memory access |
 | MDIO | Clause 22 register write at 2 or 2.083 MHz MDC | 48, 50 | [Write](../sw/tests/test_eight_examples.py) | mdio | C, E | No reads or Clause 45 |

@@ -1,11 +1,11 @@
 # Compiling a transaction for two engines
 
-[Run 52708819141](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52708819141)
-matched 83 SRAM RTL records with 83 functional gate records on M6.
-The cases cover 44 CAN scenarios, 16 runtime CRC programs, twelve fixed
-USB reads, two scheduled USB reads, three Ethernet images, four gateway
-tests and two fixed serial frames. They add no new protocol families.
-See [the wire report](autonomous-transactions.md) for the scope.
+[The M6 replay](m6-autonomy.md) matched 96 SRAM RTL records with functional
+gate captures. The five extensions cover bit-field placement, 16-bit I²C
+selectors, two-way CAN, USB control writes and variable Ethernet frames.
+The [earlier 83 cases](autonomous-transactions.md) are included.
+[Eight local comparisons](m6-autonomy.md#local-follow-up-on-the-same-netlist)
+updated five CAN cases and added three cases. The protocol count remains 51.
 
 [The fixed USB program](autonomous-transactions.md#usb-from-setup-through-status) can be generated with the [eight-byte example](../sw/partition/examples/fixed.json). The earlier usb-status profile below begins after SETUP.
 

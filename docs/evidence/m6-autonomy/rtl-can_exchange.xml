@@ -1,0 +1,96 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="cocotb tests">
+  <testsuite name="bench.rtl_can_exchange" errors="0" failures="0" skipped="0" tests="7" time="67.793" timestamp="2026-12-30T22:06:33.309088+00:00" hostname="localhost.localdomain">
+    <testcase classname="bench.rtl_can_exchange" name="exchange_station/case=clean" time="3.150">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798668390" />
+        <property name="file" value="sw/bench/rtl_can_exchange.py" />
+        <property name="line" value="11" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="0.0" />
+        <property name="sim_time_stop" value="882368.0" />
+        <property name="sim_time_duration" value="882368.0" />
+        <property name="sim_time_ratio" value="280089.4058890384" />
+      </properties>
+    </testcase>
+    <testcase classname="bench.rtl_can_exchange" name="exchange_station/case=full" time="7.158">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798668390" />
+        <property name="file" value="sw/bench/rtl_can_exchange.py" />
+        <property name="line" value="11" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="882368.001" />
+        <property name="sim_time_stop" value="2680020.001" />
+        <property name="sim_time_duration" value="1797652.0" />
+        <property name="sim_time_ratio" value="251139.79448541155" />
+      </properties>
+    </testcase>
+    <testcase classname="bench.rtl_can_exchange" name="exchange_station/case=corrupt" time="5.674">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798668390" />
+        <property name="file" value="sw/bench/rtl_can_exchange.py" />
+        <property name="line" value="11" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="2680020.002" />
+        <property name="sim_time_stop" value="4115388.002" />
+        <property name="sim_time_duration" value="1435368.0" />
+        <property name="sim_time_ratio" value="252950.86026433215" />
+      </properties>
+    </testcase>
+    <testcase classname="bench.rtl_can_exchange" name="exchange_station/case=retry" time="3.933">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798668390" />
+        <property name="file" value="sw/bench/rtl_can_exchange.py" />
+        <property name="line" value="11" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="4115388.003" />
+        <property name="sim_time_stop" value="5177936.003" />
+        <property name="sim_time_duration" value="1062547.9999999995" />
+        <property name="sim_time_ratio" value="270157.4634510649" />
+      </properties>
+    </testcase>
+    <testcase classname="bench.rtl_can_exchange" name="exchange_station/case=passive" time="8.018">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798668390" />
+        <property name="file" value="sw/bench/rtl_can_exchange.py" />
+        <property name="line" value="11" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="5177936.004" />
+        <property name="sim_time_stop" value="7233364.004" />
+        <property name="sim_time_duration" value="2055428.0" />
+        <property name="sim_time_ratio" value="256362.3285719897" />
+      </properties>
+    </testcase>
+    <testcase classname="bench.rtl_can_exchange" name="exchange_station/case=busoff" time="11.545">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798668390" />
+        <property name="file" value="sw/bench/rtl_can_exchange.py" />
+        <property name="line" value="11" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="7233364.005" />
+        <property name="sim_time_stop" value="10186680.005" />
+        <property name="sim_time_duration" value="2953316.000000001" />
+        <property name="sim_time_ratio" value="255800.0839920243" />
+      </properties>
+    </testcase>
+    <testcase classname="bench.rtl_can_exchange" name="exchange_station/case=recover" time="28.314">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798668390" />
+        <property name="file" value="sw/bench/rtl_can_exchange.py" />
+        <property name="line" value="11" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="10186680.006" />
+        <property name="sim_time_stop" value="17542552.006" />
+        <property name="sim_time_duration" value="7355872.000000002" />
+        <property name="sim_time_ratio" value="259794.44214288733" />
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>
