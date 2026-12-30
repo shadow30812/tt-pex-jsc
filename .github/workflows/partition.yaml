@@ -1,8 +1,8 @@
 name: partition
 on:
   push:
-    branches: [main, firmware/partition-gateway, firmware/gateway-reads, verification/overnight]
-    paths: ['sw/partition/**', 'tools/check_placements.py', 'tools/check_register_peer.py', 'tools/check_can_stream.py', 'sw/bench/usb_turnaround.py', 'sw/bench/rtl_runtime.py', 'sw/bench/rtl_contender.py', 'sw/bench/rtl_can_ack.py', 'sw/bench/rtl_can_pair.py', 'sw/bench/can_pair.v', 'tools/check_can_pair.py', 'sw/firmware/can_ack*.pex', 'sw/bench/rtl_echo.py', 'sw/bench/rtl_fixed.py', 'sw/host/pex_can_contender.py', 'sw/host/pex_eth_echo.py', 'sw/host/pex_usb_fixed.py', 'sw/bench/rtl_partition.py', 'sw/bench/rtl_status.py', 'fpga/gateway/**', '.github/workflows/partition.yaml']
+    branches: [main, firmware/partition-gateway, firmware/gateway-reads, verification/overnight, firmware/m6-autonomy]
+    paths: ['tools/check_fields.py', 'tools/check_eth_variable.py', 'sw/bench/rtl_fields.py', 'sw/bench/rtl_can_exchange.py', 'sw/bench/rtl_eth_variable.py', 'sw/bench/rtl_usb_commit.py', 'sw/host/pex_can_exchange.py', 'sw/host/pex_eth_variable.py', 'sw/host/pex_usb_commit.py', 'tools/check_can_exchange.py', 'sw/tests/can_exchange_ref.py', 'sw/partition/**', 'tools/check_placements.py', 'tools/check_register_peer.py', 'tools/check_can_stream.py', 'sw/bench/usb_turnaround.py', 'sw/bench/rtl_runtime.py', 'sw/bench/rtl_contender.py', 'sw/bench/rtl_can_ack.py', 'sw/bench/rtl_can_pair.py', 'sw/bench/can_pair.v', 'tools/check_can_pair.py', 'sw/firmware/can_ack*.pex', 'sw/bench/rtl_echo.py', 'sw/bench/rtl_fixed.py', 'sw/host/pex_can_contender.py', 'sw/host/pex_eth_echo.py', 'sw/host/pex_usb_fixed.py', 'sw/bench/rtl_partition.py', 'sw/bench/rtl_status.py', 'fpga/gateway/**', '.github/workflows/partition.yaml']
   workflow_dispatch:
     inputs:
       layout:
@@ -25,7 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [rtl, gate]
-    timeout-minutes: 80
+    timeout-minutes: 110
     env:
       PEX_CAPTURES: ${{ github.workspace }}/captures
       PDK: ihp-sg13cmos5l
@@ -98,10 +98,13 @@ jobs:
             python3 tools/check_placements.py
             python3 tools/check_register_peer.py
             python3 tools/check_can_stream.py
+            python3 tools/check_can_exchange.py
+            python3 tools/check_fields.py
+            python3 tools/check_eth_variable.py
           fi
           PYTHONPATH=sw python3 fpga/gateway/boot.py | cmp - fpga/gateway/boot.hex
           python3 fpga/gateway/check.py fpga/gateway/evidence/results.jsonl | grep -Fx 'ID 010219 valid reads 23 observed holds 23 invalid/missing 9'
-          for item in runtime:20:16 contender:20:23 can_ack:20:19 echo:25:3 fixed:20.832:12 status:20.832:2 partition:20:6; do
+          for item in fields:20:3 can_exchange:20:5 usb_commit:20.832:3 eth_variable:25:1 runtime:20:16 contender:20:23 can_ack:20:19 echo:25:3 fixed:20.832:12 status:20.832:2 partition:20:7; do
             IFS=: read -r suite ns count <<< "$item"
             make -C test "${flags[@]}" SIM_BUILD="sim_$mode" PEX_CLK_NS="$ns" COCOTB_TEST_MODULES="bench.rtl_$suite" COCOTB_PLUSARGS=-none
             cp test/results.xml "$PEX_CAPTURES/$suite.xml"
@@ -130,6 +133,6 @@ jobs:
             cmp "partition-rtl/captures/rtl/$item.json" "partition-gate/captures/gate/$item.json"
           done
           if [ "${{ inputs.pair_only }}" = true ]; then exit 0; fi
-          for item in status-4 status-8 frame held gateway registers memory runtime-spi runtime-uart fixed-{2,4,6,8} echo can-early can-late can-stuffed can-win can-missing can-delimiter can-eof can-busy bank fixed-{2,4,6,8}-a{7,127} echo-2 echo-6 can-dlc{0..8} can-retry8 can-loss8 can-late_start can-compact{0,1,8} ack-dlc{0..8} ack-{fast,slow,crc,stuff,delimiter,ide,rtr,dlc_bad,tail,tail_bad} runtime-{spi,uart}-{1,2,3,5,6,7,8}; do
+          for item in fields fields-short fields-long wide exchange-{clean,corrupt,retry,passive,busoff} usb-commit-{1,7,127} eth-variable status-4 status-8 frame held gateway registers memory runtime-spi runtime-uart fixed-{2,4,6,8} echo can-early can-late can-stuffed can-win can-missing can-delimiter can-eof can-busy bank fixed-{2,4,6,8}-a{7,127} echo-2 echo-6 can-dlc{0..8} can-retry8 can-loss8 can-late_start can-compact{0,1,8} ack-dlc{0..8} ack-{fast,slow,crc,stuff,delimiter,ide,rtr,dlc_bad,tail,tail_bad} runtime-{spi,uart}-{1,2,3,5,6,7,8}; do
             cmp "partition-rtl/captures/rtl/$item.json" "partition-gate/captures/gate/$item.json"
           done
