@@ -55,6 +55,11 @@ async def sequence(dut):
             await ClockCycles(dut.clk, 96)
             await exchange(ack)
             assert state() == old
+            timings.append(await exchange(token, zlp))
+            await exchange(U.token('IN', address ^ 1))
+            await exchange(U.data_packet('DATA1', [0xA5]))
+            await exchange(ack)
+            assert state() == old
         for attempt in range(2):
             timings.append(await exchange(token, U.data_packet('DATA1', payload)))
             assert state() == old

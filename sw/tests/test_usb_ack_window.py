@@ -53,6 +53,12 @@ def test_status_ack_deadline(sequence, release_gap, accepts):
         assert exchange(ack) == (new if accepts else old)
         if not accepts:
             assert exchange(token, zlp) == old
+            # Another device answers the next IN on the same simulated bus.
+            # That device's normal handshake cannot complete this request.
+            assert exchange(usb.token('IN', current ^ 1)) == old
+            assert exchange(usb.data_packet('DATA1', [0xA5])) == old
+            assert exchange(ack) == old
+            assert exchange(token, zlp) == old
             assert exchange(ack) == new
         assert exchange(ack) == new
         assert exchange(token) == new

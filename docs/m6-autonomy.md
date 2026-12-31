@@ -149,7 +149,8 @@ release and rejected it at 27. These points are 30 and 31 clocks after the
 end of SE0 in that model. The [model tests](../sw/tests/test_usb_ack_window.py)
 check both control writes on each firmware pair. The
 [pin tests](../sw/bench/rtl_usb_commit.py) also check malformed packets,
-late ACKs, fresh retries and the state pins. The updated SRAM RTL tests
+late ACKs, another simulated device's handshakes, fresh retries and the
+state pins. The updated SRAM RTL tests
 measured 9 clocks for a SETUP ACK and 21 or 22 for the status response.
 The archived captures above predate the ACK-window change.
 

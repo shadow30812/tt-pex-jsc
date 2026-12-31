@@ -83,7 +83,7 @@ configure: set pins, 3
 .wrap
 """
     line = f""".program ep0_line
-.config in_shift=right out_shift=right autopull=1 pull_thresh=8 jmp_pin=13 tmr_reload0={ACK_COMPLETE_CYCLES}
+.config in_shift=right out_shift=right autopull=1 pull_thresh=8 jmp_pin=13 tmr_prescale=0 tmr_reload0={ACK_COMPLETE_CYCLES}
 ; Return here after every received packet; only a local TX opens a window.
 top: tmr start 0
 .wrap_target

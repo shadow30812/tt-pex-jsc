@@ -86,7 +86,7 @@ set y,0
 """
 
 LINE = f""".program seq_line
-.config in_shift=right out_shift=right autopull=1 pull_thresh=2 jmp_pin=13 tmr_reload0={ACK_COMPLETE_CYCLES}
+.config in_shift=right out_shift=right autopull=1 pull_thresh=2 jmp_pin=13 tmr_prescale=0 tmr_reload0={ACK_COMPLETE_CYCLES}
 ; Split the sixteen-bit token tail after a single bit. Only a PID with
 ; no following bits can reach the ACK branch.
 ; Return here after every received packet; only a local TX opens a window.

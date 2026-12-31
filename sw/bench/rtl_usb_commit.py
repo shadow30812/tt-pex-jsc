@@ -61,6 +61,12 @@ async def control(dut, address):
         await exchange(ack)
         assert state() == old
         timings.append(await exchange(token, zlp))
+        # A simulated peer at another address gets its own data ACK.
+        await exchange(U.token('IN', addr ^ 1))
+        await exchange(U.data_packet('DATA1', [0xA5]))
+        await exchange(ack)
+        assert state() == old
+        timings.append(await exchange(token, zlp))
         await exchange(ack + b'\x00')
         await exchange(bytes([U.PID['NAK']]))
         assert state() == old
