@@ -138,7 +138,7 @@ idle windows, and this firmware still has no receive error counter.
 
 The [EP0 pair](../sw/host/pex_usb_commit.py) uses all 64 words on each
 engine. It accepts SET_ADDRESS at zero and SET_CONFIGURATION(1) at the
-chosen address. It commits each change only after a valid status ACK.
+chosen address. In the scheduled exchange it commits after the status ACK. An [unrelated ACK](submission-audit.md#usb-status-acks) can also commit a pending write after a lost ACK.
 The [peer](../sw/bench/rtl_usb_commit.py) withholds ACK, requests another
 status packet, injects malformed traffic and checks the state pins.
 SETUP ACK took 10 clocks. The status reply took 21 or 22 clocks, measured

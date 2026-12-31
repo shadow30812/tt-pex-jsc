@@ -64,6 +64,9 @@ def check(name, result):
     for line in lines:
         if any(token in line.lower() for token in ("error", "invalid", "bad parity")):
             raise ValueError(f"{name}: {line}")
+    # SPI requests MOSI data only, so every annotation is a payload byte.
+    if name == "spi" and lines != EXPECTED[name].split("|"):
+        raise ValueError(f"spi: unexpected MOSI sequence: {lines}")
     annotations = iter(lines)
     for label in EXPECTED[name].split("|"):
         if label not in annotations:

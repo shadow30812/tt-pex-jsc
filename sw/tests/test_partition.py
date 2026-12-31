@@ -162,3 +162,39 @@ def test_can_placement_uses_actual_stuffed_length():
     assert {(0, True), (1, True), (1, False), (8, False)} <= seen
     with pytest.raises(ValueError, match='fewest-engines'):
         compile_pair(dict(spec, objective='unknown'))
+
+
+@pytest.mark.parametrize('mode', ['usb-fixed', 'usb-status'])
+def test_usb_export_includes_full_speed_codec(mode, monkeypatch):
+    from bench import usb
+    from helpers import go, install, owner
+    from pexsim import Chip
+
+    sources, report = compile_pair(dict(transaction=mode, hex='1201000200000008',
+                                        deadline_cycles=21))
+    endpoint = pexasm.assemble(sources[1])
+    assert len(endpoint.words) == report['words'][1]
+    # Match the G2/G3 full-speed pin bench even on a freshly reset engine.
+    assert {k: v for k, v in endpoint.config.items() if k.startswith('CDC_')} == {
+        'CDC_CTRL': 0x055b, 'CDC_BITP': 64, 'CDC_PINS': 2,
+        'CDC_SYNC': 0x8000, 'CDC_SMASK': 0xff00}
+
+    # Adapt the reference cable's pin mapping and idle polarity for full speed.
+    monkeypatch.setattr(usb, 'DP', 2)
+    monkeypatch.setattr(usb, 'DM', 3)
+    monkeypatch.setitem(usb.LS, 'J', (1, 0))
+    monkeypatch.setitem(usb.LS, 'K', (0, 1))
+    chip = Chip(has_codec=[False, True], has_crc=[True, False])
+    for i, fw in enumerate((pexasm.assemble(sources[0]), endpoint)):
+        install(chip, i, fw, start=False, CLKDIV_INT=report['dividers'][i])
+    for pin in (usb.DP, usb.DM):
+        owner(chip, pin, 3)
+    go(chip, 0, 1)
+    cable = usb.UsbCable(chip, 4)
+    cable.idle(25)
+    if mode == 'usb-fixed':
+        assert cable.reply(cable.send(usb.token('SETUP')))[0] is None
+        request = usb.data_packet('DATA0', bytes.fromhex('8006000100000800'))
+        assert cable.reply(cable.send(request))[0] == bytes([usb.PID['ACK']])
+    data, _ = cable.reply(cable.send(usb.token('IN')))
+    assert data == usb.data_packet('DATA1', bytes.fromhex('1201000200000008'))

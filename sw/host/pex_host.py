@@ -39,6 +39,11 @@ def _check_engine(e):
         raise ValueError("engine index must be 0 or 1")
 
 
+def _check_pin(pin):
+    if type(pin) is not int or not 0 <= pin < 24:
+        raise ValueError("pin must be in G0..G23")
+
+
 def _program_words(words, start):
     words = tuple(words)
     if not isinstance(start, int) or not 0 <= start < IMEM_WORDS:
@@ -89,6 +94,10 @@ def bitbang_xfer(set_sck, set_mosi, get_miso, set_cs, delay=None):
     MicroPython bit-banging is far slower than that. `delay()` is called every half period."""
     def xfer(out):
         set_cs(0)
+        # Give the synchronizer a full SCK period before sampling status.
+        if delay:
+            delay()
+            delay()
         got = bytearray()
         for b in out:
             v = 0
@@ -102,7 +111,12 @@ def bitbang_xfer(set_sck, set_mosi, get_miso, set_cs, delay=None):
                     delay()
                 set_sck(0)
             got.append(v)
+        if delay:
+            delay()
         set_cs(1)
+        if delay:
+            delay()
+            delay()
         return bytes(got)
     return xfer
 
@@ -121,6 +135,15 @@ class PexHost:
         return got
 
     def read(self, addr, n=1):
+        """Read complete words. Use pop() for explicit RX FIFO transfers."""
+        if (not isinstance(addr, int) or not isinstance(n, int)
+                or not 0 <= addr <= 255 or not 1 <= n <= 256 - addr):
+            raise ValueError("register read requires a nonempty, nonwrapping range")
+        # M6 prefetches the next register even after the final word. Reading
+        # write-only TXFIFO also pops RXFIFO, including at the end of a dump.
+        for engine in range(N_ENGINES):
+            if addr <= self.ereg(engine, "TXFIFO") < addr + n:
+                raise ValueError("skip write-only TXFIFO to avoid consuming RXFIFO")
         got = self._frame(bytes([0x00, addr, 0]) + bytes(2 * n))
         ws = [got[3 + 2 * i] << 8 | got[4 + 2 * i] for i in range(n)]
         return ws if n > 1 else ws[0]
@@ -178,6 +201,9 @@ class PexHost:
 
     def set_owner(self, pin, code):
         """PIN_OWNER code: 0 nobody, 1 host GPIO, 2 + e engine e."""
+        _check_pin(pin)
+        if type(code) is not int or not 0 <= code < 2 + N_ENGINES:
+            raise ValueError("owner must be 0, 1, 2 or 3")
         reg = PIN_OWNER0 + pin // 5
         sh = 3 * (pin % 5)
         self.write(reg, (self.read(reg) & ~(7 << sh)) | code << sh)
@@ -195,6 +221,9 @@ class PexHost:
         """Halt engine e, load a pexasm program and its CONFIG, write extra registers (NAME=v),
         give it `pins`, set PC = 0, enable and (by default) run it."""
         words, settings = self._install_args(e, words, config, regs)
+        pins = tuple(pins)
+        for p in pins:
+            _check_pin(p)
         self._configure_program(e, words, settings)
         for p in pins:
             self.set_owner(p, 2 + e)
@@ -233,7 +262,7 @@ class PexHost:
         if any(name == "DBG" for name, _ in settings):
             raise ValueError("open-drain installation controls the DBG register")
         pins = tuple(pins)
-        if not pins or any(not isinstance(p, int) or not 0 <= p < 8 for p in pins):
+        if not pins or any(type(p) is not int or not 0 <= p < 8 for p in pins):
             raise ValueError("open-drain installation needs pins in G0..G7")
         mask = sum(1 << p for p in set(pins))
         if self.read(PIN_INV_LO) & mask:

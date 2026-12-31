@@ -23,7 +23,8 @@ def main():
     replay('live', path)
     replay('spi', 'evidence/results.jsonl')
     replay('arty', 'evidence/results.jsonl')
-    replay('cfi', 'evidence/results.jsonl')
+    subprocess.run([sys.executable, str(root/'tools/check_cfi_record.py'),
+                    str(root/'fpga/cfi/evidence/results.jsonl')], check=True, cwd=root)
     replay('gateway', 'evidence/results.jsonl')
     replay('i2c', 'evidence/results.jsonl')
     for session in ('attempt3', 'repeat'):

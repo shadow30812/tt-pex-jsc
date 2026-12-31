@@ -53,6 +53,7 @@ def fixed_sources(size, address=0):
     # LDX shifts in a byte. Clear the low address before comparing the PID.
     clear = "set x, 0\n" if lo else ""
     line = f'''.program fixed
+.config cdc_ctrl=0x055b cdc_bitp=64 cdc_pins=2 cdc_sync=0x8000 cdc_smask=0xff00
 .config in_shift=right out_shift=right autopull=1 pull_thresh=8
 top: codec hunt
 in codec, 8

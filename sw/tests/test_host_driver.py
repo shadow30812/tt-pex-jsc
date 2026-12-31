@@ -230,3 +230,49 @@ def test_clock_rate_boundaries_and_fractional_carry():
     assert pex_host.clkdiv(37e6, 37e6) == (1, 0)
     assert pex_host.clkdiv(65535 + 255 / 256, 1) == (65535, 255)
     assert pex_host.clkdiv(1.999, 1) == (2, 0)
+
+
+def test_owner_validation_precedes_spi():
+    def unexpected(frame):
+        pytest.fail("invalid ownership must fail before any SPI transfer")
+
+    h = pex_host.PexHost(unexpected)
+    for pin in (-1, 24, 40, True, 1.5):
+        with pytest.raises(ValueError, match="pin"):
+            h.set_owner(pin, 3)
+        with pytest.raises(ValueError, match="pin"):
+            h.install(0, [0], {}, pins=iter([1, pin]))
+    for code in (-1, 4, 8, True, 1.5):
+        with pytest.raises(ValueError, match="owner"):
+            h.set_owner(0, code)
+    _, h = host()
+    h.set_owner(23, 3)
+    assert h.read(pex_host.PIN_OWNER0 + 4) == 3 << 9
+
+
+def test_m6_dump_never_prefetches_rx():
+    frames = []
+
+    def link(data):
+        frames.append(data)
+        return bytes([0xa2]) + bytes(len(data) - 1)
+
+    host = pex_host.PexHost(link)
+    for tx in (0x50, 0x70):
+        for address, count in [(tx, 1), (tx - 1, 2), (tx - 2, 5), (255, 2), (0, 0)]:
+            with pytest.raises(ValueError):
+                host.read(address, count)
+        assert not frames
+        assert host.read(tx - 2, 2) == [0, 0]
+        assert host.read(tx + 2) == 0
+        frames.clear()
+
+
+def test_bitbang_cs_setup_and_recovery():
+    events = []
+    xfer = pex_host.bitbang_xfer(lambda v: events.append(v), lambda v: None,
+                                lambda: 0, lambda v: events.append("off" if v else "on"),
+                                lambda: events.append("wait"))
+    xfer(b"\x00")
+    assert events[:5] == ["on", "wait", "wait", "wait", 1]
+    assert events[-5:] == [0, "wait", "off", "wait", "wait"]

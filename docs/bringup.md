@@ -1,5 +1,7 @@
 # Silicon bring-up plan
 
+[SPI precautions](submission-audit.md#reading-registers-over-spi) cover chip select timing and reads that consume an RX word.
+
 For the [autonomous gateway](../fpga/gateway/README.md), isolate the peripheral, confirm logic levels and pull-ups, and use an authorized read-only ID command. Its G9, G14, G15 and G17 mapping is separate from G0 and G1. The Acorn wrapper maps its own configuration clock through STARTUPE2. A fabricated ASIC uses ordinary pads.
 
 [Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.

@@ -5,6 +5,8 @@
 
 # PEX: a programmable protocol emulator chip
 
+Read the [M6 audit](docs/submission-audit.md) before dumping registers or using the USB control scripts on a shared bus.
+
 PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [archived v1.9 submission](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.9-submission) preserves the earlier layout and board records. The current build uses M6. [Replay the evidence in five minutes](docs/five-minutes.md).
 
 ## At a Glance

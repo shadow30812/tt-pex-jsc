@@ -130,7 +130,7 @@ not fit, and neither did the codec in both engines: it is in engine 1 only.
 |---|---|
 | Independent golden model, random lockstep against the RTL | 45.2 M instructions, 8687 seeds, clean; 5 RTL bugs and 5 spec gaps found on the way |
 | Formal (SymbiYosys) | 16 k-induction properties (FIFOs, pins, divider, reset, host bridge, issue timing), plus bounded retirement and CRC checks |
-| Protocol tests | 30 baseline chip tests on the submitted build (RTL and gate level), 13 additional demonstration cases in RTL CI, 656 software tests |
+| Protocol tests | 30 baseline chip tests on the submitted build (RTL and gate level), 13 additional demonstration cases in RTL CI, 664 software tests |
 | Coverage (Verilator) | 78.9 % of lines and branches |
 | Mutation testing | 28 of the 29 mutants that can fail are caught; the survivors are listed with reasons |
 

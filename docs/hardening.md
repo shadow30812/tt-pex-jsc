@@ -1,5 +1,7 @@
 # Hardening
 
+[SRAM characterization limits](submission-audit.md#what-the-timing-margins-cover) affect how much confidence to place in the reported slack.
+
 [The electrical screen](../tools/timing/campaign.md#28-december-2026--electrical-checks-on-the-frozen-route) evaluated stronger drivers with the original wire capacitances. The M6 route below is a separate build.
 
 ## 50 MHz release

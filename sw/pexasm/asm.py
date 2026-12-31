@@ -512,6 +512,8 @@ def _config(p, errors):
         frac = round((f - i) * 256)
         if frac == 256:
             i, frac = i + 1, 0
+        if i > 0xFFFF:
+            errors.append(f"line {ln}: clkdiv {f} rounds above the 16-bit integer limit")
         cfg["CLKDIV_INT"], cfg["CLKDIV_FRAC"] = i, frac
     if "clkdiv_int" in p.cfg:
         cfg["CLKDIV_INT"] = get("clkdiv_int", 0, 0xFFFF)

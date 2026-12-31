@@ -273,3 +273,11 @@ def test_python_api_shape():
     assert isinstance(p, pexasm.Program)
     assert set(vars(p)) >= {"words", "config", "timing_report", "labels"}
     assert p.hex().splitlines()[0] == "5ca0"
+
+
+def test_clkdiv_rounding_at_maximum():
+    src = ".program t\n.config clkdiv={}\nhalt"
+    cfg = assemble(src.format(65535.99609375)).config
+    assert (cfg["CLKDIV_INT"], cfg["CLKDIV_FRAC"]) == (65535, 255)
+    with pytest.raises(AsmError, match="clkdiv"):
+        assemble(src.format(65535.999))

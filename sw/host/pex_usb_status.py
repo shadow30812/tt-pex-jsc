@@ -15,6 +15,7 @@ def status_sources(payload):
     # X is set only after a transmission. Invalid tokens clear the ACK window.
     code = f"""
 .program status_cache
+.config cdc_ctrl=0x055b cdc_bitp=64 cdc_pins=2 cdc_sync=0x8000 cdc_smask=0xff00
 .config in_shift=right out_shift=right
 idle: set x, 0
 listen: codec hunt
