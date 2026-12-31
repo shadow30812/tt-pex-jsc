@@ -136,13 +136,22 @@ idle windows, and this firmware still has no receive error counter.
 
 ## USB control writes
 
-The [EP0 pair](../sw/host/pex_usb_commit.py) uses all 64 words on each
-engine. It accepts SET_ADDRESS at zero and SET_CONFIGURATION(1) at the
-chosen address. In the scheduled exchange it commits after the status ACK. An [unrelated ACK](submission-audit.md#usb-status-acks) can also commit a pending write after a lost ACK.
-The [peer](../sw/bench/rtl_usb_commit.py) withholds ACK, requests another
-status packet, injects malformed traffic and checks the state pins.
-SETUP ACK took 10 clocks. The status reply took 21 or 22 clocks, measured
-from the end of SE0. At four clocks per bit the latter is at most 5.5 bit times.
+The [EP0 pair](../sw/host/pex_usb_commit.py) uses 64 words on E0 and
+63 on E1. It accepts SET_ADDRESS at zero and SET_CONFIGURATION(1) at the
+chosen address. E0 keeps the request pending for a matching status IN retry.
+E1 opens a 99-clock window when its transmitter releases the pair. It
+forwards a one-byte ACK only during that window and disarms after processing
+the next packet. The timer includes the received SYNC, PID and transition
+into EOP.
+
+At four clocks per bit, the model accepted ACK starting 26 clocks after
+release and rejected it at 27. These points are 30 and 31 clocks after the
+end of SE0 in that model. The [model tests](../sw/tests/test_usb_ack_window.py)
+check both control writes on each firmware pair. The
+[pin tests](../sw/bench/rtl_usb_commit.py) also check malformed packets,
+late ACKs, fresh retries and the state pins. The updated SRAM RTL tests
+measured 9 clocks for a SETUP ACK and 21 or 22 for the status response.
+The archived captures above predate the ACK-window change.
 
 The address is compiled into the program. The [descriptor responder](autonomous-transactions.md#usb-from-setup-through-status)
 and the [Linux enumeration test](frozen-challenges.md#linux-as-usb-host)
@@ -156,8 +165,9 @@ The [combined program](../sw/host/pex_usb_sequence.py) and its
 address zero the device returns the first two descriptor bytes, `12 01`,
 then completes SET_ADDRESS(30). At address 30 it accepts configuration
 one. Each engine uses 64 words. The host withholds ACK, retries IN and
-injects bad PIDs, lengths, addresses and CRCs. The longest observed
-response delay was 25 clocks, or 6.25 bit times.
+injects bad PIDs, lengths, addresses and CRCs. The updated SRAM RTL pin
+test also rejects late ACKs. The longest response delay in that test is
+25 clocks, or 6.25 bit times.
 
 The matcher uses the transmitted CRC to classify the request and checks
 the residue across the command tag and packet. Different request contents

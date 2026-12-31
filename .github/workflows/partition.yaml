@@ -1,7 +1,7 @@
 name: partition
 on:
   push:
-    branches: [main, firmware/partition-gateway, firmware/gateway-reads, verification/overnight, firmware/m6-autonomy]
+    branches: [main, firmware/partition-gateway, firmware/gateway-reads, verification/overnight, firmware/m6-autonomy, fix/usb-ack-window]
     paths: ['sw/host/pex_usb_sequence.py', 'sw/bench/rtl_usb_sequence.py', 'tools/check_fields.py', 'tools/check_eth_variable.py', 'sw/bench/rtl_fields.py', 'sw/bench/rtl_can_exchange.py', 'sw/bench/rtl_eth_variable.py', 'sw/bench/rtl_usb_commit.py', 'sw/host/pex_can_exchange.py', 'sw/host/pex_eth_variable.py', 'sw/host/pex_usb_commit.py', 'tools/check_can_exchange.py', 'sw/tests/can_exchange_ref.py', 'sw/partition/**', 'tools/check_placements.py', 'tools/check_register_peer.py', 'tools/check_can_stream.py', 'sw/bench/usb_turnaround.py', 'sw/bench/rtl_runtime.py', 'sw/bench/rtl_contender.py', 'sw/bench/rtl_can_ack.py', 'sw/bench/rtl_can_pair.py', 'sw/bench/can_pair.v', 'tools/check_can_pair.py', 'sw/firmware/can_ack*.pex', 'sw/bench/rtl_echo.py', 'sw/bench/rtl_fixed.py', 'sw/host/pex_can_contender.py', 'sw/host/pex_eth_echo.py', 'sw/host/pex_usb_fixed.py', 'sw/bench/rtl_partition.py', 'sw/bench/rtl_status.py', 'fpga/gateway/**', '.github/workflows/partition.yaml']
   workflow_dispatch:
     inputs:

@@ -57,6 +57,10 @@ async def control(dut, address):
         await exchange(U.token('IN', addr, endp=1))
         timings.append(await exchange(token, zlp))
         assert state() == old
+        await ClockCycles(dut.clk, 96)
+        await exchange(ack)
+        assert state() == old
+        timings.append(await exchange(token, zlp))
         await exchange(ack + b'\x00')
         await exchange(bytes([U.PID['NAK']]))
         assert state() == old

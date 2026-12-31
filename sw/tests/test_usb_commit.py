@@ -13,7 +13,7 @@ def test_commit_parameters():
             commit_sources(bad)
     for address in range(1, 128):
         match, line = map(pexasm.assemble, commit_sources(address))
-        assert len(match.words) == len(line.words) == 64
+        assert len(match.words) <= 64 and len(line.words) <= 64
         expected = usb.token('IN', address)
         pos = line.labels['assigned']
         assert line.words[pos:pos+2] == [0x8000 | expected[2], 0x8000 | expected[1]]

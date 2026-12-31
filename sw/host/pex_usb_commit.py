@@ -3,6 +3,10 @@ from bench.usb import data_packet
 from host.pex_usb_fixed import address_word
 
 
+# FS profile: four clocks per bit. Count from TX idle through received EOP.
+ACK_COMPLETE_CYCLES = 99
+
+
 def commit_sources(address):
     if type(address) is not int or not 1 <= address <= 127:
         raise ValueError('expected a nonzero seven-bit USB address')
@@ -10,7 +14,7 @@ def commit_sources(address):
     address_crc = data_packet('DATA0', bytes([0, 5, address, 0, 0, 0, 0, 0]))[-2:]
     config_crc = data_packet('DATA0', bytes([0, 9, 1, 0, 0, 0, 0, 0]))[-2:]
     matcher = f""".program control
-.config autopush=1 push_thresh=16 chain_out=1 autopull=1 pull_thresh=16 set_base=13 set_count=2 jmp_pin=13
+.config autopush=1 push_thresh=16 chain_out=1 autopull=1 pull_thresh=1 out_shift=right set_base=13 set_count=2 jmp_pin=13
 set pins, 0
 set y, 0
 .wrap_target
@@ -48,7 +52,7 @@ jmpf !y, check
 jmp drop2
 check: out y, 16
 jmpf x!=y, drop1
-out y, 16
+out y, 1
 reject: in y, 16
 jmp idle
 transmit: jmpf !y, reject
@@ -79,22 +83,26 @@ configure: set pins, 3
 .wrap
 """
     line = f""".program ep0_line
-.config in_shift=right out_shift=right autopull=1 pull_thresh=8 jmp_pin=13
-top: codec hunt
+.config in_shift=right out_shift=right autopull=1 pull_thresh=8 jmp_pin=13 tmr_reload0={ACK_COMPLETE_CYCLES}
+; Return here after every received packet; only a local TX opens a window.
+top: tmr start 0
+.wrap_target
+hunt: codec hunt
 in codec, 8
 jmpf flag, top
 mov osr, ><isr
-in codec, 16
+in codec, 1
 jmpf flag, handshake
+in codec, 15
+jmpf flag, top
 mov y, isr
 in codec, 1
 jmpf flag, token
 jmp top
-handshake: in codec, 1
-jmpf flag, single
-jmp top
-single: out y, 8
-set x, 0
+; The expired bit occupies the upper byte of the PID comparison.
+handshake: out y, 8
+mov x, status
+shr x, 10
 ldx 0xd2
 jmpf x!=y, top
 mov isr, !null
@@ -122,8 +130,7 @@ jmp finish
 other: set x, 0
 ldx 0x2d
 jmpf x!=y, top
-ldx 0
-mov isr, x
+mov isr, ><x
 in codec, 8
 push chain
 set y, 4
@@ -131,10 +138,8 @@ body: mov isr, !null
 in codec, 16
 push chain
 jmp y--, body
-mov isr, !null
+mov isr, x
 in codec, 1
-jmpf flag, submit
-mov isr, null
 submit: push chain
 out x, 16
 jmp !x, top
@@ -144,5 +149,7 @@ mov osr, x
 out codec, 16
 finish: codec eop
 wait 1 event txidle
+tmr reload0
+.wrap
 """
     return matcher, line

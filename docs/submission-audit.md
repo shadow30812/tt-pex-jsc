@@ -25,13 +25,17 @@ delay callback if the bit-bang operations alone cannot meet these times.
 
 ## USB status ACKs
 
-Use the two control-write scripts only with a scheduled, isolated peer.
-After SET_ADDRESS and a status IN, withhold ACK, send IN to address 42,
-send DATA0 with bytes 01 02 03 04 and then ACK. Both cycle-model
-experiments changed the address state from zero to one. The firmware
-can associate another device's ACK with the pending write. Retrying
-the original status IN works in the tested schedule. General shared-bus
-operation needs a narrower ACK window and a separate retry state.
+The audit found that the original control-write scripts could associate
+an unrelated ACK with a pending write after missing the intended ACK.
+The revised [control-write firmware](m6-autonomy.md#usb-control-writes)
+keeps the write pending for retry and limits ACK acceptance to the first
+complete handshake in the response window. The line engine closes the
+window after processing the next packet. A fresh status IN opens a new one.
+
+Keep these scripts on a scheduled, isolated peer. They still lack USB
+bus-reset recovery, general endpoints and arbitrary control requests.
+The ACK window was checked on the digital model and by pin tests, without
+a physical USB host.
 
 ## What the timing margins cover
 

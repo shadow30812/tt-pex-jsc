@@ -4,7 +4,7 @@
 
 [The M6 replay](m6-autonomy.md) matched all 99 SRAM RTL records with functional
 gate captures. The five extensions cover bit-field placement, 16-bit I²C
-selectors, two-way CAN, USB control writes and variable Ethernet frames.
+selectors, two-way CAN, USB control writes and variable Ethernet frames. The [USB ACK-window tests](m6-autonomy.md#usb-control-writes) track the updated firmware separately from those archived captures.
 The [earlier 83 cases](autonomous-transactions.md) are included.
 [Eight local comparisons](m6-autonomy.md#local-follow-up-on-the-same-netlist)
 updated five CAN cases and added three cases. The protocol count remains 51.

@@ -1,6 +1,6 @@
 # Protocols and verification evidence
 
-See the [shared-bus ACK counterexample](submission-audit.md#usb-status-acks) before trying the USB write scripts.
+See the [scheduled USB ACK limits](submission-audit.md#usb-status-acks) before trying the USB write scripts.
 
 PEX has **51 dedicated protocol families**. The original catalogue used the v1.9 layout. M6 keeps the same RTL and instruction set. The matrix lists the operation tested, the chip clock and the evidence for each claim. USB speeds, SPI modes and transmit or receive roles count once per family.
 
