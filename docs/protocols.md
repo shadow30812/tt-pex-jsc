@@ -14,7 +14,7 @@ PEX has **51 dedicated protocol families**. The original catalogue used the v1.9
 
 ## Compiled transactions
 
-[The M6 replay](m6-autonomy.md) matched 96 SRAM RTL records with functional
+[The M6 replay](m6-autonomy.md) matched all 99 SRAM RTL records with functional
 gate captures. The five extensions cover bit-field placement, 16-bit I²C
 selectors, two-way CAN, USB control writes and variable Ethernet frames.
 The [earlier 83 cases](autonomous-transactions.md) are included.

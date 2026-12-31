@@ -1,5 +1,14 @@
 # Five firmware experiments on M6
 
+[Run 52800226370](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52800226370) at `ff65eec` passed all 99 cases on both
+SRAM RTL and M6 functional gates. Each pair of JSON captures matched byte
+for byte. All eight local captures below also matched their CI counterparts.
+The [CI manifest](evidence/m6-autonomy/ci.json) lists both archive hashes
+and the SHA-256 digest of each matching pair. These simulations use digital
+cell models without SDF. They cover five extensions to existing protocols.
+
+## Earlier 96-case replay
+
 [Run 52753027789](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52753027789)
 at `4af2974` compared 96 pairs of capture files. Each SRAM RTL record
 matched its M6 functional gate counterpart byte for byte. The workflow
@@ -22,8 +31,7 @@ all seven CAN exchange cases and the combined USB sequence matched
 between local SRAM RTL and M6 gates. Five CAN cases replace earlier
 captures. Full FIFO, bus-off recovery and the combined USB sequence
 add three cases. That gives 99 distinct names across the two runs.
-The [single-revision GitHub replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52800226370)
-is separate from these local results.
+The consolidated run above repeated all 99 on one revision.
 
 The [manifest](evidence/m6-autonomy/manifest.json) lists the netlist,
 cell models and both hashes for each pair. The archive stores one copy

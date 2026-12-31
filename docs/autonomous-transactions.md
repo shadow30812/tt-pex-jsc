@@ -1,6 +1,6 @@
 # What PEX can finish after the host leaves
 
-These 83 cases form the baseline for the [96-case M6 replay](m6-autonomy.md). The follow-up uses different images for two-way CAN, USB control writes and the Ethernet diagnostic.
+These 83 cases form the baseline for the [99-case M6 replay](m6-autonomy.md). The follow-up uses different images for two-way CAN, USB control writes and the Ethernet diagnostic.
 
 These tests load the chip once, then watch management SPI chip select.
 Any new selection fails the test. External peers still provide wire
