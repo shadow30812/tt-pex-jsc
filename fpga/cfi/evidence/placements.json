@@ -1,0 +1,45 @@
+{
+  "inline_fragments": [
+    58,
+    13
+  ],
+  "inline_total": 71,
+  "placements": [
+    {
+      "alignment": "target",
+      "words": [
+        63,
+        29
+      ],
+      "cycles": 121050
+    },
+    {
+      "alignment": "reader",
+      "words": [
+        62,
+        32
+      ],
+      "cycles": 121300
+    }
+  ],
+  "selected": {
+    "placement": "reader",
+    "dividers": [
+      50,
+      100
+    ],
+    "peak": 2,
+    "return_peak": 1,
+    "window_bytes": 32,
+    "origin": "SCL fall after ACK, one selector and one read token",
+    "bound_cycles": 121300,
+    "words": [
+      62,
+      32
+    ],
+    "deadline_cycles": 125000,
+    "candidates": 2,
+    "feasible": 2,
+    "rejected": []
+  }
+}

@@ -179,4 +179,4 @@ traffic included runts, oversized frames, bad addresses, bad checksums
 and truncated symbols. A good request followed every rejection.
 The [model check](../tools/check_eth_variable.py) exercised 1,503 length
 states and 39 FCS states. Only the 33 pin transactions ran in this gate
-case. This diagnostic has a fixed local address and no physical Ethernet interface.
+case. This simulation uses a fixed local address. A separate [Arty cable test](../fpga/arty/README.md) ran the same programs through an external PHY.

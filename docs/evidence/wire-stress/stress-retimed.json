@@ -1,0 +1,1052 @@
+[
+  {
+    "bit": 38,
+    "rise": 0,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      38,
+      76
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 38,
+    "rise": 0,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      38,
+      76
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 38,
+    "rise": 4,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      42,
+      80
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 38,
+    "rise": 4,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      42,
+      80
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 38,
+    "rise": 10,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      48,
+      86
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 38,
+    "rise": 10,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      48,
+      86
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 38,
+    "rise": 18,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      56,
+      94
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 38,
+    "rise": 18,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      56,
+      94
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 38,
+    "rise": 28,
+    "jitter": 0,
+    "words": 16,
+    "widths": [
+      66,
+      104
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 38,
+    "rise": 28,
+    "jitter": 2,
+    "words": 16,
+    "widths": [
+      66,
+      104
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 39,
+    "rise": 0,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      39,
+      78
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 39,
+    "rise": 0,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      39,
+      78
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 39,
+    "rise": 4,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      43,
+      82
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 39,
+    "rise": 4,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      43,
+      82
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 39,
+    "rise": 10,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      49,
+      88
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 39,
+    "rise": 10,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      49,
+      88
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 39,
+    "rise": 18,
+    "jitter": 0,
+    "words": 16,
+    "widths": [
+      57,
+      96
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 39,
+    "rise": 18,
+    "jitter": 2,
+    "words": 16,
+    "widths": [
+      57,
+      96
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 39,
+    "rise": 28,
+    "jitter": 0,
+    "words": 16,
+    "widths": [
+      67,
+      106
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 39,
+    "rise": 28,
+    "jitter": 2,
+    "words": 16,
+    "widths": [
+      67,
+      106
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 40,
+    "rise": 0,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      40,
+      80
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 40,
+    "rise": 0,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      40,
+      80
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 40,
+    "rise": 4,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      44,
+      84
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 40,
+    "rise": 4,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      44,
+      84
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 40,
+    "rise": 10,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      50,
+      90
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 40,
+    "rise": 10,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      50,
+      90
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 40,
+    "rise": 18,
+    "jitter": 0,
+    "words": 16,
+    "widths": [
+      58,
+      98
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 40,
+    "rise": 18,
+    "jitter": 2,
+    "words": 16,
+    "widths": [
+      58,
+      98
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 40,
+    "rise": 28,
+    "jitter": 0,
+    "words": 16,
+    "widths": [
+      68,
+      108
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 40,
+    "rise": 28,
+    "jitter": 2,
+    "words": 16,
+    "widths": [
+      68,
+      108
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 41,
+    "rise": 0,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      41,
+      82
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 41,
+    "rise": 0,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      41,
+      82
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 41,
+    "rise": 4,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      45,
+      86
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 41,
+    "rise": 4,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      45,
+      86
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 41,
+    "rise": 10,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      51,
+      92
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 41,
+    "rise": 10,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      51,
+      92
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 41,
+    "rise": 18,
+    "jitter": 0,
+    "words": 16,
+    "widths": [
+      59,
+      100
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 41,
+    "rise": 18,
+    "jitter": 2,
+    "words": 16,
+    "widths": [
+      59,
+      100
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 41,
+    "rise": 28,
+    "jitter": 0,
+    "words": 16,
+    "widths": [
+      69,
+      110
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 41,
+    "rise": 28,
+    "jitter": 2,
+    "words": 16,
+    "widths": [
+      69,
+      110
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 42,
+    "rise": 0,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      42,
+      84
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 42,
+    "rise": 0,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      42,
+      84
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 42,
+    "rise": 4,
+    "jitter": 0,
+    "words": 15,
+    "widths": [
+      46,
+      88
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 42,
+    "rise": 4,
+    "jitter": 2,
+    "words": 15,
+    "widths": [
+      46,
+      88
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 42,
+    "rise": 10,
+    "jitter": 0,
+    "words": 16,
+    "widths": [
+      52,
+      94
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 42,
+    "rise": 10,
+    "jitter": 2,
+    "words": 16,
+    "widths": [
+      52,
+      94
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 42,
+    "rise": 18,
+    "jitter": 0,
+    "words": 16,
+    "widths": [
+      60,
+      102
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 42,
+    "rise": 18,
+    "jitter": 2,
+    "words": 16,
+    "widths": [
+      60,
+      102
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 42,
+    "rise": 28,
+    "jitter": 0,
+    "words": 16,
+    "widths": [
+      70,
+      112
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  },
+  {
+    "bit": 42,
+    "rise": 28,
+    "jitter": 2,
+    "words": 16,
+    "widths": [
+      70,
+      112
+    ],
+    "received": [
+      85,
+      170,
+      0,
+      255
+    ],
+    "bad_stop": [
+      165,
+      1
+    ],
+    "probe": 150
+  }
+]

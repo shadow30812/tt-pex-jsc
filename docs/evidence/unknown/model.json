@@ -1,0 +1,8 @@
+{
+  "seed": 20261231,
+  "accepted": 256,
+  "ambiguous": 256,
+  "truncated": 256,
+  "duplicate_level": 256,
+  "bad_period": 256
+}

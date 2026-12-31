@@ -1,0 +1,482 @@
+[
+  {
+    "addr": 83,
+    "data": 0,
+    "bits": 0,
+    "ack": 0,
+    "words": [],
+    "sda": 0,
+    "scl": 0,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 85,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      85
+    ],
+    "sda": 0,
+    "scl": 0,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 1,
+    "ack": 1,
+    "words": [],
+    "sda": 0,
+    "scl": 0,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 0,
+    "scl": 0,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 3,
+    "ack": 1,
+    "words": [],
+    "sda": 0,
+    "scl": 0,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 0,
+    "scl": 0,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 6,
+    "ack": 1,
+    "words": [],
+    "sda": 0,
+    "scl": 0,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 0,
+    "scl": 0,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 83,
+    "data": 0,
+    "bits": 0,
+    "ack": 0,
+    "words": [],
+    "sda": 5,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 85,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      85
+    ],
+    "sda": 5,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 1,
+    "ack": 1,
+    "words": [],
+    "sda": 5,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 5,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 3,
+    "ack": 1,
+    "words": [],
+    "sda": 5,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 5,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 6,
+    "ack": 1,
+    "words": [],
+    "sda": 5,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 5,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 83,
+    "data": 0,
+    "bits": 0,
+    "ack": 0,
+    "words": [],
+    "sda": 15,
+    "scl": 5,
+    "low": 85,
+    "high": 40
+  },
+  {
+    "addr": 82,
+    "data": 85,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      85
+    ],
+    "sda": 15,
+    "scl": 5,
+    "low": 85,
+    "high": 40
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 1,
+    "ack": 1,
+    "words": [],
+    "sda": 15,
+    "scl": 5,
+    "low": 85,
+    "high": 40
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 15,
+    "scl": 5,
+    "low": 85,
+    "high": 40
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 3,
+    "ack": 1,
+    "words": [],
+    "sda": 15,
+    "scl": 5,
+    "low": 85,
+    "high": 40
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 15,
+    "scl": 5,
+    "low": 85,
+    "high": 40
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 6,
+    "ack": 1,
+    "words": [],
+    "sda": 15,
+    "scl": 5,
+    "low": 85,
+    "high": 40
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 15,
+    "scl": 5,
+    "low": 85,
+    "high": 40
+  },
+  {
+    "addr": 83,
+    "data": 0,
+    "bits": 0,
+    "ack": 0,
+    "words": [],
+    "sda": 15,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 85,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      85
+    ],
+    "sda": 15,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 1,
+    "ack": 1,
+    "words": [],
+    "sda": 15,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 15,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 3,
+    "ack": 1,
+    "words": [],
+    "sda": 15,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 15,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 6,
+    "ack": 1,
+    "words": [],
+    "sda": 15,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 15,
+    "scl": 15,
+    "low": 75,
+    "high": 50
+  },
+  {
+    "addr": 83,
+    "data": 0,
+    "bits": 0,
+    "ack": 0,
+    "words": [],
+    "sda": 40,
+    "scl": 40,
+    "low": 240,
+    "high": 260
+  },
+  {
+    "addr": 82,
+    "data": 85,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      85
+    ],
+    "sda": 40,
+    "scl": 40,
+    "low": 240,
+    "high": 260
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 1,
+    "ack": 1,
+    "words": [],
+    "sda": 40,
+    "scl": 40,
+    "low": 240,
+    "high": 260
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 40,
+    "scl": 40,
+    "low": 240,
+    "high": 260
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 3,
+    "ack": 1,
+    "words": [],
+    "sda": 40,
+    "scl": 40,
+    "low": 240,
+    "high": 260
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 40,
+    "scl": 40,
+    "low": 240,
+    "high": 260
+  },
+  {
+    "addr": 82,
+    "data": 170,
+    "bits": 6,
+    "ack": 1,
+    "words": [],
+    "sda": 40,
+    "scl": 40,
+    "low": 240,
+    "high": 260
+  },
+  {
+    "addr": 82,
+    "data": 105,
+    "bits": 8,
+    "ack": 1,
+    "words": [
+      105
+    ],
+    "sda": 40,
+    "scl": 40,
+    "low": 240,
+    "high": 260
+  }
+]

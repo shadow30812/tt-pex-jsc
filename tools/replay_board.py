@@ -22,6 +22,8 @@ def main():
             print(f"{row['utc']}  {row['program']:20} {row['words']:2} words", flush=True)
     replay('live', path)
     replay('spi', 'evidence/results.jsonl')
+    replay('arty', 'evidence/results.jsonl')
+    replay('cfi', 'evidence/results.jsonl')
     replay('gateway', 'evidence/results.jsonl')
     replay('i2c', 'evidence/results.jsonl')
     for session in ('attempt3', 'repeat'):

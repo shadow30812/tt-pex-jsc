@@ -26,6 +26,7 @@ python3 -m partition sw/partition/examples/can.json "$work/can"
 python3 -m partition sw/partition/examples/can-inline.json "$work/inline"
 python3 -m partition sw/partition/examples/bank.json "$work/bank"
 python3 -m partition sw/partition/examples/held.json "$work/held"
+python3 -m partition sw/partition/examples/cfi.json "$work/cfi"
 python3 -m partition sw/partition/examples/gateway.json "$work/gateway"
 python3 -m partition sw/partition/examples/usb.json "$work/usb"
 ```
@@ -84,7 +85,7 @@ comes from measured descriptor cases with a 100-clock prefill. It is
 a lookup for two supported payloads. Other payloads are rejected.
 SETUP and installation still require host service.
 
-The gateway uses a fixed two-way template. A single write and read can
+The [ID-CFI extension](../fpga/cfi/README.md) searches two placements for byte alignment. The original three-byte gateway uses a fixed two-way template. A single write and read can
 queue two forward words and one return word. The 100,000-cycle allowance
 starts at the falling clock after read address ACK. Even the longest
 selection uses fewer than 180 E1 ticks at divider 500, leaving over

@@ -23,3 +23,12 @@ jobs:
           (cd fpga/gateway && sha256sum -c evidence/inputs.sha256 --ignore-missing)
           (cd fpga/gateway/evidence && sha256sum -c inputs.sha256 --ignore-missing)
           PYTHONPATH=sw python3 fpga/gateway/boot.py | cmp - fpga/gateway/boot.hex
+          (cd fpga/cfi && sha256sum -c evidence/inputs.sha256 --ignore-missing)
+          (cd fpga/cfi/evidence && sha256sum -c inputs.sha256 --ignore-missing)
+          PYTHONPATH=sw python3 fpga/cfi/boot.py | cmp - fpga/cfi/boot.hex
+          PYTHONPATH=sw python3 tools/check_cfi.py | cmp - fpga/cfi/evidence/placements.json
+          python3 tools/check_wire_stress.py
+          PYTHONPATH=sw:sw/tests:tools python3 tools/check_unknown.py --audit docs/evidence/unknown
+          (cd fpga/arty && sha256sum -c evidence/inputs.sha256 --ignore-missing)
+          (cd fpga/arty/evidence && sha256sum -c inputs.sha256 --ignore-missing)
+          PYTHONPATH=sw python3 fpga/arty/boot.py | cmp - fpga/arty/boot.hex

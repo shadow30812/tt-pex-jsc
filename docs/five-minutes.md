@@ -1,5 +1,7 @@
 # Five minutes with PEX
 
+[Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.
+
 Can a new program change what the same hardware does on a wire? Start with [the current source](https://github.com/shadow30812/tt-pex-jsc/tree/main). Download the source ZIP, extract it and open a terminal at the checkout root. The replay needs Python 3.10 or newer. It uses recorded signals and runs offline.
 
 ## Minute 1. Replay the board records
@@ -28,7 +30,7 @@ The [29-case replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/5239
 
 ## Minute 5. Check what was proved and laid out
 
-- [Lean 4](../formal/lean/README.md) checks the divider and four-entry FIFO. [The proof run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52455210913) includes counterexamples for two deliberately changed RTL copies.
+- [Lean 4](../formal/lean/README.md) checks 16 properties across the divider, FIFO, CRC, pins and synchronization logic. [The earlier six-theorem run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52455210913) includes counterexamples for two deliberately changed RTL copies.
 - [The 50 MHz layout](hardening.md) passed ten prechecks. Extracted margins were +1.1551 ns setup and +0.1139 ns hold. Electrical warnings remain. The FPGA uses different memories and routing.
 - [Selected delay tests](verification.md) use cell timing and explicit delay approximations. Functional gate replay checks logic. No fabricated ASIC measurement is claimed.
 

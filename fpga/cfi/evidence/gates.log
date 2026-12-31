@@ -1,0 +1,3 @@
+tt_um_shadow30812_pex.v: OK
+PASS           8 flash transactions,           8 stretches
+bench.v:73: $finish called at 20552590000 (1ps)

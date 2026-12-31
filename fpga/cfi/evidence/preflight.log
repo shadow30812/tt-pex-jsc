@@ -1,0 +1,11 @@
+Thu 31 Dec 04:46:53 UTC 2026
+pi-sw2-p43
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+	Subsystem: Squirrels Research Labs Device [1e24:021f]
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+	line   3:      "GPIO3"       unused   input  active-high 
+	line   4:      "GPIO4"       unused   input  active-high 
+ 3: ip    pn | hi // GPIO3 = input
+ 4: ip    pn | hi // GPIO4 = input
+True
+IDLE

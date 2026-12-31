@@ -1,0 +1,69 @@
+<testsuites name="cocotb tests">
+  <testsuite name="bench.rtl_wire_stress" errors="0" failures="0" skipped="0" tests="5" time="126.131" timestamp="2026-12-31T04:44:24.446332+00:00">
+    <testcase classname="bench.rtl_wire_stress" name="uart" time="15.889">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798692248" />
+        <property name="file" value="sw/bench/rtl_wire_stress.py" />
+        <property name="line" value="65" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="0.0" />
+        <property name="sim_time_stop" value="3241736.0" />
+        <property name="sim_time_duration" value="3241736.0" />
+        <property name="sim_time_ratio" value="204030.0593286757" />
+      </properties>
+    </testcase>
+    <testcase classname="bench.rtl_wire_stress" name="keyboard" time="33.294">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798692248" />
+        <property name="file" value="sw/bench/rtl_wire_stress.py" />
+        <property name="line" value="85" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="3241736.001" />
+        <property name="sim_time_stop" value="12812732.001" />
+        <property name="sim_time_duration" value="9570996.0" />
+        <property name="sim_time_ratio" value="287472.3900859069" />
+      </properties>
+    </testcase>
+    <testcase classname="bench.rtl_wire_stress" name="i2c" time="13.269">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798692248" />
+        <property name="file" value="sw/bench/rtl_wire_stress.py" />
+        <property name="line" value="128" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="12812732.002" />
+        <property name="sim_time_stop" value="16137363.002" />
+        <property name="sim_time_duration" value="3324631.0" />
+        <property name="sim_time_ratio" value="250565.61349311104" />
+      </properties>
+    </testcase>
+    <testcase classname="bench.rtl_wire_stress" name="retimed" time="51.659">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798692248" />
+        <property name="file" value="sw/bench/rtl_wire_stress.py" />
+        <property name="line" value="286" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="16137363.003" />
+        <property name="sim_time_stop" value="32280999.003" />
+        <property name="sim_time_duration" value="16143635.999999998" />
+        <property name="sim_time_ratio" value="312502.6911051926" />
+      </properties>
+    </testcase>
+    <testcase classname="bench.rtl_wire_stress" name="rate_only" time="12.021">
+      <properties>
+        <property name="cocotb" value="True" />
+        <property name="random_seed" value="1798692248" />
+        <property name="file" value="sw/bench/rtl_wire_stress.py" />
+        <property name="line" value="314" />
+        <property name="sim_time_unit" value="ns" />
+        <property name="sim_time_start" value="32280999.004" />
+        <property name="sim_time_stop" value="35940495.004" />
+        <property name="sim_time_duration" value="3659496.0" />
+        <property name="sim_time_ratio" value="304422.12195880146" />
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

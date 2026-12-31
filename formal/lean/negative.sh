@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Both mutated designs must elaborate and each must give a counterexample.
+# Demand counterexamples for every injected fault, never just a compiler error.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 out=${1:-$(mktemp -d)}
@@ -8,19 +8,25 @@ out=$(realpath "$out")
 python3 - "$out/src" <<'PY'
 from pathlib import Path
 import sys
+sources = {}
 for block, before, after in [
+    ("crc", "r[width_m1] ^ bit_in", "r[width_m1] ^ ~bit_in"),
+    ("crc", "feed_bits & fmask", "(feed_bits ^ 16'd1) & fmask"),
+    ("pins", "== 3'd2 + e[2:0]", "== 3'd3 - e[2:0]"),
+    ("engine", "sync_arr & running", "sync_arr | running"),
+    ("tt_um_shadow30812_pex", "arrived[k] &&", "arrived[k] ||"),
     ("clkdiv", "15'd0, sum[8]", "15'd0, ~sum[8]"),
     ("fifo", "mem[wa2]         <= din2", "mem[wa2]         <= (!rst && !flush && do_push) ? din : din2"),
 ]:
-    name = f"pex_{block}.v"
-    text = (Path("src") / name).read_text()
+    name = block + ".v" if block.startswith("tt_") else f"pex_{block}.v"
+    text = sources.get(name, (Path("src") / name).read_text())
     if text.count(before) != 1:
         raise ValueError("mutation site changed")
-    (Path(sys.argv[1]) / name).write_text(text.replace(before, after))
+    sources[name] = text.replace(before, after)
+for name, text in sources.items():
+    (Path(sys.argv[1]) / name).write_text(text)
 PY
-for block in clkdiv fifo; do
-  yosys -q -p "read_verilog \"$out/src/pex_$block.v\"; hierarchy -check -top pex_$block; proc; memory_map; opt_clean; techmap; simplemap; opt_clean; check -assert; write_json \"$out/$block.json\""
-done
+bash formal/lean/lower.sh "$out/src" "$out"
 python3 formal/lean/extract.py "$out" > "$out/Mutants.lean"
 cat formal/lean/Properties.lean >> "$out/Mutants.lean"
 if lean -s 131072 "$out/Mutants.lean" > "$out/mutants.log" 2>&1; then
@@ -41,7 +47,9 @@ for line in errors:
         raise SystemExit(line)
     decl = next(s for s in reversed(source[:int(match[1])]) if s.startswith("theorem "))
     failed.append(decl.split()[1])
-if sorted(failed) != ["divider_matches", "fifo_matches"]:
+expected = ["barrier_matches", "crc_matches", "divider_matches", "fifo_matches",
+            "pins_match", "queue_matches", "sync0_matches", "sync1_matches"]
+if sorted(failed) != expected:
     raise SystemExit(f"unexpected failures: {failed}")
-print("Both changed RTL blocks have Lean counterexamples.")
+print("All seven injected faults have Lean counterexamples.")
 PY

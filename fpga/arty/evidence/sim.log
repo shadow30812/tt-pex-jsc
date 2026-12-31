@@ -1,0 +1,2 @@
+PASS bad FCS rejected, 144 MII nibbles matched
+bench.v:30: $finish called at 3440320000 (1ps)

@@ -1,0 +1,94 @@
+/tmp/pex-six-lean/dual-neg/Mutants.lean:3144:2: error: The prover found a counterexample, consider the following assignment:
+rst = 0#1
+restart = 0#1
+en = 1#1
+cnt = 0#16
+f = 255#8
+d = 65535#16
+acc = 255#8
+/tmp/pex-six-lean/dual-neg/Mutants.lean:3184:2: error: The prover found a counterexample, consider the following assignment:
+wp = 6#3
+rp = 6#3
+c = 32768#16
+push2 = 1#1
+a = 32768#16
+push = 1#1
+pop = 1#1
+u = 115792089237316195423570985008687907853269984665640564039457584007867316655429#256
+rst = 0#1
+flush = 0#1
+din = 32769#16
+din2 = 1#16
+d = 0#16
+b = 32769#16
+'divider_matches' depends on axioms: [propext, sorryAx, Quot.sound]
+'exact_interval' depends on axioms: [propext, sorryAx, Classical.choice, Lean.ofReduceBool, Quot.sound]
+'fifo_matches' depends on axioms: [propext, sorryAx]
+'fifo_preserves_capacity' depends on axioms: [propext, sorryAx, Classical.choice, Lean.ofReduceBool, Quot.sound]
+'fifo_reset' depends on axioms: [propext, Classical.choice, Lean.ofReduceBool, Quot.sound]
+'capacity_forever' depends on axioms: [propext, sorryAx, Classical.choice, Lean.ofReduceBool, Quot.sound]
+/tmp/pex-six-lean/dual-neg/Mutants.lean:3242:2: error: The prover found a counterexample, consider the following assignment:
+rst = 0#1
+init = 0#1
+ones = 1#1
+w = 31#5
+residue = 2147483648#32
+n = 17#5
+r = 2147483648#32
+q = 65534#16
+poly = 4294967295#32
+/tmp/pex-six-lean/dual-neg/Mutants.lean:3258:2: error: The prover found a counterexample, consider the following assignment:
+n = 0#5
+q = 0#16
+k = 16#5
+rst = 0#1
+feed = 1#1
+data = 511#16
+/tmp/pex-six-lean/dual-neg/Mutants.lean:3289:2: error: The prover found a counterexample, consider the following assignment:
+rst = 0#1
+od = 0#8
+owner = 4722284131647738459867#72
+inv = 16260864#24
+dir = 281474976710655#48
+oe = 16777215#24
+eng = 281474976448511#48
+host = 16777215#24
+/tmp/pex-six-lean/dual-neg/Mutants.lean:3307:2: error: The prover found a counterexample, consider the following assignment:
+a = 3#2
+m = 255#8
+/tmp/pex-six-lean/dual-neg/Mutants.lean:3330:2: error: The prover found a counterexample, consider the following assignment:
+rst = 1#1
+restart = 1#1
+retire = 1#1
+sync = 1#1
+releaseNow = 1#1
+go = 1#1
+en = 1#1
+halt = 1#1
+stepping = 1#1
+exec = 1#1
+blocked = 1#1
+arr = 0#1
+/tmp/pex-six-lean/dual-neg/Mutants.lean:3337:2: error: The prover found a counterexample, consider the following assignment:
+rst = 1#1
+restart = 1#1
+retire = 1#1
+sync = 1#1
+releaseNow = 1#1
+go = 1#1
+en = 1#1
+halt = 1#1
+stepping = 1#1
+exec = 1#1
+blocked = 1#1
+arr = 0#1
+'crc_matches' depends on axioms: [propext, sorryAx, Quot.sound]
+'queue_matches' depends on axioms: [propext, sorryAx, Quot.sound]
+'pins_match' depends on axioms: [propext, sorryAx]
+'open_drain_low' depends on axioms: [propext, sorryAx, Classical.choice, Lean.ofReduceBool, Quot.sound]
+'barrier_matches' depends on axioms: [propext, sorryAx]
+'mutual_wait' depends on axioms: [propext, sorryAx, Classical.choice, Lean.ofReduceBool, Quot.sound]
+'sync0_matches' depends on axioms: [propext, sorryAx]
+'sync1_matches' depends on axioms: [propext, sorryAx]
+'queue_preserves' depends on axioms: [propext, sorryAx, Classical.choice, Lean.ofReduceBool, Quot.sound]
+'queue_reset' depends on axioms: [propext, Quot.sound]

@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+[Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.
+
 For the [M6 tests](m6-autonomy.md), compare the partition workflow’s two capture archives. The workflow checks each pair of JSON files byte for byte.
 
 [Run the autonomous transaction tests](autonomous-transactions.md#reproduce) to check CAN contention, USB at addresses 0, 7 and 127 and Ethernet payload echo at 50, 48 and 40 MHz respectively.
@@ -270,7 +272,7 @@ python -m pytest -q sw/tests/test_playground.py
 ```
 
 All 14 stock playground runs passed. The 12 playground cases are included in the
-649 passing software tests.
+656 passing software tests.
 
 ## L4: SPI controller against an independent target
 

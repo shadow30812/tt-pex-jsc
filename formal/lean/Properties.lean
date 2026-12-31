@@ -95,3 +95,146 @@ theorem capacity_forever {wp rp : BitVec 3} (h : Reachable wp rp) : wp - rp ≤ 
 
 #print axioms fifo_reset
 #print axioms capacity_forever
+
+-- width_m1 is a five-bit index. Compute the low-width mask by subtracting
+-- one from 2^width in 33 bits, including the case width = 32.
+def crcStep (rst init : BitVec 1) (w : BitVec 5) (ones : BitVec 1)
+    (poly residue r : BitVec 32) (q : BitVec 16) (n : BitVec 5) : BitVec 39 :=
+  let mask := (((1 : BitVec 33) <<< (w.zeroExtend 6 + 1)) - 1).truncate 32
+  let feedback := ((r >>> w).getLsbD 0 != q.getLsbD 0)
+  let advanced := ((r + r) ^^^ (if feedback then poly else 0)) &&& mask
+  let next := if rst == 1 then 0 else if init == 1 then
+    (if ones == 1 then mask else 0) else if n == 0 then r else advanced
+  next ++ (16 - n) ++ BitVec.ofBool (n != 0) ++
+    BitVec.ofBool (((r ^^^ residue) &&& mask) == 0)
+
+theorem crc_matches (rst init : BitVec 1) (w : BitVec 5) (ones : BitVec 1)
+    (poly residue r : BitVec 32) (q : BitVec 16) (n : BitVec 5) (u : BitVec 256) :
+    rtl_crc rst init w ones poly residue r q n u = crcStep rst init w ones poly residue r q n := by
+  unfold rtl_crc crcStep
+  bv_decide
+
+-- The caller must supply a legal feed count. Model append as addition
+-- to the low valid portion, independently of the gate-level OR.
+def queueStep (rst feed : BitVec 1) (data : BitVec 16) (k : BitVec 5)
+    (q : BitVec 16) (n : BitVec 5) : BitVec 21 :=
+  let left := if n == 0 then n else n - 1
+  let appended := if feed == 1 then k else 0
+  let payload := data &&& (((1 : BitVec 16) <<< appended) - 1)
+  if rst == 1 then 0 else (left + appended) ++ ((q >>> 1) + (payload <<< left))
+
+theorem queue_matches (rst feed : BitVec 1) (data : BitVec 16) (k : BitVec 5)
+    (q : BitVec 16) (n : BitVec 5) (u : BitVec 256)
+    (valid : n ≤ 16) (clean : q >>> n = 0) (fits : k ≤ 16 - n) :
+    rtl_queue rst feed data k q n u = queueStep rst feed data k q n := by
+  unfold rtl_queue queueStep
+  bv_decide
+
+def selected (owner : BitVec 72) (host : BitVec 24) (eng : BitVec 48) (i : Nat) : Bool :=
+  let who := owner.extractLsb' (3*i) 3
+  if who == 1 then host.getLsbD i else if who == 2 then eng.getLsbD i
+  else if who == 3 then eng.getLsbD (24+i) else false
+
+def pinValue (owner : BitVec 72) (host inv : BitVec 24) (eng : BitVec 48) (i : Nat) : Bool :=
+  let who := owner.extractLsb' (3*i) 3
+  (who != 0 && who < 4) && (selected owner host eng i ^^ inv.getLsbD i)
+
+def pinStep (rst : BitVec 1) (eng dir : BitVec 48) (owner : BitVec 72) (od : BitVec 8)
+    (inv host oe : BitVec 24) : BitVec 22 :=
+  let value := pinValue owner host inv eng
+  let output := fun i => value i && !od.getLsbD i
+  let enable := fun i =>
+    let who := owner.extractLsb' (3*i) 3
+    if od.getLsbD i then who != 0 && who < 4 && !value i else selected owner oe dir i
+  if rst == 1 then 0 else
+    (BitVec.ofBool (value 18) ++ BitVec.ofBool (value 17) ++ BitVec.ofBool (value 16) ++
+     BitVec.ofBool (value 15) ++ BitVec.ofBool (value 14) ++ BitVec.ofBool (value 13)) ++
+    packPins enable ++ packPins output
+where
+  packPins (f : Nat → Bool) : BitVec 8 :=
+    BitVec.ofBool (f 7) ++ BitVec.ofBool (f 6) ++ BitVec.ofBool (f 5) ++ BitVec.ofBool (f 4) ++
+    BitVec.ofBool (f 3) ++ BitVec.ofBool (f 2) ++ BitVec.ofBool (f 1) ++ BitVec.ofBool (f 0)
+
+theorem pins_match (rst : BitVec 1) (eng dir : BitVec 48) (owner : BitVec 72)
+    (od : BitVec 8) (inv host oe : BitVec 24) (u : BitVec 256) :
+    rtl_pins rst eng dir owner od inv host oe u = pinStep rst eng dir owner od inv host oe := by
+  unfold rtl_pins pinStep pinStep.packPins pinValue selected
+  bv_decide
+
+theorem open_drain_low (rst : BitVec 1) (eng dir : BitVec 48) (owner : BitVec 72)
+    (od : BitVec 8) (inv host oe : BitVec 24) (u : BitVec 256) :
+    (rtl_pins rst eng dir owner od inv host oe u).truncate 8 &&& od = 0 := by
+  rw [pins_match]
+  unfold pinStep pinStep.packPins pinValue selected
+  bv_decide
+
+-- A mask can name engines 2 and 3, which are absent on the two-engine build.
+def releases (a : BitVec 2) (m : BitVec 8) : BitVec 2 :=
+  let first := a.getLsbD 0 && (m.extractLsb' 2 2 == 0) && (!m.getLsbD 1 || a.getLsbD 1)
+  let second := a.getLsbD 1 && (m.extractLsb' 6 2 == 0) && (!m.getLsbD 4 || a.getLsbD 0)
+  BitVec.ofBool second ++ BitVec.ofBool first
+
+theorem barrier_matches (a : BitVec 2) (m : BitVec 8) (u : BitVec 256) :
+    rtl_barrier a m u = releases a m := by
+  unfold rtl_barrier releases
+  bv_decide
+
+theorem mutual_wait (a : BitVec 2) (u : BitVec 256) :
+    rtl_barrier a 0x33 u = (if a == 3 then 3 else 0) := by
+  rw [barrier_matches]
+  unfold releases
+  bv_decide
+
+-- The decode and retirement signals are arbitrary inputs to this cone.
+def syncStep (rst en restart halt stepping releaseNow arr go exec blocked sync retire : BitVec 1) :
+    BitVec 3 :=
+  let running := en == 1 && (halt == 0 || stepping == 1)
+  let clear := rst == 1 || restart == 1 || (sync == 1 && retire == 1)
+  let waitHere := exec == 1 && blocked == 1 && sync == 1 && go == 0
+  let nextArr := running && !clear && releaseNow == 0 && (arr == 1 || waitHere)
+  let nextGo := !clear && (go == 1 || releaseNow == 1)
+  BitVec.ofBool nextGo ++ BitVec.ofBool nextArr ++ BitVec.ofBool (arr == 1 && running)
+
+theorem sync0_matches (rst en restart halt stepping releaseNow arr go exec blocked sync retire : BitVec 1)
+    (u : BitVec 256) :
+    rtl_engine0 rst en restart halt stepping releaseNow arr go exec blocked sync retire u =
+    syncStep rst en restart halt stepping releaseNow arr go exec blocked sync retire := by
+  unfold rtl_engine0 syncStep
+  bv_decide
+
+theorem sync1_matches (rst en restart halt stepping releaseNow arr go exec blocked sync retire : BitVec 1)
+    (u : BitVec 256) :
+    rtl_engine1 rst en restart halt stepping releaseNow arr go exec blocked sync retire u =
+    syncStep rst en restart halt stepping releaseNow arr go exec blocked sync retire := by
+  unfold rtl_engine1 syncStep
+  bv_decide
+
+#print axioms crc_matches
+#print axioms queue_matches
+#print axioms pins_match
+#print axioms open_drain_low
+#print axioms barrier_matches
+#print axioms mutual_wait
+#print axioms sync0_matches
+#print axioms sync1_matches
+
+-- A valid head and zero high bits stay valid after consuming the head
+-- and appending at most the advertised room. Reset establishes both.
+theorem queue_preserves (rst feed : BitVec 1) (data : BitVec 16) (k : BitVec 5)
+    (q : BitVec 16) (n : BitVec 5) (u : BitVec 256)
+    (valid : n ≤ 16) (clean : q >>> n = 0) (fits : k ≤ 16 - n) :
+    let next := rtl_queue rst feed data k q n u
+    let count := next.extractLsb' 16 5
+    count ≤ 16 ∧ next.truncate 16 >>> count = 0 := by
+  rw [queue_matches _ _ _ _ _ _ _ valid clean fits]
+  unfold queueStep
+  bv_decide
+
+theorem queue_reset (feed : BitVec 1) (data : BitVec 16) (k : BitVec 5)
+    (q : BitVec 16) (n : BitVec 5) (u : BitVec 256) :
+    rtl_queue 1 feed data k q n u = 0 := by
+  unfold rtl_queue
+  bv_decide
+
+#print axioms queue_preserves
+#print axioms queue_reset

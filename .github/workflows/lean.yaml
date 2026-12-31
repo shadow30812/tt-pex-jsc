@@ -5,6 +5,10 @@ on:
       - 'formal/lean/**'
       - 'src/pex_clkdiv.v'
       - 'src/pex_fifo.v'
+      - 'src/pex_crc.v'
+      - 'src/pex_pins.v'
+      - 'src/pex_engine.v'
+      - 'src/tt_um_shadow30812_pex.v'
       - '.github/workflows/lean.yaml'
   workflow_dispatch:
 permissions:

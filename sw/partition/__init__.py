@@ -77,10 +77,12 @@ def compile_pair(spec):
     if not isinstance(spec, dict):
         raise ValueError('expected a JSON object')
     mode = spec.get('transaction')
-    if mode not in ('fields', 'i2c-wide', 'can-data', 'spi', 'uart', 'usb-status', 'usb-fixed', 'i2c-rdid', 'i2c-registers'):
+    if mode not in ('i2c-cfi', 'fields', 'i2c-wide', 'can-data', 'spi', 'uart', 'usb-status', 'usb-fixed', 'i2c-rdid', 'i2c-registers'):
         raise ValueError('unsupported transaction')
     allowed = {'transaction', 'deadline_cycles'}
-    if mode == 'i2c-registers':
+    if mode == 'i2c-cfi':
+        allowed.update(('window_bits', 'spi_divider'))
+    elif mode == 'i2c-registers':
         allowed.update(('address_bits', 'framing', 'dummy_clocks', 'max_sck_hz'))
         if spec.get('framing') == 'fast-0b':
             allowed.add('page')
@@ -104,7 +106,10 @@ def compile_pair(spec):
     if type(deadline) is not int or deadline <= 0:
         raise ValueError('positive integer deadline_cycles required')
     candidates = []
-    if mode == 'fields':
+    if mode == 'i2c-cfi':
+        from .cfi import placements
+        candidates = placements(gateway()[0], spec.get('window_bits'), spec.get('spi_divider'))
+    elif mode == 'fields':
         from .fields import candidates as field_candidates
         candidates = field_candidates(spec)
     elif mode == 'i2c-wide':
