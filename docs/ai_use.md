@@ -1,5 +1,7 @@
 # AI-assisted design and verification workflow
 
+For the [v1.11 blind trials](independent.md), fresh AI contexts set tasks, graded them and submitted programs. They shared a filesystem and model family. Separation relied on instructions. The graders were frozen before solver access. The 24 first submissions passed 2,400 transactions. No unaided human result is claimed.
+
 Codex wrote the [board adapters and controller scripts](six-experiments.md) and ran the authorized sessions on idle boards. Separate Codex agents developed the randomized learning tests, digital wire stress tests and Lean extensions. The independent endpoints were physical devices. The experimental code and checks share AI authorship.
 
 Codex agents worked on USB, CAN and Ethernet in parallel. The main session integrated their programs, developed the compiler and gateway extensions, and compared the RTL and gate artifacts. The [five experiments](m6-autonomy.md) use simulated peers. These checks do not count as independent human trials.

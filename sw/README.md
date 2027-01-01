@@ -1,5 +1,7 @@
 # PEX software: golden model, assembler, firmware
 
+For v1.11 use the [fixed SPI search](../docs/partition.md#opt-in-resource-search) or [replay the new experiments](../docs/independent.md#reproduce-locally). The original transaction compiler defaults are unchanged.
+
 [Five M6 examples](../docs/m6-autonomy.md) include a field compiler, a gateway with a two-byte selector, and dedicated CAN, USB and Ethernet programs.
 
 [Compile and test autonomous transactions](../docs/autonomous-transactions.md) for CAN, USB and Ethernet. The SPI register peers in the [compiler guide](../docs/partition.md) are simulation fixtures.

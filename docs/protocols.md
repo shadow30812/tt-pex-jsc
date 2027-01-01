@@ -1,5 +1,7 @@
 # Protocols and verification evidence
 
+[Version 1.11](v1.11.md) extends existing SPI and I²C coverage with two-byte volatile targets and adds handshaked input to SPI. The AI programming tasks are separate tests. The total remains 51 families.
+
 See the [scheduled USB ACK limits](submission-audit.md#usb-status-acks) before trying the USB write scripts.
 
 PEX has **51 dedicated protocol families**. The original catalogue used the v1.9 layout. M6 keeps the same RTL and instruction set. The matrix lists the operation tested, the chip clock and the evidence for each claim. USB speeds, SPI modes and transmit or receive roles count once per family.

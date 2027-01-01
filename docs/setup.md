@@ -1,5 +1,7 @@
 # Setup
 
+With the simulation environment below, follow the [v1.11 reproduction steps](independent.md#reproduce-locally). The model-only path uses `MODEL_ONLY=1 EXTENDED=1 bash tools/placement/run.sh /tmp/pex-new-results` with a fresh output directory.
+
 The [transaction compiler](partition.md) uses Python and the existing assembler. Replay the [external gateway](../fpga/gateway/README.md) with Python alone. Vivado is needed only to rebuild its bitstream.
 
 [Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.

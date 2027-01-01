@@ -1,5 +1,7 @@
 # M6 submission audit
 
+[Version 1.11](v1.11.md) keeps M6 intact. The register and characterization limits below remain in force. The separate trial with a modified register path and SRAM buffering missed the setup floor and was excluded.
+
 Three independent AI reviewers examined the silicon, firmware and verification at
 `276c66d`. These checks found two ways to lose state outside the scheduled
 examples. Keep the following limits in mind before connecting a host.

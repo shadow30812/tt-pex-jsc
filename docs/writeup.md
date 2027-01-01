@@ -1,5 +1,7 @@
 # PEX write-up
 
+[Version 1.11](v1.11.md) extends the software and verification on the same chip. The [experiment report](independent.md) separates simulations, AI trials, proof assumptions and board evidence.
+
 [Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.
 
 [Five firmware experiments](m6-autonomy.md) extend the same M6 chip. In one test 33 simulated Ethernet peers changed addresses and frame sizes without a reload. Another test reads across an SPI page boundary through I²C.
@@ -382,7 +384,7 @@ The full report is [verification.md](verification.md). In short:
 - **Formal.** 16 k-induction properties over the FIFOs, pins, divider, reset, host bridge and issue
   timing (SymbiYosys).
 - **Protocol tests** against third-party bus models and reference models written from the
-  standards: 30 default chip tests, with archived gate-level results, and 774 software tests on the experimental branch.
+  standards: 30 default chip tests, with archived gate-level results, and 774 software tests in v1.11.
   The separate SPI suite covers both roles in all four modes on the flip-flop and SRAM RTL builds.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip

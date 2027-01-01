@@ -1,5 +1,7 @@
 # Verification report
 
+The [v1.11 release notes](v1.11.md) distinguish the new checks from the frozen GDS and earlier 99-case replay.
+
 [Independent experiments](independent.md) describe the later local tests on M6 and their limits.
 
 [Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.

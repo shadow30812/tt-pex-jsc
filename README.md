@@ -5,6 +5,8 @@
 
 # PEX: a programmable protocol emulator chip
 
+[PEX v1.11](docs/v1.11.md) adds compiler search, checked SPI images, 4 KiB streams and blind AI trials on unchanged M6 hardware.
+
 Read the [M6 audit](docs/submission-audit.md) before dumping registers or using the USB control scripts on a shared bus.
 
 PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [archived v1.9 submission](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.9-submission) preserves the earlier layout and board records. The current build uses M6. [Replay the evidence in five minutes](docs/five-minutes.md).
@@ -20,8 +22,6 @@ PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to
 | Interactive Exhibits | [Run firmware](https://shadow30812.github.io/tt-pex-jsc/playground/), [tour the die](https://shadow30812.github.io/tt-pex-jsc/tour/) or [explore all five exhibits](#explore-pex). |
 
 [Six experiments on unchanged RTL](docs/six-experiments.md) show how the compiler fits a gateway into two programs, how timing calibration changes UART reception and which results came from boards, simulations and proofs.
-
-[Follow-up experiments](docs/independent.md) cover blind AI programming, fixed-frame optimization, generated streams, volatile memory targets and firmware certificates.
 
 ## One request through both engines
 

@@ -1,5 +1,7 @@
 # Verification details: lockstep and protocol tests
 
+[Version 1.11 tests](independent.md#reproduce-locally) cover 774 software tests, restricted SPI certificates, continuous transfers and simulated memory targets. The blind AI hand-ins remain private.
+
 [Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.
 
 For the [M6 tests](m6-autonomy.md), compare the partition workflow’s two capture archives. The workflow checks each pair of JSON files byte for byte.

@@ -1,5 +1,7 @@
 # PEX in four pages
 
+[Version 1.11](v1.11.md) adds 24 blind AI programs and 4 KiB transfers with CRC and backpressure. The 51-family count and M6 layout remain unchanged.
+
 [Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.
 
 The [M6 firmware report](m6-autonomy.md) lists 99 matching functional records, including the 83 earlier cases. It distinguishes simulated memory reads from the physical flash identification test.
@@ -130,7 +132,7 @@ not fit, and neither did the codec in both engines: it is in engine 1 only.
 |---|---|
 | Independent golden model, random lockstep against the RTL | 45.2 M instructions, 8687 seeds, clean; 5 RTL bugs and 5 spec gaps found on the way |
 | Formal (SymbiYosys) | 16 k-induction properties (FIFOs, pins, divider, reset, host bridge, issue timing), plus bounded retirement and CRC checks |
-| Protocol tests | 30 baseline chip tests on the submitted build (RTL and gate level), 13 additional demonstration cases in RTL CI, 774 software tests on the experimental branch |
+| Protocol tests | 30 baseline chip tests on the submitted build (RTL and gate level), 13 additional demonstration cases in RTL CI, 774 software tests in v1.11 |
 | Coverage (Verilator) | 78.9 % of lines and branches |
 | Mutation testing | 28 of the 29 mutants that can fail are caught; the survivors are listed with reasons |
 
