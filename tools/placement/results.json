@@ -1,0 +1,457 @@
+[
+  {
+    "name": "A-2-90",
+    "payload": "cf81",
+    "deadline": 90,
+    "words": [
+      0,
+      9
+    ],
+    "peak": 0,
+    "levels": [
+      0
+    ],
+    "elapsed": 74,
+    "within": true
+  },
+  {
+    "name": "B-2-90",
+    "payload": "cf81",
+    "deadline": 90,
+    "words": [
+      5,
+      9
+    ],
+    "peak": 1,
+    "levels": [
+      0,
+      1
+    ],
+    "elapsed": 76,
+    "within": true
+  },
+  {
+    "name": "C-2-90",
+    "payload": "cf81",
+    "deadline": 90,
+    "plan": {
+      "peak": 1,
+      "empty_waits": 2,
+      "bound_cycles": 82,
+      "streamed": 2,
+      "inline": 0,
+      "period_ps": 20000,
+      "origin": "G8 rising to completion",
+      "dividers": [
+        1,
+        1
+      ],
+      "roles": [
+        "literal producer",
+        "spi"
+      ],
+      "words": [
+        8,
+        9
+      ],
+      "deadline_cycles": 90,
+      "candidates": 2,
+      "feasible": 2,
+      "rejected": []
+    },
+    "words": [
+      8,
+      9
+    ],
+    "peak": 1,
+    "levels": [
+      0,
+      1
+    ],
+    "elapsed": 80,
+    "within": true
+  },
+  {
+    "name": "A-8-300",
+    "payload": "5cd8dabe38930ade",
+    "deadline": 300,
+    "words": [
+      0,
+      30
+    ],
+    "peak": 0,
+    "levels": [
+      0
+    ],
+    "elapsed": 281,
+    "within": true
+  },
+  {
+    "name": "B-8-300",
+    "payload": "5cd8dabe38930ade",
+    "deadline": 300,
+    "words": [
+      14,
+      9
+    ],
+    "peak": 3,
+    "levels": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "elapsed": 280,
+    "within": true
+  },
+  {
+    "name": "C-8-300",
+    "payload": "5cd8dabe38930ade",
+    "deadline": 300,
+    "plan": {
+      "peak": 4,
+      "empty_waits": 0,
+      "bound_cycles": 297,
+      "streamed": 7,
+      "inline": 1,
+      "period_ps": 20000,
+      "origin": "G8 rising to completion",
+      "dividers": [
+        1,
+        1
+      ],
+      "roles": [
+        "literal producer",
+        "spi"
+      ],
+      "words": [
+        23,
+        16
+      ],
+      "deadline_cycles": 300,
+      "candidates": 8,
+      "feasible": 5,
+      "rejected": [
+        "[5, 58] words need 303 cycles, budget 300",
+        "[8, 51] words need 302 cycles, budget 300",
+        "[11, 44] words need 301 cycles, budget 300"
+      ]
+    },
+    "words": [
+      23,
+      16
+    ],
+    "peak": 4,
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "elapsed": 295,
+    "within": true
+  },
+  {
+    "name": "A-16-600",
+    "payload": "4d60a8b32a3f324f326fe84d943935dd",
+    "deadline": 600,
+    "words": [
+      0,
+      58
+    ],
+    "peak": 0,
+    "levels": [
+      0
+    ],
+    "elapsed": 557,
+    "within": true
+  },
+  {
+    "name": "B-16-600",
+    "payload": "4d60a8b32a3f324f326fe84d943935dd",
+    "deadline": 600,
+    "words": [
+      26,
+      9
+    ],
+    "peak": 4,
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "elapsed": 552,
+    "within": true
+  },
+  {
+    "name": "C-16-600",
+    "payload": "4d60a8b32a3f324f326fe84d943935dd",
+    "deadline": 600,
+    "plan": {
+      "peak": 4,
+      "empty_waits": 0,
+      "bound_cycles": 588,
+      "streamed": 12,
+      "inline": 4,
+      "period_ps": 20000,
+      "origin": "G8 rising to completion",
+      "dividers": [
+        1,
+        1
+      ],
+      "roles": [
+        "literal producer",
+        "spi"
+      ],
+      "words": [
+        38,
+        37
+      ],
+      "deadline_cycles": 600,
+      "candidates": 16,
+      "feasible": 8,
+      "rejected": [
+        "line 1: program 'send' has 114 words (IMEM holds 64)",
+        "line 1: program 'send' has 107 words (IMEM holds 64)",
+        "line 1: program 'send' has 100 words (IMEM holds 64)",
+        "line 1: program 'send' has 93 words (IMEM holds 64)",
+        "line 1: program 'send' has 86 words (IMEM holds 64)",
+        "line 1: program 'send' has 79 words (IMEM holds 64)",
+        "line 1: program 'send' has 72 words (IMEM holds 64)",
+        "line 1: program 'send' has 65 words (IMEM holds 64)"
+      ]
+    },
+    "words": [
+      38,
+      37
+    ],
+    "peak": 4,
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "elapsed": 586,
+    "within": true
+  },
+  {
+    "name": "A-18-660",
+    "payload": "e416c9b66402c37c9fd00090d1f0bdb8994d",
+    "deadline": 660,
+    "refused": "line 1: program 'send' has 65 words (IMEM holds 64)"
+  },
+  {
+    "name": "B-18-660",
+    "payload": "e416c9b66402c37c9fd00090d1f0bdb8994d",
+    "deadline": 660,
+    "words": [
+      29,
+      9
+    ],
+    "peak": 4,
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "elapsed": 620,
+    "within": true
+  },
+  {
+    "name": "C-18-660",
+    "payload": "e416c9b66402c37c9fd00090d1f0bdb8994d",
+    "deadline": 660,
+    "plan": {
+      "peak": 4,
+      "empty_waits": 0,
+      "bound_cycles": 660,
+      "streamed": 14,
+      "inline": 4,
+      "period_ps": 20000,
+      "origin": "G8 rising to completion",
+      "dividers": [
+        1,
+        1
+      ],
+      "roles": [
+        "literal producer",
+        "spi"
+      ],
+      "words": [
+        44,
+        37
+      ],
+      "deadline_cycles": 660,
+      "candidates": 16,
+      "feasible": 3,
+      "rejected": [
+        "line 1: program 'send' has 128 words (IMEM holds 64)",
+        "line 1: program 'send' has 121 words (IMEM holds 64)",
+        "line 1: program 'send' has 114 words (IMEM holds 64)",
+        "line 1: program 'send' has 107 words (IMEM holds 64)",
+        "line 1: program 'send' has 100 words (IMEM holds 64)",
+        "line 1: program 'send' has 93 words (IMEM holds 64)",
+        "line 1: program 'send' has 86 words (IMEM holds 64)",
+        "line 1: program 'send' has 79 words (IMEM holds 64)",
+        "line 1: program 'send' has 72 words (IMEM holds 64)",
+        "line 1: program 'send' has 65 words (IMEM holds 64)",
+        "[35, 58] words need 663 cycles, budget 660",
+        "[38, 51] words need 662 cycles, budget 660",
+        "[41, 44] words need 661 cycles, budget 660"
+      ]
+    },
+    "words": [
+      44,
+      37
+    ],
+    "peak": 4,
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "elapsed": 658,
+    "within": true
+  },
+  {
+    "name": "A-22-805",
+    "payload": "32071070a8fb137b55c68973b424f6be9f2fafaeb07d",
+    "deadline": 805,
+    "refused": "line 1: program 'send' has 79 words (IMEM holds 64)"
+  },
+  {
+    "name": "B-22-805",
+    "payload": "32071070a8fb137b55c68973b424f6be9f2fafaeb07d",
+    "deadline": 805,
+    "words": [
+      35,
+      9
+    ],
+    "peak": 4,
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "elapsed": 756,
+    "within": true
+  },
+  {
+    "name": "C-22-805",
+    "payload": "32071070a8fb137b55c68973b424f6be9f2fafaeb07d",
+    "deadline": 805,
+    "refused": "no feasible placement (16 tried): line 1: program 'send' has 65 words (IMEM holds 64); [47, 58] words need 807 cycles, budget 805; [50, 51] words need 806 cycles, budget 805"
+  },
+  {
+    "name": "A-24-900",
+    "payload": "4b499bbb844bb1c1099219b1e165863d92e185c2bb916f4b",
+    "deadline": 900,
+    "refused": "line 1: program 'send' has 86 words (IMEM holds 64)"
+  },
+  {
+    "name": "B-24-900",
+    "payload": "4b499bbb844bb1c1099219b1e165863d92e185c2bb916f4b",
+    "deadline": 900,
+    "words": [
+      38,
+      9
+    ],
+    "peak": 4,
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "elapsed": 824,
+    "within": true
+  },
+  {
+    "name": "C-24-900",
+    "payload": "4b499bbb844bb1c1099219b1e165863d92e185c2bb916f4b",
+    "deadline": 900,
+    "refused": "no feasible placement (16 tried): line 1: program 'send' has 79 words (IMEM holds 64); line 1: program 'send' has 72 words (IMEM holds 64); line 1: program 'send' has 65 words (IMEM holds 64)"
+  },
+  {
+    "name": "A-32-1200",
+    "payload": "a84f4954608160017c1b1f57d2029f420ea6055736213a753a60d7b728a31dbc",
+    "deadline": 1200,
+    "refused": "line 1: program 'send' has 114 words (IMEM holds 64)"
+  },
+  {
+    "name": "B-32-1200",
+    "payload": "a84f4954608160017c1b1f57d2029f420ea6055736213a753a60d7b728a31dbc",
+    "deadline": 1200,
+    "words": [
+      50,
+      9
+    ],
+    "peak": 4,
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "elapsed": 1096,
+    "within": true
+  },
+  {
+    "name": "C-32-1200",
+    "payload": "a84f4954608160017c1b1f57d2029f420ea6055736213a753a60d7b728a31dbc",
+    "deadline": 1200,
+    "refused": "no feasible placement (16 tried): line 1: program 'send' has 135 words (IMEM holds 64); line 1: program 'send' has 128 words (IMEM holds 64); line 1: program 'send' has 121 words (IMEM holds 64)"
+  },
+  {
+    "name": "A-8-240",
+    "payload": "5cd8dabe38930ade",
+    "deadline": 240,
+    "words": [
+      0,
+      30
+    ],
+    "peak": 0,
+    "levels": [
+      0
+    ],
+    "elapsed": 281,
+    "within": false
+  },
+  {
+    "name": "B-8-240",
+    "payload": "5cd8dabe38930ade",
+    "deadline": 240,
+    "words": [
+      14,
+      9
+    ],
+    "peak": 3,
+    "levels": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "elapsed": 280,
+    "within": false
+  },
+  {
+    "name": "C-8-240",
+    "payload": "5cd8dabe38930ade",
+    "deadline": 240,
+    "refused": "no feasible placement (8 tried): [20, 23] words need 298 cycles, budget 240; [23, 16] words need 297 cycles, budget 240; [26, 9] words need 298 cycles, budget 240"
+  }
+]
