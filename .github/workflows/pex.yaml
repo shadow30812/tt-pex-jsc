@@ -34,6 +34,11 @@ jobs:
           verilator --lint-only -Wall -Wno-PINCONNECTEMPTY -Isrc src/pex_engine.v --top-module pex_engine "-GHAS_CODEC=1'b1" -GHAS_CRC=0
           yosys -q -p "read_verilog -sv src/pex_*.v; hierarchy -check"
 
+      - name: SPI register retirement on both engines
+        run: |
+          iverilog -g2012 -s spi_retire -DFUNCTIONAL -DPEX_SRAM -DPEX_CODEC1 -o /tmp/retire test/spi_retire.sv src/{pex*,tt*}.v test/ip/ihp_sram/*.v
+          vvp /tmp/retire
+
       - name: Unit tests
         run: cd test/unit && python -m pytest -q
 

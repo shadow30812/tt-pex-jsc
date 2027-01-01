@@ -37,6 +37,7 @@ module tb_host_spi (
       .clk(clk), .rst(rst), .sck(sck), .cs_n(cs_n), .mosi(mosi), .miso(miso),
       .st_irq(1'b1), .st_any_halted(|halted), .st_any_trap(1'b0),
       .reg_addr(reg_addr), .reg_we(reg_we), .reg_re(reg_re), .reg_wdata(reg_wdata),
+      .rx_selected(2'b00), .rx_commit(),
       .reg_rdata(regs[reg_addr]),
       .sel_eng(sel), .prog_we(prog_we), .prog_addr(prog_addr), .prog_data(prog_data),
       .prog_ok(halted[sel[0]]),

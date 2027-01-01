@@ -53,6 +53,7 @@ module tt_um_shadow30812_pex #(
   // ------------------------------------------------------------------ host bridge
   wire [7:0]  reg_addr;
   wire        reg_we, reg_re;
+  wire [N_ENG-1:0] ex_RXFIFO_re, rx_commit;
   wire [15:0] reg_wdata, reg_rdata;
   wire [1:0]  sel_eng;
   wire        prog_we, ftx_we, frx_re;
@@ -76,7 +77,8 @@ module tt_um_shadow30812_pex #(
   pex_host_spi #(.N_ENG(N_ENG)) u_spi (
       .clk(clk), .rst(rst), .sck(ui_in[0]), .cs_n(ui_in[1]), .mosi(ui_in[2]), .miso(miso),
       .st_irq(irq_q), .st_any_halted(|halted), .st_any_trap(|st_trap),
-      .reg_addr(reg_addr), .reg_we(reg_we), .reg_re(reg_re), .reg_wdata(reg_wdata),
+      .reg_addr(reg_addr), .reg_we(reg_we), .reg_re(reg_re),
+      .rx_selected(ex_RXFIFO_re & ~rx_empty), .rx_commit(rx_commit), .reg_wdata(reg_wdata),
       .reg_rdata(reg_rdata),
       .sel_eng(sel_eng), .prog_we(prog_we), .prog_addr(prog_addr), .prog_data(prog_data),
       .prog_ok(sel_ok & halted_p[sel_eng]),
@@ -96,7 +98,7 @@ module tt_um_shadow30812_pex #(
   wire [N_ENG*16-1:0] e_CLKDIV_INT, e_CLKDIV_FRAC, e_WRAP, e_EXECCTRL, e_SHIFTCTRL;
   wire [N_ENG*16-1:0] e_PINCTRL0, e_PINCTRL1, e_TMR_RELOAD0, e_TMR_RELOAD1, e_TMR_PRESCALE;
   wire [N_ENG-1:0] ex_PC_we, ex_X_we, ex_Y_we, ex_ISR_we, ex_OSR_we, ex_DBG_we, ex_TXFIFO_we;
-  wire [N_ENG-1:0] ex_RXFIFO_re, ex_CRC_CFG_we, ex_CRC_POLY_LO_we, ex_CRC_POLY_HI_we;
+  wire [N_ENG-1:0] ex_CRC_CFG_we, ex_CRC_POLY_LO_we, ex_CRC_POLY_HI_we;
   wire [N_ENG-1:0] ex_CRC_RESID_LO_we, ex_CRC_RESID_HI_we;
   wire [N_ENG*16-1:0] ex_PC_rd, ex_X_rd, ex_Y_rd, ex_ISR_rd, ex_OSR_rd, ex_DBG_rd;
   wire [N_ENG*16-1:0] ex_FIFO_STAT_rd, ex_CRC_CFG_rd, ex_CRC_POLY_LO_rd, ex_CRC_POLY_HI_rd;
@@ -213,7 +215,7 @@ module tt_um_shadow30812_pex #(
         .h_isr_we(ex_ISR_we[e]), .h_osr_we(ex_OSR_we[e]), .h_dbg_we(ex_DBG_we[e]),
         .h_txfifo_we(ex_TXFIFO_we[e] | (ftx_we && sel_eng == e)),
         .h_txfifo_data(ftx_we ? ftx_data : reg_wdata),
-        .h_rxfifo_re(ex_RXFIFO_re[e] | (frx_re && sel_eng == e)),
+        .h_rxfifo_re(rx_commit[e] | (frx_re && sel_eng == e)),
         .h_crc_cfg_we(ex_CRC_CFG_we[e]), .h_crc_poly_lo_we(ex_CRC_POLY_LO_we[e]),
         .h_crc_poly_hi_we(ex_CRC_POLY_HI_we[e]), .h_crc_resid_lo_we(ex_CRC_RESID_LO_we[e]),
         .h_crc_resid_hi_we(ex_CRC_RESID_HI_we[e]),

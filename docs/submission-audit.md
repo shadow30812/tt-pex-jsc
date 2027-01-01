@@ -23,6 +23,16 @@ keep the core clock running through reset. At 50 MHz, a simulated
 The test does not establish a silicon minimum. Supply a half-period
 delay callback if the bit-bang operations alone cannot meet these times.
 
+### Experimental RTL after M6
+
+On the experimental branch only, a speculative fetch records whether the
+selected engine had a word. The host consumes that head at the synchronized
+sixteenth data bit. Truncation leaves it intact and an empty snapshot cannot
+consume a later arrival. Dedicated C8/D8 commands retain first-bit semantics.
+See [the pin regression](../test/spi_retire.sv) and F-SPI-5 in
+[the SPI proof](../formal/check_spi.sv). Keep the host guard for M6.
+No frozen layout contains this change.
+
 ## USB status ACKs
 
 The audit found that the original control-write scripts could associate

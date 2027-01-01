@@ -40,7 +40,9 @@ module pex_host_spi #(
     // register bus (rd_data is combinational from reg_addr)
     output wire [7:0]  reg_addr,
     output reg         reg_we,
-    output reg         reg_re,
+    output wire        reg_re,      // speculative fetch, no side effects
+    input  wire [N_ENG-1:0] rx_selected, // decoded RX address with a valid head
+    output wire [N_ENG-1:0] rx_commit,
     output reg  [15:0] reg_wdata,
     input  wire [15:0] reg_rdata,
     // program load
@@ -60,7 +62,7 @@ module pex_host_spi #(
     input  wire [7:0]  frx_level
 `ifdef FORMAL
     // internal state for the invariants of formal/check_spi.sv (docs/formal.md); formal only
-  , output wire [51:0] f_state
+  , output wire [51:0] f_state, output wire [N_ENG-1:0] f_rx_shown
 `endif
 );
   // ------------------------------------------------------------ synchronizers
@@ -115,12 +117,22 @@ module pex_host_spi #(
   // reads fetch the next word while the previous one's low byte completes
   assign reg_addr = (kind == K_READ && st == ST_LO) ? addr + 8'd1 : addr;
 
+  // Hold the selected FIFO alongside the 16 bits captured at fetch.
+  // At the final bit reg_addr already names the next speculative word.
+  wire read_edge = !rst && cs_act && !cs_fall && sck_rise &&
+                   bitcnt == 3'd7 && kind == K_READ;
+  assign reg_re = read_edge && (st == ST_DUMMY || st == ST_LO);
+  reg [N_ENG-1:0] rx_shown;
+  always @(posedge clk)
+    if (rst || cs_fall) rx_shown <= 0;
+    else if (reg_re) rx_shown <= rx_selected;
+  assign rx_commit = (read_edge && st == ST_LO) ? rx_shown : 0;
+
   assign miso    = out_sr[7];
   assign sel_eng = (st == ST_CMD) ? in_byte[5:4] : eng_q;
 
   always @(posedge clk) begin
     reg_we  <= 1'b0;
-    reg_re  <= 1'b0;
     prog_we <= 1'b0;
     ftx_we  <= 1'b0;
     frx_re  <= 1'b0;
@@ -197,7 +209,6 @@ module pex_host_spi #(
             if (kind == K_READ) begin
               lo_q   <= reg_rdata[7:0];
               out_sr <= reg_rdata[15:8];
-              reg_re <= 1'b1;
             end else begin
               lo_q     <= frx_empty ? 8'd0 : frx_data[7:0];
               out_sr   <= frx_empty ? 8'd0 : frx_data[15:8];
@@ -217,7 +228,6 @@ module pex_host_spi #(
                 addr   <= addr + 8'd1;
                 lo_q   <= reg_rdata[7:0];                 // reg_addr is addr + 1 here
                 out_sr <= reg_rdata[15:8];
-                reg_re <= 1'b1;
               end
               K_WRITE: begin
                 reg_we    <= 1'b1;
@@ -258,6 +268,7 @@ module pex_host_spi #(
   end
 
 `ifdef FORMAL
+  assign f_rx_shown = rx_shown;
   assign f_state = {frx_show, frx_pend, sck_q, cs_q, mosi_q, st, kind, bitcnt, in_sr, addr, hi_byte, eng_q, prog_addr};
 `endif
 endmodule

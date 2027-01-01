@@ -1,4 +1,4 @@
-# F-SPI-1..4 for pex_host_spi (check_spi.sv). Run from this directory: sby -f spi.sby
+# F-SPI-1..5 for pex_host_spi (check_spi.sv). Run from this directory: sby -f spi.sby
 [tasks]
 prv
 cvr

@@ -1,4 +1,4 @@
-// F-SPI-1..4 (docs/formal.md): the host SPI bridge acts only on complete 16-bit words of
+// F-SPI-1..5 (docs/formal.md): the host SPI bridge acts only on complete 16-bit words of
 // well-formed frames, with the right address and data. SCK, CS_N and MOSI are free (any
 // timing, any abort), and so are every status and FIFO input.
 //
@@ -16,7 +16,8 @@
 //                      only if the FIFO was not empty when that word was put on MISO (at
 //                      the end of the level byte, or of the previous word). So a frame
 //                      that ends after n words pops exactly n words.
-// So a frame cut anywhere, or a bad command, never writes, loads, pushes or pops.
+//   F-SPI-5  rx_commit at the sampling edge for bit 16 of a register read,
+//                      conditional on the RX head being present at fetch.
 `default_nettype none
 module check_spi (
     input wire        clk,
@@ -28,6 +29,7 @@ module check_spi (
     input wire        st_any_halted,
     input wire        st_any_trap,
     input wire [15:0] reg_rdata,
+    input wire [1:0] rx_empty,
     input wire        prog_ok,
     input wire        ftx_full,
     input wire [15:0] frx_data,
@@ -38,10 +40,13 @@ module check_spi (
   wire [7:0]  reg_addr, prog_addr;
   wire [1:0]  sel_eng;
   wire [15:0] reg_wdata, prog_data, ftx_data;
+  wire [1:0] rx_commit, rx_shown;
+  wire [1:0] selected = {reg_addr == 8'h71, reg_addr == 8'h51} & ~rx_empty;
   pex_host_spi #(.N_ENG(2)) dut (
       .clk(clk), .rst(rst), .sck(sck), .cs_n(cs_n), .mosi(mosi), .miso(miso),
       .st_irq(st_irq), .st_any_halted(st_any_halted), .st_any_trap(st_any_trap),
       .reg_addr(reg_addr), .reg_we(reg_we), .reg_re(reg_re), .reg_wdata(reg_wdata),
+      .rx_selected(selected), .rx_commit(rx_commit), .f_rx_shown(rx_shown),
       .reg_rdata(reg_rdata), .sel_eng(sel_eng), .prog_we(prog_we), .prog_addr(prog_addr),
       .prog_data(prog_data), .prog_ok(prog_ok), .ftx_we(ftx_we), .ftx_data(ftx_data),
       .ftx_full(ftx_full), .frx_re(frx_re), .frx_data(frx_data), .frx_empty(frx_empty),
@@ -96,6 +101,21 @@ module check_spi (
   // 48, ...), and pops it when the host clocks its first bit (bit 17, 33, ...)
   wire show_pt  = is_rx && n1 >= 6'd16 && ph1 == 4'd0;
   wire pop_pt   = is_rx && n1 >= 6'd17 && ph1 == 4'd1;
+  // F-SPI-5: check each fetch address and retire the prior snapshot only
+  // at bit 40, 56, ... even when the live empty flags have changed.
+  wire fetch = live && take && cmd == 0 && n1 >= 24 && ph1 == 8;
+  wire [7:0] fetch_addr = adr + widx + {7'd0, n1 >= 6'd40};
+  reg [1:0] expected_rx;
+  always @(posedge clk)
+    if (rst || start) expected_rx <= 0;
+    else if (fetch) expected_rx <= {fetch_addr == 8'h71, fetch_addr == 8'h51} & ~rx_empty;
+  always @(*) if (f_past_valid && !rst) begin
+    assert (reg_re == fetch);
+    if (fetch) assert (reg_addr == fetch_addr);
+    assert (rx_shown == expected_rx);
+    assert (rx_commit == ((fetch && n1 >= 40) ? expected_rx : 2'b00));
+  end
+  always @(*) cover (f_past_valid && !rst && |rx_commit);
   reg  pend;    // the word on MISO is the FIFO head
   reg  shown;   // a word is on MISO, its first bit not yet clocked
 
@@ -110,7 +130,7 @@ module check_spi (
       if (n1 == 6'd8)  cmd <= w1[7:0];
       if (n1 == 6'd16) adr <= w1[7:0];
       // words done; a program load refused (engine running) sets err and does not advance
-      if (word_end && !(is_pl && !prog_ok)) widx <= widx + 8'd1;
+      if ((fetch && n1 >= 40) || (word_end && !(is_pl && !prog_ok))) widx <= widx + 8'd1;
       if (show_pt) begin pend <= !frx_empty; shown <= 1'b1; end
       if (pop_pt)  begin pend <= 1'b0;       shown <= 1'b0; end
     end
@@ -168,6 +188,7 @@ module check_spi (
           end
         end else if (is_rd) begin
           assert (d_kind == K_READ);
+          if (n >= 16) assert (d_addr == adr + widx);
           if (n < 6'd16) assert (d_st == ST_ADDR);
           else if (n < 6'd24) assert (d_st == ST_DUMMY);
           else assert (d_st == (ph[3] ? ST_HI : ST_LO));
