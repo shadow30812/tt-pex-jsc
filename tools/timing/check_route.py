@@ -16,7 +16,11 @@ def check(archive):
         if json.loads(z.read(root+'resolved.json'))['CLOCK_PERIOD'] != 20:
             raise ValueError('Expected the 20 ns constraint')
         # Earlier antenna repair reports can be clean before detailed routing.
-        detail = z.read(root+'49-openroad-checkantennas-1/reports/antenna.rpt').decode()
+        final = [name for name in z.namelist() if name.startswith(root) and
+                 re.fullmatch(r'\d+-openroad-checkantennas-1/reports/antenna.rpt', name[len(root):])]
+        if len(final) != 1:
+            raise ValueError('Expected one final detailed antenna report')
+        detail = z.read(final[0]).decode()
 
     def number(key):
         value = metrics[key]
@@ -33,20 +37,20 @@ def check(archive):
     for kind in ('net', 'pin'):
         counts = re.findall(r'Found (\d+) '+kind+r' violations\.', detail)
         if counts != ['0']:
-            failures.append(f'step 49 {kind} counts {counts}')
+            failures.append(f'final antenna check {kind} counts {counts}')
     if '(VIOLATED)' in detail:
-        failures.append('step 49 reports a violated ratio')
+        failures.append('final antenna check reports a violated ratio')
     for corner in ('nom_slow_1p08V_125C', 'nom_typ_1p20V_25C', 'nom_fast_1p32V_m40C'):
         suffix = '__corner:'+corner
         slack = {}
-        for mode, floor in [('setup', .5), ('hold', .1)]:
+        for mode, floor in [('setup', 1.0), ('hold', .1)]:
             slack[mode] = number(f'timing__{mode}__ws'+suffix)
             if slack[mode] < floor or number(f'timing__{mode}__tns'+suffix) != 0:
                 failures.append(f'{corner} {mode} misses project margin or has TNS')
         counts = [number(f'design__max_{rule}_violation__count'+suffix)
                   for rule in ('fanout','slew','cap')]
         print(corner, 'setup %.6f hold %.6f ns' % (slack['setup'], slack['hold']),
-              'fanout/slew/cap', *counts)
+              'fanout/slew/cap', *counts, 'total', sum(counts))
     if failures:
         raise ValueError(', '.join(failures))
     print('Route and timing checks passed. Review electrical warnings, gate tests and repeat separately.')

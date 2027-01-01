@@ -21,3 +21,12 @@ class PadVirtualReadback(DetailedPlacement):
 
     def get_script_path(self):
         return os.path.join(os.path.dirname(os.path.abspath(__file__)), "pad_readback.tcl")
+
+
+@Step.factory.register()
+class IsolateSRAM(DetailedPlacement):
+    id = "Project.IsolateSRAM"
+    name = "Isolate long SRAM nets after hold repair"
+
+    def get_script_path(self):
+        return os.path.join(os.path.dirname(os.path.abspath(__file__)), "isolate_sram.tcl")

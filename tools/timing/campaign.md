@@ -1,5 +1,27 @@
 # PEX timing campaign
 
+## 1 January 2027 · N1 experiment
+
+Keep v1.10-submission at 4fa0331, run 52999328461. SPI change 196bba0
+requires a fresh route. Its pin regression failed on M6 RTL and passed on
+both updated engines, including incomplete reads at seven SCK phases.
+The SPI proof and cover tasks, 11 unit and nine lockstep tests passed.
+
+At M6, 15 over-limit input slews came from delay cells and six from
+address muxes. Four output loads exceeded 64 fF. In a local OpenSTA
+sensitivity test, driver-end buf_4 cells on these 25 nets kept downstream
+M6 parasitics and used 5 or 15 fF stub loads. Slow setup was +1.141
+or +1.103 ns and fast hold +0.114 ns. This is an estimate on old routing.
+Local OpenSTA's violator list omits two marginal cap entries in the
+baseline, so use the full flow reports for acceptance.
+
+N1 uses post-CTS pin spans and driver types. On the archived step 39
+database it chose 32 nets, including the 25 above, and legalized locally.
+The old hand edits refer to M6 instance names and distances and cannot
+be reused after resynthesis. N1 replaces both old timing steps. Inspect
+antenna and hold again. Require 20 ns, setup at least +1 ns, hold at
+least +0.100 ns, electrical review and two qualifying runs before promotion.
+
 ## 30 December 2026 · M6 on main
 
 [Main run 52710053354](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52710053354) built the M6 layout from `b9ff933`. All 10 prechecks, 30 baseline gate tests and 25 Ethernet tests passed. The netlist, LEF, 24 timing metrics and slow-corner pin report matched the two independent builds. The GDS and nominal SPEF also matched after removing timestamps.
