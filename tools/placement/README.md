@@ -32,6 +32,25 @@ management frames occurred. Chip sources, compiler and netlist are from
 4fa0331, GDS run 52999328461. No SDF. All payloads are known at assembly
 time. The input-dependent identification read is a separate experiment.
 
+## CFI boundary at 50 MHz
+
+The I²C controller supplied a selector after boot. The simulated flash
+responded to 9F using synthetic bytes. Both images read DE at offset 31,
+returned FF without selecting flash at 32 and then read 63 at zero.
+There were no management frames. Both [boundary runs](../../sw/bench/rtl_cfi_boundary.py)
+matched byte for byte between SRAM RTL and M6 functional gates.
+
+| Alignment | Words | Bound through SCL release | SCL low at 31 | At 32 | At 0 |
+|---|---|---:|---:|---:|---:|
+| Target | 63/29 | 121,050 | 117,103 | 2,000 | 8,600 |
+| Reader | 62/32 | 121,300 | 117,353 | 2,000 | 8,900 |
+
+The target saves 250 clocks at offset 31. Both measured runs finished
+inside 121,050 clocks. Only the target qualifies under that conservative
+budget. No measured miss by the reader is claimed. The bound ends at
+clock release and excludes the remaining controller data clocks. These
+records establish no additional physical SPI observation.
+
 ## Reproduce
 
 From the repository root with the test dependencies installed, use
