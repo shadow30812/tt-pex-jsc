@@ -26,7 +26,15 @@ def audit(root):
     checks = (corner / "checks.rpt").read_text()
     rows = []
     for rule, metric in (("fanout", "fanout"), ("slew", "slew"), ("capacitance", "cap")):
-        table = checks.split(f"\nmax {rule}\n", 1)[1].strip().split("\n\n")[0]
+        # OpenSTA omits a table with no violations. Require agreement
+        # between the report footer and corner metrics before accepting it.
+        expected = metrics[f"design__max_{metric}_violation__count__corner:{corner.name}"]
+        _, marker, section = checks.partition(f"\nmax {rule}\n")
+        if not marker:
+            if expected == 0 and f"max {metric} violation count 0" in checks.splitlines():
+                continue
+            raise ValueError(f"Missing {rule} table")
+        table = section.strip().split("\n\n")[0]
         start = len(rows)
         for line in table.splitlines():
             if "(VIOLATED)" not in line:
@@ -35,7 +43,6 @@ def audit(root):
             net, diodes = index[pin]
             clock = pin.startswith("clkbuf") or net.startswith("clknet")
             rows.append((rule, pin, net, limit, actual, diodes, clock))
-        expected = metrics[f"design__max_{metric}_violation__count__corner:{corner.name}"]
         if len(rows) - start != expected:
             raise ValueError(f"Expected {expected} {rule} violations")
     return rows

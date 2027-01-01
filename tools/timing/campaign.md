@@ -652,3 +652,27 @@ The [protocol replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/526
 M6 exceeds the 1 ns setup target by 155 ps. Its hold slack exceeds the 100 ps floor by 13.862 ps and falls short of the 500 ps stretch goal by 386.138 ps. [Main revision b9ff933](https://github.com/shadow30812/tt-pex-jsc/commit/b9ff933e31ad3b6092e960d8f0e57d36e7bbfa98) promotes M6. The previous M3 submission is archived separately.
 
 The independent [H1 hold trial](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52699908234) added 44 capture buffers. It raised fast hold to +0.145415 ns but cut slow setup to +0.603508 ns. Slow electrical warnings rose to 262. The setup floor for these experiments is 1 ns. H1 stops here and stays off main.
+
+## 1 January 2027 · N1 rejected
+
+[Run 53115380447](https://github.com/shadow30812/tt-pex-jsc/actions/runs/53115380447)
+failed slow setup. No repeat. The GDS log archive matched the GitHub
+digest. Detailed antenna, DRC and LVS counts were zero. Precheck and gate
+jobs were skipped. The other four workflows passed.
+
+| Corner | Setup ns | Hold ns | Fanout | Slew | Cap | Total | M6 total |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Slow | −5.288794 | 0.575228 | 228 | 98 | 0 | 326 | 257 |
+| Typical | 4.315657 | 0.287824 | 228 | 8 | 0 | 236 | 220 |
+| Fast | 9.893429 | 0.102137 | 228 | 0 | 0 | 228 | 216 |
+
+Slow setup TNS was −475.218 ns. The first failing path runs from E0
+A_DOUT[0] through pex_sram_buf_15 to _47568_. The buffer added 0.224 ns
+on that path. Several implementation changes were combined, so the
+timing loss cannot be attributed to the buffer alone. The placement
+selected 27 buffers. Only the two A_REN transitions exceeded SRAM tables
+at 0.804212 and 0.768402 ns against 0.595200 ns. All SRAM output loads
+were in range. The slow warning total rose by 69 and hold was only
+0.002137 ns above the floor. Stop this physical trial. Any future study
+should separate the RTL and placement changes and rederive the critical
+paths before another route. Preserve M6 and its SPI guard.

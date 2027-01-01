@@ -84,3 +84,4 @@ margin-M6-repeat	f92f4a9	52684221896	20	Geometry and timing reproduced with zero
 H1	ba7f340	52699908234	20	44 local capture buffers, new critical D pin _46192_	reject setup below 1 ns	0.603508	0.145415	218	40	4	34.3752	7.00349
 margin-M6-main	b9ff933	52710053354	20	Integrated M6, geometry and 24 timing metrics reproduced	pass	1.155103	0.113862	211	41	5	34.3606	7.00220
 N1-screen	4fa0331	local	20	25 virtual buffers and 15 fF stubs on M6	sensitivity only	1.103134	0.113862	-	-	-	-	-
+N1	2b25db5	53115380447	20	SPI retirement and 27 SRAM isolation buffers	reject setup and electrical regression	-5.288794	0.102137	228	98	0	34.6698	7.17588
