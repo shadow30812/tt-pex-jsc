@@ -40,7 +40,15 @@ def check(images, payload, owners=(3,3,3), available=1300):
     # Expand supported instructions to a bounded sequence of bus actions.
     actions = []
     pos = 1
-    while pos < len(code)-1:
+    stop = len(code)-1
+    loops = 1
+    if feed is None and code[pos] & 0xffe0 == 0x7840:
+        loops = (code[pos]&31)+1
+        need(loops > 1 and code[stop-1] == 0xc2, 'outer repeat')
+        actions.append(('idle',2))
+        pos += 1
+        stop -= 1
+    while pos < stop:
         word = code[pos]
         idle = 0x800 if pos == 1 else 0
         if word >> 12 == 8:
@@ -76,7 +84,10 @@ def check(images, payload, owners=(3,3,3), available=1300):
             if value is None:
                 actions.append(('idle',0))
         pos += 4 + int(value is None)
-    need(pos == len(code)-1, 'fallthrough')
+    need(pos == stop, 'fallthrough')
+    if loops > 1:
+        need(len(actions)>1 and all(op != 'pull' for op,_ in actions), 'repeat body')
+        actions = actions[:1]+(actions[1:]+[('idle',0)])*loops
     actions.append(('release',2))
     # E0 executes two LDX then IN, stalled on a full FIFO. Both engines
     # use pre-edge occupancy, including simultaneous requests at 0 and 4.
@@ -104,7 +115,7 @@ def check(images, payload, owners=(3,3,3), available=1300):
                 shift = fifo.pop(0)
             elif op == 'load':
                 shift = arg
-                arg = 2 if action == 3 else 0
+                arg = 2 if action == 3 and loops == 1 else 0
             elif op == 'out':
                 need(shift is not None, 'empty shift')
                 mosi = shift >> 15

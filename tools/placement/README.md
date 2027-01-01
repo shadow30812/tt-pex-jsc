@@ -102,3 +102,12 @@ Compile a different 48-byte example using the command below.
 ```sh
 PYTHONPATH=sw python3 -m partition sw/partition/examples/packed.json /tmp/new-packed-example
 ```
+
+## Search, certificates and longer transfers
+
+Set `EXTENDED=1` for the [follow-up experiments](../../docs/independent.md).
+The model stage runs the schedule sweep, compiler search, certificate
+mutations and generated block transfers. RTL and optional functional
+gate stages check the full traces, external pause and two volatile
+memory targets. To generate and check a single fixed frame, use the
+[command-line example](../../docs/partition.md#opt-in-resource-search).

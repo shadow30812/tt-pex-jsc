@@ -1,0 +1,366 @@
+[
+  {
+    "packet": "9e46fbff09457c92642ee2343291f9675d768fc1444e3ed4de6dd0b77cb1fa73",
+    "grader": "e51c0a691ec1124e2a791d4faea00d5832a96a229b8a153662f4ed6b0945ddd8",
+    "rows": [
+      {
+        "task": 1,
+        "words": 49,
+        "cases": 112,
+        "passed": true,
+        "source": "6a07da790c2559dc384134be6e0c57fde59278f13ad98630858aca515c77620b",
+        "trace": "af87ad4d544f4508eb7c4f95d39c038226e4c0dffc29317f5e04fedf8612979c",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 2,
+        "words": 48,
+        "cases": 112,
+        "passed": true,
+        "source": "269c12ce50febb8dd5effa3ba8fc6884c618214564c143a4983c9be3dde594da",
+        "trace": "9bdceed40acdeda1db4f4f3bb20d622195db22c7ae351f5beb8b330e380aace6",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 3,
+        "words": 50,
+        "cases": 112,
+        "passed": true,
+        "source": "d850a0318a4227a0803afbb598cd752e18e98ab760455911de6b2d3757a69ac7",
+        "trace": "6914e456a391b9b1b16479511b4bbde41b32de2c237937fc864716397ac3ad16",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 4,
+        "words": 48,
+        "cases": 112,
+        "passed": true,
+        "source": "96b2fa89fbece638efa7978aa8f16dbad937ddb660e26c894439d7272fbea0b9",
+        "trace": "5e12c0bbb6e0b0e0437326c9e0c8e3bca405efe3b08caba63260425a5aa4df36",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 5,
+        "words": 48,
+        "cases": 112,
+        "passed": true,
+        "source": "b21f87b5dc7c84f95bf0d2fc7edfff46d74eb0fb38168c03f1c3359e1ecac9b3",
+        "trace": "0618baaa42f90afdc15ee8f2f1d9ed8ba7391872b9b6ef23df0023889d59a18b",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 6,
+        "words": 51,
+        "cases": 112,
+        "passed": true,
+        "source": "c0a55a35f13e5212254187f184aa79d3cfe6a32e0bd91dcdc8397bde81a37eeb",
+        "trace": "f5a70fb9b4e6ed4a23fbe1dff90b6157e3143b0901f4a2f80565305a7127b4a5",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 7,
+        "words": 47,
+        "cases": 112,
+        "passed": true,
+        "source": "7c0ba7c0b3b80c86dd952e44b5cfb54985e97f054e5465fa3a2fad1aa5470f33",
+        "trace": "b5a7f34c78458ea72c7e4c8606e8182a5d1d4ac35454efb7bb953c06839ac750",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 8,
+        "words": 50,
+        "cases": 112,
+        "passed": true,
+        "source": "f05a4cb4a6801b727b85b3468085498f469467c12c40488c20eab2a47e0a9878",
+        "trace": "0d9b91d1d4bc2a651d9039831baa552718dffe20eb98d135d607a5e07420f4a8",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 9,
+        "words": 62,
+        "cases": 112,
+        "passed": true,
+        "source": "5f37c53ec33b508c7249f382b2dd18d2d70de0924070366054cace7c52a0e262",
+        "trace": "3183b0ff11032c44c69dd4daec2a621b28494c1f3b136cd6464c5a0bf63420d7",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9",
+          "fast",
+          "slow"
+        ]
+      },
+      {
+        "task": 10,
+        "words": 46,
+        "cases": 112,
+        "passed": true,
+        "source": "208e21cc0a7d2af87a2ab96a93f6eb775804842420926fc6769419adb804cccc",
+        "trace": "6a70b7bfec423d3d6f097c5b06defd983f47227237c8a0f6ef2ddf12ea3b3eee",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 11,
+        "words": 44,
+        "cases": 112,
+        "passed": true,
+        "source": "213474e26c3eb11e6961cea51081fd36b707ea04094adfc77ebd40f317f9dd13",
+        "trace": "aff46c28cc03d6b1ef1d57a9b3f4643d270c0f6d0d02fae5ce0c6184f93e9806",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 12,
+        "words": 51,
+        "cases": 112,
+        "passed": true,
+        "source": "0c7e3cc6f9ce7cd52855e9c6a3b7d1730d1495adc9845dffcb3c15a41a683e1a",
+        "trace": "71ca6dcbfecac6bcfb9dd8c503b40f8b15abe8f54c920d68fa5c0bb45c52e0a1",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 13,
+        "words": 45,
+        "cases": 112,
+        "passed": true,
+        "source": "97db7c3a2df0aaa915d492efa877b176e5e04e763b7f00d7a6c0611fd7b5935a",
+        "trace": "0871e179f09dff1dc81c245a88e7eb886bb76c3144a5505338a568288097c3ce",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 14,
+        "words": 45,
+        "cases": 112,
+        "passed": true,
+        "source": "f0b49ed74fc88ea8184ddf124a4db905ab859a2989ee4daf2dbe73f0682c6060",
+        "trace": "0a4a89b66111fd60a5bd512f4f04a512f1c7b22f656afd46996591277395c46c",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 15,
+        "words": 46,
+        "cases": 112,
+        "passed": true,
+        "source": "a38f20ee0b5b5238abdd2751126dbddc7c8f92a839064e3208ebdebe774ef733",
+        "trace": "838cf6dcd3598e35698647d58cdb098847d1a6627e1358e446ea867c19ca428d",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 16,
+        "words": 43,
+        "cases": 112,
+        "passed": true,
+        "source": "9a95feee4452857654fb973e187d7fcf93581f1fedde2bab38ccb794a6841d77",
+        "trace": "0ccb133216463cec8e46176aa0b24b6f86929a2f27d576077a88d618f822bf04",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 17,
+        "words": 45,
+        "cases": 112,
+        "passed": true,
+        "source": "7088492adddb4ae8f170090bba1f0f9b4c3de0bcfc72e517c43cf5a3a4120ebf",
+        "trace": "8a89f87cdca4381e72fbb163da52065fadd7844c48f6ae8de267c4c5409ea44b",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 18,
+        "words": 48,
+        "cases": 112,
+        "passed": true,
+        "source": "3f086519426105d214b56fe9d2946f7444a36bff8f3234e524063d294bbe8c41",
+        "trace": "944d554347b2b850712d44a2e7609419b9dd12da475e5eafa1bbb16e766f7fc0",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 19,
+        "words": 48,
+        "cases": 112,
+        "passed": true,
+        "source": "9794e512f55fcf0fb1499505787b354c8d084588a6139033ecf8b7f1e83eb0e5",
+        "trace": "3b7421a76f060e0f217229cca8c00fa239b31d040ba3d63b389fa4a68b3d58fa",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9"
+        ]
+      },
+      {
+        "task": 20,
+        "words": 48,
+        "cases": 112,
+        "passed": true,
+        "source": "3ae09a3828b9a79f04eafa73e3a86883d7b024774336a7f01260ee4e4b986e49",
+        "trace": "9684c2ed4e13aa1f54c29fee49c767d68af3527cb1f7d4e787927b9d1c5ff1a5",
+        "modes": [
+          "rtl",
+          "gate",
+          "p1",
+          "p5",
+          "p9",
+          "fast",
+          "slow"
+        ]
+      }
+    ]
+  },
+  {
+    "packet": "faf509c912139e64de370f3fe79986b3f057a9058bfa7eba7ebdec1ba7e45a0c",
+    "grader": "f2763b21ac85e1333d0423a4786721a1cf39acf2309ab480486cf57cc54a2611",
+    "rows": [
+      {
+        "task": 1,
+        "words": 12,
+        "cases": 40,
+        "passed": true,
+        "source": "18f1243cd91282bc6cc8ef3f0b28720648d41b0cf1ae0ef73e70127c3c85b227",
+        "trace": "fb0a5684e7809c3265da73ea976460d8e4842ff0252e943786c1b152d50ce5c4",
+        "modes": [
+          "rtl",
+          "gate"
+        ]
+      },
+      {
+        "task": 2,
+        "words": 15,
+        "cases": 40,
+        "passed": true,
+        "source": "d8741c70eca3b70c1687eb483b4460e076fc1d008c9b605dc5440676b91ba342",
+        "trace": "a00a4c63ab9e5d37b27326cd8401a76192721cba8b030c76a7236d194b0f1bf6",
+        "modes": [
+          "rtl",
+          "gate"
+        ]
+      },
+      {
+        "task": 3,
+        "words": 15,
+        "cases": 40,
+        "passed": true,
+        "source": "8fea9afb7a9299bd5aed2d416013b127dc707f247925dbc8736a619fcb10a571",
+        "trace": "77c64cfb7141e56076bc9e3b7de410a605ac5a209ff9d7d8c8fcf05901c150cc",
+        "modes": [
+          "rtl",
+          "gate"
+        ]
+      },
+      {
+        "task": 4,
+        "words": 32,
+        "cases": 40,
+        "passed": true,
+        "source": "cbefb324838312ccf7c6c3b01cace56d6e394b1c982db85acfd59d619995dfa8",
+        "trace": "d8129306505ed45f2a20aec45540dff391216d9c0cb2a47b051d6fd2cf9a305d",
+        "modes": [
+          "rtl",
+          "gate"
+        ]
+      }
+    ]
+  }
+]

@@ -8,7 +8,7 @@ yosys -V
 lean --version
 bash formal/lean/lower.sh src "$out"
 python3 formal/lean/extract.py "$out" > "$out/Proof.lean"
-cat formal/lean/Properties.lean >> "$out/Proof.lean"
+cat formal/lean/Properties.lean formal/lean/Placement.lean >> "$out/Proof.lean"
 lean -s 131072 "$out/Proof.lean" | tee "$out/lean.log"
 if grep -Eq 'sorryAx|declaration uses .sorry.' "$out/lean.log"; then exit 1; fi
-test "$(grep -c 'depends on axioms:' "$out/lean.log")" -eq 16
+test "$(grep -c 'depends on axioms:' "$out/lean.log")" -eq 19

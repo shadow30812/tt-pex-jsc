@@ -1,0 +1,35 @@
+[
+  {
+    "size": 256,
+    "elapsed": 9370,
+    "peak": 4,
+    "wait": 456,
+    "words": [
+      18,
+      11
+    ],
+    "capture": "d2cbb4ffea4d43a50945120a1f52766956ce5d9fe5fae0c97fd931795e6d45a5"
+  },
+  {
+    "size": 1024,
+    "elapsed": 35866,
+    "peak": 4,
+    "wait": 456,
+    "words": [
+      18,
+      11
+    ],
+    "capture": "c0443f28a73f894eaf3b7047234e6240df64291f8e2cd4afdfdef75fed817201"
+  },
+  {
+    "size": 4096,
+    "elapsed": 141850,
+    "peak": 4,
+    "wait": 456,
+    "words": [
+      18,
+      11
+    ],
+    "capture": "9c70b2070bd72c50e4dd435ea4e8ea4b0f06b11e8dfdbcc04b30853ba1ac88bb"
+  }
+]

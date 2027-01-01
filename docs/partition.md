@@ -235,3 +235,25 @@ can require different placements because stuffing depends on the bits.
 Inspect `body_bits`, `active_engines`, `words` and `peak` in report.json.
 The deadline starts at the winning SOF and assumes an ACK with no faults.
 See [arbitration and retry](autonomous-transactions.md#can-arbitration-and-retry).
+
+## Opt-in resource search
+
+[The separate search tool](../tools/placement/frontier.py) accepts a
+1–48 byte fixed SPI payload, an optional CRC and a deadline in 50 MHz
+cycles. The existing compiler defaults stay unchanged. This example
+selects a two-engine placement that releases CS at 211 clocks in the
+model. The bound includes two clocks of margin. With 200 clocks the
+search finds no admissible candidate.
+
+```sh
+export PYTHONPATH="$PWD/sw:$PWD/sw/tests"
+work=$(mktemp -d)
+python tools/placement/frontier.py "$work/send" --hex 00ff00ff --deadline 213 --crc --objective cycles
+python tools/placement/certificate.py "$work/send"
+```
+
+Use `engines`, `max_words`, `total_words`, `cycles` or `peak` to choose
+the first optimization criterion. Read `summary.json` for the frontier
+and refusals. Each active engine has an assembly source. A null image
+means leave that engine disabled. [The experiments](independent.md)
+describe setup assumptions, the checked subset and the evidence.

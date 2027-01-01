@@ -10,16 +10,19 @@ bash formal/lean/negative.sh "$work/controls"
 
 ## What Lean checks
 
-The suite checks 16 theorems. Six cover the divider and FIFO, four cover
-CRC arithmetic and its queue, two cover pad drivers, and four cover SYNC.
+The suite checks 19 theorems. Eight cover the divider and FIFO, four cover
+CRC arithmetic and its queue, two cover pad drivers, four cover SYNC and one covers stream arithmetic.
 For example, if both engines request mask 3 and only E0 has arrived, the
 release vector must be zero. As soon as E1 arrives, both release bits rise.
 A halted engine that is not stepping cannot advertise an arrival.
 
-[Properties.lean](Properties.lean) defines a specification for each block. The runner appends it to the generated Lean definitions in Proof.lean. Opening the generated file gives the entire proof input. The specification file alone needs those definitions.
+[Properties.lean](Properties.lean) defines a specification for each block. The runner appends it to the generated Lean definitions in Proof.lean. Opening the generated file gives the entire proof input. The runner also appends [Placement.lean](Placement.lean). Both files need the extracted definitions.
 
 | Theorem | Claim |
 |---|---|
+| handoff | With valid occupancy, no host or flush and both endpoints requesting service, at least one pointer advances. |
+| retry_data | On an empty FIFO, a simultaneous chain push and read followed by a read returns the pushed word and empties the FIFO. |
+| stream_step | Complementing a decrementing 16-bit counter yields an incrementing word modulo 65,536. |
 | divider_matches | For every counter, accumulator, enable, reset, restart and divisor, the current tick and both next registers equal the specification. The current tick is combinational even on a reset edge. |
 | exact_interval | On an enabled reload with no reset or restart, the new count plus one equals the effective integer divisor plus fractional carry. A 17-bit result represents 65,536. Disabled cycles pause the counter. |
 | fifo_matches | For valid occupancy, all flags, the current head, both next pointers and all four next words match the two-writer rule. The chain checks space before pop. The host checks after pop and chain acceptance. |

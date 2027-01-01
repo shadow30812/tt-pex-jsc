@@ -1,0 +1,619 @@
+[
+  {
+    "name": "n2-90",
+    "deadline": 90,
+    "elapsed": 74,
+    "payload": "cf81",
+    "peak": 0,
+    "words": [
+      0,
+      9
+    ],
+    "packing": "inline",
+    "bound_cycles": 76,
+    "frontier": [
+      {
+        "engines": 1,
+        "max_words": 9,
+        "total_words": 9,
+        "cycles": 76,
+        "peak": 0
+      }
+    ],
+    "feasible": 4,
+    "capture": "de0441b4be03c7ad0bbe74bbeec458de292ffb5b03af901b667ab1411df82342",
+    "certificate": "f637367088958b65afdd1e3dd3d5e52878a3df511271b4014a2ca954adf372eb"
+  },
+  {
+    "name": "n8-300",
+    "deadline": 300,
+    "elapsed": 281,
+    "payload": "5cd8dabe38930ade",
+    "peak": 0,
+    "words": [
+      0,
+      30
+    ],
+    "packing": "inline",
+    "bound_cycles": 283,
+    "frontier": [
+      {
+        "engines": 1,
+        "max_words": 30,
+        "total_words": 30,
+        "cycles": 283,
+        "peak": 0
+      },
+      {
+        "engines": 2,
+        "max_words": 14,
+        "total_words": 23,
+        "cycles": 282,
+        "peak": 3
+      },
+      {
+        "engines": 2,
+        "max_words": 16,
+        "total_words": 27,
+        "cycles": 281,
+        "peak": 3
+      },
+      {
+        "engines": 2,
+        "max_words": 23,
+        "total_words": 31,
+        "cycles": 282,
+        "peak": 2
+      }
+    ],
+    "feasible": 10,
+    "capture": "c3c9229937627421df2449bf40935318e544c29da3ed7f35fbad2327d33b8343",
+    "certificate": "f5ce1f318939c48f5f8bf3245081d87f27ff787fe12fcded6fd97b2315e31f2f"
+  },
+  {
+    "name": "n16-600",
+    "deadline": 600,
+    "elapsed": 557,
+    "payload": "4d60a8b32a3f324f326fe84d943935dd",
+    "peak": 0,
+    "words": [
+      0,
+      58
+    ],
+    "packing": "inline",
+    "bound_cycles": 559,
+    "frontier": [
+      {
+        "engines": 1,
+        "max_words": 58,
+        "total_words": 58,
+        "cycles": 559,
+        "peak": 0
+      },
+      {
+        "engines": 2,
+        "max_words": 23,
+        "total_words": 39,
+        "cycles": 553,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 26,
+        "total_words": 35,
+        "cycles": 554,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 44,
+        "total_words": 55,
+        "cycles": 557,
+        "peak": 3
+      },
+      {
+        "engines": 2,
+        "max_words": 51,
+        "total_words": 59,
+        "cycles": 558,
+        "peak": 2
+      }
+    ],
+    "feasible": 17,
+    "capture": "7eb212d9ad7eeb24e4ec08f00dc9944c311fa1f1b3e2b54f58ea98b040681100",
+    "certificate": "2c738c3737157f20429dda6f71e6717d1ea82256c9e8d56efdafc5df8ab8394f"
+  },
+  {
+    "name": "n18-660",
+    "deadline": 660,
+    "elapsed": 620,
+    "payload": "e416c9b66402c37c9fd00090d1f0bdb8994d",
+    "peak": 4,
+    "words": [
+      23,
+      23
+    ],
+    "packing": "pairs",
+    "bound_cycles": 622,
+    "frontier": [
+      {
+        "engines": 2,
+        "max_words": 23,
+        "total_words": 46,
+        "cycles": 622,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 26,
+        "total_words": 42,
+        "cycles": 621,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 29,
+        "total_words": 38,
+        "cycles": 622,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 51,
+        "total_words": 62,
+        "cycles": 626,
+        "peak": 3
+      },
+      {
+        "engines": 2,
+        "max_words": 58,
+        "total_words": 66,
+        "cycles": 627,
+        "peak": 2
+      }
+    ],
+    "feasible": 11,
+    "capture": "8ebe985ada9a0f86b4db0254510ca805f1d8d7dea3e38fb399657d61b83fa6cc",
+    "certificate": "f710f141ff02a9c4c16a1b1d0698e2ac623c84efa00f983b9facb1d2e2a5896e"
+  },
+  {
+    "name": "n22-805",
+    "deadline": 805,
+    "elapsed": 756,
+    "payload": "32071070a8fb137b55c68973b424f6be9f2fafaeb07d",
+    "peak": 4,
+    "words": [
+      29,
+      23
+    ],
+    "packing": "pairs",
+    "bound_cycles": 758,
+    "frontier": [
+      {
+        "engines": 2,
+        "max_words": 29,
+        "total_words": 52,
+        "cycles": 758,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 32,
+        "total_words": 48,
+        "cycles": 757,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 35,
+        "total_words": 44,
+        "cycles": 758,
+        "peak": 4
+      }
+    ],
+    "feasible": 8,
+    "capture": "aa5f4d44f090be17e2a5c3b97b000e8efb373e3cebfbbed27b70b6497b35ae66",
+    "certificate": "1bbc37ebfc4734a5ec270db68bd5226b91a164634cbaaea17b7b57b3911a1934"
+  },
+  {
+    "name": "n24-900",
+    "deadline": 900,
+    "elapsed": 825,
+    "payload": "4b499bbb844bb1c1099219b1e165863d92e185c2bb916f4b",
+    "peak": 4,
+    "words": [
+      29,
+      30
+    ],
+    "packing": "pairs",
+    "bound_cycles": 827,
+    "frontier": [
+      {
+        "engines": 2,
+        "max_words": 30,
+        "total_words": 59,
+        "cycles": 827,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 32,
+        "total_words": 55,
+        "cycles": 826,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 35,
+        "total_words": 51,
+        "cycles": 825,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 38,
+        "total_words": 47,
+        "cycles": 826,
+        "peak": 4
+      }
+    ],
+    "feasible": 8,
+    "capture": "26e2fad9db8fb57d817ce663a76c33b1135df054f53aa5bdaeaaa0c790d536b1",
+    "certificate": "8b776dda0350a2c501b3db7780dfba5030638cafb8310aaad0ed6f4f8c553c53"
+  },
+  {
+    "name": "n32-1200",
+    "deadline": 1200,
+    "elapsed": 1098,
+    "payload": "a84f4954608160017c1b1f57d2029f420ea6055736213a753a60d7b728a31dbc",
+    "peak": 4,
+    "words": [
+      38,
+      37
+    ],
+    "packing": "pairs",
+    "bound_cycles": 1100,
+    "frontier": [
+      {
+        "engines": 2,
+        "max_words": 38,
+        "total_words": 75,
+        "cycles": 1100,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 41,
+        "total_words": 71,
+        "cycles": 1099,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 44,
+        "total_words": 67,
+        "cycles": 1098,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 47,
+        "total_words": 63,
+        "cycles": 1097,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 50,
+        "total_words": 59,
+        "cycles": 1098,
+        "peak": 4
+      }
+    ],
+    "feasible": 8,
+    "capture": "296dff55ed45f49c7c15319a718318042f74ccee496216b6af5fb54704cba669",
+    "certificate": "0462d8f8ac803cbfab9fe4b68885853bf404b257fff80d1a0863702408ca7a6b"
+  },
+  {
+    "name": "n8-240",
+    "deadline": 240,
+    "refused": true
+  },
+  {
+    "name": "repeat",
+    "deadline": 1900,
+    "elapsed": 1718,
+    "payload": "504558504558504558504558504558504558504558504558504558504558504558504558504558504558504558504558",
+    "peak": 0,
+    "words": [
+      0,
+      18
+    ],
+    "packing": "inline",
+    "bound_cycles": 1720,
+    "frontier": [
+      {
+        "engines": 1,
+        "max_words": 18,
+        "total_words": 18,
+        "cycles": 1720,
+        "peak": 0
+      },
+      {
+        "engines": 1,
+        "max_words": 25,
+        "total_words": 25,
+        "cycles": 1672,
+        "peak": 0
+      },
+      {
+        "engines": 1,
+        "max_words": 46,
+        "total_words": 46,
+        "cycles": 1668,
+        "peak": 0
+      },
+      {
+        "engines": 2,
+        "max_words": 56,
+        "total_words": 107,
+        "cycles": 1646,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 59,
+        "total_words": 103,
+        "cycles": 1645,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 62,
+        "total_words": 99,
+        "cycles": 1644,
+        "peak": 4
+      }
+    ],
+    "feasible": 7,
+    "capture": "0444f637db7c74dddf8ac8d8b4e24b927289a25ffa5a0bdca09b9563176b3865",
+    "certificate": "4133cc3e275efa6b43e90ae9f07eed0e4e269295574ff7c885c660fc0d80f60e"
+  },
+  {
+    "name": "constant",
+    "deadline": 1200,
+    "elapsed": 1126,
+    "payload": "8181818181818181818181818181818181818181818181818181818181818181",
+    "peak": 0,
+    "words": [
+      0,
+      11
+    ],
+    "packing": "inline",
+    "bound_cycles": 1128,
+    "frontier": [
+      {
+        "engines": 1,
+        "max_words": 11,
+        "total_words": 11,
+        "cycles": 1128,
+        "peak": 0
+      },
+      {
+        "engines": 1,
+        "max_words": 18,
+        "total_words": 18,
+        "cycles": 1120,
+        "peak": 0
+      },
+      {
+        "engines": 1,
+        "max_words": 32,
+        "total_words": 32,
+        "cycles": 1116,
+        "peak": 0
+      },
+      {
+        "engines": 1,
+        "max_words": 60,
+        "total_words": 60,
+        "cycles": 1114,
+        "peak": 0
+      },
+      {
+        "engines": 2,
+        "max_words": 38,
+        "total_words": 75,
+        "cycles": 1100,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 41,
+        "total_words": 71,
+        "cycles": 1099,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 44,
+        "total_words": 67,
+        "cycles": 1098,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 47,
+        "total_words": 63,
+        "cycles": 1097,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 50,
+        "total_words": 59,
+        "cycles": 1098,
+        "peak": 4
+      }
+    ],
+    "feasible": 12,
+    "capture": "67280cb67f132f165d70d1fe5d89fc9cb7bc44457268e97941298b8c90a8bafd",
+    "certificate": "a05003cd049f4d05402239d3edebcceb6266aab08a866d46a675af15ab8e3e9a"
+  },
+  {
+    "name": "crc",
+    "deadline": 1800,
+    "elapsed": 1713,
+    "payload": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f116f",
+    "peak": 4,
+    "words": [
+      56,
+      58
+    ],
+    "packing": "pairs",
+    "bound_cycles": 1715,
+    "frontier": [
+      {
+        "engines": 2,
+        "max_words": 58,
+        "total_words": 114,
+        "cycles": 1715,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 59,
+        "total_words": 110,
+        "cycles": 1714,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 62,
+        "total_words": 106,
+        "cycles": 1713,
+        "peak": 4
+      }
+    ],
+    "feasible": 3,
+    "capture": "b9e177df91ddbb77d38cf56d5524aa75a057e9f2d545eba81c284588db1f1e64",
+    "certificate": "975e707f082fe498f642b7c33c752232ac2d292b1dbc0f89156a972c611eb251"
+  },
+  {
+    "name": "odd",
+    "deadline": 300,
+    "elapsed": 249,
+    "payload": "61626364656667",
+    "peak": 0,
+    "words": [
+      0,
+      30
+    ],
+    "packing": "inline",
+    "bound_cycles": 251,
+    "frontier": [
+      {
+        "engines": 1,
+        "max_words": 30,
+        "total_words": 30,
+        "cycles": 251,
+        "peak": 0
+      },
+      {
+        "engines": 2,
+        "max_words": 16,
+        "total_words": 27,
+        "cycles": 249,
+        "peak": 3
+      },
+      {
+        "engines": 2,
+        "max_words": 23,
+        "total_words": 31,
+        "cycles": 250,
+        "peak": 2
+      }
+    ],
+    "feasible": 11,
+    "capture": "f8c8951e108771e10cb66f180a03fa648452ac9ed2887a1c9e8676c8695fd0ac",
+    "certificate": "3d3bb6ef34612dea9841ba558f41ed9c3ea3ebc641bd61b14265de3e7a8e82a4"
+  },
+  {
+    "name": "tight",
+    "deadline": 560,
+    "elapsed": 557,
+    "payload": "000102030405060708090a0b0c0d0e0f",
+    "peak": 0,
+    "words": [
+      0,
+      58
+    ],
+    "packing": "inline",
+    "bound_cycles": 559,
+    "frontier": [
+      {
+        "engines": 1,
+        "max_words": 58,
+        "total_words": 58,
+        "cycles": 559,
+        "peak": 0
+      },
+      {
+        "engines": 2,
+        "max_words": 23,
+        "total_words": 39,
+        "cycles": 553,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 26,
+        "total_words": 35,
+        "cycles": 554,
+        "peak": 4
+      },
+      {
+        "engines": 2,
+        "max_words": 44,
+        "total_words": 55,
+        "cycles": 557,
+        "peak": 3
+      },
+      {
+        "engines": 2,
+        "max_words": 51,
+        "total_words": 59,
+        "cycles": 558,
+        "peak": 2
+      }
+    ],
+    "feasible": 9,
+    "capture": "78649c0fab48f00f6cadc78b107b458615a900512740f70946150257d6e00865",
+    "certificate": "c273b18f42fbff63a9933dc3e38001f96d468c14abf7455ee9a3790e5a7dd32b"
+  },
+  {
+    "name": "one",
+    "deadline": 45,
+    "elapsed": 42,
+    "payload": "58",
+    "peak": 0,
+    "words": [
+      0,
+      9
+    ],
+    "packing": "inline",
+    "bound_cycles": 44,
+    "frontier": [
+      {
+        "engines": 1,
+        "max_words": 9,
+        "total_words": 9,
+        "cycles": 44,
+        "peak": 0
+      }
+    ],
+    "feasible": 1,
+    "capture": "60d073eca1fdc29f0adb2eb22b30f89d399b846657533158b879bb59b0e57368",
+    "certificate": "45aadcbbb402229f5c36637be96118c18dda343da034ddc6869a807e517cb36f"
+  }
+]

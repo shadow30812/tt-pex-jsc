@@ -14,6 +14,13 @@ python3 tools/placement/check.py "$PLACEMENTS"
 if [[ ${PACKED:-0} = 1 ]]; then
     python3 tools/placement/followup.py "$out/packed" | tee "$out/packed.log"
 fi
+if [[ ${EXTENDED:-0} = 1 ]]; then
+    python3 tools/placement/sweep.py | tee "$out/sweep.log"
+    python3 tools/placement/frontier.py "$out/auto" | tee "$out/frontier.log"
+    python3 tools/placement/certificate.py "$out/auto"
+    python3 tools/placement/bridge.py "$out/peer" | tee "$out/peer.log"
+    python3 tools/placement/streaming.py "$out/blocks" | tee "$out/blocks.log"
+fi
 if [[ ${MODEL_ONLY:-0} = 1 ]]; then exit; fi
 # Avoid a large FST and keep the tree's normal simulation build separate.
 sed '/\$dumpfile/d;/\$dumpvars/d' test/tb.v > "$out/tb.v"
@@ -51,6 +58,21 @@ HASH
             COCOTB_RESULTS_FILE="$out/packed-$mode.xml" 2>&1 | tee "$out/packed-$mode.log"
         python3 -m cocotb_tools.check_results "$out/packed-$mode.xml"
         for trace in "$out/rtl"/D-*.json; do
+            cmp "$trace" "$PEX_CAPTURES/$(basename "$trace")"
+        done
+    fi
+    if [[ ${EXTENDED:-0} = 1 ]]; then
+        for suite in auto blocks peer memories; do
+            module=pins
+            if [[ $suite = peer ]]; then module=peer_pins; fi
+            if [[ $suite = memories ]]; then module=bench.rtl_memories; fi
+            PLACEMENTS="$out/$suite" make -C test "${flags[@]}" PEX_CLK_NS=20 \
+                SIM_BUILD="$out/build-$mode" COCOTB_TEST_MODULES="$module" \
+                COCOTB_RESULTS_FILE="$out/$suite-$mode.xml" 2>&1 | tee "$out/$suite-$mode.log"
+            python3 -m cocotb_tools.check_results "$out/$suite-$mode.xml"
+        done
+        python3 tools/placement/certificate.py "$out/auto" "${dirs[@]}"
+        for trace in "$out/rtl"/{block-*,peer-*,flash,page}.json; do
             cmp "$trace" "$PEX_CAPTURES/$(basename "$trace")"
         done
     fi

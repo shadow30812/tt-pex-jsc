@@ -34,8 +34,12 @@ async def compare_pins(dut):
         frames, samples = [], []
         monitor = cocotb.start_soon(watch_host(dut,frames))
         assert int(dut.cs_n.value)
+        if 'seed' in case:
+            dut.ui_hi.value = case['seed'] << 1
         dut.g8.value = 1
-        for _ in record['samples']:
+        for tick in range(len(record['samples'])):
+            if case.get('pause') and tick in (160,160+case['pause']):
+                dut.g9.value = int(tick == 160)
             await RisingEdge(dut.clk)
             samples.append(int(dut.uo_out.value) >> 3 & 7)
         monitor.cancel()
