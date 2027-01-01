@@ -26,7 +26,7 @@ HASH
     flags=(GATES=yes "VERILOG_SOURCES=$udp $cells $nl $s/RM_IHPSG13_1P_64x16_c2.v $s/RM_IHPSG13_1P_core_behavioral.v $out/tb.v") ;;
   *) exit 2;;
 esac
-make -C test "${flags[@]}" PEX_CLK_NS=20 COCOTB_TEST_MODULES=judge \
+make -C test "${flags[@]}" PEX_CLK_NS=20 COCOTB_TEST_MODULES="${PEX_GRADER_MODULE:-judge}" \
   SIM_BUILD="$out/build" COCOTB_PLUSARGS=-none COCOTB_RESULTS_FILE="$out/tests.xml" \
   2>&1 | tee "$out/sim.log"
 python3 -m cocotb_tools.check_results "$out/tests.xml"
