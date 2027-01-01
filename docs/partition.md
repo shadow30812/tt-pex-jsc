@@ -9,6 +9,9 @@ updated five CAN cases and added three cases. The protocol count remains 51.
 
 [The fixed USB program](autonomous-transactions.md#usb-from-setup-through-status) can be generated with the [eight-byte example](../sw/partition/examples/fixed.json). The earlier usb-status profile below begins after SETUP.
 
+For fixed SPI frames, the optional [packed example](../sw/partition/examples/packed.json)
+uses both bytes of each FIFO word. See the [comparison and limitations](../tools/placement/README.md#packed-compiler-follow-up).
+
 A PEX engine holds 64 instructions. The compiler decides how many bytes
 of a fixed frame to put beside the output loop and how many to generate
 on the other engine. The two programs communicate through a four-word

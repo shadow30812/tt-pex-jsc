@@ -51,9 +51,13 @@ def schedule(n, k, mode):
     """Single-shot transfer, dividers one. Both programs waiting for G8."""
     produce = 2 if mode == 'uart' else 3
     wire = 40 if mode == 'uart' else 34
+    return fifo_schedule(k, produce, (n-k)*(produce+wire)+2, wire+2)
+
+
+def fifo_schedule(k, produce, first_pull, interval):
     # At t=0 both wait instructions retire. A simultaneous empty read
     # or full write retries on the following clock, without bypass.
-    push, pop = produce, (n-k)*(produce+wire)+2
+    push, pop = produce, first_pull
     level = peak = sent = taken = stalls = 0
     while taken < k:
         t = min(push, pop)
@@ -64,7 +68,7 @@ def schedule(n, k, mode):
         if t == pop:
             taken += get
             stalls += not get
-            pop = t + (wire+2 if get else 1)
+            pop = t + (interval if get else 1)
         level += int(put)-int(get)
         peak = max(level, peak)
     # pop is now the cycle after the last loop jump. Allow two input
@@ -100,6 +104,10 @@ def compile_pair(spec):
         allowed.update(('identifier', 'objective'))
         if spec.get('objective', 'balanced') not in ('balanced', 'fewest-engines'):
             raise ValueError('expected balanced or fewest-engines')
+    if mode == 'spi' and 'packing' in spec:
+        if spec['packing'] != 'pairs' or 'runtime_bytes' in spec:
+            raise ValueError('only fixed SPI frames support packing=pairs')
+        allowed.add('packing')
     if set(spec)-allowed:
         raise ValueError(f'unsupported fields: {sorted(set(spec)-allowed)}')
     deadline = spec.get('deadline_cycles')
@@ -182,11 +190,15 @@ def compile_pair(spec):
                 raise ValueError('expected 1..48 payload bytes')
             if check != 'none':
                 data += binascii.crc_hqx(data, 0xffff).to_bytes(2, 'big')
-            for k in range(1, min(16, len(data))+1):
-                candidates.append((serial_sources(data, k, mode), dict(
-                    **schedule(len(data), k, mode), streamed=k, inline=len(data)-k,
-                    period_ps=20000, origin='G8 rising to completion', dividers=[1, 1],
-                    roles=['literal producer', mode])))
+            if spec.get('packing') == 'pairs':
+                from .packed import candidates as packed_candidates
+                candidates.extend(packed_candidates(data))
+            else:
+                for k in range(1, min(16, len(data))+1):
+                    candidates.append((serial_sources(data, k, mode), dict(
+                        **schedule(len(data), k, mode), streamed=k, inline=len(data)-k,
+                        period_ps=20000, origin='G8 rising to completion', dividers=[1, 1],
+                        roles=['literal producer', mode])))
     choices, rejected = [], []
     tried = 0
     for sources, report in candidates:

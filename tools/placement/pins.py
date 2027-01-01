@@ -35,7 +35,7 @@ async def compare_pins(dut):
         monitor = cocotb.start_soon(watch_host(dut,frames))
         assert int(dut.cs_n.value)
         dut.g8.value = 1
-        for _ in range(1300):
+        for _ in record['samples']:
             await RisingEdge(dut.clk)
             samples.append(int(dut.uo_out.value) >> 3 & 7)
         monitor.cancel()
@@ -43,6 +43,7 @@ async def compare_pins(dut):
         save(name,dict(samples=samples,elapsed=elapsed,management=frames))
         dut._log.info('%s release %d model %d',name,elapsed,case['elapsed'])
         assert not frames
+        assert samples == record["samples"]
         assert (elapsed <= case['deadline']) == case['within']
         if 'plan' in case:
             assert elapsed <= case['plan']['bound_cycles']

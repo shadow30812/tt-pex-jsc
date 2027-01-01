@@ -11,6 +11,9 @@ python3 tools/placement/compare.py "$PLACEMENTS" | tee "$out/summary.log"
 cmp tools/placement/results.json "$PLACEMENTS/summary.json"
 python3 tools/placement/negative.py "$PLACEMENTS" | tee "$out/negative.log"
 python3 tools/placement/check.py "$PLACEMENTS"
+if [[ ${PACKED:-0} = 1 ]]; then
+    python3 tools/placement/followup.py "$out/packed" | tee "$out/packed.log"
+fi
 if [[ ${MODEL_ONLY:-0} = 1 ]]; then exit; fi
 # Avoid a large FST and keep the tree's normal simulation build separate.
 sed '/\$dumpfile/d;/\$dumpvars/d' test/tb.v > "$out/tb.v"
@@ -42,6 +45,15 @@ HASH
     python3 -m cocotb_tools.check_results "$out/$mode.xml"
     dirs+=("$PEX_CAPTURES")
     python3 tools/placement/check.py "$PLACEMENTS" "${dirs[@]}"
+    if [[ ${PACKED:-0} = 1 ]]; then
+        PLACEMENTS="$out/packed" make -C test "${flags[@]}" PEX_CLK_NS=20 \
+            SIM_BUILD="$out/build-$mode" COCOTB_TEST_MODULES=pins \
+            COCOTB_RESULTS_FILE="$out/packed-$mode.xml" 2>&1 | tee "$out/packed-$mode.log"
+        python3 -m cocotb_tools.check_results "$out/packed-$mode.xml"
+        for trace in "$out/rtl"/D-*.json; do
+            cmp "$trace" "$PEX_CAPTURES/$(basename "$trace")"
+        done
+    fi
     for placement in target reader; do
         cmp "$out/rtl/cfi-$placement.json" "$PEX_CAPTURES/cfi-$placement.json"
     done

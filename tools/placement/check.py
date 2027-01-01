@@ -53,10 +53,10 @@ def check(images, payload, owners=(3,3,3), available=1300):
             pos += 3
         else:
             need(pos+7 < len(code), 'loop length')
-            need(word & 0xfff0 == 0x7040|idle and code[pos+1] == 0x50a0,
+            need(word & 0xffe0 == 0x7040|idle and code[pos+1] == 0x50a0,
                  'counted pull')
             value = None
-            repeat = (word & 15)+1
+            repeat = (word & 31)+1
             pos += 2
         count = code[pos]-0x7020+1
         need(count in (8,16) and code[pos+1:pos+4] ==

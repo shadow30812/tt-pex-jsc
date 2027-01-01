@@ -75,7 +75,7 @@ def simulate(programs, payload):
         owner(chip,pin,3)
     run(chip, 40, 2, 255)
     samples, levels = [], []
-    for _ in range(1300):
+    for _ in range(max(1300,40*len(payload))):
         samples.append(chip.step(10,255)['uo_out'] >> 3 & 7)
         levels.append(len(chip.engines[1].tx))
     return dict(samples=samples, peak=max(levels), levels=sorted(set(levels)),

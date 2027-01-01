@@ -72,3 +72,33 @@ host access after launch. It does not prove arbitrary programs, verify
 refusals or model physical delays. Six controls exercise a shortened
 deadline, conflicting ownership, a changed literal, a lost FIFO handoff,
 a missing word and a corrupted loop target.
+
+## Packed compiler follow-up
+
+After seeing B's result, we added an explicit `"packing":"pairs"` option
+for fixed SPI payloads. This changes the compiler and is excluded from C.
+The default format, runtime paths and M6 hardware stay unchanged. The new
+search tests 1 through 20 FIFO words, putting an odd initial byte in the
+inline prefix. Require 2 to 50 bytes on the wire, including the optional
+two-byte CRC. The input payload limit stays at 48 bytes. Assumptions and
+pin directions are the same as in the comparison. This is a single-shot
+sender with variable gaps, without continuous throughput guarantees.
+
+On the same eight budgets it met seven and rejected the 240-tick case.
+The seven elapsed times in table order were 76, 280, 551, 620, 756, 825
+and 1,098 clocks. On 32 bytes the compiler traded two clocks relative to
+B for a smaller maximum image, 38 rather than 50 words. Added 17-, 31-
+and 48-byte checks took 588, 1,066 and 1,644 clocks. All ten traces
+matched the model at SRAM RTL and on functional M6 gates. No physical
+board was involved. The 48-byte program uses 56 and 51 words, and
+holds the four-word FIFO full during part of the transfer.
+
+Set `PACKED=1` on the runner above for this separate sweep. For wire
+lengths 2 through 50, 294 schedules fit and 306 failed assembly for
+capacity. The restricted checker validated every fitting schedule.
+This check covers one deterministic byte sequence per length.
+Compile a different 48-byte example using the command below.
+
+```sh
+PYTHONPATH=sw python3 -m partition sw/partition/examples/packed.json /tmp/new-packed-example
+```
