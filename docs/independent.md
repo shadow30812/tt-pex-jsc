@@ -1,5 +1,7 @@
 # What fits on the frozen M6 design?
 
+[The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
+
 These follow-up experiments use 50 MHz and unchanged chip sources from
 [v1.10-submission](https://github.com/shadow30812/tt-pex-jsc/tree/v1.10-submission).
 The [layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52999328461)

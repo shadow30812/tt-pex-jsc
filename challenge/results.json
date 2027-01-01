@@ -1,0 +1,66 @@
+{
+  "single": {
+    "words": 64,
+    "sha256": "a215ba39adf09996beafcd26e5221b8947b91167c881c209917e87be525d84d3",
+    "rtl": "00ae1b2bbff28bdf2bd89c25908001fd478eb619ecb0a1d14d416c019b61eb2e",
+    "passed": 3,
+    "case": 4,
+    "category": "result byte",
+    "cycle": 57488,
+    "observed": 127,
+    "expected": 254
+  },
+  "rev": {
+    "words": 64,
+    "sha256": "4ef3dfca553261d22d4f92ba6912bb3907523360fc52c80601b193b745ff09e9",
+    "rtl": "073e9dd452b6cc53e3e3f696e7bd3abead7d0f5d984cf95fb6490b732576813f",
+    "passed": 34,
+    "low": 405,
+    "service": 9842,
+    "gate": "073e9dd452b6cc53e3e3f696e7bd3abead7d0f5d984cf95fb6490b732576813f"
+  },
+  "hand": {
+    "words": 42,
+    "sha256": "66d4f0e3d0aed556a3560f21e5cb2e0222044fa965f5e75c0e48a3dbf5756076",
+    "rtl": "557e6efa74bae3819c09f71a1e4b5e9b6ac2179c342ed022d8001ea5cb25be13",
+    "passed": 34,
+    "low": 468,
+    "service": 9905,
+    "push": 464,
+    "witness": "e77d7a3c93f50cde42214ece616a6adaedad0429d6b12294e86fc80bcb56f007",
+    "gate": "557e6efa74bae3819c09f71a1e4b5e9b6ac2179c342ed022d8001ea5cb25be13"
+  },
+  "gen": {
+    "words": 39,
+    "sha256": "8cabc4b0b1b86a6c8b4393cb2cbdb45bda9753b6b027e013002b5d477d073b81",
+    "rtl": "db99d3fbc2bacecb63cb821e4763e59a8fb14149508ab5e1b9e881de43f96eff",
+    "passed": 0,
+    "case": 1,
+    "category": "result byte",
+    "cycle": 35862,
+    "observed": 255,
+    "expected": 0
+  },
+  "fastest": {
+    "words": 40,
+    "sha256": "18823a4595de3350ada27067b7e0070de6839ffb633795469fc42890ef49bf3b",
+    "rtl": "6eff1d8e1033d384b58f60283e60be1d56bc5e8bbdd46ff4fce596836370aea9",
+    "passed": 34,
+    "low": 367,
+    "service": 9804,
+    "push": 363,
+    "witness": "150512c18d7e076b7904731297f225a2972d2abda9c50f51b643d527f32cbb12",
+    "gate": "6eff1d8e1033d384b58f60283e60be1d56bc5e8bbdd46ff4fce596836370aea9"
+  },
+  "slowest": {
+    "words": 44,
+    "sha256": "44d3634d8f1b0a826d3ba8ffeeac2747838822a6ee7100f31a24ab3a3d70fc4e",
+    "rtl": "2a6a7c77fe8110fb2ab30b9424663c9b08b91e5e4d51304b695f3d16f5a03dcc",
+    "passed": 34,
+    "low": 595,
+    "service": 10032,
+    "push": 591,
+    "witness": "4751417ab2ecf08bf9aabc9f39c0c083149a41a9ef8563c8b96eefbbfdbc1e5f",
+    "gate": "2a6a7c77fe8110fb2ab30b9424663c9b08b91e5e4d51304b695f3d16f5a03dcc"
+  }
+}

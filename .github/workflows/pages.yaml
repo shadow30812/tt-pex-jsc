@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'challenge/**'
       - 'playground/**'
       - 'tour/**'
       - 'signal-detective/**'
@@ -112,6 +113,8 @@ jobs:
                   os.remove("tour/data/" + f)
           EOF
           cp site/gds_render.png tour/data/die.png
+          mkdir -p site/challenge
+          cp challenge/{index.html,traces.js} site/challenge/
           mkdir -p site/tour
           cp -r tour/index.html tour/*.js tour/*.css tour/can_frame.json tour/img tour/data site/tour/
           du -sh site/tour

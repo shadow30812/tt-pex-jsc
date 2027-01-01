@@ -1,5 +1,7 @@
 # PEX write-up
 
+[The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
+
 [Version 1.11](v1.11.md) extends the software and verification on the same chip. The [experiment report](independent.md) separates simulations, AI trials, proof assumptions and board evidence.
 
 [Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.

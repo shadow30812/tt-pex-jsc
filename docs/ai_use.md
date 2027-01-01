@@ -1,5 +1,7 @@
 # AI-assisted design and verification workflow
 
+For [v1.12](v1.12.md), separate AI contexts set a sensor task, built the grader, and submitted a specialized program and a two-engine solution. One first submission failed and received a failure category. The backend author saw the grader and corrected a separate sampling failure. These roles shared a model family and filesystem. The trial used instructions to isolate contexts.
+
 For the [v1.11 blind trials](independent.md), fresh AI contexts set tasks, graded them and submitted programs. They shared a filesystem and model family. Separation relied on instructions. The graders were frozen before solver access. The 24 first submissions passed 2,400 transactions. No unaided human result is claimed.
 
 Codex wrote the [board adapters and controller scripts](six-experiments.md) and ran the authorized sessions on idle boards. Separate Codex agents developed the randomized learning tests, digital wire stress tests and Lean extensions. The independent endpoints were physical devices. The experimental code and checks share AI authorship.

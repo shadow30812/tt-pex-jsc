@@ -1,0 +1,23 @@
+name: Unseen sensor
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'firmware/v1.12']
+    paths: ['challenge/**', 'sw/partition/**', 'sw/pexasm/**', 'sw/pexsim/**', 'Makefile', '.github/workflows/unseen.yaml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -r test/requirements.txt scapy==2.6.1
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          make unseen-gates

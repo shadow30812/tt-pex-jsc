@@ -1,5 +1,7 @@
 # Compiling a transaction for two engines
 
+[The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
+
 [The M6 replay](m6-autonomy.md) matched all 99 SRAM RTL records with functional
 gate captures. The five extensions cover bit-field placement, 16-bit I²C
 selectors, two-way CAN, USB control writes and variable Ethernet frames.

@@ -1,0 +1,3 @@
+.program stall
+loop: pull block
+      jmp loop

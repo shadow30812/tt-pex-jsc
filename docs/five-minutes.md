@@ -1,5 +1,7 @@
 # Five minutes with PEX
 
+[The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
+
 [Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.
 
 Can a new program change what the same hardware does on a wire? Start with [the current source](https://github.com/shadow30812/tt-pex-jsc/tree/main). Download the source ZIP, extract it and open a terminal at the checkout root. The replay needs Python 3.10 or newer. It uses recorded signals and runs offline.

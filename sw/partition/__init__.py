@@ -81,6 +81,9 @@ def compile_pair(spec):
     if not isinstance(spec, dict):
         raise ValueError('expected a JSON object')
     mode = spec.get('transaction')
+    if mode == 'vane':
+        from .vane import compile_vane
+        return compile_vane(spec)
     if mode not in ('i2c-cfi', 'fields', 'i2c-wide', 'can-data', 'spi', 'uart', 'usb-status', 'usb-fixed', 'i2c-rdid', 'i2c-registers'):
         raise ValueError('unsupported transaction')
     allowed = {'transaction', 'deadline_cycles'}

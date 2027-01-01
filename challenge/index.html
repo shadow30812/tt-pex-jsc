@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEX · The unexpected sensor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2ea;color:#122f33;font:17px/1.5 system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:4vw 22px}header,.row,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #abc1b9;padding-bottom:16px}b,code,small,label{font:600 14px/1.6 monospace}header b{letter-spacing:2px}a{color:#086454}
+h1{font:normal clamp(36px,6vw,68px)/1.05 Georgia,serif;letter-spacing:-.04em;margin:36px 0 14px}p{max-width:780px;margin:10px 0 22px}nav{justify-content:start}
+select,button{font:inherit;padding:8px 13px;border-radius:7px;border:1px solid #74918c;background:transparent;color:inherit;cursor:pointer}button:hover,button[aria-pressed=true]{background:#114b45;color:white}
+section{background:#102d33;color:#f4f2ea;border-radius:16px;padding:22px;margin:18px 0}section b{color:#7defc7}section strong{display:block;font-size:24px}section small{color:#ffc274}canvas,input{display:block;width:100%;accent-color:#68e6bc}canvas{height:231px;margin:18px 0 8px}#note{min-height:52px;margin-bottom:4px}footer{border-top:1px solid #abc1b9;padding:18px 0;font-size:15px}label select{margin-left:4px}
+@media(max-width:570px){section{padding:14px}.row div{width:45%}main{padding:20px 12px}nav{gap:6px}button{font-size:15px}#note{min-height:100px}}
+</style>
+<main>
+<header><b>PEX / 01 &nbsp; M6 · 50 MHz</b><a href="https://github.com/shadow30812/tt-pex-jsc/blob/main/docs/v1.12.md">Judge’s guide ↗</a></header>
+<h1>The unexpected sensor</h1>
+<p>An I²C host asks for one byte. Engine 0 holds the clock low while Engine 1 talks to a new airflow sensor. If the sensor is busy, there’s time for one retry. Can it return a checked byte in under 640 clocks?</p>
+<nav aria-label="Example transactions"><button data-i="1">Retry once</button><button data-i="7">Busy twice</button><button data-i="9">Bad check</button><button data-i="4">Reserved</button><button data-i="2">Valid</button></nav>
+<section>
+<div class="row" id="stats"></div>
+<canvas aria-label="Sensor waveform over 640 clocks. Use the slider to inspect each phase."></canvas>
+<input type="range" min="0" max="640" value="94" aria-label="Cycle after I²C read address ACK">
+<div class="row"><b id="pos"></b><small>Deadline +640</small></div>
+<p id="note" aria-live="polite"></p>
+</section>
+<div class="row"><label>Transaction<select id="case"></select></label><label>Half period<select id="kind"><option value="fastest">3 clocks</option><option value="slowest">6 clocks</option></select></label></div>
+<p id="summary"></p>
+<footer>Recorded simulation · Sensor outputs and peer inputs matched between SRAM RTL and functional M6 gates. FIFO timing comes from RTL. The sensor is fictional. No board, SDF or live hardware is connected. Run <code>make unseen-challenge</code> for a fresh cycle simulation.</footer>
+</main>
+<script src="traces.js"></script>
+<script>
+const $=s=>document.querySelector(s), pick=$('#case'), speed=$('#kind'), slider=$('input'), cv=$('canvas');
+const hex=n=>'0x'+n.toString(16).toUpperCase().padStart(2,'0');
+traces.fastest[0].rows.forEach((r,i)=>pick.add(new Option((i+1)+' / 34 · '+hex(r.selector),i)));
+pick.value=1;
+function draw(){
+ const i=+pick.value,[data,ev]=traces[speed.value],r=data.rows[i],a=r.A,push=ev[3*i+2][0]-a,t=+slider.value;
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));
+ $('#stats').innerHTML=[['Channel',hex(r.selector)],['Attempts',r.attempts.length],['FIFO push','+'+push],['I²C reply',hex(r.observed)]].map(([k,v])=>'<div><b>'+k+'</b><strong>'+v+'</strong></div>').join('');
+ const w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio;
+ cv.width=w*d;cv.height=h*d;const ctx=cv.getContext('2d');ctx.scale(d,d);
+ const x=c=>60+(w-68)*c/640;
+ function line(x1,y1,x2,y2,color){ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ ctx.font='12px monospace';ctx.fillStyle='#a8c4c2';
+ for(let c=0;c<=640;c+=160){line(x(c),0,x(c),205,'#36565b');ctx.fillText(c,x(c)-12,225)}
+ const lanes=['SELECT','CLK','CMD','READY','BUSY','DATA'];
+ lanes.forEach((l,j)=>{
+   const color=j<3?'#7defc7':'#ffc274',base=25+j*34;
+   ctx.fillStyle=color;ctx.fillText(l,0,base-5);ctx.beginPath();ctx.moveTo(x(0),base);let y=base;
+   for(const [cycle,pads,peer] of r.edges){
+     const xx=x(cycle-a);ctx.lineTo(xx,y);y=base-17*(((j<3?pads:peer)>>(2-j%3))&1);ctx.lineTo(xx,y)
+   }
+   ctx.lineTo(x(640),y);ctx.strokeStyle=color;ctx.lineWidth=1.45;ctx.stroke()
+ });
+ line(x(push),0,x(push),204,'#ed85b0');line(x(t),0,x(t),204,'white');
+ $('#pos').textContent='Cursor +'+t+' · '+(t*.02).toFixed(2)+' µs';
+ let msg='Engine 0 sends the read token. Engine 1 waits for it before selecting the array.';
+ for(const [k,b] of r.attempts.entries()){
+   if(t+a<b.start)break;
+   msg='Attempt '+(k+1)+' sends '+hex(b.command)+' low bit first.';
+   if(t+a>=b.ready-b.delay)msg='Waiting '+b.delay+' clocks for READY.';
+   if(t+a>=b.ready)msg=b.busy?'BUSY is high. No data clocks are sent.':'Receiving '+hex(r.measurement)+' and check byte '+hex(r.check)+' high bit first.';
+   if(t+a>=b.end)msg=b.busy&&!k?'Deselect and retry the same channel.':'Engine 1 prepares the high byte of the FIFO word.';
+ }
+ const verdict=r.busy===2?'Two busy indications return FE.':r.measurement>253?'Reserved values return FF.':r.measurement+r.check!==255?'The complement check fails. Return FF.':'The check byte complements the measurement. Return the measurement.';
+ $('#note').textContent=t>=push?'The word has reached Engine 0. '+verdict:msg;
+ $('#summary').textContent=verdict+' The pink line marks delivery with '+(640-push)+' clocks to the deadline. The first SCL low interval lasted '+r.scl_low+' clocks. No management SPI transfers occurred.';
+}
+function focusCase(){const r=traces[speed.value][0].rows[+pick.value];slider.value=r.attempts[0].ready-r.A;draw()}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{pick.value=b.dataset.i;focusCase()});
+pick.onchange=speed.onchange=focusCase;slider.oninput=window.onresize=draw;focusCase();
+</script>
+</html>

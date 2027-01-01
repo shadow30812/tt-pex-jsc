@@ -1,0 +1,29 @@
+--- judge.py
++++ judge.py
+@@ -31,3 +31,3 @@
+     host = Pex(dut)
+-    for e, key in enumerate(('TARGET', 'ANSWER')):
++    for e, key in enumerate(('ANSWER',)):
+         raw = Path(os.environ[key]).read_bytes()
+@@ -50,8 +50,6 @@
+     await host.write(R.PIN_FILT0, 15)
+-    await host.push(0, [0x52])
+-    await host.enable(3)
+-    await host.run(1)
++    await host.enable(1)
+     await host.run(0)
+     for pin in (*range(13, 19), 0, 1):
+-        await host.set_owner(pin, 3 if pin > 1 else 2)
++        await host.set_owner(pin, 2)
+     require(int(dut.cs_n.value) == 1, 'host selected')
+@@ -218,3 +216,4 @@
+     row['sensor_cycles'] = end - row['A']
+-    require(row['observed'] == row['expected'], 'result byte')
++    require(row["scl_low"] < 640, "delivery timing")
++    require(row["observed"] == row['expected'], 'result byte')
+     if events is not None:
+@@ -235,3 +234,3 @@
+                   edge_fields=['cycle', 'G15..13', 'G10..8'], master_hz=400000)
+-    events = None if os.environ.get('GATES') == 'yes' else []
++    events = None
+     peer = Peer()
