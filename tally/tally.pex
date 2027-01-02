@@ -1,0 +1,50 @@
+.program tally
+.config clkdiv=25000
+.config in_base=1 in_shift=left out_shift=right autopush=0 autopull=0
+.config set_base=0 set_count=1
+
+    set pins, 0
+frame:
+    mov isr, null
+    set x, 7
+cell:
+    wait 0 gpio 1 [15]
+    nop [13]
+    ; At +15 ms a short pulse reads high, a long one low.
+    in pins, 1
+    wait 1 gpio 1
+    jmp x--, cell
+
+    ; The low nibble must equal 15 minus the high nibble.
+    mov osr, isr
+    out x, 4
+    out y, 4
+    add x, y
+    sub x, 15
+    jmp !x, valid
+    jmp frame
+
+valid:
+    ; X is zero. Count the four high-nibble ones (free bays).
+    mov osr, isr
+    out null, 4
+    out y, 1
+    add x, y
+    out y, 1
+    add x, y
+    out y, 1
+    add x, y
+    out y, 1
+    add x, y
+
+    set y, 5
+pause:
+    jmp y--, pause [15]
+
+    ; Send X+1 pulses, 20 ticks per half-period.
+reply:
+    set pins, 1 [15]
+    nop [3]
+    set pins, 0 [15]
+    jmp x--, reply [3]
+    jmp frame
