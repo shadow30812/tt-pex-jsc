@@ -16,15 +16,15 @@
     63,
     61
   ],
-  "token_cycles": 8,
+  "token_cycles": 15,
   "paths": {
-    "timeout": 125,
-    "good": 220,
-    "invalid": 218,
-    "retry_timeout": 234,
-    "retry_busy": 237,
-    "retry_good": 329,
-    "retry_invalid": 327
+    "timeout": 132,
+    "good": 227,
+    "invalid": 225,
+    "retry_timeout": 241,
+    "retry_busy": 244,
+    "retry_good": 336,
+    "retry_invalid": 334
   },
-  "bound_cycles": 329
+  "bound_cycles": 336
 }

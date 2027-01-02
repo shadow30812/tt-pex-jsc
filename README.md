@@ -1,22 +1,9 @@
-[![gds](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/gds.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/gds.yaml)
-[![test](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/test.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/test.yaml)
-[![pex](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/pex.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/pex.yaml)
-[![docs](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/docs.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/docs.yaml)
+# PEX · A programmable protocol emulator
 
-# PEX: a programmable protocol emulator chip
+Load two 64-word programs over SPI to teach a fixed chip a new wire protocol.
+A first-try AI program ran on an unchanged FPGA, and the PEX compiler can split a transfer between engines when a tighter deadline demands it.
 
-**[PEX v1.14 · Judge’s guide](docs/v1.14.md)** · [Release and 90-second video](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.14-submission)
-
-Two AI programmers each passed a different unfamiliar protocol on their first
-submission. In the Pebble cycle model at 50 MHz, E0 retries a corrupt reply
-while E1 answers a pulse in 100 ns. Run `make echo-challenge` or open the
-[interactive model traces](https://shadow30812.github.io/tt-pex-jsc/pebble/). The [offline copy](pebble/lab/index.html) runs directly from an extracted checkout.
-
-[New single-engine result](duel/README.md) · [Physical translator](fpga/translate/README.md) · [Measured rates](rates/results.md) · [v1.13](docs/v1.13.md) · [v1.12](docs/v1.12.md) · [v1.11](docs/v1.11.md)
-
-Read the [M6 audit](docs/submission-audit.md) before dumping registers or using the USB control scripts on a shared bus.
-
-PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to 64 instructions into each of two I/O engines over SPI to implement a new protocol or bridge two interfaces. The [archived v1.9 submission](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.9-submission) preserves the earlier layout and board records. The current build uses M6. [Replay the evidence in five minutes](docs/five-minutes.md).
+[Watch Pebble Echo in 90 seconds](https://github.com/shadow30812/tt-pex-jsc/releases/download/v1.14-submission/pex_pebble.mp4) · [Explore its interactive traces](https://shadow30812.github.io/tt-pex-jsc/pebble/) · [Replay offline](docs/v1.15.md)
 
 ## At a Glance
 
@@ -28,7 +15,45 @@ PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to
 | Verification | [99 matching SRAM RTL and M6 gate captures in one CI run](docs/m6-autonomy.md) cover [CAN contention, USB and Ethernet](docs/autonomous-transactions.md) and [runtime CRC](docs/partition.md#late-input-and-hardware-crc). [22 Lean 4 theorems](formal/lean/README.md), [45.2 million lockstep instructions](docs/verification.md), [equivalence across 5,478 boundary bits](docs/formal.md#rtl-to-synthesis), 45 sigrok cases and [29 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) on both RTL and gates. |
 | Interactive Exhibits | [Run firmware](https://shadow30812.github.io/tt-pex-jsc/playground/), [tour the die](https://shadow30812.github.io/tt-pex-jsc/tour/) or [explore all eight exhibits](#explore-pex). |
 
-[Six experiments on unchanged RTL](docs/six-experiments.md) show how the compiler fits a gateway into two programs, how timing calibration changes UART reception and which results came from boards, simulations and proofs.
+## Judge reading map
+
+1. [Overview and offline replay](docs/v1.15.md) · three minutes
+2. [Physical hardware](tally/README.md) · the first submitted program on a remote FPGA
+3. [Silicon and signoff](docs/hardening.md) · margins and electrical limits
+4. [Verification](docs/verification.md) · what the models, gates and proofs cover
+5. [Interactive exhibits](#explore-pex) · choose a trace or write firmware
+
+## One unfamiliar request
+
+A parking sensor sends four occupancy bits and their complement. Read each
+pulse 15 ms after its falling edge. At that instant a short pulse has ended
+and a long pulse is still low.
+
+```asm
+    wait 0 gpio 1 [15]
+    nop [13]
+    ; At +15 ms a short pulse reads high, a long one low.
+    in pins, 1
+```
+
+The [32-word program](tally/tally.pex) returns one pulse plus the number of
+free spaces. On the FPGA all 16 valid requests got the right count. All
+eight damaged requests were silent and the next request always worked.
+Run `make judge` to check the Pi records and the compiler example below.
+
+## When to use the second engine
+
+Keep the SPI payload fixed and move byte twelve's deadline from clock 416
+to 411. The [compiler](allocate/README.md) switches from one engine to two.
+E0 now streams ten bytes while E1 drives the pins. At 410 none of the 37
+supported schedules fits. Both accepted programs matched SRAM RTL and
+functional M6 gates. A [single engine](duel/README.md) also met all 42
+deadlines in a different workload.
+
+**Limits.** The [M6 audit](docs/submission-audit.md) identifies 21 SRAM
+inputs and four outputs outside characterized ranges. SPI read prefetch
+can pop RXFIFO. Scheduled USB writes assume an isolated peer and Linux
+enumeration uses host assistance. No fabricated chip has been tested.
 
 ## One request through both engines
 
@@ -36,7 +61,48 @@ A Raspberry Pi writes an index over I²C. E0 holds the clock low while E1 reads 
 
 The [transaction compiler](docs/partition.md) generates the two programs. For fixed UART and SPI frames it searches instruction placements and checks FIFO stalls and deadlines. The gateway and USB use specialized templates. [Replay the physical record](fpga/gateway/README.md) or [compare the generated programs on M6 gates](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52686133565).
 
-## What PEX does that a PIO cannot
+## Explore PEX
+
+Eight public exhibits run in a browser. For the physical layout, the
+[project root](https://shadow30812.github.io/tt-pex-jsc/) opens Tiny Tapeout’s
+3D viewer. For live compilation, run `make wire-lab` locally using the
+[Wire Lab instructions](wire/live/README.md).
+
+| Site | What to try |
+|---|---|
+| [Pebble Echo 8](https://shadow30812.github.io/tt-pex-jsc/pebble/) | Follow a damaged reply, a retry and a concurrent pulse, then change the reply bit order. |
+| [Playground](https://shadow30812.github.io/tt-pex-jsc/playground/) | Edit firmware and run the assembler and golden model in your browser. Move the USB reply across its [5 µs deadline](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=usb_deadline) by changing the timer one tick. |
+| [Die tour](https://shadow30812.github.io/tt-pex-jsc/tour/) | Zoom from the submitted layout to a single transistor, then trace the [slowest timing path](https://shadow30812.github.io/tt-pex-jsc/tour/#timing). |
+| [Signal Detective](https://shadow30812.github.io/tt-pex-jsc/signal-detective/) | Identify five mystery captures from the PEX model. Use the sample guides and hints to explain which edges give the protocol away. |
+| [After the Freeze](https://shadow30812.github.io/tt-pex-jsc/after-the-freeze/) | Explore the frozen die in 3D, inspect the 38 kHz infrared carrier and change the pulse duration to see when the NEC receiver samples the wrong bit. The [case study](docs/case_study.md) records the original eight-minute RTL result. |
+| [Two requests](https://shadow30812.github.io/tt-pex-jsc/overlap/) | Shift the second request by one clock to see where the original dispatcher misses. A [57-word replacement](duel/README.md) meets all 42 deadlines. |
+| [The unexpected sensor](https://shadow30812.github.io/tt-pex-jsc/challenge/) | Inspect the recorded wire timing of a retry, broken check byte or recovery at two clock settings. |
+| [Two Engines, One Bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) | Choose a byte and follow it from the UART pin through the FIFO to the SPI output, one event at a time. The [RTL test](docs/tests.md#uart-to-spi-bridge-and-usb-deadline) independently counts host frames during transfer. |
+
+Signal Detective, After the Freeze and Two Engines, One Bridge replay captures from the software model. See the [verification report](docs/verification.md) for RTL and gate results.
+
+![Layout of PEX: standard cells, with the two SRAM instruction memories in the bottom corners](docs/figures/layout.png)
+
+*The 50 MHz layout (8x4 tiles, 1724 x 711 um). The two green blocks in the bottom corners
+are the IHP SRAM macros that hold each engine's 64-instruction program.*
+
+The design in four pages: [docs/summary.md](docs/summary.md). The full design story, with
+waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
+
+The playground also shows [PS/2 recovery](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=ps2_fault)
+after a cut-off frame and [UART edges with their source instructions](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=uart_edges).
+
+[Release archive](docs/history.md) · [AI use](docs/ai_use.md)
+
+[![gds](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/gds.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/gds.yaml)
+[![test](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/test.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/test.yaml)
+[![pex](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/pex.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/pex.yaml)
+[![docs](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/docs.yaml/badge.svg)](https://github.com/shadow30812/tt-pex-jsc/actions/workflows/docs.yaml)
+
+<details>
+<summary>Engineering reference, firmware, tests, limits and credits</summary>
+
+## Hardware support for firmware
 
 PEX starts from the RP2040's PIO (small engines, side-set, autopush and autopull, delays
 exact to the cycle) and moves into the engines the jobs a PIO hands back to the CPU or a DMA
@@ -85,37 +151,6 @@ fit in 8x4 tiles. The Ethernet and USB demos cover specific digital transactions
 how USB responds while management SPI is idle and how a second engine
 frames display writes. A separate [OpenOCD test](docs/host-independence.md#openocd-with-a-simulated-jtag-target)
 scans a simulated JTAG target through the PEX pins.
-
-## Explore PEX
-
-Eight public exhibits run in a browser. For the physical layout, the
-[project root](https://shadow30812.github.io/tt-pex-jsc/) opens Tiny Tapeout’s
-3D viewer. For live compilation, run `make wire-lab` locally using the
-[Wire Lab instructions](wire/live/README.md).
-
-| Site | What to try |
-|---|---|
-| [Pebble Echo 8](https://shadow30812.github.io/tt-pex-jsc/pebble/) | Follow a damaged reply, a retry and a concurrent pulse, then change the reply bit order. |
-| [Playground](https://shadow30812.github.io/tt-pex-jsc/playground/) | Edit firmware and run the assembler and golden model in your browser. Move the USB reply across its [5 µs deadline](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=usb_deadline) by changing the timer one tick. |
-| [Die tour](https://shadow30812.github.io/tt-pex-jsc/tour/) | Zoom from the submitted layout to a single transistor, then trace the [slowest timing path](https://shadow30812.github.io/tt-pex-jsc/tour/#timing). |
-| [Signal Detective](https://shadow30812.github.io/tt-pex-jsc/signal-detective/) | Identify five mystery captures from the PEX model. Use the sample guides and hints to explain which edges give the protocol away. |
-| [After the Freeze](https://shadow30812.github.io/tt-pex-jsc/after-the-freeze/) | Explore the frozen die in 3D, inspect the 38 kHz infrared carrier and change the pulse duration to see when the NEC receiver samples the wrong bit. The [case study](docs/case_study.md) records the original eight-minute RTL result. |
-| [Two requests](https://shadow30812.github.io/tt-pex-jsc/overlap/) | Shift the second request by one clock to see where the original dispatcher misses. A [57-word replacement](duel/README.md) meets all 42 deadlines. |
-| [The unexpected sensor](https://shadow30812.github.io/tt-pex-jsc/challenge/) | Inspect the recorded wire timing of a retry, broken check byte or recovery at two clock settings. |
-| [Two Engines, One Bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) | Choose a byte and follow it from the UART pin through the FIFO to the SPI output, one event at a time. The [RTL test](docs/tests.md#uart-to-spi-bridge-and-usb-deadline) independently counts host frames during transfer. |
-
-Signal Detective, After the Freeze and Two Engines, One Bridge replay captures from the software model. See the [verification report](docs/verification.md) for RTL and gate results.
-
-![Layout of PEX: standard cells, with the two SRAM instruction memories in the bottom corners](docs/figures/layout.png)
-
-*The 50 MHz layout (8x4 tiles, 1724 x 711 um). The two green blocks in the bottom corners
-are the IHP SRAM macros that hold each engine's 64-instruction program.*
-
-The design in four pages: [docs/summary.md](docs/summary.md). The full design story, with
-waveform figures of every protocol: [docs/writeup.md](docs/writeup.md).
-
-The playground also shows [PS/2 recovery](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=ps2_fault)
-after a cut-off frame and [UART edges with their source instructions](https://shadow30812.github.io/tt-pex-jsc/playground/?demo=uart_edges).
 
 ## Highlights
 
@@ -303,7 +338,7 @@ competition explicitly allows: the initial RTL, model, tests and green layout to
 of git history (2026-11-28 to 2026-12-01), after a written plan. The method mattered more than
 the tool: the spec in `docs/` was the only channel between an RTL session and a verification
 session that never saw the RTL, so the model could disagree with the hardware and expose real
-bugs. Every claim in this repository is backed by a command that reproduces it. Details,
+bugs. Details,
 including what went wrong: [docs/ai_use.md](docs/ai_use.md).
 
 ## Status and limits
@@ -345,3 +380,5 @@ transmitter and have a separate count from protocol families.
 Low-speed USB passed at 50 MHz. Full-speed enumeration uses 48.003 MHz and
 10 Mbit/s Ethernet uses 40 MHz on the same layout. See the [test matrix](docs/protocols.md)
 and [proposed extensions](docs/protocol-limits.md).
+
+</details>

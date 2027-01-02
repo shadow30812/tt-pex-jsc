@@ -1,87 +1,9 @@
 # PEX write-up
 
-[PEX v1.14](v1.14.md) adds two blind AI programming trials, physical pulse
-translation and a stronger 57-word single-engine program that also meets all
-42 original deadlines. Run `make echo-challenge` for the quick replay.
-
-[v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
-
-[The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
-
-[Version 1.11](v1.11.md) extends the software and verification on the same chip. The [experiment report](independent.md) separates simulations, AI trials, proof assumptions and board evidence.
-
-[Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.
-
-[Five firmware experiments](m6-autonomy.md) extend the same M6 chip. In one test 33 simulated Ethernet peers changed addresses and frame sizes without a reload. Another test reads across an SPI page boundary through I²C.
-
-[Three transactions](autonomous-transactions.md) show how PEX reacts to information it receives after loading. A competing CAN identifier changes when it transmits, a repeated USB request changes what it resends, and an Ethernet packet supplies up to six bytes of the reply.
-
-The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.
-
-[Replay the board evidence](five-minutes.md) with Python. On [Sycamore](../fpga/i2c/random/README.md), the Pi served the I²C target over UART and checked 32 address rejections followed by 32 valid transfers. A second load repeated the same cases.
-
-In the [external SPI experiment](../fpga/spi/README.md), E0 validates a UART frame, E1 sends its byte to an SPI flash and returns 24 bits. A Pi separately reconstructs the transaction on two GPIOs. All three IDs matched, including the two reads after rejected commands.
-
-[Version 1.8](after-v17.md) covers 51 dedicated families on the existing 50 MHz layout. Its [26-case replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52335236672) passed on RTL and functional gates.
-
-[Five programs on the Acorn](../fpga/live/README.md) include three physical receivers and two challenge programs. The [follow-up tests](after-v17.md) cover consecutive Ethernet replies, a USB retry cache, four single-word programs and the remaining 441 firmware mutations.
-
-[Physical I²C target](../fpga/i2c/README.md) passed 13 cases on the Acorn with a Raspberry Pi controller. Both wires crossed the connector. The FPGA wrapper serviced PEX over internal SPI. The Pi observed 12 clock stretches and both wrong-address probes received NACK.
-
-In a [second Acorn experiment](../fpga/serial/README.md), PEX firmware drove the physical transmit pin. The Pi received eight LIN publisher frames and eight two-channel DMX512 packets. Its UART reports a break or framing marker and the following payload. Measuring the break width independently would require edge capture.
-
-On a [physical Acorn FPGA](../fpga/acorn/README.md), the Pi sent bytes over UART. E0 checked framing and E1 shifted the bytes over SPI. An internal receiver transformed each byte and returned it over UART. After buffering that return path, all 3,343 bytes matched. Separately, [RTL and gate tests](recovery.md) checked USB reset recovery and Ethernet CRC-32.
-
-[The frozen challenges](frozen-challenges.md) distinguish three roles for the host. It services USB transfers, compiles a response from measured edges and stays silent during Ethernet replies.
-
-The [autonomous display](host-independence.md) uses one engine to reject malformed UART frames before the other drives LOAD. The same study measures overload in the original bridge.
-
-The [second draw](diverse-draw.md) selected USB PD, EM4100 and native SD after the rules were public. Qi, RC6 and SWIM were added separately. Each program fits in 27 words or fewer.
-
-[Bus recovery and two transmitters](bus-recovery.md) covers I²C bus clear, DCC packets at 50 MHz and an S/PDIF stereo pair at 49.150 MHz.
-
-[Six pin tests](line-codes.md) cover MIL-STD-1553 command words and MFM write pulses. MFM counts separately as a line code.
-
-The [register reader](register-reads.md) covers seven I²C devices and SMBus Read Word with host PEC checking.
-
-The [field tests](field-interfaces.md) add six wire formats, two motion
-interfaces, two converter reads and an optional I²C line check at 50 MHz.
-[Ethernet packet replay](packet-replay.md) sends up to 54 payload bytes at
-40 MHz and includes 13 host-built packet examples. These examples share one
-transmitter and have a separate count from protocol families.
-
-The [public draw and follow-up](blind-challenge.md) add six SPI-loaded programs at 50 MHz. The tests check four-slot TDM audio and five device transactions on RTL and the archived netlist, with independent sigrok decoding.
-
-## New pin tests at 50 MHz
-
-[APA102 and Microwire](clocked-pins.md) run dedicated firmware.
-[Eleven further examples](stream-replay.md) share a timed output program.
-The host prepares their frames. The same routed netlist supports the
-40 MHz Ethernet and 48 MHz USB tests by changing the input clock.
-
-The [peripheral tests](device-pins.md) exercise an NES controller,
-an HX711 ADC, a flash ID read, SD card entry to idle and two display
-interfaces. None required changes to the layout.
-
-A four-page version is [summary.md](summary.md). To try the firmware without installing
-anything, the [playground](https://shadow30812.github.io/tt-pex-jsc/playground/) runs the golden
-model and assembler in the browser; the [die tour](https://shadow30812.github.io/tt-pex-jsc/tour/)
-walks through the hardened layout in 3D. The [exhibit guide](../README.md#explore-pex) also covers the waveform puzzles, the NEC timing experiment and the UART-to-SPI replay.
-
-This is the design story of PEX in one place: the problem, the choices and what they cost, what
-the chip does on its pins, how it was checked and where it falls short. The detail lives in the
-documents it links to; every number here comes from one of them, with the command that
-reproduces it.
-
-1. [The problem](#1-the-problem)
-2. [Architecture, and why](#2-architecture-and-why)
-3. [Instruction set and toolchain](#3-instruction-set-and-toolchain)
-4. [Protocols on the pins](#4-protocols-on-the-pins)
-5. [Physical design](#5-physical-design)
-6. [Verification](#6-verification)
-7. [Flexibility after the freeze](#7-flexibility-after-the-freeze)
-8. [How AI was used](#8-how-ai-was-used)
-9. [Limits and next steps](#9-limits-and-next-steps)
+[Replay the FPGA trial and compiler decisions](v1.15.md) with `make judge`.
+PEX covers 51 dedicated protocol families, 22 Lean 4 theorems and eight
+public exhibits. At 50 MHz M6 reports +1.1551 ns setup and +0.1139 ns
+hold. Read the [electrical and protocol limitations](submission-audit.md).
 
 ## 1. The problem
 
@@ -392,7 +314,7 @@ The full report is [verification.md](verification.md). In short:
 - **Formal.** 16 k-induction properties over the FIFOs, pins, divider, reset, host bridge and issue
   timing (SymbiYosys).
 - **Protocol tests** against third-party bus models and reference models written from the
-  standards: 30 default chip tests, with archived gate-level results, and 834 software tests in v1.14.
+  standards: 30 default chip tests, with archived gate-level results, and 835 software tests in v1.15.
   The separate SPI suite covers both roles in all four modes on the flip-flop and SRAM RTL builds.
 - **A second simulator.** The chip tests and lockstep also pass under Verilator, which
   measured code coverage: 78.9 % of lines and branches and 58.3 % of toggles over the chip

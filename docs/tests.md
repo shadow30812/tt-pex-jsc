@@ -1,8 +1,8 @@
 # Verification details: lockstep and protocol tests
 
-[PEX v1.14](v1.14.md) adds two blind AI programming trials, physical pulse
-translation and a stronger 57-word single-engine program that also meets all
-42 original deadlines. Run `make echo-challenge` for the quick replay.
+Start with [Tally Four](../tally/README.md) and [deadline placement](../allocate/README.md).
+Run `make judge` for the offline replay or `make judge-full` for the model sweep
+and negative controls. See the [release archive](../docs/history.md) for prior experiments.
 
 [Version 1.11 tests](independent.md#reproduce-locally) cover 774 software tests, restricted SPI certificates, continuous transfers and simulated memory targets. The blind AI hand-ins remain private.
 

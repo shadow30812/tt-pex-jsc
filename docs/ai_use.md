@@ -1,5 +1,10 @@
 # AI-assisted design and verification workflow
 
+Separate AI contexts set, graded and solved [Tally Four](../tally/README.md).
+The solver received the packet and its first submission ran unchanged on the FPGA.
+Agents also developed and challenged the scheduler and reviewed the presentation.
+The contexts shared a model family and filesystem. No human benchmark is claimed.
+
 For [v1.14](v1.14.md), isolated AI sessions set, graded and programmed Pebble Echo 8 and Reedlink. Both first attempts passed without feedback. The sessions shared a model family and filesystem, with access limited by instructions. Other sessions challenged the baseline, wrote the translator and survey, and reviewed the public replay. No unaided human trial is claimed.
 
 For [v1.13](v1.13.md), separate AI contexts graded and solved the public draw. One solver initially read truncated profiles. Another context wrote five new peripheral declarations and a refusal control after the compiler freeze. The agent that wrote the checker could inspect the ISA and backend. The trials share a model family and filesystem.

@@ -1,49 +1,9 @@
 # PEX in four pages
 
-[PEX v1.14](v1.14.md) adds two blind AI programming trials, physical pulse
-translation and a stronger 57-word single-engine program that also meets all
-42 original deadlines. Run `make echo-challenge` for the quick replay.
-
-[Version 1.11](v1.11.md) adds 24 blind AI programs and 4 KiB transfers with CRC and backpressure. The 51-family count and M6 layout remain unchanged.
-
-[Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.
-
-The [M6 firmware report](m6-autonomy.md) lists 99 matching functional records, including the 83 earlier cases. It distinguishes simulated memory reads from the physical flash identification test.
-
-[New wire tests](autonomous-transactions.md) cover CAN bus contention, two USB descriptor sizes and Ethernet payload echo. These extend three existing families.
-
-The [transaction compiler](partition.md) generated both programs for a physical [I²C to SPI gateway](../fpga/gateway/README.md). A Pi on Sycamore read flash ID 01 02 19. PEX handled each request after boot without management SPI. [M3](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577875166) and [the archived layout](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52577527567) each matched five RTL records on functional gates.
-
-[Version 1.8](after-v17.md) runs 51 dedicated families on the 50 MHz layout. On a separate [Acorn FPGA](../fpga/live/README.md), the Pi loaded five programs into one image and checked 27 cases over two external wires. One program came from an independent AI trial. A second was written after the FPGA image was frozen.
-
-[After the freeze](frozen-challenges.md), Linux configured the simulated USB device with host assistance. The separate [USB control-write scripts](submission-audit.md#usb-status-acks) assume an isolated scheduled peer. Two engines replied to fixed Ethernet requests without management traffic.
-
-[The host-service tests](host-independence.md) include a self-framing UART display, a bidirectional HDQ8 read and OpenOCD scans through a simulated target.
-
-The [second public draw](diverse-draw.md) tested three different signals on the same 50 MHz layout. The three unselected alternatives have separate tests.
-
-## New pin tests at 50 MHz
-
-[APA102 and Microwire](clocked-pins.md) run dedicated firmware.
-[Eleven further examples](stream-replay.md) share a timed output program.
-The host prepares their frames. The same routed netlist supports the
-40 MHz Ethernet and 48 MHz USB tests by changing the input clock.
-
-The [peripheral tests](device-pins.md) exercise an NES controller,
-an HX711 ADC, a flash ID read, SD card entry to idle and two display
-interfaces. None required changes to the layout.
-
-This is the short version. The full write-up, with a waveform figure for every protocol and
-the reasons behind each choice, is [writeup.md](writeup.md). Every number below comes from
-it or from the page it links to, and each has a command that reproduces it.
-
-## Eight more protocols at 48 MHz
-
-Engine 0 can run a 1-Wire conversion command, an SWD ID read, an MDIO write,
-a stereo I²S burst, a DShot600 throttle frame, a LIN publisher frame,
-a DMX512 packet or an HDMI-CEC address poll. The [firmware examples](firmware_examples.md)
-list pins, dividers, checks and limits for each operation. Each program fits
-in 6 to 43 words. The examples use the unchanged 48 MHz design.
+[Replay the FPGA trial and compiler decisions](v1.15.md) with `make judge`.
+PEX covers 51 dedicated protocol families, 22 Lean 4 theorems and eight
+public exhibits. At 50 MHz M6 reports +1.1551 ns setup and +0.1139 ns
+hold. Read the [electrical and protocol limitations](submission-audit.md).
 
 ## What it is
 
@@ -136,7 +96,7 @@ not fit, and neither did the codec in both engines: it is in engine 1 only.
 |---|---|
 | Independent golden model, random lockstep against the RTL | 45.2 M instructions, 8687 seeds, clean; 5 RTL bugs and 5 spec gaps found on the way |
 | Formal (SymbiYosys) | 16 k-induction properties (FIFOs, pins, divider, reset, host bridge, issue timing), plus bounded retirement and CRC checks |
-| Protocol tests | 30 baseline chip tests on the submitted build (RTL and gate level), 13 additional demonstration cases in RTL CI, 834 software tests in v1.14 |
+| Protocol tests | 30 baseline chip tests on the submitted build (RTL and gate level), 13 additional demonstration cases in RTL CI, 835 software tests in v1.15 |
 | Coverage (Verilator) | 78.9 % of lines and branches |
 | Mutation testing | 28 of the 29 mutants that can fail are caught; the survivors are listed with reasons |
 

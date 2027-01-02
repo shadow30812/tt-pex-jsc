@@ -12,7 +12,7 @@ f060 20e2 10bb 00ae 7800 5830 fc00 20a1 2021 7001 002d 6026 a0cf 10c3  0007
 """.split()]
 
 # ACK falling edge to visible read token, including synchronization and slack.
-TOKEN = 8
+TOKEN = 15
 
 
 def require(condition, reason):

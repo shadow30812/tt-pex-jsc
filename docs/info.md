@@ -151,3 +151,10 @@ during the exchange. Reedlink uses 42 words for a grant decision and
 byte escaping. Model, SRAM RTL and functional M6 gates were checked.
 The separate FPGA experiment translates pulse widths to pulse spacing.
 Linux sender timing varied. See docs/v1.14.md for recordings and limits.
+
+Tally Four ran on an unchanged FPGA with 16 correct replies and eight
+silent rejections. A separate SPI compiler comparison ran on simulated
+RTL and gates. See docs/v1.15.md. The project covers 51 dedicated protocol
+families, 22 Lean 4 theorems and eight public exhibits. M6 reports
++1.1551 ns setup and +0.1139 ns hold at 50 MHz. See docs/submission-audit.md
+for SRAM characterization limits, SPI prefetch and USB peer assumptions.

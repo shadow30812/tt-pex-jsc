@@ -55,3 +55,16 @@ echo-full: echo-challenge
 
 echo-gates: echo-challenge
 	bash pebble/fresh.sh
+
+.PHONY: judge judge-full
+judge:
+	sha256sum --quiet -c tally/freeze.sha256 tally/handin.sha256
+	python3 tally/replay.py
+	@set -eu; out=$$(mktemp -d); trap 'rm -rf "$$out"' EXIT; \
+	MODEL_ONLY=1 bash allocate/replay.sh "$$out/new"; \
+	PYTHONPATH=tools/placement python3 allocate/verify.py allocate/frame.json "$$out/new" allocate/records
+
+judge-full: judge
+	python3 tally/check.py
+	python3 tally/model.py
+	PYTHONPATH=tools/placement:sw:sw/tests python3 allocate/test_schedule.py

@@ -30,8 +30,8 @@ def test_standalone(tmp_path):
     result = subprocess.check_output([sys.executable, '-I', ROOT / 'wire/certify.py',
                                       tmp_path, '--spec', EXAMPLE])
     cert = json.loads(result)
-    assert cert['paths']['retry_good'] == cert['bound_cycles'] == 439
-    assert cert['paths']['timeout'] == 163
+    assert cert['paths']['retry_good'] == cert['bound_cycles'] == 446
+    assert cert['paths']['timeout'] == 170
 
 
 @pytest.mark.parametrize('half', range(3, 9))
@@ -75,8 +75,26 @@ def test_mutations(tmp_path):
         with pytest.raises(ValueError):
             certify(tmp_path)
         f.write_text(saved)
-    for bound, deadline in [(438, 640), (439, 439)]:
+    for bound, deadline in [(445, 640), (446, 446)]:
         (tmp_path / 'report.json').write_text(json.dumps(dict(
             bound_cycles=bound, deadline_cycles=deadline)))
         with pytest.raises(ValueError):
             certify(tmp_path)
+
+
+def test_filtered_timeout(tmp_path):
+    from wire.model import Bridge
+    from wire.peer import Peer
+    spec = build(tmp_path, command='abcdefgh', width=1, half=3, timeout=12,
+                 retry=0, check_xor=None, result_xor=0, order='msb', deadline_cycles=1000)
+    pair, _ = compile_pair(spec)
+    b = Bridge(pair)
+    b.active = Peer(spec, 41, 1, 0, 0, None)
+    b.send(0xa4, True)
+    b.send(41)
+    b.send(0xa5, True)
+    start = b.t
+    while not b.chip.engines[0].tx and b.t-start < 500:
+        b.tick(1)
+    assert b.t-start == 84
+    assert b.t-start <= certify(tmp_path, spec)['paths']['timeout']

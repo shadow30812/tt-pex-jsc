@@ -16,12 +16,12 @@
     63,
     50
   ],
-  "token_cycles": 8,
+  "token_cycles": 15,
   "paths": {
-    "timeout": 128,
-    "busy": 129,
-    "good": 221,
-    "invalid": 219
+    "timeout": 135,
+    "busy": 136,
+    "good": 228,
+    "invalid": 226
   },
-  "bound_cycles": 221
+  "bound_cycles": 228
 }

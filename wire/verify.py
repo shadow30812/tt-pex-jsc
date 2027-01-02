@@ -53,6 +53,7 @@ def verify(folder=None):
             s,token,push=events[i*3:i*3+3]
             assert [s[1:],token[1:],push[1:]]==[['tx_pop',p.channel],['tx_pop',65535],['chain_push',p.expected<<8]]
             assert row['start'] < s[0] < row['A'] < token[0] < p.edges[0][0]
+            assert 0 < token[0]-row['A'] <= cert['token_cycles']
             assert p.edges[-1][0] <= push[0] <= row['A'] + row['scl_low']
             charges.append(push[0]-row['A'])
         assert max(charges)<=cert['bound_cycles']<spec['deadline_cycles']

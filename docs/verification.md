@@ -1,16 +1,9 @@
 # Verification report
 
-[PEX v1.14](v1.14.md) adds two blind AI programming trials, physical pulse
-translation and a stronger 57-word single-engine program that also meets all
-42 original deadlines. Run `make echo-challenge` for the quick replay.
-
-The [v1.14 release](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.14-submission) records the exact commit and run IDs in `qualification.json`. The new tests compare serial edges relative to FRAME and check final FIFO results over SPI. The cycle model measures publication and halt deadlines. These cases are separate from the 99 partition captures.
-
-[v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
-
-[The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
-
-The [v1.11 release notes](v1.11.md) distinguish the new checks from the frozen GDS and earlier 99-case replay.
+[Replay the FPGA trial and compiler decisions](v1.15.md) with `make judge`.
+PEX covers 51 dedicated protocol families, 22 Lean 4 theorems and eight
+public exhibits. At 50 MHz M6 reports +1.1551 ns setup and +0.1139 ns
+hold. Read the [electrical and protocol limitations](submission-audit.md).
 
 [Independent experiments](independent.md) describe the later local tests on M6 and their limits.
 
@@ -31,7 +24,7 @@ The [transaction compiler](partition.md) generated both programs for a physical 
 
 [The v1.9 firmware](wire-recovery.md) handles USB retries through status OUT and answers two ARP senders without reloading after a rejected frame.
 
-[Nineteen Lean 4 theorems](../formal/lean/README.md) cover the divider, FIFO, serial CRC and queue, output ownership, SYNC logic and stream arithmetic. Seven RTL mutations produced [eight counterexamples](evidence/lean/mutants.log). The [clean proof log](evidence/independent/lean.log) records the dependencies of each theorem.
+[22 Lean 4 theorems](../formal/lean/README.md) cover the divider, FIFO, serial CRC and queue, output ownership, SYNC logic and stream arithmetic. Seven RTL mutations produced [eight counterexamples](evidence/lean/mutants.log). The [clean proof log](evidence/independent/lean.log) records the dependencies of each theorem.
 
 The [physical SPI test](../fpga/spi/README.md) compared three flash IDs decoded from the Pi GPIOs with the data that PEX returned over UART. Both invalid inputs stayed silent. The capture used two FPGA mirror pins.
 
@@ -251,7 +244,7 @@ keys, none of them derived from the RTL:
 | Level | What | Where | Result |
 |---|---|---|---|
 | L1 blocks | FIFO (depths 2/4/8), divider, pins, host SPI bridge, CSR block and FF/SRAM instruction memory against Python references, random stimulus | `test/unit` | 11 parameterized cases |
-| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 834 tests |
+| L2 model | Every opcode, timing rule and corner case of the spec, on the model | `sw/tests` | 835 tests |
 | L3 lockstep | Random legal programs, configs, pin owners and host traffic; RTL and model compared **every cycle** (pads, retirements, then architectural state); host recovery halts, reloads and restarts stuck engines | `test/lockstep` | 8687 seeds, **45.2 M retired instructions**, last two chunks (SRAM and flip-flop IMEM) clean; codec variants clean |
 | L4 protocols | Firmware from `sw/firmware` loaded over the real SPI bridge, against the bus models above; two protocols at once with random host traffic, including both ends of an SPI and an I2C bus on one chip, two I2C controllers racing (arbitration), and a UART-to-SPI bridge with the host idle; a logic analyzer whose time stamps match the bench to the cycle; I2C with two-cycle spikes (54 ns at 27 ns) on SDA/SCL (PIN_FILT on: exact; off: fails); reset in the middle of a transfer, then reload | `test/test.py`, `test_pairs.py`, `test_reset.py`, `test_host.py` | 30 baseline cases; four need the codec and are exercised on the codec builds |
 | L4 SPI modes | Both SPI roles in modes 0–3 against `cocotbext-spi` at 27 ns | `test/test_spi_modes.py` | 8/8 on both flip-flop and SRAM+CODEC1 RTL |

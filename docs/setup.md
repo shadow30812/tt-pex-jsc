@@ -1,10 +1,11 @@
 # Setup
 
-[PEX v1.14](v1.14.md) adds two blind AI programming trials, physical pulse
-translation and a stronger 57-word single-engine program that also meets all
-42 original deadlines. Run `make echo-challenge` for the quick replay.
+[Replay the FPGA trial and compiler decisions](v1.15.md) with `make judge`.
+PEX covers 51 dedicated protocol families, 22 Lean 4 theorems and eight
+public exhibits. At 50 MHz M6 reports +1.1551 ns setup and +0.1139 ns
+hold. Read the [electrical and protocol limitations](submission-audit.md).
 
-For the new trials, `make echo-challenge` requires Python 3.11+, Make and sha256sum. For fresh physical-design simulations install the [CI dependencies](../.github/workflows/echo.yaml) and run `make echo-gates`. The script verifies the frozen v1.13 M6 netlist and cell hashes.
+For the earlier Pebble trials, `make echo-challenge` requires Python 3.11+, Make and sha256sum. For fresh physical-design simulations install the [CI dependencies](../.github/workflows/echo.yaml) and run `make echo-gates`. The script verifies the frozen v1.13 M6 netlist and cell hashes.
 
 With the simulation environment below, follow the [v1.11 reproduction steps](independent.md#reproduce-locally). The model-only path uses `MODEL_ONLY=1 EXTENDED=1 bash tools/placement/run.sh /tmp/pex-new-results` with a fresh output directory.
 

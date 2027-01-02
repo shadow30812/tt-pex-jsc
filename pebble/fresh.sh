@@ -23,3 +23,9 @@ for mode in rtl gate; do
     GRADER="$PWD/duel" PEX_GRADER_MODULE=duel_hdl bash challenge/sim.sh "$mode" /dev/null "$out/$mode-duel"
     python3 duel/tournament.py "$out/$mode-duel"
 done
+IHP_UDP="$MODELS/udp.v" IHP_CELLS="$MODELS/stdcell.v" bash allocate/replay.sh "$out/allocate"
+for mode in rtl gate; do
+    for frame in 0 1; do
+        cmp "$out/allocate/$mode/frame-$frame.json" "allocate/records/frame-$frame.json"
+    done
+done

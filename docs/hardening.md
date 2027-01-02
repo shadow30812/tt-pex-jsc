@@ -1,6 +1,6 @@
 # Hardening
 
-[Version 1.14](v1.14.md) preserves the M6 physical inputs. The historical measurements below retain their original revisions. A new judging commit needs its own passing GDS run.
+[Version 1.15](v1.15.md) preserves the M6 physical inputs. The historical measurements below retain their original revisions. Verify the exact judging SHA against the GDS run in the release qualification manifest.
 
 [SRAM characterization limits](submission-audit.md#what-the-timing-margins-cover) affect how much confidence to place in the reported slack.
 

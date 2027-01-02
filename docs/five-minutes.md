@@ -1,12 +1,9 @@
 # Five minutes with PEX
 
-For [v1.14](v1.14.md), open [the trace lab](https://shadow30812.github.io/tt-pex-jsc/pebble/) and follow request AF. Run `make echo-challenge` in a clean checkout. The separate [physical translator](../fpga/translate/README.md) includes all four sessions and the missed timings.
-
-[v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
-
-[The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
-
-[Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.
+[Replay the FPGA trial and compiler decisions](v1.15.md) with `make judge`.
+PEX covers 51 dedicated protocol families, 22 Lean 4 theorems and eight
+public exhibits. At 50 MHz M6 reports +1.1551 ns setup and +0.1139 ns
+hold. Read the [electrical and protocol limitations](submission-audit.md).
 
 Can a new program change what the same hardware does on a wire? Start with [the current source](https://github.com/shadow30812/tt-pex-jsc/tree/main). Download the source ZIP, extract it and open a terminal at the checkout root. The replay needs Python 3.10 or newer. It uses recorded signals and runs offline.
 
@@ -36,7 +33,7 @@ The [29-case replay](https://github.com/shadow30812/tt-pex-jsc/actions/runs/5239
 
 ## Minute 5. Check what was proved and laid out
 
-- [Lean 4](../formal/lean/README.md) checks 16 properties across the divider, FIFO, CRC, pins and synchronization logic. [The earlier six-theorem run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52455210913) includes counterexamples for two deliberately changed RTL copies.
+- [Lean 4](../formal/lean/README.md) checks 22 theorems across the divider, FIFO, CRC, pins and synchronization logic. [The earlier six-theorem run](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52455210913) includes counterexamples for two deliberately changed RTL copies.
 - [The 50 MHz layout](hardening.md) passed ten prechecks. Extracted margins were +1.1551 ns setup and +0.1139 ns hold. Electrical warnings remain. The FPGA uses different memories and routing.
 - [Selected delay tests](verification.md) use cell timing and explicit delay approximations. Functional gate replay checks logic. No fabricated ASIC measurement is claimed.
 
