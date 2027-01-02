@@ -5,6 +5,8 @@
 
 # PEX: a programmable protocol emulator chip
 
+**[PEX v1.13 · Judge’s guide](docs/v1.13.md)** — [Move two requests one clock apart](https://shadow30812.github.io/tt-pex-jsc/overlap/) or run `make wire-challenge`. Two four-word programs meet all 42 overlapping deadlines. Five new sensor descriptions compile on a frozen toolchain. [Six physical waveforms](fpga/draw/README.md) show what ran on one existing FPGA image.
+
 **[PEX v1.12 · Judge’s guide](docs/v1.12.md)** — [Watch an unfamiliar sensor retry](https://shadow30812.github.io/tt-pex-jsc/challenge/) or run `make unseen-challenge`. A new program talks to an airflow sensor while the original I²C target stays intact. Compare it with a specialized 64-word solution and inspect the first failed attempts.
 
 [PEX v1.11](docs/v1.11.md) adds compiler search, checked SPI images, 4 KiB streams and blind AI trials on unchanged M6 hardware.
@@ -20,8 +22,8 @@ PEX is my entry for Jane Street's protocol-emulator ASIC competition. Load up to
 | Silicon | [50 MHz on IHP 130 nm](docs/hardening.md), 8 × 4 Tiny Tapeout tiles. Extracted setup and hold slack of +1.1551 ns and +0.1139 ns. The slow corner has 211 fanout, 41 slew and 5 capacitance warnings. No fabricated chip has been tested. |
 | Protocols | [51 dedicated families](docs/protocols.md). Linux configured the [simulated USB device](docs/frozen-challenges.md#linux-as-usb-host) at 48 MHz. [10 Mbit/s Ethernet](docs/wire-recovery.md) ran at 40 MHz on RTL and gates. |
 | Physical FPGA | An [I²C to SPI gateway](fpga/cfi/README.md) read 117 identification and parameter bytes on Sycamore. [Linux on Pi 7](fpga/arty/README.md) received 32 diagnostic replies over Ethernet and saw no replies to eight invalid frames. A Pi also captured [three reads of an external SPI flash ID](fpga/spi/README.md) and checked [UART](fpga/acorn/README.md), [eight I²C addresses](fpga/i2c/random/README.md), [LIN and DMX512](fpga/serial/README.md). [Five programs](fpga/live/README.md) ran on one unchanged FPGA image. |
-| Verification | [99 matching SRAM RTL and M6 gate captures in one CI run](docs/m6-autonomy.md) cover [CAN contention, USB and Ethernet](docs/autonomous-transactions.md) and [runtime CRC](docs/partition.md#late-input-and-hardware-crc). [19 Lean 4 theorems](formal/lean/README.md), [45.2 million lockstep instructions](docs/verification.md), [equivalence across 5,478 boundary bits](docs/formal.md#rtl-to-synthesis), 45 sigrok cases and [29 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) on both RTL and gates. |
-| Interactive Exhibits | [Run firmware](https://shadow30812.github.io/tt-pex-jsc/playground/), [tour the die](https://shadow30812.github.io/tt-pex-jsc/tour/) or [explore all six exhibits](#explore-pex). |
+| Verification | [99 matching SRAM RTL and M6 gate captures in one CI run](docs/m6-autonomy.md) cover [CAN contention, USB and Ethernet](docs/autonomous-transactions.md) and [runtime CRC](docs/partition.md#late-input-and-hardware-crc). [22 Lean 4 theorems](formal/lean/README.md), [45.2 million lockstep instructions](docs/verification.md), [equivalence across 5,478 boundary bits](docs/formal.md#rtl-to-synthesis), 45 sigrok cases and [29 replay cases](https://github.com/shadow30812/tt-pex-jsc/actions/runs/52396838166) on both RTL and gates. |
+| Interactive Exhibits | [Run firmware](https://shadow30812.github.io/tt-pex-jsc/playground/), [tour the die](https://shadow30812.github.io/tt-pex-jsc/tour/) or [explore all seven exhibits](#explore-pex). |
 
 [Six experiments on unchanged RTL](docs/six-experiments.md) show how the compiler fits a gateway into two programs, how timing calibration changes UART reception and which results came from boards, simulations and proofs.
 
@@ -89,6 +91,7 @@ scans a simulated JTAG target through the PEX pins.
 | [Die tour](https://shadow30812.github.io/tt-pex-jsc/tour/) | Zoom from the submitted layout to a single transistor, then trace the [slowest timing path](https://shadow30812.github.io/tt-pex-jsc/tour/#timing). |
 | [Signal Detective](https://shadow30812.github.io/tt-pex-jsc/signal-detective/) | Identify five mystery captures from the PEX model. Use the sample guides and hints to explain which edges give the protocol away. |
 | [After the Freeze](https://shadow30812.github.io/tt-pex-jsc/after-the-freeze/) | Explore the frozen die in 3D, inspect the 38 kHz infrared carrier and change the pulse duration to see when the NEC receiver samples the wrong bit. The [case study](docs/case_study.md) records the original eight-minute RTL result. |
+| [Two requests](https://shadow30812.github.io/tt-pex-jsc/overlap/) | Shift the second request by one clock to see where a shared dispatcher misses a deadline. |
 | [The unexpected sensor](https://shadow30812.github.io/tt-pex-jsc/challenge/) | Inspect the recorded wire timing of a retry, broken check byte or recovery at two clock settings. |
 | [Two Engines, One Bridge](https://shadow30812.github.io/tt-pex-jsc/two-engines-one-bridge/) | Choose a byte and follow it from the UART pin through the FIFO to the SPI output, one event at a time. The [RTL test](docs/tests.md#uart-to-spi-bridge-and-usb-deadline) independently counts host frames during transfer. |
 

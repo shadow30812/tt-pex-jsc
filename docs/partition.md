@@ -1,5 +1,7 @@
 # Compiling a transaction for two engines
 
+[v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
+
 [The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
 
 [The M6 replay](m6-autonomy.md) matched all 99 SRAM RTL records with functional

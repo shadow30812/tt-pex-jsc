@@ -1,5 +1,7 @@
 # Protocols and verification evidence
 
+[v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
+
 [Version 1.11](v1.11.md) extends existing SPI and I²C coverage with two-byte volatile targets and adds handshaked input to SPI. The AI programming tasks are separate tests. The total remains 51 families.
 
 See the [scheduled USB ACK limits](submission-audit.md#usb-status-acks) before trying the USB write scripts.

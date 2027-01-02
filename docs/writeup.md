@@ -1,5 +1,7 @@
 # PEX write-up
 
+[v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
+
 [The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
 
 [Version 1.11](v1.11.md) extends the software and verification on the same chip. The [experiment report](independent.md) separates simulations, AI trials, proof assumptions and board evidence.

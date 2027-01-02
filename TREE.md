@@ -1,5 +1,7 @@
 # Repository tree
 
+[v1.13](docs/v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
+
 See the [v1.11 map](docs/v1.11.md) for the experiment report, evidence and reproduction commands. The compiler search lives in `sw/partition/search.py` and its independent checker in `tools/placement/`.
 
 [Five-minute guide](docs/five-minutes.md) and [offline replay](tools/replay_board.py) cover the physical records, including [variable-address I²C](fpga/i2c/random/README.md).
