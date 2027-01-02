@@ -4,6 +4,8 @@
 translation and a stronger 57-word single-engine program that also meets all
 42 original deadlines. Run `make echo-challenge` for the quick replay.
 
+The [v1.14 release](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.14-submission) records the exact commit and run IDs in `qualification.json`. The new tests compare serial edges relative to FRAME and check final FIFO results over SPI. The cycle model measures publication and halt deadlines. These cases are separate from the 99 partition captures.
+
 [v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
 
 [The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.

@@ -1,5 +1,7 @@
 # Five minutes with PEX
 
+For [v1.14](v1.14.md), open [the trace lab](https://shadow30812.github.io/tt-pex-jsc/pebble/) and follow request AF. Run `make echo-challenge` in a clean checkout. The separate [physical translator](../fpga/translate/README.md) includes all four sessions and the missed timings.
+
 [v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
 
 [The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.

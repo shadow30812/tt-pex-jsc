@@ -1,5 +1,7 @@
 # Repository tree
 
+[v1.14](docs/v1.14.md) includes [Pebble](pebble/README.md) and [Reedlink](reed/README.md) with their packets, graders and first submissions. [The concurrency comparison](duel/README.md), [pulse translator](fpga/translate/README.md), [rate survey](rates/README.md) and [certificate mutation test](wire/upsets.py) have separate evidence. Start with `make echo-challenge`.
+
 [v1.13](docs/v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
 
 See the [v1.11 map](docs/v1.11.md) for the experiment report, evidence and reproduction commands. The compiler search lives in `sw/partition/search.py` and its independent checker in `tools/placement/`.

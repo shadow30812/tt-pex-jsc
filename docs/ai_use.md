@@ -1,8 +1,6 @@
 # AI-assisted design and verification workflow
 
-[PEX v1.14](v1.14.md) adds two blind AI programming trials, physical pulse
-translation and a stronger 57-word single-engine program that also meets all
-42 original deadlines. Run `make echo-challenge` for the quick replay.
+For [v1.14](v1.14.md), isolated AI sessions set, graded and programmed Pebble Echo 8 and Reedlink. Both first attempts passed without feedback. The sessions shared a model family and filesystem, with access limited by instructions. Other sessions challenged the baseline, wrote the translator and survey, and reviewed the public replay. No unaided human trial is claimed.
 
 For [v1.13](v1.13.md), separate AI contexts graded and solved the public draw. One solver initially read truncated profiles. Another context wrote five new peripheral declarations and a refusal control after the compiler freeze. The agent that wrote the checker could inspect the ISA and backend. The trials share a model family and filesystem.
 

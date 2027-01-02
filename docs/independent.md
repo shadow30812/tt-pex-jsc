@@ -1,5 +1,7 @@
 # What fits on the frozen M6 design?
 
+See [v1.14](v1.14.md) for two later AI trials with separate setters, graders and programmers. Both first submissions and both packet manifests are public. These results are separate from the trials below.
+
 [The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
 
 These follow-up experiments use 50 MHz and unchanged chip sources from

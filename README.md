@@ -5,12 +5,12 @@
 
 # PEX: a programmable protocol emulator chip
 
-**[PEX v1.14 · Judge’s guide](docs/v1.14.md)**
+**[PEX v1.14 · Judge’s guide](docs/v1.14.md)** · [Release and 90-second video](https://github.com/shadow30812/tt-pex-jsc/releases/tag/v1.14-submission)
 
 Two AI programmers each passed a different unfamiliar protocol on their first
 submission. In the Pebble cycle model at 50 MHz, E0 retries a corrupt reply
 while E1 answers a pulse in 100 ns. Run `make echo-challenge` or open the
-[interactive model traces](pebble/lab/index.html) in a local browser.
+[interactive model traces](https://shadow30812.github.io/tt-pex-jsc/pebble/). The [offline copy](pebble/lab/index.html) runs directly from an extracted checkout.
 
 [New single-engine result](duel/README.md) · [Physical translator](fpga/translate/README.md) · [Measured rates](rates/results.md) · [v1.13](docs/v1.13.md) · [v1.12](docs/v1.12.md) · [v1.11](docs/v1.11.md)
 

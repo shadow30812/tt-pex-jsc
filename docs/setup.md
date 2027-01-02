@@ -4,6 +4,8 @@
 translation and a stronger 57-word single-engine program that also meets all
 42 original deadlines. Run `make echo-challenge` for the quick replay.
 
+For the new trials, `make echo-challenge` requires Python 3.11+, Make and sha256sum. For fresh physical-design simulations install the [CI dependencies](../.github/workflows/echo.yaml) and run `make echo-gates`. The script verifies the frozen v1.13 M6 netlist and cell hashes.
+
 With the simulation environment below, follow the [v1.11 reproduction steps](independent.md#reproduce-locally). The model-only path uses `MODEL_ONLY=1 EXTENDED=1 bash tools/placement/run.sh /tmp/pex-new-results` with a fresh output directory.
 
 The [transaction compiler](partition.md) uses Python and the existing assembler. Replay the [external gateway](../fpga/gateway/README.md) with Python alone. Vivado is needed only to rebuild its bitstream.

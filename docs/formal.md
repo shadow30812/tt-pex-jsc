@@ -1,5 +1,7 @@
 # Formal verification
 
+[v1.14](v1.14.md) adds a [bounded schedule check](../duel/bound/README.md) for a specific serial dispatcher class. A 57-word program outside that class meets all 42 deadlines. The Lean theorem count remains 22.
+
 [v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
 
 [Lean 4 proofs](../formal/lean/README.md) compare the extracted divider and four-entry FIFO against independent word-level specifications. Additional theorems check one CRC step, queue bounds, pin ownership, open-drain safety and the SYNC barrier in both engine configurations. The FIFO occupancy proof uses induction over arbitrary runs. The existing SymbiYosys checks below cover additional blocks and FIFO depths.

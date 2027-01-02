@@ -1,5 +1,7 @@
 # Compiling a transaction for two engines
 
+[v1.14](v1.14.md) checks all 10,160 single-bit substitutions in the five v1.13 image pairs, including configuration fields. Run `PYTHONPATH=sw python3 wire/upsets.py`. The two new blind hand-ins are assembly programs.
+
 [v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
 
 [The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.
