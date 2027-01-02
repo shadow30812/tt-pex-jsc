@@ -1,0 +1,1 @@
+{"transaction":"wire","command":"1hgfedcba01","width":7,"order":"lsb","check_xor":127,"result_xor":19,"timeout":48,"retry":1,"half":4,"deadline_cycles":640}

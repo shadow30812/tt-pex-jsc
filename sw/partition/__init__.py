@@ -81,6 +81,9 @@ def compile_pair(spec):
     if not isinstance(spec, dict):
         raise ValueError('expected a JSON object')
     mode = spec.get('transaction')
+    if mode == 'wire':
+        from .wire import compile_wire
+        return compile_wire(spec)
     if mode == 'vane':
         from .vane import compile_vane
         return compile_vane(spec)
