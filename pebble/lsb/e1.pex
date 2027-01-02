@@ -1,0 +1,8 @@
+.program echo
+.config clkdiv=1 set_base=16 set_count=1
+.wrap_target
+    wait 1 gpio 4
+    set pins, 1 [15]
+    set pins, 0
+    wait 0 gpio 4
+.wrap

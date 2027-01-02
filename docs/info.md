@@ -140,3 +140,14 @@ widths. The other three single-word programs matched from the first edge.
 On a physical Acorn the Pi exchanged signals with five programs loaded
 into one FPGA image. These include a fresh AI implementation and a
 separate pulse-count program written after synthesis.
+
+
+## New programs on unchanged hardware
+
+Two isolated AI programmers wrote firmware for unfamiliar digital
+interfaces. Pebble Echo 8 uses 47 words to exchange a byte with a
+complement check and one retry. A separate four-word loop answers pulses
+during the exchange. Reedlink uses 42 words for a grant decision and
+byte escaping. Model, SRAM RTL and functional M6 gates were checked.
+The separate FPGA experiment translates pulse widths to pulse spacing.
+Linux sender timing varied. See docs/v1.14.md for recordings and limits.

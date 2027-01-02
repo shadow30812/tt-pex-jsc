@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pebble Echo 8 · PEX trace lab</title>
+<link href="style.css" rel="stylesheet">
+<header><div class="brand"><svg width="38" height="31" viewBox="0 0 38 31" aria-hidden="true"><path d="M0 24H9V7H19V24H29V7H38" fill="none" stroke="currentColor" stroke-width="5"/></svg> PEX <span>/</span> Pebble Echo 8</div>
+<div class="meta">CYCLE MODEL &nbsp; • &nbsp; 50 MHz &nbsp; / &nbsp; 20 ns</div></header>
+<main>
+<section class="intro">
+<nav aria-label="Guided tour"><button id="prev" aria-label="Previous step">←</button><div id="steps"></div><button id="next" aria-label="Next step">→</button></nav>
+<div id="chapter"></div>
+<div aria-live="polite"><h1 id="title"></h1><p id="story"></p></div>
+</section>
+<div class="layout">
+<section class="scope">
+<div class="bar"><label>Request <select id="cases"></select></label><label>Reply <select id="order"><option>MSB first</option><option>LSB first</option></select></label>
+<button id="zoom">Full trace</button></div>
+<div id="screen"><svg id="wave" role="img" aria-label="Synchronous digital traces"></svg></div>
+<div class="legend"><span>E0 serial</span><span>Peer inputs</span><span>PULSE → E1 ECHO</span><b id="read"></b></div>
+</section>
+<aside>
+<section class="panel"><div class="label">Transaction decode</div><div id="decode"></div></section>
+<section class="panel source"><div class="label" id="mapping"></div><pre id="code"></pre>
+<button id="open">View both programs ↗</button></section>
+</aside>
+</div>
+<footer><span>Recorded simulation · Synchronous test peer · No physical capture or silicon timing claim</span><span>← → &nbsp; Tour &nbsp; / &nbsp; Select a request to explore</span></footer>
+</main>
+<dialog><button id="close">Close ×</button><h2>Firmware · instruction addresses</h2><div id="full"></div></dialog>
+<script src="data.js"></script><script src="lab.js"></script>
+</html>

@@ -1,0 +1,49 @@
+; 100 us ticks. G1 low for 4/1 ms means 0/1 in 7 ms cells.
+; Receive command and its inverse MSB first. No timeout on the first edge.
+.program gateway
+.config in_base=1 in_shift=left out_shift=right set_base=0 set_count=1 clkdiv=5000
+.config tmr_reload0=14000 tmr_prescale=49
+.wrap_target
+again:  tmr stop
+        mov isr, null
+        set x, 15
+        wait 1 pin 0
+bit:    wait 0 pin 0
+        jmpf flag, again
+        tmr reload0
+        nop [15]
+        nop [5]
+        in pins, 1
+        wait 1 pin 0
+        jmpf flag, again
+        jmp x--, bit
+        tmr stop
+        mov x, isr
+        shr x, 8
+        mov y, isr
+        xor y, x
+        mov osr, x
+        mov x, null
+        ldx 255
+        and y, x
+        jmpf x!=y, again
+; G0 inverted open drain. 4 ms leader, 2 ms space, byte LSB first.
+        nop [15]
+        nop [15]
+        nop [15]
+        nop [15]
+        set pins, 1 [15]
+        nop [15]
+        nop [7]
+        set pins, 0 [15]
+        set y, 7 [3]
+mark:   set pins, 1 [8]
+        out x, 1
+        set pins, 0 [7]
+        jmp !x, done
+        nop [15]
+        nop [3]
+done:   jmp y--, mark
+        set pins, 1 [9]
+        set pins, 0
+.wrap

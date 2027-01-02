@@ -1,5 +1,9 @@
 # Verification report
 
+[PEX v1.14](v1.14.md) adds two blind AI programming trials, physical pulse
+translation and a stronger 57-word single-engine program that also meets all
+42 original deadlines. Run `make echo-challenge` for the quick replay.
+
 [v1.13](v1.13.md) adds a wire compiler, standalone binary certificates, three Lean lemmas and a public draw. Run `make wire-challenge` for the quick replay.
 
 [The v1.12 sensor challenge](v1.12.md) compares a specialized single engine with handwritten and generated gateways on M6.

@@ -5,11 +5,14 @@
 
 # PEX: a programmable protocol emulator chip
 
-**[PEX v1.13 · Judge’s guide](docs/v1.13.md)** — [Move two requests one clock apart](https://shadow30812.github.io/tt-pex-jsc/overlap/) or run `make wire-challenge`. Two four-word programs meet all 42 overlapping deadlines. Five new sensor descriptions compile on a frozen toolchain. [Six physical waveforms](fpga/draw/README.md) show what ran on one existing FPGA image.
+**[PEX v1.14 · Judge’s guide](docs/v1.14.md)**
 
-**[PEX v1.12 · Judge’s guide](docs/v1.12.md)** — [Watch an unfamiliar sensor retry](https://shadow30812.github.io/tt-pex-jsc/challenge/) or run `make unseen-challenge`. A new program talks to an airflow sensor while the original I²C target stays intact. Compare it with a specialized 64-word solution and inspect the first failed attempts.
+Two AI programmers each passed a different unfamiliar protocol on their first
+submission. In the Pebble cycle model at 50 MHz, E0 retries a corrupt reply
+while E1 answers a pulse in 100 ns. Run `make echo-challenge` or open the
+[interactive model traces](pebble/lab/index.html) in a local browser.
 
-[PEX v1.11](docs/v1.11.md) adds compiler search, checked SPI images, 4 KiB streams and blind AI trials on unchanged M6 hardware.
+[New single-engine result](duel/README.md) · [Physical translator](fpga/translate/README.md) · [Measured rates](rates/results.md) · [v1.13](docs/v1.13.md) · [v1.12](docs/v1.12.md) · [v1.11](docs/v1.11.md)
 
 Read the [M6 audit](docs/submission-audit.md) before dumping registers or using the USB control scripts on a shared bus.
 

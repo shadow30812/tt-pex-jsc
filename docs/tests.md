@@ -1,5 +1,9 @@
 # Verification details: lockstep and protocol tests
 
+[PEX v1.14](v1.14.md) adds two blind AI programming trials, physical pulse
+translation and a stronger 57-word single-engine program that also meets all
+42 original deadlines. Run `make echo-challenge` for the quick replay.
+
 [Version 1.11 tests](independent.md#reproduce-locally) cover 774 software tests, restricted SPI certificates, continuous transfers and simulated memory targets. The blind AI hand-ins remain private.
 
 [Replay the two physical sessions](six-experiments.md) to check 117 in-range flash bytes on Sycamore and 32 Ethernet replies on the Arty. The [learning](unknown-signals.md) and [delayed-edge](wire-stress.md) experiments use simulated peers.

@@ -1,0 +1,10 @@
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+Sat  2 Jan 13:32:43 UTC 2027
+	line   3:      "GPIO3"       unused   input  active-high
+	line   4:      "GPIO4"       unused   input  active-high
+Restoring lab ready image in volatile SRAM
+0001:01:00.0 Memory controller [0580]: Xilinx Corporation Device [10ee:7021]
+RESTORED
+Sat  2 Jan 13:33:28 UTC 2027
+exit status 0

@@ -28,3 +28,30 @@ wire-challenge:
 
 wire-gates: wire-challenge
 	bash wire/fresh.sh
+
+.PHONY: echo-challenge echo-full echo-gates
+echo-challenge:
+	python3 -c 'import sys; sys.exit(0 if __debug__ else "enable assertions")'
+	sha256sum -c pebble/freeze.sha256 reed/freeze.sha256 pebble/first.sha256 reed/first.sha256
+	python3 pebble/rebuild.py
+	python3 pebble/grader/peer.py
+	python3 pebble/grader/check.py
+	python3 reed/grader/reedpeer.py
+	python3 reed/grader/judge.py reed/reed.pex
+	python3 reed/grader/archive.py
+	python3 duel/tournament.py
+	python3 duel/bound/check.py
+	python3 duel/simple/check.py
+	python3 fpga/translate/local.py
+	python3 fpga/translate/replay.py
+	python3 fpga/translate/slow.py
+
+echo-full: echo-challenge
+	python3 rates/survey.py --offline
+	python3 wire/upsets.py
+	python3 pebble/grader/check.py --sweep
+	python3 fpga/translate/local.py --all
+	python3 rates/survey.py
+
+echo-gates: echo-challenge
+	bash pebble/fresh.sh

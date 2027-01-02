@@ -1,5 +1,7 @@
 # Two independent pulse responders at 50 MHz
 
+[Follow-up](../../duel/README.md) A 57-word single-engine program now meets all 42 deadlines. The comparison below preserves the original programs.
+
 G2 and G3 receive independent seven-clock requests. Each must trigger
 one six-clock pulse on G13 and G14 respectively within six clocks
 (120 ns, before request release). A response must meet both the start

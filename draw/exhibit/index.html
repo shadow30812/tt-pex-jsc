@@ -41,14 +41,14 @@ footer span{margin-right:auto}
 const $=s=>document.querySelector(s), range=$('input'), svg=$('svg');
 const mint='#78efca', gold='#ffd077', sky='#95ccff', red='#ff998b', dim='#afc7dd';
 const stories=[
- [0,'Two requests, one deadline','Two pins go high for seven clocks each. Each output must start a six-clock pulse within 120 ns. Can one PEX engine serve both pins?'],
+ [0,'Two requests, one deadline','Two pins go high for seven clocks each. Each output must start a six-clock pulse within 120 ns. A 57-word E0 program can. Compare the original 15-word dispatcher with two four-word loops.'],
  [0,'A tie is easy','Engine 0 samples both pins in one jump instruction. When they rise together, one SET drives both outputs. Each response takes five clocks.'],
  [1,'Now move G3 by just 20 ns','The shared engine is busy finishing the first pulse. By the time it checks again, G3 has gone low. G14 stays silent.'],
  [2,'Give each pin its own loop','E0 watches G2 and E1 watches G3. Each runs four instructions independently. Even with a two-clock gap, both respond in five clocks.'],
  [3,'The second pulse returns late','At a gap of three clocks, the shared loop catches G3 on its next poll. G14 rises after eleven clocks, five beyond the deadline.'],
  [-5,'Reverse the arrival order','G3 goes first. Now the shared loop delays G13 by nine clocks. The dedicated loops still respond in five clocks each.'],
  [8,'Leave room between requests','With eight clocks between starts, the shared loop just meets the six-clock deadline. The slider covers all 21 tested offsets.'],
- [1,'Count both lanes at every offset','The shared program misses four requests and serves ten late. Both designs pass all 42 isolated recovery requests, counted separately.'],
+ [1,'Count both lanes at every offset','This dispatcher loses four and serves ten late. A later 57-word E0 program meets all 42 deadlines. The two loops use eight words total.'],
  [0,'When can one engine do the job?','In the v1.12 fictional airflow sensor test, all 34 reads passed on one specialized engine. It used all 64 words and skipped address validation.'],
  [0,'Keep the I²C program intact','With two engines, the same 63-word I²C target from v1.11 checks the address and holds SCL low. A new 40-word program talks to the sensor.'],
  [0,'Transaction 2 needs a retry','Channel FF takes 43 clocks to convert and reports busy. Engine 1 sends the command again. After another 43 conversion clocks, it reads FD and 02.'],
@@ -97,7 +97,7 @@ function render(){
      html+='<path fill="none" stroke="'+c+'" stroke-width="3" d="M219 '+y+(t===null?'':' H'+x(t)+' v-20 h'+(i<2?126:108)+' v20')+' H939"/>';
      alt+=name+' '+status+'. ';
    });
-   html+=txt(22,287,'ON TIME',dim)+txt(171,287,'Shared   28/42','#eeeaff')+txt(425,287,'Dedicated   42/42',mint)+txt(764,287,'Gold marker = deadline',gold);
+   html+=txt(22,287,'ON TIME',dim)+txt(171,287,'15 words 28/42','#eeeaff')+txt(425,287,'Dedicated   42/42',mint)+txt(764,287,'Gold marker = deadline',gold);
  }
  svg.innerHTML=html;
  svg.setAttribute('aria-label',alt);

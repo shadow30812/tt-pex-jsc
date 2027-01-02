@@ -1,5 +1,9 @@
 # AI-assisted design and verification workflow
 
+[PEX v1.14](v1.14.md) adds two blind AI programming trials, physical pulse
+translation and a stronger 57-word single-engine program that also meets all
+42 original deadlines. Run `make echo-challenge` for the quick replay.
+
 For [v1.13](v1.13.md), separate AI contexts graded and solved the public draw. One solver initially read truncated profiles. Another context wrote five new peripheral declarations and a refusal control after the compiler freeze. The agent that wrote the checker could inspect the ISA and backend. The trials share a model family and filesystem.
 
 For [v1.12](v1.12.md), separate AI contexts set a sensor task, built the grader, and submitted a specialized program and a two-engine solution. One first submission failed and received a failure category. The backend author saw the grader and corrected a separate sampling failure. These roles shared a model family and filesystem. The trial used instructions to isolate contexts.

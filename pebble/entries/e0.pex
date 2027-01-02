@@ -1,0 +1,64 @@
+.program pebble
+.config clkdiv=4 in_base=3 out_base=15 out_count=1 set_base=13 set_count=2
+.config jmp_pin=2 in_shift=left out_shift=left autopush=0 autopull=0
+
+request:
+    pull block
+    mov y, ><osr       ; Y = Q in high byte, 0 or 4 in low byte
+attempt:
+    mov osr, y
+    set x, 7
+    set pins, 1 [9]    ; FRAME high, CLK low
+send:
+    out pins, 1 [9]
+    set pins, 3 [9]
+    set pins, 1 [4]
+    jmp x--, send [4]
+
+    mov pins, null
+    mov osr, y         ; save request and attempt while checking R and C
+    set x, 8
+settle:
+    jmp x--, settle [15] ; READY held until frame end, test once after 576 cycles
+    jmp pin, receive
+    set pins, 0 [15]
+    set x, 1
+    jmp failure
+
+receive:
+    set x, 15
+sample:
+    set pins, 3 [3]
+    in pins, 1 [5]
+    set pins, 1 [4]
+    jmp x--, sample [4]
+    set pins, 0 [15]
+
+    mov x, isr
+    mov y, ><isr
+    xor x, y           ; R:C xor C:R equals 0xffff iff valid
+    mov x, !x
+    jmp !x, valid
+    set x, 2
+failure:
+    mov y, ><osr
+    shr y, 8
+    jmp !y, retry
+    add x, 4
+    shl x, 8
+    jmp publish
+retry:
+    mov y, osr
+    add y, 4
+    jmp attempt
+valid:
+    mov x, isr
+    shr x, 8
+    mov y, ><osr
+    shr y, 8
+    shl y, 8
+    add x, y
+publish:
+    mov isr, x
+    push block
+    jmp request

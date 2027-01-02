@@ -1,0 +1,60 @@
+.program reed
+.side_set 1 opt
+.config clkdiv=1 jmp_pin=2 set_base=13 set_count=3 ss_base=14
+.config out_base=15 out_count=1 out_shift=left autopull=0 autopush=0 chain_out=0
+
+; Count the remaining originals after the first.
+set pins, 0 [3]
+nop [3]
+pull
+mov x, osr
+sub x, 1
+set pins, 1 [3]
+nop [3]
+; CLK reaches the pad two cycles later. Read that edge through sync2.
+nop side 1 [3]
+jmp pin, granted [3]
+
+nop side 0
+drain:
+    pull
+    jmp x--, drain
+    mov isr, null
+    jmp finish
+
+granted:
+    nop side 0
+next_byte:
+    mov isr, x
+    pull
+    mov x, osr
+    ldy 0
+    ldy 0x7d
+    mov osr, ><y
+    jmp x!=y, check_second
+    jmp escape
+check_second:
+    add y, 1
+    jmp x!=y, original
+escape:
+    set y, 7
+prefix_bit:
+    out pins, 1 [3]
+    nop side 1 [3]
+    jmp y--, prefix_bit side 0 [1]
+original:
+    mov osr, ><x
+    set y, 7
+payload_bit:
+    out pins, 1 [3]
+    nop side 1 [3]
+    jmp y--, payload_bit side 0 [1]
+    mov x, isr
+    jmp x--, next_byte
+    set x, 1
+    mov isr, x
+finish:
+    set pins, 1 [3]
+    set pins, 0 [3]
+    push
+    halt
