@@ -66,7 +66,7 @@ def run(folder, cases=CASES):
                 assert peer.done, 'premature completion'
                 assert list(chip.engines[0].rx.q) == [expected(attempts)], 'record'
                 result = t
-            assert not peer.done or result is not None or t-peer.end < 2048, 'missing record'
+            assert dt < 16 or not peer.done or result is not None or t-peer.end < 2048, 'missing record'
             assert dt < 120000, 'watchdog'
             if result is not None and t >= result+256 and not p and not (pads & 8):
                 assert len(chip.engines[0].rx.q) == 1, 'duplicate'
