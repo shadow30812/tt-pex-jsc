@@ -1,0 +1,30 @@
+{
+  "spec": {
+    "transaction": "wire",
+    "command": "0011hgf",
+    "timeout": 26,
+    "half": 5,
+    "retry": 1,
+    "order": "lsb",
+    "width": 4,
+    "check_xor": 15,
+    "result_xor": 72,
+    "deadline_cycles": 1536
+  },
+  "spec_checked": true,
+  "words": [
+    63,
+    61
+  ],
+  "token_cycles": 8,
+  "paths": {
+    "timeout": 125,
+    "good": 220,
+    "invalid": 218,
+    "retry_timeout": 234,
+    "retry_busy": 237,
+    "retry_good": 329,
+    "retry_invalid": 327
+  },
+  "bound_cycles": 329
+}

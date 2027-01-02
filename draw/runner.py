@@ -5,7 +5,7 @@ from pathlib import Path
 import pexasm
 from helpers import install, owner
 from pexsim import Chip, regs as R
-from score import cases, peer, check
+from transport import cases, peer, check
 
 
 def model(i, fw, case):
@@ -27,10 +27,12 @@ def model(i, fw, case):
             bit = peer(i,case,edges)
         if c.engines[0].halted:
             break
+    assert c.engines[0].halted and not c.engines[0].trapped, "completion"
     return edges,list(c.engines[0].rx.q)
 
 
 def grade(directory, indices):
+    failures = []
     for i in indices:
         try:
             fw = pexasm.assemble((directory/f'{i:02}.pex').read_text())
@@ -45,8 +47,12 @@ def grade(directory, indices):
                     raise ValueError('empty control accepted')
             print(i,'pass',len(fw.words),flush=True)
         except Exception as exc:
+            failures.append(i)
             print(i,'FAIL',type(exc).__name__,str(exc)[:90],flush=True)
 
 
+    return failures
+
+
 if __name__ == '__main__':
-    grade(Path(sys.argv[1]),list(map(int,sys.argv[2:])) or range(1,13))
+    sys.exit(bool(grade(Path(sys.argv[1]),list(map(int,sys.argv[2:])) or range(1,13))))

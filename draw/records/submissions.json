@@ -1,0 +1,62 @@
+{
+  "1": {
+    "first": "90f6f2651193c1ee38a3d386167db80e0b687b5df77d627d3954b59b57281af7",
+    "final": "125c8d30cb7c52a635fa7d2382f064f8a8e38786edb4a858f7d7340f5204ebe4",
+    "words": 11
+  },
+  "2": {
+    "first": "192d16be0b65538b13b95f8c38c2ac0f0de54c6ca86c49e542f62363df1cb2b5",
+    "final": "d735491fb9d68683923261c0abe2eb229be632ad64cbf588ee57904d9e3edf25",
+    "words": 10
+  },
+  "3": {
+    "first": "f06bdd350ead24ac897e9e06836fe9d5b49c6d6acec6155c8135e971bd7268de",
+    "final": "465016ea6f4de3528113fafe76bd0f6a51107f6ef4302336a5184f04d6b82b2b",
+    "words": 15
+  },
+  "4": {
+    "first": "579faab978b1d12a82cd8f087aa73f2fd35268ebfb0a70aac880e8b95a27bb5d",
+    "final": "579faab978b1d12a82cd8f087aa73f2fd35268ebfb0a70aac880e8b95a27bb5d",
+    "words": 25
+  },
+  "5": {
+    "first": "b7880527c03fd92b6b3ffa6c954a1977a61630fc88e10642876b2ed345d21712",
+    "final": "b7880527c03fd92b6b3ffa6c954a1977a61630fc88e10642876b2ed345d21712",
+    "words": 29
+  },
+  "6": {
+    "first": "5bcf9e9fc00e03f8f9d0f94aeb9d9124a4d428c1698d965c224cc6bfec912ee7",
+    "final": "5bcf9e9fc00e03f8f9d0f94aeb9d9124a4d428c1698d965c224cc6bfec912ee7",
+    "words": 16
+  },
+  "7": {
+    "first": "8d3726d13e482f583c3cb8a496ff74671abf878980c35f0196316f84072802ac",
+    "final": "8d3726d13e482f583c3cb8a496ff74671abf878980c35f0196316f84072802ac",
+    "words": 25
+  },
+  "8": {
+    "first": "3cf5deb2033e803b18a46e7e2ca5ec5b38ad0c0efeed206a19ad55c0d606401d",
+    "final": "3cf5deb2033e803b18a46e7e2ca5ec5b38ad0c0efeed206a19ad55c0d606401d",
+    "words": 10
+  },
+  "9": {
+    "first": "dc8a66fd8f52d187766a6aa8a6fdb3c5da4ce34e9f223e820f3d434b4c916b3d",
+    "final": "dc8a66fd8f52d187766a6aa8a6fdb3c5da4ce34e9f223e820f3d434b4c916b3d",
+    "words": 14
+  },
+  "10": {
+    "first": "37b1f2bbe320c3f7ee0081b2eb1e676363ba8e8d6087cd0e4bbc59978774a52a",
+    "final": "37b1f2bbe320c3f7ee0081b2eb1e676363ba8e8d6087cd0e4bbc59978774a52a",
+    "words": 14
+  },
+  "11": {
+    "first": "92c083919728955eeffc864c52cd1ba181c7e67c14dcb9f06dd561f744deb38e",
+    "final": "92c083919728955eeffc864c52cd1ba181c7e67c14dcb9f06dd561f744deb38e",
+    "words": 9
+  },
+  "12": {
+    "first": "43def03a9a15fd7175852acd7f0c8153e762f708a626c0f8f59034fd2d44651f",
+    "final": "43def03a9a15fd7175852acd7f0c8153e762f708a626c0f8f59034fd2d44651f",
+    "words": 11
+  }
+}

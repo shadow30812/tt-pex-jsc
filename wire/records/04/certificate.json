@@ -1,0 +1,26 @@
+{
+  "spec": {
+    "transaction": "wire",
+    "command": "1100cdefg010",
+    "timeout": 63,
+    "half": 8,
+    "retry": 0,
+    "order": "msb",
+    "width": 6,
+    "check_xor": null,
+    "result_xor": 0,
+    "deadline_cycles": 1280
+  },
+  "spec_checked": true,
+  "words": [
+    63,
+    41
+  ],
+  "token_cycles": 8,
+  "paths": {
+    "timeout": 284,
+    "busy": 285,
+    "good": 383
+  },
+  "bound_cycles": 383
+}

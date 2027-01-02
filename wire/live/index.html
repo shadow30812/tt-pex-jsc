@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PEX · Wire lab</title>
+<link rel="stylesheet" href="/live.css">
+<script defer src="/live.js"></script>
+<header>PEX &nbsp; / &nbsp; WIRE 01 &nbsp; · &nbsp; 50 MHz CYCLE MODEL</header>
+<main>
+<form>
+<h2>Declaration</h2>
+<textarea aria-label="Wire declaration" id="spec" spellcheck="false">{
+  "transaction": "wire",
+  "command": "1hgfedcba01",
+  "width": 7,
+  "order": "lsb",
+  "check_xor": 127,
+  "result_xor": 19,
+  "timeout": 48,
+  "retry": 1,
+  "half": 4,
+  "deadline_cycles": 640
+}</textarea>
+<p>Use a–h for selector bits 0–7 in one contiguous slice. Surround with literal bits as needed.</p>
+<div class="pair">
+<label>Selector<input id="selector" type="number" required min="0" max="255" value="83"></label>
+<label>Peer data<input id="data" type="number" required min="0" max="255" value="42"></label>
+</div>
+<label>Peer behavior<select id="fault">
+<option value="none">Valid reply</option>
+<option value="once">BUSY once · retry if enabled</option>
+<option value="busy">Persistent BUSY · FE</option>
+<option value="timeout">Missing READY · FD</option>
+<option value="corrupt">Corrupt check bit · FF</option>
+</select></label>
+<button>Compile &amp; simulate</button>
+</form>
+<section>
+<p role="status" id="status"></p>
+<div id="results" hidden>
+<h1 id="result"></h1>
+<p id="stats"></p>
+<h2>Peripheral pins</h2>
+<p>Cycles from the falling SCL edge after read ACK. Green shows PEX outputs. Gold shows peer inputs. READY uses the latest allowed tick when present.</p>
+<canvas width="1500" height="430" aria-label="Six digital pin waveforms with tabulated transitions below"></canvas>
+<details><summary>Pin transitions and sampled bits</summary><pre id="table"></pre></details>
+<h2>Emitted assembly</h2>
+<div class="pair">
+<div><strong id="e0"></strong><pre id="src0"></pre></div>
+<div><strong id="e1"></strong><pre id="src1"></pre></div>
+</div>
+</div>
+</section>
+</main>
+</html>

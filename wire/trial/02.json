@@ -1,0 +1,12 @@
+{
+  "transaction": "wire",
+  "command": "abcde110",
+  "width": 7,
+  "order": "lsb",
+  "check_xor": null,
+  "result_xor": 127,
+  "timeout": 52,
+  "retry": 1,
+  "half": 6,
+  "deadline_cycles": 2048
+}

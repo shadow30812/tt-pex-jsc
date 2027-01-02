@@ -1,5 +1,9 @@
 """Run with PYTHONPATH=sw:sw/tests python draw/concurrency/compare.py."""
+import json
+import sys
 from collections import Counter
+from pathlib import Path
+
 from helpers import install, owner
 from pexasm import assemble
 from pexsim import Chip
@@ -41,12 +45,28 @@ poll: mov pc, pins
 """)
 
 
-def simulate(dual, starts):
+mirror = assemble("""
+.program mirror
+.config in_base=2 out_base=13 out_count=2
+.wrap_target
+    mov pins, pins
+.wrap
+""")
+
+
+def programs(name):
+    if name == 'dedicated':
+        return [dedicated(0), dedicated(1)]
+    return [{'dispatch': shared, 'mirror': mirror}[name]]
+
+
+def simulate(name, starts):
     chip = Chip(has_codec=[False, True], has_crc=[True, False])
+    images = programs(name)
+    for i, image in enumerate(images):
+        install(chip, i, image)
     for i in range(2):
-        if dual or not i:
-            install(chip, i, dedicated(i) if dual else shared)
-        owner(chip, 13+i, 2+i if dual else 2)
+        owner(chip, 13+i, 2+i if len(images) == 2 else 2)
     trace = []
     for t in range(100):
         raw = sum(4 << i for i, lane in enumerate(starts)
@@ -75,25 +95,54 @@ def score(trace, starts):
     return result
 
 
-def sweep(dual, offsets):
+def expected(name, starts):
+    """Predict the complete waveform directly from the request schedule."""
+    trace = [0] * 100
+    first = min(lane[0] for lane in starts)
+    width = 7 if name == 'mirror' else 6
+    for i, lane in enumerate(starts):
+        for s in lane:
+            rise = s + (4 if name == 'mirror' else 5)
+            if name == 'dispatch' and s > first:
+                # Dispatch resumes nine polls after the initial sample.
+                sample = max(s, first + 9)
+                if sample >= s + 7:
+                    continue
+                rise = sample + 5
+            for t in range(rise, rise + width):
+                trace[t] |= 1 << i
+    return trace
+
+
+def sweep(name, offsets, directories=()):
     total = Counter()
+    records = []
     for d in offsets:
         starts = ([24, 64], [24+d, 80])
-        trace = simulate(dual, starts)
-        result = score(trace, starts)
-        # Both isolated follow-up requests must succeed after each collision.
-        assert trace[69:75] == [1]*6 and trace[85:91] == [2]*6
-        total.update(result)
+        trace = simulate(name, starts)
+        assert trace == expected(name, starts), (name, d)
+        records.append(dict(offset=d, trace=trace))
+        if name != 'mirror':
+            total.update(score(trace, starts))
+    for directory in directories:
+        path = Path(directory) / f'{name}.json'
+        assert json.loads(path.read_text()) == records, path
+        print(path, len(records), 'traces match')
     return total
 
 
 if __name__ == "__main__":
-    for dual in (False, True):
-        control = sweep(dual, [-12, 0, 12])
+    if not __debug__:
+        raise SystemExit('Enable Python assertions')
+    for name in ('dispatch', 'dedicated', 'mirror'):
+        control = sweep(name, [-12, 0, 12])
+        result = sweep(name, range(-10, 11), sys.argv[1:])
+        if name == 'mirror':
+            print(name, '84 starts at 4 clocks, all 84 widths invalid (7 clocks)')
+            continue
         assert control == {5: 12}
-        result = sweep(dual, range(-10, 11))
-        print("dual" if dual else "single", result, "on time", result[5]+result[6])
-        if dual:
+        print(name, result, "on time", result[5]+result[6])
+        if name == 'dedicated':
             assert result == {5: 84}
         else:
             assert result == {5: 68, **dict.fromkeys(range(6, 12), 2), "lost": 4}

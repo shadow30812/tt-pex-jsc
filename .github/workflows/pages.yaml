@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'draw/exhibit/**'
       - 'challenge/**'
       - 'playground/**'
       - 'tour/**'
@@ -113,6 +114,8 @@ jobs:
                   os.remove("tour/data/" + f)
           EOF
           cp site/gds_render.png tour/data/die.png
+          mkdir -p site/overlap
+          cp draw/exhibit/{index.html,samples.js} site/overlap/
           mkdir -p site/challenge
           cp challenge/{index.html,traces.js} site/challenge/
           mkdir -p site/tour

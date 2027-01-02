@@ -1,0 +1,12 @@
+{
+  "transaction": "wire",
+  "command": "0011hgf",
+  "width": 4,
+  "order": "lsb",
+  "check_xor": 15,
+  "result_xor": 72,
+  "timeout": 26,
+  "retry": 1,
+  "half": 5,
+  "deadline_cycles": 1536
+}

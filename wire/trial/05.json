@@ -1,0 +1,12 @@
+{
+  "transaction": "wire",
+  "command": "01dcba1001",
+  "width": 3,
+  "order": "msb",
+  "check_xor": 0,
+  "result_xor": 96,
+  "timeout": 19,
+  "retry": 0,
+  "half": 3,
+  "deadline_cycles": 768
+}

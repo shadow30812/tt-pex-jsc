@@ -1,0 +1,28 @@
+{
+  "spec": {
+    "transaction": "wire",
+    "command": "abcde110",
+    "timeout": 52,
+    "half": 6,
+    "retry": 1,
+    "order": "lsb",
+    "width": 7,
+    "check_xor": null,
+    "result_xor": 127,
+    "deadline_cycles": 2048
+  },
+  "spec_checked": true,
+  "words": [
+    63,
+    50
+  ],
+  "token_cycles": 8,
+  "paths": {
+    "timeout": 175,
+    "good": 267,
+    "retry_timeout": 336,
+    "retry_busy": 339,
+    "retry_good": 428
+  },
+  "bound_cycles": 428
+}

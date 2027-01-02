@@ -1,0 +1,24 @@
+name: Wire compiler and concurrency
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'firmware/v1.13']
+    paths: ['wire/**', 'draw/**', 'fpga/draw/**', 'challenge/**', 'sw/partition/**', 'sw/pexasm/**', 'sw/pexsim/**', 'Makefile', '.github/workflows/wire.yaml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -r test/requirements.txt scapy==2.6.1
+          wget https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          python3 -m unittest wire.live.test_live
+          make wire-gates

@@ -10,8 +10,8 @@ bash formal/lean/negative.sh "$work/controls"
 
 ## What Lean checks
 
-The suite checks 19 theorems. Eight cover the divider and FIFO, four cover
-CRC arithmetic and its queue, two cover pad drivers, four cover SYNC and one covers stream arithmetic.
+The suite checks 22 theorems. Eight cover the divider and FIFO, four cover
+CRC arithmetic and its queue, two cover pad drivers, four cover SYNC, one covers stream arithmetic and three cover wire scheduling. The [wire lemmas](Wire.lean) check the retry marker, XOR comparison and the arithmetic for zero or one retry. The timing lemma assumes the decoded costs. It does not verify the Python decoder or the peer.
 For example, if both engines request mask 3 and only E0 has arrived, the
 release vector must be zero. As soon as E1 arrives, both release bits rise.
 A halted engine that is not stepping cannot advertise an arrival.

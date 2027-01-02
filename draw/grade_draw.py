@@ -4,16 +4,18 @@ import os
 from pathlib import Path
 
 import cocotb
-from cocotb.triggers import ClockCycles, ValueChange
+from cocotb.triggers import ClockCycles, FallingEdge
 from bench.rtl_autonomy import now
-from test import Pex, reset
+from test import Pex, reset, R
 import pexasm
-from score import cases, peer, check
+from transport import cases, peer, check
 
 
 async def trial(dut, i, fw, case):
+    await FallingEdge(dut.clk)
     dut.rst_n.value = 0
     await ClockCycles(dut.clk,10)
+    await FallingEdge(dut.clk)
     dut.rst_n.value = 1
     await ClockCycles(dut.clk,5)
     h = Pex(dut)
@@ -30,7 +32,7 @@ async def trial(dut, i, fw, case):
     async def observe():
         pads = 0
         while True:
-            await ValueChange(dut.uo_out)
+            await FallingEdge(dut.clk)
             new = int(dut.uo_out.value) >> 2
             if new != pads:
                 pads = new
@@ -38,9 +40,12 @@ async def trial(dut, i, fw, case):
                 dut.g8.value = peer(i,case,edges)
 
     observer = cocotb.start_soon(observe())
+    # Start the management SPI enable frame at a consistent clock phase.
+    await FallingEdge(dut.clk)
     await h.run(0)
     await ClockCycles(dut.clk,case['cycles'])
     observer.cancel()
+    assert (await h.read(R.STATUS)) & 0x101 == 1, "completion"
     count = (await h.eread(0,'FIFO_STAT') >> 4) & 15
     rx = (await h.pop(0,count))[1] if count else []
     check(i,case,edges,rx)

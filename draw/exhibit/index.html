@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PEX / Two requests, one deadline</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0a1522;color:#f4f7fc;font:20px/1.42 system-ui;margin:0}
+main{max-width:1240px;margin:auto;padding:24px 36px}
+nav,footer,.control{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav{border-bottom:1px solid #324353;padding-bottom:16px}
+b{color:#78efca;letter-spacing:2px}
+small,button,footer,.control{font:600 16px/1.4 monospace;color:#c2d5eb}
+small{margin-right:auto}
+button{background:#17293c;border:1px solid #456078;border-radius:7px;cursor:pointer;padding:8px 16px}
+button:hover,button[aria-pressed=true]{background:#78efca;color:#092435}
+:focus-visible{outline:3px solid #ffd87b;outline-offset:3px}
+h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.03em;margin:16px 0 4px}
+p{margin:0;min-height:74px;font-size:23px;color:#d0dfed}
+figure{margin:12px 0;background:#112235;border-radius:12px;overflow:auto}
+svg{white-space:pre;display:block;width:100%;min-width:780px;font:500 18px monospace;fill:#ecf6ff}
+.control{padding:12px 22px;background:#1a3047}
+input{flex:1;min-width:160px;accent-color:#78efca}
+footer{margin-top:18px}
+footer span{margin-right:auto}
+@media(max-width:820px){main{padding:14px}p{font-size:18px}svg{width:920px}button{padding:7px}}
+</style>
+<main>
+<nav><b>PEX</b><small>50 MHz / 20 ns per clock</small>
+<button id="pulse">Pulse race</button><button id="sensor">Sensor replay</button></nav>
+<section aria-live="polite"><h1></h1><p></p></section>
+<figure>
+<svg role="img" viewBox="0 0 1152 306"></svg>
+<div class="control"><label for="delay">G3 offset</label>
+<input id="delay" type="range" min="-10" max="10" value="0">
+<output for="delay"></output></div></figure>
+<footer><span></span><button id="prev">← Back</button><strong></strong><button id="next">Next →</button></footer>
+</main>
+<script src="samples.js"></script>
+<script>
+const $=s=>document.querySelector(s), range=$('input'), svg=$('svg');
+const mint='#78efca', gold='#ffd077', sky='#95ccff', red='#ff998b', dim='#afc7dd';
+const stories=[
+ [0,'Two requests, one deadline','Two pins go high for seven clocks each. Each output must start a six-clock pulse within 120 ns. Can one PEX engine serve both pins?'],
+ [0,'A tie is easy','Engine 0 samples both pins in one jump instruction. When they rise together, one SET drives both outputs. Each response takes five clocks.'],
+ [1,'Now move G3 by just 20 ns','The shared engine is busy finishing the first pulse. By the time it checks again, G3 has gone low. G14 stays silent.'],
+ [2,'Give each pin its own loop','E0 watches G2 and E1 watches G3. Each runs four instructions independently. Even with a two-clock gap, both respond in five clocks.'],
+ [3,'The second pulse returns late','At a gap of three clocks, the shared loop catches G3 on its next poll. G14 rises after eleven clocks, five beyond the deadline.'],
+ [-5,'Reverse the arrival order','G3 goes first. Now the shared loop delays G13 by nine clocks. The dedicated loops still respond in five clocks each.'],
+ [8,'Leave room between requests','With eight clocks between starts, the shared loop just meets the six-clock deadline. The slider covers all 21 tested offsets.'],
+ [1,'Count both lanes at every offset','The shared program misses four requests and serves ten late. Both designs pass all 42 isolated recovery requests, counted separately.'],
+ [0,'When can one engine do the job?','In the v1.12 fictional airflow sensor test, all 34 reads passed on one specialized engine. It used all 64 words and skipped address validation.'],
+ [0,'Keep the I²C program intact','With two engines, the same 63-word I²C target from v1.11 checks the address and holds SCL low. A new 40-word program talks to the sensor.'],
+ [0,'Transaction 2 needs a retry','Channel FF takes 43 clocks to convert and reports busy. Engine 1 sends the command again. After another 43 conversion clocks, it reads FD and 02.'],
+ [0,'Four clocks from delivery to release','The bytes complement each other. At clock 363 the RTL records FD00 entering the FIFO. SCL rises at 367. The host reads FD without management traffic.'],
+ [0,'Choose what runs independently','The sensor pair costs 39 extra words to retain address checks and reuse the target. In the pulse test, separate loops meet every tested deadline. Other programs may differ.']
+];
+let page=0;
+const txt=(x,y,s,c=dim)=>'<text x="'+x+'" y="'+y+'" fill="'+c+'">'+String(s).replaceAll(' ', '&nbsp;')+'</text>';
+const box=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
+const signed=n=>n>0?'+'+n:String(n);
+function render(){
+ const sensor=page>=8,d=+range.value;
+ $('h1').textContent=stories[page][1];
+ $('p').textContent=stories[page][2];
+ $('#sensor').setAttribute('aria-pressed',sensor);
+ $('#pulse').setAttribute('aria-pressed',!sensor);
+ $('strong').textContent=(page+1)+' / '+stories.length;
+ $('#next').textContent=page===12?'Replay ↻':'Next →';
+ $('footer span').textContent=sensor?'v1.12  /  SRAM RTL + functional M6 gates  ·  FIFO visible in RTL only  ·  No SDF':'Cycle model only  /  15 shared words vs 4 + 4 dedicated  ·  No host service';
+ range.hidden=$('label').hidden=sensor;
+ $('output').textContent=sensor?'Transaction 2   /   Fastest schedule   ·   Clocks since read address ACK fell':signed(d)+' clocks  /  '+signed(d*20)+' ns';
+ let html='',alt='';
+ if(sensor){
+   html=txt(24,36,'I²C HOST',sky)+txt(238,36,'E0   /   63 words',sky)+txt(520,36,'E1   /   40 words',mint)+txt(800,36,'SENSOR',mint)
+     +txt(24,70,'channel FF  →       address check  →         command + retry  →        busy, then FD 02')
+     +txt(24,100,'receive FD  ←       return byte    ←         check complement ←        two conversions')
+     +box(24,122,1096,1,'#395371')
+     +txt(24,166,'E0   SCL low',sky)+box(232,149,367*2.35,19,sky)
+     +txt(24,214,'E1   SELECT',mint)+box(232+15*2.35,197,117*2.35,19,gold)+box(232+139*2.35,197,215*2.35,19,mint)
+     +txt(268,243,'15–132   BUSY',gold)+txt(565,243,'139–354   FD 02',mint)
+     +txt(24,282,'0   ACK falls',sky)+txt(590,282,'363   FIFO push',mint)+txt(892,282,'367   SCL rises',sky);
+   alt='E0 holds SCL low for 367 clocks. E1 selects the sensor from clock 15 to 132 and again from 139 to 354. FIFO push at 363.';
+ }else{
+   const starts=[24,24+d], x=t=>219+(t-12)*18;
+   for(let t=12;t<=52;t+=2){
+      html+=box(x(t),32,1,215,'#304359');
+      if(t%4===0)html+=txt(x(t)-8,24,t);
+   }
+   html+=txt(22,24,'MODEL CLOCK')+txt(982,24,'LATENCY');
+   ['G2   request','G3   request','shared E0 → G13','shared E0 → G14','dual   E0 → G13','dual   E1 → G14'].forEach((name,i)=>{
+     const s=starts[i%2],t=i<2?s:samples[d][i-2],y=60+34*i+7*Math.floor(i/2);
+     const c=i<2?sky:t===null?red:t-s>6?gold:i<4?'#eeeaff':mint;
+     const status=i<2?'at '+s:t===null?'LOST':(t-s)+' clk '+(t-s>6?'late':'OK');
+     html+=txt(22,y,name,i<2?sky:i<4?'#eeeaff':mint)+txt(982,y,status,c);
+     if(i>=2)html+=box(x(s),y-24,6*18,26,'#284059')+box(x(s+6),y-24,2,26,gold);
+     html+='<path fill="none" stroke="'+c+'" stroke-width="3" d="M219 '+y+(t===null?'':' H'+x(t)+' v-20 h'+(i<2?126:108)+' v20')+' H939"/>';
+     alt+=name+' '+status+'. ';
+   });
+   html+=txt(22,287,'ON TIME',dim)+txt(171,287,'Shared   28/42','#eeeaff')+txt(425,287,'Dedicated   42/42',mint)+txt(764,287,'Gold marker = deadline',gold);
+ }
+ svg.innerHTML=html;
+ svg.setAttribute('aria-label',alt);
+}
+function jump(i){page=(i+stories.length)%stories.length;range.value=stories[page][0];render()}
+$('#prev').onclick=()=>jump(page-1);
+$('#next').onclick=()=>jump(page+1);
+$('#pulse').onclick=()=>jump(0);
+$('#sensor').onclick=()=>jump(8);
+range.oninput=()=>{
+ page=7;render();
+ $('h1').textContent='Offset '+signed(+range.value)+' clocks';
+ $('p').textContent=svg.getAttribute('aria-label').replaceAll(/ +/g,' ');
+};
+jump(0);
+</script>
+</html>
